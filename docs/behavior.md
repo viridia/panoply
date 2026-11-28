@@ -38,7 +38,7 @@ have changed them.
 | `Sequence { looping }` | Each child once, in order, never back; looping, from the first again, the children reset. A child's failure fails it. A looping sequence that passes through its children without one acting waits, so it cannot spin. |
 | `Pose { clip, hold }` | Plays `clip` once, or looped for `hold` seconds, through `PlayClip`; satisfied when it ends. A species without the clip stands for as long. |
 
-Until trees have a format, a few labelled instances have trees written in Rust
+Until trees are read from SAGA (Format, below), a few labelled instances have trees written in Rust
 (`instance_trees.rs`), each spawned when its actor spawns.
 
 ## Behavior packages
@@ -55,8 +55,214 @@ first option with a given `id` hides the rest. Remarks choose among the sets who
 
 ## Format
 
-Trees are SAGA declarations, sketched in [Exemplars.md](Exemplars.md), Packages written in SAGA; a
-JSON prototype, the comparison, is in [goal-format.md](goal-format.md).
+A package is a scripted aspect for actors whose `goals` block declares its trees, and a `task` is a
+subtree that packages and other tasks use with arguments, how to do something, both in `.saga`
+modules ([saga.md](saga.md), Aspects). Why declarations rather than values or JSON is in
+[Exemplars.md](Exemplars.md), Packages written in SAGA. faery's work trees (`behaviors/work.ts`):
+
+```rust
+// behaviors/work.saga
+const BROOM: ItemRef = "exemplars/weapons.exem.json#Broom";
+
+// Sweeps a random spot in `area`, a MarkerArea fixture.
+task UseBroom(area: SceneryLabel) {
+    Sequence [
+        Wander { area: area },
+        Wield { item: BROOM } [ Pose { clip: "WorkBroom", hold: 3 } ],
+        Wait { delay: 1 },
+    ]
+}
+
+// Works at `fixture` as its `Workstation` says: faery's cook pot, cutting board, forge and anvil.
+// Pushed off her mark, she puts the tool away, walks back, and starts again.
+task UseFixture(fixture: SceneryLabel) {
+    Contingent [
+        Travel { to: Mark(fixture, "use"), distance: fixture.workstation.distance },
+        LookAt { target: Scenery(fixture) },
+        Wield { item: fixture.workstation.tool } [
+            Pose { clip: fixture.workstation.clip, hold: 4 },
+        ],
+    ]
+}
+```
+
+A fixture says how it is worked, as *The Sims*' objects advertise their uses, so a character's
+package names only the fixture, and every cook pot is worked alike, its variants by `extends`:
+
+```rust
+// scripts/workstation.saga
+#[accessor(workstation)]
+aspect Workstation for Fixture, Wall {
+    // What the worker holds, and the clip it plays.
+    tool: ItemRef,
+    clip: String,
+    // How near its `use` mark the worker stands.
+    distance: f32 = 0.6,
+}
+```
+
+`furnishings.exem.json`'s `CookPot` holds
+`"scripts::workstation::Workstation": { "tool": "exemplars/weapons.exem.json#StirringSpoon", "clip": "KitchenStir", "distance": 0.4 }`,
+and `CuttingBoard` the knife and `KitchenWork`.
+
+Talking with the player, which every speaking character's package uses as
+`Converse { when: self.targeted_by_player, priority: Social }`, its lines from the actor's
+`Dialogues` (Behavior packages, above):
+
+```rust
+// behaviors/standard.saga
+task Converse {
+    Sequence [
+        Unequip,
+        FaceToward { target: player() },
+        Conversation [ Repeat [ Pose { clip: "StandGesture" } ] ],
+    ]
+}
+```
+
+`Unequip` puts away whatever the actor holds, so no blade passes through the player; a character who
+talks armed uses a task without it.
+
+Tambry's sweeper and innkeeper by day (`behaviors/tambry.tsx`):
+
+```rust
+// behaviors/tambry.saga
+import package::behaviors::work::{UseBroom, UseFixture};
+
+aspect Sigrid for Actor {
+    goals {
+        Sequence { looping: true } [ UseBroom { area: "tambry.sigrid.sweep" } ],
+    }
+}
+
+aspect Ivy for Actor {
+    goals {
+        Sequence { looping: true } [
+            Random { no_repeat: true } [
+                UseFixture { fixture: "tambry.inn.cookpot" },
+                UseFixture { fixture: "tambry.inn.worktable.0" },
+                UseFixture { fixture: "tambry.inn.worktable.1" },
+                UseBroom { area: "tambry.ivy.sweep" },
+                Contingent [ Travel { to: Scenery("tambry.ivy.counter") }, Wait { delay: 10 } ],
+            ],
+            Wait { delay: 2 },
+        ],
+    }
+}
+```
+
+The playground's guardsman, a package on his instance, walks his path and strikes a pose, and turns
+to face the player who comes near:
+
+```rust
+// behaviors/playground.saga
+aspect Guardsman for Actor {
+    goals {
+        FaceToward {
+            target: player(),
+            when: proximity(self, player(), 2.0, 2.5),
+            priority: Social,
+        },
+        Sequence { looping: true } [
+            Patrol { path: "playground.guard.path" },
+            Random { no_repeat: true } [
+                Pose { clip: "Wave" },
+                Pose { clip: "Labor", hold: 4, weight: 2 },
+                Pose { clip: "StandPoint" },
+                Pose { clip: "StandGesture" },
+            ],
+        ],
+    }
+}
+```
+
+Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 0.05, 2.5]) }`.
+
+- **Packages.** Each node in a `goals` block is the root of one tree. A package attaches to an
+  exemplar or an instance as any aspect does (D104, D107). Attaching it spawns its trees on the
+  actor, each root carrying a `GoalPackage` naming the package's key, and detaching it despawns
+  them; a reattached package, after an edit or a reload, respawns them (Saves).
+- **Nodes.** `Type { field: value, ... } [ child, ... ]`, the braces left out with no fields and the
+  brackets with no children, fields and children separated by commas, a trailing one allowed. A
+  field is `name: value`, with no shorthand (D120). The type is a goal type the host registers or a
+  `task` the module declares or imports; the two share a namespace.
+- **Goal types.** The host registers each one (`add_goal::<Pose>("Pose")`), and the compiler reads
+  its fields from its `TypeInfo`, as it reads a native component's for formulas. A `Formula<T>`
+  field is a formula; any other is a constant. A field type with no literal form is an error as the
+  goal registers. A field left out takes its value from the type's `Default`, unless the field is
+  marked `#[reflect(@Required)]`, when leaving it out is a compile error. A node is built as an
+  aspect's data is, a default patched through reflection, and its `GoalEval` comes with it.
+- **Node fields.** Any node takes three fields beyond its type's, each a component of its own on the
+  node's entity, so no goal type declares them (one that does is an error as it registers):
+  - `when`, a `GoalWhen` formula, at any depth: the node is skipped while it is false, and restarts
+    when it turns true (R50).
+  - `priority`, a `GoalPriority`, one of R47's bands, written bare (`Social`), on a root only. A
+    root without one is `Idle`. Priorities are fixed; goals in one band are ordered by a utility
+    score, a formula, when X104 brings it.
+  - `weight`, a `GoalWeight`, the relative chance of a child of a `Random`, 1 without one, on a
+    `Random`'s child only.
+
+  A `priority` below a root or a `weight` outside a `Random` is a compile error, since the compiler
+  sees each tree whole.
+- **Constants.** A literal, a parameter of the enclosing task, a config field of the enclosing
+  aspect (bare, as an interaction names it), a module `const`, a config field read through an
+  accessor of `self` or of the instance a `SceneryLabel` names (`fixture.workstation.tool`), or a
+  variant or list of these; no arithmetic or calls. A constant is fixed as its tree spawns on an
+  actor: the trees respawn when an aspect a constant reads is applied again, and a read that finds
+  no aspect fails its node, logged once with the actor (D108). State is never read, since it
+  changes; a value that changes is a formula's. Literals: `true`, a number (an integer where a float
+  is wanted), a string, `[a, b, c]` for a list or a `Vec3`, an enum variant by its name (`Social`,
+  `Walk`), and a variant holding values with them in parentheses (`Mark(fixture, "use")`). An
+  `Option` field is left out for none.
+- **Formulas.** A formula field compiles as a function of the module, run with the actor as `self`,
+  its task's parameters and its package's fields named bare as its arguments, so one compiled
+  formula serves every use of the task and every actor. Its memo cells live on its node (Formulas,
+  below), and it may not roll, as no reactive formula may ([saga.md](saga.md), Formulas and
+  effects).
+- **Units.** Seconds and metres, with no suffixes. A field in other units names them.
+- **References** are typed and written as strings. A `SceneryLabel` is the label of a fixture or
+  wall (`"tambry.inn.cookpot"`; the smithy's forge is a wall), unique across the game
+  ([instances.md](instances.md), Ids), which the compiler checks against the index. The tree finds
+  the instance as it spawns, in the actor's precinct until goals read across precincts (PAN79); one
+  not found fails its node when evaluated, logged once with the actor (D108). An `ItemRef` is an
+  item exemplar's path, checked as the module loads; a missing one fails the trees that use it. A
+  clip is a `String`, the name the engine asks for, which the actor's `ClipNames` maps; a species
+  without it stands (`Pose`, above). `GoalTarget`, a place to go to or face, is `Point(Vec3)`,
+  `Scenery(label)`, or `Mark(label, name)`, the nearest by route length of an instance's marks of
+  that name (`SceneryMarks`, R79).
+- **Tasks.** `task Name(param: Type, param: Type = default) { node }`, one root node, each default a
+  literal, the parentheses left out with no parameters. A use is a node whose fields are its
+  arguments, by name, a parameter without a default required; it takes no children, and its `when`,
+  `priority` and `weight` go on the task's root. Each use is expanded in place as the package
+  compiles, so a spawned tree is whole and the path of child indices that saves key state by reaches
+  into it. A task that uses itself is a compile error. A task that fails to compile disables the
+  aspects that use it (D108).
+- **Scoped goals** do something as they start, run their children, and undo it as they end, however
+  they end: satisfied, failed, pre-empted, or reset by a `Contingent` going back or by leaving play.
+  The undoing is the goal type's `exit`, which a reset calls on a node that has started. So a
+  character called away from work, or into a fight from a conversation, never keeps a tool or the
+  dialogue screen. When a scoped goal ends is its type's:
+  - `Wield { item }` holds `item` while its child runs, and ends with it.
+  - `Conversation` makes the actor the one speaking and opens the dialogue screen; it ends when the
+    screen closes, its child running meanwhile, and its exit ends the actor's part.
+- **Bindings.** `Node { ... } as name [ ... ]` would let formulas in its subtree read a value the
+  node publishes, as `name.field`; no tree needs one yet (X154).
+
+The compiled trees are data, node types, constants and formulas' sources, so the editor and the goal
+inspector (R55) read a package without evaluating anything.
+
+What faery's trees needed that this leaves out or changes:
+
+- **Fallback clips.** faery's `Pose` took a list (`KitchenStir`, `KitchenWork`, `Stand`), the first
+  the model had. Here a `Pose` takes one clip, and a species without it stands, so a second choice
+  is lost; the actor's `ClipNames` can map a missing clip to another.
+- **Equip and Unequip as steps.** faery's work trees ended a Contingent with `Unequip`, which undoes
+  its own `Equip`, so rechecking it would return to the `Equip` forever, and a pre-empted tree never
+  reached the `Unequip`. Here `Wield` scopes the tool; `Unequip` stays for putting away what an
+  actor already holds. faery's `instant: true`, for no clip, goes, since neither plays one.
+- **Counted loops.** faery's `Sequence { loop: 4 }` is a `Repeat` (R51).
+- **Work trees per fixture.** faery wrote a tree per kind of fixture, its tool and clips inside;
+  here the fixture's `Workstation` holds them, and one task works any.
 
 ## Formulas
 
@@ -79,3 +285,7 @@ Testing is the slow part of authoring behavior: a sequence takes time to play ou
 wrong on the way (the innkeeper going to bed from the kitchen). The runtime needs to start a
 character in a given state at a given hour, run time fast, show the active goal and why its
 siblings lost (their `when` and priority), and replay a run deterministically.
+
+The runtime's own tests build their trees in Rust, so a composite's bug reproduces without the
+compiler; SAGA's tests cover parsing, task expansion and fields. Each spawned node carries its
+declaration's source location, so a warning names the line that wrote the goal.

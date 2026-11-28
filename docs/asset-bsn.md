@@ -9,7 +9,7 @@ answers of 2026-11 and what they leave open.
    `fn chooser(autofocus: bool, items: Vec<String>, selected: Option<String>) -> impl Scene` in
    Panoply's editor. What is the asset form? Panoply's case: one goal subtree used with different
    arguments, as faery's Ivy runs `UseCuttingBoard` on two worktables, each with its own fixture and
-   distance ([goal-format.md](goal-format.md)).
+   distance ([behavior.md](behavior.md), Format).
 
    *Planned:* parameters become part of the syntax, so a scene knows its own, which allows them in
    assets and lets parameterized scenes share cached assets. A "scene function", a Rust function

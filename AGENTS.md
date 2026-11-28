@@ -52,10 +52,10 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 
 ## Rules
 
-- Never commit, push, or stage. The author reviews and commits; draft the commit message: a
+- Never commit or push; staging is fine. The author reviews and commits; draft the commit message: a
   short subject line (`feat:` / `fix:` / `refactor:` / `chore:` / `docs:` prefix, under about 72
-  characters) ending with the chunk id, as `(PAN12)`, a blank line, then a body of bullets, one
-  per change, wrapped at 72 columns.
+  characters) ending with the chunk id, as `(PAN12)`, a blank line, then a body of bullets, one per
+  change, wrapped at 72 columns.
 - One chunk at a time. When it lands, in the same chunk: delete its roadmap entry, add its
   changelog line (the instructions are in a comment at the top of the file), and record new
   decisions, deferrals and issues.

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D130.**
+**Next: D132.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -919,7 +919,7 @@ never reused.
 - **D108** A missing piece costs only itself. A quest role whose actor is missing stays unbound and
   is logged, as a missing fixture is, and the quest goes on (D47). A scripted aspect whose module is
   missing or fails to compile is not attached, and its instance's data for it is kept as written, so
-  a save writes it back unchanged (X20). A goal `tree` that fails to compile disables the aspects
+  a save writes it back unchanged (X20). A goal `task` that fails to compile disables the aspects
   that use it, not its module, as a formula in an asset fails alone (D69). Reversing it means a
   module's error taking its precinct or its character with it. (PAN99)
 - **D109** Routes come from a port of faery's `NavRouteTask`, not a crate, since Panoply builds its
@@ -1153,3 +1153,25 @@ never reused.
   overrides the instance's `MarkerPath` without its pencil, against D128, since the path has no
   field but its points for the override to freeze. Reversing it means an edit mode, whose toggle
   decides what the gizmo and Delete act on. (PAN102c)
+- **D130** Goal trees are declarations in SAGA, in a package's `goals` block and in `task`s used
+  with arguments ([behavior.md](behavior.md), Format); the JSON prototype is dropped. A node's
+  fields come from its Rust goal type's reflection, a `Formula<T>` field a formula and any other a
+  constant: a literal, a task's parameter, a package's config field or a module `const`, fixed as
+  the tree spawns. So a goal type is written once, in Rust, and SAGA learns it by registering it.
+  `when`, `priority` and `weight` are components of their own, not fields of every goal type, and a
+  misplaced one is a compile error, since a `task` use expands in place and the compiler sees each
+  tree whole. What a goal must undo (a tool held, a conversation's screen) is a scoped goal whose
+  `exit` runs however it ends, `Wield [ ... ]` rather than paired `Equip` and `Unequip` steps, which
+  a pre-empted tree never finishes. Given up: computed constants, and a tree built by code (a patrol
+  from a list), which aspects as values allowed. Reversing it means trees as values or as data in
+  assets. (PAN134k)
+- **D131** A fixture says how it is worked, in a scripted `Workstation` aspect (its tool, clip and
+  distance), as *The Sims*' objects advertise their uses, and one `UseFixture` task reads it: a
+  node's constant may read config through an accessor of `self` or of the fixture or wall a
+  `SceneryLabel` names, fixed as the tree spawns ([behavior.md](behavior.md), Format). So a
+  character's package names only the fixture, every cook pot is worked alike, and a variant inherits
+  its use by `extends`. The same read gives each instance its own value in an exemplar's package,
+  such as a guard's path from an aspect of its instance (D121). State is never read this way, since
+  a constant cannot follow it. Given up: a character working one fixture its own way, which needs a
+  task of its own. Reversing it means tools and clips written in every package that uses a fixture.
+  (PAN134k)

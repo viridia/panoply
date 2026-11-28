@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN138.**
+**Next: PAN139.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -286,37 +286,37 @@ were PNGs of the same size as these, so theirs likely carry over.
   layers a sensor senses is native config, since physics reads it; a finer filter is a formula over
   the sensor's occupants (a heavy enough object on a plate), once a puzzle needs one (X140). Beside
   them: triggers (a circle or rectangle the player enters), encounter zones, waymarks for scripted
-  NPC events, and patrol paths, fixtures that goals name ([goal-format.md](goal-format.md), Open).
-  One element signals another through cells, a formula over the other's state, wherever a formula
-  can say it, and through an event only where none can: engines built on events, such as the
-  Creation Kit, tangle when several signals must be correlated. Which parts are native aspects and
-  which are SAGA is to decide. Elements are wired by D122's signal bindings, each held by the sink
-  and filled two ways, never by typing: by picking in the world, or from a popup listing instances
-  to browse, with a filter, as PAN35's chooser does. The popup lists the labelled instances in the
-  index, across the game, and the loaded precincts' unlabelled keyed instances by exemplar and
-  place. A bound instance gets a key (D87). The editor draws a selected sink's wires, and a selected
-  source's from the reverse index (D122), and lists the bindings that name a selected instance;
-  copying a trap with its source binds the copy to the copied source. Hovering or focusing a
-  binding's row highlights its wire: the row, a binding's own kind as `ExemplarRef`'s is, names its
-  source, and its picking observers and `InputFocus` set the wire that is drawn highlighted. Logic
-  over several signals is a gate, a placed instance with a native visualization aspect giving its
-  gizmo in the editor (icon, shape, color) and a scripted logic aspect whose inputs are bindings and
-  whose output is a signal. faery's `triggerGroup`, plates carpeting an area acting as one, is
-  `SignalInputs` set to any; each plate still depresses under whatever is on it. Precedents:
-  Planet's Edge's logic tiles beyond the map's edge, Source's `logic_relay`, and Unreal's placed
-  Blueprint actors with picked references. A precinct is named by its realm and coordinates, and is
-  like a module: its walls and fixtures that others can refer to are its exports, by key
-  ([instances.md](instances.md), Ids). A reference into a precinct that is not loaded suspends the
-  formula reading it ([saga.md](saga.md), Values). faery's notes, of unknown currency, and likely to
-  differ from what Panoply builds: in `design/Scripting.md`, a reference syntax, an `Instance`
-  observable that is null while its target is not loaded, a `StructureRefNode` watching structures
-  load and unload, and global variables or lazily loaded scope objects for long-range wiring; global
-  references by realm and coordinates in `design/scripting/predicates.md`; animated instances
-  (moving parts) kept apart from static instancing in `engine/src/models/InstancedModels.ts`. The
-  first gate is PAN79a's trap's second part, which faery never built: once past the spears, the
-  player throws a switch that locks them down, so the follower on the plate can rejoin the party;
-  the trap is then open while the plate is pressed or the switch is on, logic across three entities.
-  Then PAN6's door opened by a button ([goals.md](goals.md), step 4).
+  NPC events, and patrol paths, fixtures that goals name ([behavior.md](behavior.md), Format). One
+  element signals another through cells, a formula over the other's state, wherever a formula can
+  say it, and through an event only where none can: engines built on events, such as the Creation
+  Kit, tangle when several signals must be correlated. Which parts are native aspects and which are
+  SAGA is to decide. Elements are wired by D122's signal bindings, each held by the sink and filled
+  two ways, never by typing: by picking in the world, or from a popup listing instances to browse,
+  with a filter, as PAN35's chooser does. The popup lists the labelled instances in the index,
+  across the game, and the loaded precincts' unlabelled keyed instances by exemplar and place. A
+  bound instance gets a key (D87). The editor draws a selected sink's wires, and a selected source's
+  from the reverse index (D122), and lists the bindings that name a selected instance; copying a
+  trap with its source binds the copy to the copied source. Hovering or focusing a binding's row
+  highlights its wire: the row, a binding's own kind as `ExemplarRef`'s is, names its source, and
+  its picking observers and `InputFocus` set the wire that is drawn highlighted. Logic over several
+  signals is a gate, a placed instance with a native visualization aspect giving its gizmo in the
+  editor (icon, shape, color) and a scripted logic aspect whose inputs are bindings and whose output
+  is a signal. faery's `triggerGroup`, plates carpeting an area acting as one, is `SignalInputs` set
+  to any; each plate still depresses under whatever is on it. Precedents: Planet's Edge's logic
+  tiles beyond the map's edge, Source's `logic_relay`, and Unreal's placed Blueprint actors with
+  picked references. A precinct is named by its realm and coordinates, and is like a module: its
+  walls and fixtures that others can refer to are its exports, by key ([instances.md](instances.md),
+  Ids). A reference into a precinct that is not loaded suspends the formula reading it
+  ([saga.md](saga.md), Values). faery's notes, of unknown currency, and likely to differ from what
+  Panoply builds: in `design/Scripting.md`, a reference syntax, an `Instance` observable that is
+  null while its target is not loaded, a `StructureRefNode` watching structures load and unload, and
+  global variables or lazily loaded scope objects for long-range wiring; global references by realm
+  and coordinates in `design/scripting/predicates.md`; animated instances (moving parts) kept apart
+  from static instancing in `engine/src/models/InstancedModels.ts`. The first gate is PAN79a's
+  trap's second part, which faery never built: once past the spears, the player throws a switch that
+  locks them down, so the follower on the plate can rejoin the party; the trap is then open while
+  the plate is pressed or the switch is on, logic across three entities. Then PAN6's door opened by
+  a button ([goals.md](goals.md), step 4).
 - **PAN106 Containers.** *Needs:* PAN71, PAN126. What a container holds. An open chest shows its
   contents on an inventory screen whose style its container type names (`chest`, `stone` and
   `corpse` in `assets/modals/containers/`), with the container's name and its item list placed where
@@ -459,16 +459,6 @@ from poses to faery's first demo, a guardsman walking a patrol path (`Patrol.tsx
 simplest. The goals that come after these (wander, fixture use, park, remarks, the goal inspector of
 R55) wait in X17.
 
-- **PAN134k Goal syntax.** Docs only. Exemplars.md's sketch of goal trees as SAGA declarations
-  (Packages written in SAGA) becomes behavior.md's Format, tested by writing in it every tree the
-  PAN134 chunks plan: the guardsman's poses, Random, Travel loop and patrol, Sigrid's UseBroom,
-  Ivy's day, with one `tree UseFixture` for faery's four work trees, and PAN134b's turn to face the
-  player, with `when` and `priority`; then listing what does not fit. It settles: how a package
-  reaches an instance (a scripted aspect, D107, on the instance or its exemplar, in place of
-  `instance_trees.rs`); `Priority` and `GoalWeight`, components in Rust, written as fields of a
-  node; typed references (a fixture by label, an item, a clip) and units; parameter defaults and
-  `as` bindings; how SAGA reads the Rust goal types' fields, through reflection as scripted aspects
-  read native ones; and whether goal-format.md's JSON prototype goes.
 - **PAN134g Random.** `Random { no_repeat }` (R51) picks one child, by the relative `GoalWeight`
   component each child may carry (1 without one), as faery's `weight` did, re-chosen on restart. A
   weight on a node whose parent is not a `Random` is reported when the tree spawns. The guardsman's
@@ -501,52 +491,98 @@ R55) wait in X17.
   contingent, repeat, timeout, cooldown) and the leaves Wait and LookAt, checked by `cargo test` on
   trees built in Rust, with one in play. Wait brings the wake a goal asks for (R49): evaluated again
   in N seconds, with no action finishing.
-- **PAN134d Trees in SAGA.** *Needs:* PAN134c, PAN134k, PAN135. Trees declared in PAN134k's syntax, in
-  packages that are scripted aspects, in place of `instance_trees.rs`: the guardsman's tree moves
-  into a package on his instance. `when` and `priority` parse, and PAN134b runs them.
+- **PAN134d Trees in SAGA.** *Needs:* PAN134c, PAN135. Trees declared as behavior.md's Format has
+  them, in packages that are scripted aspects, in place of `instance_trees.rs`: the guardsman's tree
+  moves into a package on his instance. `when` and `priority` parse, and PAN134b runs them.
+  - Each spawned node carries its declaration's source location, through any task's expansion, so a
+    goal's warning names the line that wrote it, as a BSN tree's Rust would.
+  - An actor's trees dump as text, each node's type, fields, state and source line, indented, from a
+    debug key and the remote protocol, so a plan reads it: a first goal inspector (R55).
+  - Tests stay split as behavior.md's Testing has it: the runtime's on trees built in Rust.
 - **PAN134i Sigrid's day.** *Needs:* PAN134d, PAN134h. `ryba.sigrid` sweeps her house in
   holm-overland, as faery's `sigrid` did by day (`behaviors/tambry.tsx`): a looping Sequence of a
-  `UseBroom` subtree (`work.ts`) for her area, `sigrid.sweep` (a circle of 2.7 m round her).
+  `UseBroom` subtree (`work.ts`) for her area, `tambry.sigrid.sweep` (a circle of 2.7 m round her).
   UseBroom wanders, wields the broom, sweeps, and puts it away.
+  - First, before any `.saga` text names them, Tambry's scenery labels take the town's prefix, since
+    labels are unique across the game ([instances.md](instances.md), Ids) and Marheim's inn will
+    want `inn.bench.1` too: each of the 41 in `holm-overland/p010-p016` but `tambry.music`, the
+    person-named ones too (`ivy.bed` becomes `tambry.ivy.bed`, `bsmith.forge`
+    `tambry.bsmith.forge`), renamed in the editor, which rewrites the index. Actors keep their names
+    (`ryba.sigrid`), since a character is one person.
   - `Wander { area }` (R52) travels to a random reachable point within a `MarkerArea` fixture in the
     actor's precinct, named by its label as Patrol's path is: a point sampled in the shape and
     snapped to the mesh, sampled again if no route reaches it.
-  - `Equip { item }` and `Unequip` wield and drop an item at run time, through the bones the
-    `WieldedItems` aspect's items attach to, which today spawn only with the body. Leaving play puts
-    an equipped item away with the rest of the goals' work.
-  - The sweep is a `Pose` of `WorkBroom` held 3 s, as faery's was. faery's 1 s wait after it waits
-    for PAN134c's Wait.
-  - Her package is SAGA, and UseBroom a `tree` taking the area, so philo and serela can take it in
+  - `Wield { item }`, the first scoped goal ([behavior.md](behavior.md), Format), holds an item
+    while its child runs, through the bones the `WieldedItems` aspect's items attach to, which today
+    spawn only with the body, and puts it away however it ends. Its `exit` is the reset hook
+    `GoalEval` gains, so leaving play and pre-emption put the item away too. `Unequip` puts away
+    what an actor holds.
+  - The sweep is a `Pose` of `WorkBroom` held 3 s, then a 1 s `Wait`, as faery's was.
+  - Her package is SAGA, and UseBroom a `task` taking the area, so philo and serela can take it in
     theirs.
-  - By day only in faery; here all the time. Her night, sleeping in `sigrid.bed`, needs PAN121's
-    clock, PAN134b's conditions and fixture use (X17).
+  - By day only in faery; here all the time. Her night, sleeping in `tambry.sigrid.bed`, needs
+    PAN121's clock, PAN134b's conditions and fixture use (X17).
   - Proved in `plans/actors.py`: she wanders within her area, wields the broom while she sweeps, and
     holds none between sweeps.
 - **PAN134j Ivy's day.** *Needs:* PAN134g, PAN134i. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
-  (`inn.cookpot`), the two cutting boards (`inn.worktable.0`, `.1`), sweeping (`ivy.sweep`,
-  PAN134i's UseBroom) and standing at the counter (`ivy.counter`) for 10 s, then a 2 s wait.
-  - `UseFixture { fixture, mark, distance }` (faery's `SceneryInteraction`, R79) travels to the
-    nearest of a fixture's `use` marks by route length, within `distance`, and faces the fixture. It
-    is the first reader of `SceneryMarks`; PAN17b reads the same marks, and whichever lands first
-    adds the reading. The cook pot's mark is its centre, inside its collider, so a `distance` that
-    the collider leaves out of reach fails, as PAN134a's Travel fails a route short of reach.
-  - faery's UseCookPot and UseCuttingBoard (`work.ts`) are one SAGA `tree`, taking the fixture, the
-    tool and the clip: a Contingent of LookAt, Equip (`StirringSpoon`, `KitchenKnife`), a Pose
-    (`KitchenStir`, `KitchenWork`) held 4 s, and Unequip (R80).
+  (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
+  (`tambry.ivy.sweep`, PAN134i's UseBroom) and standing at the counter (`tambry.ivy.counter`) for 10
+  s, then a 2 s wait.
+  - `Travel`'s `to` takes the rest of `GoalTarget` ([behavior.md](behavior.md), Format): a fixture
+    by its label, and `Mark`, the nearest of a fixture's marks of a name by route length, within
+    `distance` (faery's `SceneryInteraction`, R79). It is the first reader of `SceneryMarks`; PAN17b
+    reads the same marks, and whichever lands first adds the reading. The cook pot's mark is its
+    centre, inside its collider, so a `distance` that the collider leaves out of reach fails, as
+    PAN134a's Travel fails a route short of reach.
+  - faery's UseCookPot and UseCuttingBoard (`work.ts`) are one SAGA `task UseFixture`, taking only
+    the fixture, whose `Workstation` (D131) gives the tool, the clip and the distance: a Contingent
+    of the Travel to its `use` mark, LookAt, and a Wield of a Pose held 4 s (R80). `CookPot` and
+    `CuttingBoard` in `furnishings.exem.json` get theirs (`StirringSpoon` and `KitchenStir`,
+    `KitchenKnife` and `KitchenWork`), and constants learn to read config through an accessor, here
+    of the fixture. Pushed off her mark, she puts the tool away, walks back and starts again; the
+    Contingent sees the push only if Travel's arrival is a value reactions track, a memo with slack
+    as `proximity` is, not a test made when an action ends.
   - The counter is a Travel to a fixture named by its label.
-  - Her night, sleeping in `ivy.bed`, and her conversation are PAN121's, PAN134b's and PAN120a's.
+  - Her night, sleeping in `tambry.ivy.bed`, and her conversation are PAN121's, PAN134b's and
+    PAN120a's.
   - Proved in `plans/actors.py`: within a few picks she works at two different stations, each time
     standing at a use mark, facing the fixture, with its tool in hand.
 - **PAN134b Priorities and conditions.** *Needs:* PAN134d. Several trees on an actor, run in R47's
-  priority bands, a `Priority` component on a tree's root, since priority means nothing below it
-  (one elsewhere is reported when the tree spawns); a goal's `when`, at any depth, a reactive
-  formula, skipped while false and restarted when it turns true (R50); and a higher goal pre-empting
-  a lower one's body action. Proved by the guardsman turning to face the player within 2 m, a
-  `FaceToward` leaf, and walking on once they leave: saga.md's first character goal.
+  priority bands, a `GoalPriority` component on a tree's root, since priority means nothing below it
+  (one elsewhere is reported when the tree spawns, and in SAGA as it compiles); a goal's `when`, at
+  any depth, a reactive formula, skipped while false and restarted when it turns true (R50); and a
+  higher goal pre-empting a lower one's body action. Proved by the guardsman turning to face the
+  player within 2 m, a `FaceToward` leaf, and walking on once they leave: saga.md's first character
+  goal.
 - **PAN134e Pursue.** *Needs:* PAN134b. A moving target (R52): replanning as it moves 1 m, pace by
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
   the hero with it.
+- **PAN138 Utility choice.** *Needs:* PAN134b, PAN134j. X104's mechanism, proved without combat:
+  Poul and Sigrid share the Ryba smithy in holm-overland by a division of labor, each choosing its
+  next work by utility. faery's Poul chose at random between the forge and the anvil
+  (`tambry.bsmith.forge`, `tambry.bsmith.anvil`, `UseForge` and `UseAnvil` in `work.ts`); here both
+  choose among the smithy's stations, the forge, the anvil and the grindstone, and Sigrid's
+  sweeping.
+  - All are placed in `holm-overland/p010-p016`. The forge is a wall tile (`wall-tiles.exem.json`),
+    so its `Workstation` is on a wall, as D131's `SceneryLabel` allows.
+  - The grindstone (`tambry.bsmith.gs.wheel`) has use marks but no clip of its own yet, so its
+    `Workstation` plays `Labor`, as faery's `UseGrindstone` did, with no tool. Its stool
+    (`tambry.bsmith.gs.stool`) waits for parking (R56, X17), so it is worked standing.
+  - `Choose`, a composite picking one child by its `utility`, a node field and a reactive formula as
+    `when` is, at random among the children within a margin of the best, the roll native and seeded;
+    the chosen child is state on the node, which other actors' formulas read.
+  - The scores: a station scores higher the nearer it is and the longer since anyone worked it, and
+    near nothing while someone else works it. Each worker's leaning to its own trade, which stations
+    each favours, is config its formulas read, the author's to set.
+  - The time since a station was worked is state on its `Workstation`, which `UseFixture` sets as
+    its work ends: the first goal that writes state (R52's mutate state), as an effect field.
+  - The anvil does not fit `Workstation` as D131 has it: faery's smith held a hammer and tongs at
+    once, and the grindstone holds nothing, so `tool` becomes a list, possibly empty, which `Wield`
+    holds together. faery's anvil also struck a sound in time with the clip, which waits.
+  - Proved in `plans/actors.py`: the two are never at one station at once, each works more than one
+    station over a dozen picks, the station left longest is picked first more often than not, and a
+    rerun with the same seed picks the same.
 
 ## Portals
 
@@ -708,9 +744,12 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   screen. The screen always offers a way out, which a set shadows by `id`, as `Guardsman.Lunch`
   does: in faery the exit came from whichever set held a `goodbye` (one in `village.json`), so a
   conversation could lose its exit with no error. A Talk interaction on an actor (D114), its effect
-  a host command that starts the conversation. The guardsman, on PAN134h's patrol, stops and faces
-  the player while they talk, a goal of higher priority whose `when` is the conversation, and walks
-  on after it. Option conditions are on-demand formulas (D116).
+  a host command that asks the actor to talk. The actor's `Converse` tree
+  ([behavior.md](behavior.md), Format), `when` asked, puts away what it holds, faces the player, and
+  runs `Conversation`, a native scoped goal that makes it the one speaking, opens the screen,
+  gestures while it is open, and ends its part however the conversation ends. Where the line between
+  native and scripted steps falls is this chunk's to find. The guardsman, on PAN134h's patrol, stops
+  for it, and walks on after. Option conditions are on-demand formulas (D116).
 - **PAN120b Quest and inventory.** *Needs:* PAN120a. The `Quest` catalog kind and quest state:
   stages whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from dialogue
   by `gostage`, and a stage's entry taking the lunch from the player. A native `Inventory` with

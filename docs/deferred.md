@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X154.**
+**Next: X155.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -423,11 +423,26 @@ dropped, not deferred. Numbers are never reused.
 - **X103** Style sheets for the game UI's widgets, as designed in
   [widget-styles.md](widget-styles.md). *Gate:* the first game-UI widget beyond the interaction
   prompt.
-- **X104** Combat strategy in goals, faery's weakest area. Priorities stay fixed, so a band still
-  wins over the bands below it; goals of equal priority are ordered by a utility score, a formula
-  computed from the situation (threat, range, health, what is ready). The score is a memo, so it
-  wakes goals only when it changes (R49), and a rival tactic takes over only when it leads by a
-  margin, so close scores do not flap. *Gate:* X17's goals run, and an NPC fights back.
+- **X104** Combat strategy in goals, faery's weakest area: rush the player, shoot from a distance,
+  or heal a comrade. Priorities stay fixed, so a band still wins over the bands below it; within a
+  band a utility score decides, a formula computed from the situation (threat, range, health, what
+  is ready), as dual utility (Kevin Dill, *Game AI Pro*) has it, priority the rank and utility the
+  weight. `utility` is a node field as `when` is ([behavior.md](behavior.md), Format), read by
+  whichever parent chooses: the root, among goals of one band, or `Choose`, a composite picking one
+  child, as "kill the player" picks its tactic. `Random`'s constant `weight` is the same choice
+  without the formulas.
+  - The score is a memo, so it wakes goals only when it changes (R49), and a rival tactic takes over
+    only when it leads by a margin, so close scores do not flap.
+  - Henchmen differ: the choice is weighted at random among the options near the best, the roll made
+    natively as the actor chooses, from the seeded generator, since a reactive formula may not roll
+    ([saga.md](saga.md), Formulas and effects). Temperament (prefers the bow, reckless) is config
+    the formulas read, variety the author sets.
+  - Coordination: a tactic scores lower when allies already hold it (two in melee, one healing), as
+    *F.E.A.R.*'s squads did, so the chosen tactic is state on its node that other actors' formulas
+    read.
+
+  PAN138 builds the mechanism on the smithy's work; what is left is combat's scores. *Gate:* X17's
+  goals run, and an NPC fights back.
 - **X105** Sweep the game's per-frame systems for workarounds that satisfy the borrow checker at a
   cost: a query collected into a `Vec` before mutating, a cloned handle or asset, `mem::take` or
   `resource_scope` around a resource. Each is fine alone; many in a hot path stand in for a split of
@@ -690,9 +705,9 @@ dropped, not deferred. Numbers are never reused.
   better over a dark or busy scene, and overlapping shapes brighten rather than hide each other.
   *Gate:* an overlay that alpha blending makes hard to read.
 - **X151** A direction marker: a marker aspect whose overlay draws the fixture's facing, for a
-  marker whose facing is data, as `ivy.counter`'s is (which way Ivy faces behind her counter). faery
-  drew an arrow on any marker with `showOrientation`; PAN102 drops it, since an area and a path
-  ignore their facing. *Gate:* something reads a marker's facing.
+  marker whose facing is data, as `tambry.ivy.counter`'s is (which way Ivy faces behind her
+  counter). faery drew an arrow on any marker with `showOrientation`; PAN102 drops it, since an area
+  and a path ignore their facing. *Gate:* something reads a marker's facing.
 - **X152** Tooltips on the property editor's aspect panes: an inherited aspect's naming the exemplar
   it comes from, the × saying whether it reverts an override or removes an aspect, and a missing
   aspect's warning naming why it cannot attach at its defaults (D121), as the field with no default.
@@ -702,3 +717,9 @@ dropped, not deferred. Numbers are never reused.
   ([bevy#26692](https://github.com/bevyengine/bevy/issues/26692)), so PAN28g can add an exemplar to
   a loaded catalog under its `file#Label` path. I103 has the other candidates. *Gate:* a Bevy bump
   that includes it.
+- **X154** Bindings in goal trees, `Node { ... } as name [ ... ]`: a node publishes a value, a
+  component on its entity set before its children run, which formulas in its subtree read as
+  `name.field`, tracked as any component read is ([behavior.md](behavior.md), Format). faery's work
+  trees used one for the fixture's position, which `LookAt { target: Scenery(fixture) }` reads
+  directly. *Gate:* the first goal whose subtree reads a value only it computes, such as a pursued
+  target's last seen position.

@@ -337,44 +337,14 @@ is written. Two forms:
   its fields and trees. Whether a field is a formula is the goal type's: a `Formula<bool>` such as
   `when` compiles its expression as a formula, re-evaluated as the world changes; any other field
   takes a constant or a parameter of its tree, fixed as the tree is instantiated, as BSN's props
-  are. A `tree` declares its parameters with types, and a node that publishes a value to its subtree
+  are. A `task` declares its parameters with types, and a node that publishes a value to its subtree
   is bound by name (`as interaction`). Nodes nest as QML's objects do, children in `[ ... ]` as in
-  BSN. faery's Ivy, sketched:
+  BSN. Settled as [behavior.md](behavior.md)'s Format, with faery's trees written in it.
 
-  ```rust
-  aspect Ivy {
-      goals {
-          Converse { when: self.targeted_by_player, priority: Social }
-          Sleep { when: hour_between(11, 7), priority: Health, target: fixture("ivy.bed") }
-          Sequence { loop: true } [
-              Random { norepeat: true } [
-                  UseFixture { fixture: "inn.cookpot", distance: 0.4,
-                               tool: StirringSpoon, clips: [KitchenStir, KitchenWork] }
-                  UseFixture { fixture: "inn.worktable.0", distance: 0.6, ... }
-                  UseBroom { area: "ivy.sweep" }
-                  Contingent [ WalkTo { target: "ivy.counter" }  Wait { delay: 10 } ]
-              ]
-              Wait { delay: 2 }
-          ]
-      }
-  }
-
-  tree UseFixture(fixture: FixtureRef, mark: String = "use", distance: f32,
-                  tool: ItemRef, clips: [Clip]) {
-      SceneryInteraction { target: fixture, mark, distance } as interaction [
-          Contingent [
-              LookAt { target: interaction.position }
-              Equip { item: tool, instant: true }
-              Pose { delay: 4, clips, repeat: true }
-              Unequip { instant: true }
-          ]
-      ]
-  }
-  ```
-
-  It answers most of what [goal-format.md](goal-format.md)'s JSON leaves open: parameters are typed
-  in the signature, scoped values are bindings, faery's four work trees are one, and it is about as
-  long as faery's TSX.
+  Against JSON, which a prototype tried before this: parameters are typed in the signature, checked
+  as the module compiles rather than by a schema that cannot know which tree a node uses; faery's
+  four work trees are one; and the trees are about as long as faery's TSX, where the JSON was twice
+  as long, mostly its nesting of `subgoals`.
 
 Either way:
 
@@ -389,7 +359,7 @@ Either way:
   editor's walk of its declaration (PAN104b) and an aspect of the instance's own (D121). Values that
   vary by placement are mostly references: a patrol path is a fixture, edited in the world, which a
   guard package's field names (naming across precincts is PAN79's).
-- Each declaration fails alone, as a formula in an asset does: a `tree` that fails to compile
+- Each declaration fails alone, as a formula in an asset does: a `task` that fails to compile
   disables the aspects that use it, not its module.
 - Against: SAGA grows from formulas to declarations, with tooling to match, though scripted aspects
   (PAN104) already pay most of it.
