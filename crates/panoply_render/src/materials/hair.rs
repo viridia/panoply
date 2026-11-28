@@ -10,7 +10,11 @@ use bevy::{
 /// highlight shows too.
 pub type HairMaterial = ExtendedMaterial<StandardMaterial, HairExtension>;
 
+/// Bindless, so that the hair materials share a bind group and batch with one another. It has no
+/// resources, but its index table, after `StandardMaterial`'s at binding 100, keeps one unused entry:
+/// Bevy creates no buffer for an empty table, and then panics binding it.
 #[derive(AsBindGroup, TypePath, Debug, Clone, Default, Asset)]
+#[bindless(index_table(range(50..51), binding(100)))]
 pub struct HairExtension {}
 
 impl MaterialExtension for HairExtension {
