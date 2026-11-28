@@ -233,6 +233,10 @@ calls for work becomes an issue in [issues.md](issues.md).
   same code after `cargo clean -p` of every workspace crate (7.25 to 7.33 ms), which Bevy's build
   survives. Before blaming a change for a `perf.py` regression, clean the workspace crates and
   measure again.
+- Background load skews `perf.py` (PAN134a, 2026-11-28): with macOS's `mediaanalysisd` at 70% CPU,
+  likely analysing a screen recording of the game for Live Text, every stop ran 1 to 3 ms slower and
+  the editor view about 3 ms, at an uneven frame rate (50 to 100 fps), for code that measured as
+  before once it quit. Before trusting a run, check Activity Monitor for anything busy.
 - Bevy's transform gizmo, at Bevy a35f1b5 (PAN92, 2026-11-25; `bevy_gizmos/src/transform_gizmo.rs`,
   `bevy_gizmos_render/src/transform_gizmo_render.rs`): opt-in (`TransformGizmoPlugin`); its render
   plugin comes with `GizmoRenderPlugin` when PBR is there. One entity at a time carries

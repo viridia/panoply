@@ -467,10 +467,25 @@ confirmed by running something or only by reading. Numbers are never reused.
   corner: the clip, AI-generated, wanders from the origin, the generator ignoring prompts to dance
   in place. Candidates: a clip that stays in place, or a pose corner further from the wall. Seen by
   the author (PAN134a).
-- **I111** How a goal tree responds to a body action's failure (`ActionFailed`) is undecided: today
-  the leaf fails, its Sequence fails, and the root warns and leaves the actor idle. The author has
-  ideas but no concrete cases yet; the first are likely a route blocked for good (a door locked
-  after the plan) and a fixture taken by another actor. Discussed with the author (PAN134a).
+- **I111** How an actor responds to a goal's failure is undecided: today the leaf fails, its
+  Sequence fails, and the root warns and leaves the actor idle for good. The way to decide is to
+  provoke failures in play and judge what reads right dramatically, character by character, before
+  committing to a mechanism. Discussed with the author (PAN134a).
+  - Responses to try: emote, as the character would (a shrug, a curse, a remark); wait and retry; do
+    something else; give up and go home; for a scheduled NPC no one is watching, arrive anyway, as
+    Bethesda's RPGs teleport a stuck NPC.
+  - Failures to provoke: the player standing in the guard's doorway; a door locked after the route
+    was planned; a fixture another actor holds; a target across water.
+  - Mechanisms, from prior art: try/catch, the tree's own children as the body and another relation
+    as the fallbacks, which assumes one response per failure; a higher-priority goal whose `when`
+    reads the failure, which needs the failure as data. Behavior trees handle failure in the parent
+    composite: a selector (R51's `ranked`) is try/catch with ordered fallbacks, and branches tell
+    failures apart by conditions on state, not by kind of failure, a failing goal writing down why
+    (Unreal's blackboard) only when a branch needs it. GOAP records the cause in working memory and
+    replans around it. Utility AI scores a recent failure down, or puts it on cooldown, so something
+    else wins; The Sims shows the failure as a balloon, so it reads as character, not a bug.
+  - A failed root left idle for good is the one response that is plainly wrong; a retry after a
+    delay is the smallest default.
 - **I112** Travel turns on a dime at each waypoint, which suits a test but not an actor walking a
   patrol, whose turns would be softened, rounding the corner. Candidates: a turn radius in
   `travel_actors` at a pace's speed, or cutting the corner once within a distance of it, as `passed`
