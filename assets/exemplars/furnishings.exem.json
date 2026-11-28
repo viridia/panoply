@@ -123,7 +123,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/carpentry.glb#Cask"
+          "asset": "scenery/models/carpentry.glb#Cask",
+          "offset": [0, 0.02, 0]
         }
       ],
       "SceneryColliders": [
