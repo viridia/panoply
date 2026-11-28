@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use crate::{actor_control::angle_between, ActorIntent, ActorMotion};
+use crate::{actor_control::angle_between, ActorIntent, ActorMotion, RouteTo};
 
 /// How near a waypoint, across the ground, counts as there, in m.
 const ARRIVAL_DISTANCE: f32 = 0.05;
@@ -55,9 +55,17 @@ fn passed(at: Vec2, from: Vec2, waypoint: Vec2, next: Vec2) -> bool {
     past && at.distance(waypoint + leg * t) <= LEG_TOLERANCE
 }
 
-/// Triggered on an actor when its body action finishes (R45).
+/// Triggered on an actor when its body action finishes (R45), once the action's component is
+/// gone, so whatever the trigger wakes sees the action over.
 #[derive(EntityEvent, Debug)]
 pub struct ActionFinished {
+    pub entity: Entity,
+}
+
+/// Triggered on an actor when its body action gives up short of finishing, once the action's
+/// component is gone, as for [`ActionFinished`].
+#[derive(EntityEvent, Debug)]
+pub struct ActionFailed {
     pub entity: Entity,
 }
 
@@ -89,7 +97,8 @@ pub(crate) fn travel_actors(
                 heading: motion.facing,
                 speed: 0.0,
             };
-            commands.entity(entity).remove::<TravelTo>();
+            // Travel's end is its route's too, if it has one.
+            commands.entity(entity).remove::<(TravelTo, RouteTo)>();
             commands.trigger(ActionFinished { entity });
             continue;
         };

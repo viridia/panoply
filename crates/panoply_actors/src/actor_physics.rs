@@ -72,6 +72,26 @@ pub struct ActorMotion {
     pub stalled_from: Vec3,
 }
 
+impl ActorMotion {
+    /// An actor at rest at `position`, facing `facing`, over ground it has yet to land on.
+    pub fn standing_at(position: Vec3, facing: f32) -> Self {
+        Self {
+            position,
+            previous: position,
+            facing,
+            previous_facing: facing,
+            vertical_speed: 0.0,
+            grounded: false,
+            ground_normal: Vec3::Y,
+            falling: false,
+            last_stood: position,
+            push: Vec2::ZERO,
+            stalled_ticks: 0,
+            stalled_from: position,
+        }
+    }
+}
+
 /// The ticks in a row an actor stalls before it counts as blocked (R22), as faery's.
 const BLOCKED_TICKS: u32 = 3;
 
@@ -221,22 +241,11 @@ pub(crate) fn start_actor_physics(
         let ground = physics
             .world()
             .cast_ray(&ray, GROUND_RAY_LENGTH, true, blocking());
+        // Over ground, as the ray found, so where it stands is where it last stood.
         if ground.is_some() {
-            commands.entity(entity).insert(ActorMotion {
-                position,
-                previous: position,
-                facing,
-                previous_facing: facing,
-                vertical_speed: 0.0,
-                grounded: false,
-                ground_normal: Vec3::Y,
-                falling: false,
-                // Over ground, as the ray found.
-                last_stood: position,
-                push: Vec2::ZERO,
-                stalled_ticks: 0,
-                stalled_from: position,
-            });
+            commands
+                .entity(entity)
+                .insert(ActorMotion::standing_at(position, facing));
         }
     }
 }

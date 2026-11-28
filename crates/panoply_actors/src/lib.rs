@@ -33,13 +33,14 @@ pub use actor_animation::{ActorAnimationState, ActorArmature, ActorIdle, PlayCli
 pub use actor_aspect::{ActorScale, ClipsFile, CollisionSize, Skin};
 pub use actor_bump::{actor_weight, ActorFooting};
 pub use actor_control::{
-    ActorIntent, PlayerActor, PlayerControl, PlayerFast, PlayerInteract, PlayerTurn, PlayerWalk,
+    ActorIntent, Pace, PlayerActor, PlayerControl, PlayerFast, PlayerInteract, PlayerTurn,
+    PlayerWalk,
 };
 pub use actor_features::ActorFeature;
 pub use actor_model::*;
 pub use actor_physics::{capsule, ActorHeld, ActorMotion, ActorResting};
 pub use actor_route::RouteTo;
-pub use actor_travel::{ActionFinished, TravelTo};
+pub use actor_travel::{ActionFailed, ActionFinished, TravelTo};
 pub use actor_wield::WieldedItem;
 pub use health::{Health, HealthMax, HealthState};
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
@@ -58,10 +59,12 @@ use self::actor_probe::{
     clear_probed_interaction, probe_interaction, spawn_interaction_prompt, update_interaction_key,
     update_interaction_prompt, InteractionKey, ProbedInteraction,
 };
-use self::actor_route::{end_route, finish_route, plan_routes, replace_route, replan_blocked};
+use self::actor_route::{end_route, plan_routes, replace_route, replan_blocked};
 use self::actor_travel::travel_actors;
 use self::actor_wield::{attach_wielded_items, spawn_wielded_items};
-use self::precinct_actors::{mark_precinct_actors, spawn_precinct_actors};
+use self::precinct_actors::{
+    mark_precinct_actors, put_back_precinct_actors, spawn_precinct_actors,
+};
 use self::world_pick::{hide_idle_cursor, pick_world, spawn_world_backstop, WorldCursors};
 
 use self::actor_aspect::{Armature, ClipNames, Colors, Features, WieldedItems};
@@ -104,6 +107,7 @@ impl Plugin for ActorsPlugin {
             .register_type::<ActorFooting>()
             .register_type::<TravelTo>()
             .register_type::<RouteTo>()
+            .register_type::<Pace>()
             .register_type::<PlayClip>()
             .register_type::<ActorAnimationState>()
             .register_type::<ActorIdle>()
@@ -152,7 +156,10 @@ impl Plugin for ActorsPlugin {
                 ),
             )
             .add_systems(OnEnter(GameMode::Play), follow_player)
-            .add_systems(OnExit(GameMode::Play), clear_probed_interaction)
+            .add_systems(
+                OnExit(GameMode::Play),
+                (clear_probed_interaction, put_back_precinct_actors),
+            )
             .add_systems(
                 Update,
                 (
@@ -207,7 +214,6 @@ impl Plugin for ActorsPlugin {
             .init_resource::<ActorMaterials>()
             .add_observer(replace_route)
             .add_observer(end_route)
-            .add_observer(finish_route)
             .add_observer(bind_actor_skeleton)
             .add_observer(spawn_actor_features)
             .add_observer(bind_actor_feature)

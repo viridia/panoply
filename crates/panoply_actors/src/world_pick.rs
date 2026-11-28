@@ -20,9 +20,7 @@ use panoply_exemplar::{hover_cursor, OwnedAspects, DEFAULT_INTERACTION_CURSOR};
 use panoply_saga::SagaHost;
 
 use crate::{
-    actor_control::{PlayerActor, TROT_SPEED},
-    actor_physics::WALKABLE_NORMAL_Y,
-    RouteTo,
+    actor_control::PlayerActor, actor_physics::WALKABLE_NORMAL_Y, Pace, RouteTo,
 };
 
 /// How far from the camera a pointer's ray can hit something, in meters.
@@ -112,7 +110,7 @@ fn route_to_click(
     };
     commands
         .entity(player)
-        .insert(RouteTo::new(goal, CLICK_REACH, TROT_SPEED));
+        .insert(RouteTo::new(goal, CLICK_REACH, Pace::Trot.speed()));
 }
 
 /// Hides the cursor while it rests over the 3D view during play, as it would otherwise sit in the

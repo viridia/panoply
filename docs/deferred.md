@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X155.**
+**Next: X156.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -723,3 +723,8 @@ dropped, not deferred. Numbers are never reused.
   trees used one for the fixture's position, which `LookAt { target: Scenery(fixture) }` reads
   directly. *Gate:* the first goal whose subtree reads a value only it computes, such as a pursued
   target's last seen position.
+- **X155** A minimum distance for a goal's `Destination` (R52): arrived only between it and the
+  distance, and a route that ends outside the minimum, which `RouteQuery` cannot yet ask. An archer
+  closes to shooting range without coming within reach of a blade; a follower keeps elbow room from
+  the player and the other followers, so as not to be underfoot, while staying in conversation
+  range. *Gate:* ranged combat's approach, or followers (R86).

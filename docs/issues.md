@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I110.**
+**Next: I114.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -463,3 +463,19 @@ confirmed by running something or only by reading. Numbers are never reused.
   picked above ground: furniture such as tables and chairs, not animated, with colliders. Those that
   fail stand below y = 0, so picking may stop at a ground plane or clamp its ray there. Not
   investigated. Seen by the author.
+- **I110** The guardsman's `Dance1` puts his arm through the lair's wall at his path's north-east
+  corner: the clip, AI-generated, wanders from the origin, the generator ignoring prompts to dance
+  in place. Candidates: a clip that stays in place, or a pose corner further from the wall. Seen by
+  the author (PAN134a).
+- **I111** How a goal tree responds to a body action's failure (`ActionFailed`) is undecided: today
+  the leaf fails, its Sequence fails, and the root warns and leaves the actor idle. The author has
+  ideas but no concrete cases yet; the first are likely a route blocked for good (a door locked
+  after the plan) and a fixture taken by another actor. Discussed with the author (PAN134a).
+- **I112** Travel turns on a dime at each waypoint, which suits a test but not an actor walking a
+  patrol, whose turns would be softened, rounding the corner. Candidates: a turn radius in
+  `travel_actors` at a pace's speed, or cutting the corner once within a distance of it, as `passed`
+  already allows past a waypoint. Seen by the author in the guardsman's walk (PAN134a).
+- **I113** PAN134h does not say what an interrupted patrol does once it resumes: start again from
+  the first point, go on to the point it was heading for, or go to the path's nearest point. faery's
+  `Patrol` was a looping Sequence of Travels, so it did whatever resetting a pre-empted Sequence
+  did; here that is PAN134b's (R50). Raised by the author (PAN134a).

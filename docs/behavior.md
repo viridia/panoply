@@ -23,20 +23,23 @@ those pointers, because a combinator evaluates its active child and acts on the 
 same pass. The Rust goal types are a closed set per build; mods compose them.
 
 Evaluating a goal gives `Satisfied`, `Failed`, `Waiting`, or `Act`, with the body action to take
-(R48). A leaf returns its action rather than taking it, so the root can choose between trees
-before any is applied. An actor's trees are evaluated when one is rooted at it and when its body
-action finishes (`ActionFinished`), never every tick (R49). A tree that is satisfied or failed
-leaves its actor idle.
+(R48). A leaf returns its action rather than taking it, so the root can choose between trees before
+any is applied. An actor's trees are evaluated when one is rooted at it and when its body action
+finishes (`ActionFinished`) or gives up (`ActionFailed`), never every tick (R49); either is
+triggered once the action's component is gone, so a goal sees the action over. A tree that is
+satisfied or failed leaves its actor idle.
 
-Goals run only in play (`GameMode::Play`), so actors hold still while they are edited. Entering
-play evaluates every actor's trees. Leaving it ends each actor's body action, as a pre-emption,
-and resets its trees, so the next play starts them afresh rather than resuming where an edit may
-have changed them.
+Goals run only in play (`GameMode::Play`), so actors hold still while they are edited. Entering play
+evaluates every actor's trees. Leaving it ends each actor's body action, as a pre-emption, and
+resets its trees, so the next play starts them afresh rather than resuming where an edit may have
+changed them. It also puts each precinct actor back where its precinct places it, as Unreal's play
+in editor restarts the world, so an actor is edited where it was placed.
 
 | Goal | Does |
 | --- | --- |
 | `Sequence { looping }` | Each child once, in order, never back; looping, from the first again, the children reset. A child's failure fails it. A looping sequence that passes through its children without one acting waits, so it cannot spin. |
 | `Pose { clip, hold }` | Plays `clip` once, or looped for `hold` seconds, through `PlayClip`; satisfied when it ends. A species without the clip stands for as long. |
+| `Travel { to, pace }` | Goes to `to`, a `Point` so far, at a `Pace` (R17), by a `RouteTo`. Satisfied on arrival, checked first at every evaluation: within 0.25 m across the ground, height counting for nothing within a metre and for 5 m more beyond it, faery's floor test. Fails if no route reaches the point, or the route gives up blocked. |
 
 Until trees are read from SAGA (Format, below), a few labelled instances have trees written in Rust
 (`instance_trees.rs`), each spawned when its actor spawns.

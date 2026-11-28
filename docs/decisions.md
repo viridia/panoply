@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D133.**
+**Next: D134.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1181,3 +1181,12 @@ never reused.
   metal pixels, against about 4 ms a frame for a camera-wide environment map, and suits the outlined
   look better than a physically right one. Given up: reflections of the room around the object,
   which `LightProbe` volumes would give at a cost never measured. (PAN83)
+- **D133** `Travel` is designed afresh, not ported from faery's `createRoutePlanner.ts`, which made
+  its arrival test in four places, managed a search worker's requests, and woke its goal after each
+  step. Arrival is one pure test of position against a `Destination`, checked first at every
+  evaluation, so a goal that is there is satisfied however its route ended; the search is
+  synchronous, so the request is a component (`RouteTo`) that removing cancels; and a route that
+  gives up triggers `ActionFailed`, which the goal reads as failure. A route that cannot reach its
+  point fails the goal rather than walking to the nearest point it can, since a goal that settles
+  for near is a different goal. Given up: faery's `maintain`, which a Travel under a Contingent
+  becomes. Reversing it means the goal tracking the route's progress itself. (PAN134a)

@@ -464,33 +464,15 @@ R55) wait in X17.
   weight on a node whose parent is not a `Random` is reported when the tree spawns. The guardsman's
   tree picks among `Wave`, `Labor`, `StandPoint` and `StandGesture`; the draw is checked by
   `cargo test`.
-- **PAN134a Travel.** `Travel { to, pace }`, to a point. Leaving play, which stops goals, also puts
-  each precinct actor back where its precinct places it, as Unreal's play in editor restarts the
-  world, so an actor edited is where it was placed, not where its walk left it.
-  - `Travel` is a fresh design, not a port of faery's `createRoutePlanner.ts`, which held six jobs
-    in one closure: an arrival test made in four places, the lifecycle of a request to a search
-    worker, the check that a route improves on standing still, recovery when blocked, doors and
-    ladders, and waking its goal after each. Here arrival is one pure function of position and a
-    `Destination` (point, distance, minimum distance, tolerance), with faery's floor test
-    (`distanceWithElevation`), checked first at every evaluation. The search is synchronous, so the
-    request is `RouteTo`, and removing it cancels. A route whose end is short of reach (`Route` says
-    so) fails the goal; getting as near as possible is for a goal that asks it (PAN134e).
-    `RouteTo`'s blocked replanning stays, and where it gives up it triggers an `ActionFailed` beside
-    `ActionFinished`, in place of its warning. faery's `maintain` is a Travel under a Contingent
-    (PAN134c), doors are the route's (PAN16j), and ladders, `hurry` and secondary targets wait for a
-    need.
-  - Proved in `plans/actors.py`: the guardsman's tree, a looping Sequence of Travels to two points
-    typed in its table entry with a Pose at each, takes him to both and back.
-- **PAN134h Patrol.** *Needs:* PAN134a. `Patrol { path, looping, pace }` follows a `MarkerPath`
-  fixture in the actor's precinct, named by its label, typed for now. Unlike a Sequence of Travels,
-  the path is an asset the author edits, and following it is one body action, routed leg by leg, so
-  the goal is evaluated when the action ends or fails, not at each point. Proved in
-  `plans/actors.py`: the guardsman completes two laps of his path, which the author draws with
-  PAN102c beforehand.
-- **PAN134c Composites and simple leaves.** *Needs:* PAN134a. The rest of R51's composites (ranked,
-  contingent, repeat, timeout, cooldown) and the leaves Wait and LookAt, checked by `cargo test` on
-  trees built in Rust, with one in play. Wait brings the wake a goal asks for (R49): evaluated again
-  in N seconds, with no action finishing.
+- **PAN134h Patrol.** `Patrol { path, looping, pace }` follows a `MarkerPath` fixture in the actor's
+  precinct, named by its label, typed for now. Unlike a Sequence of Travels, the path is an asset
+  the author edits, and following it is one body action, routed leg by leg, so the goal is evaluated
+  when the action ends or fails, not at each point. Proved in `plans/actors.py`: the guardsman
+  completes two laps of his path, which the author draws with PAN102c beforehand.
+- **PAN134c Composites and simple leaves.** The rest of R51's composites (ranked, contingent,
+  repeat, timeout, cooldown) and the leaves Wait and LookAt, checked by `cargo test` on trees built
+  in Rust, with one in play. Wait brings the wake a goal asks for (R49): evaluated again in N
+  seconds, with no action finishing.
 - **PAN134d Trees in SAGA.** *Needs:* PAN134c, PAN135. Trees declared as behavior.md's Format has
   them, in packages that are scripted aspects, in place of `instance_trees.rs`: the guardsman's tree
   moves into a package on his instance. `when` and `priority` parse, and PAN134b runs them.

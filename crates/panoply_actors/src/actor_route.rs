@@ -1,11 +1,11 @@
 //! Travel by route (R43): an actor asked to go somewhere is given a route there over the
-//! navigation mesh and travels its turns. The player's click asks for one (R92), as NPCs' behaviors
-//! will. An actor that cannot advance replans (R22).
+//! navigation mesh and travels its turns. The player's click asks for one (R92), as goals do. An
+//! actor that cannot advance replans (R22).
 
 use bevy::prelude::*;
 use panoply_nav::{NavCosts, NavRoutes, PlannedRoute, RouteError, RouteQuery};
 
-use crate::{ActionFinished, Actor, ActorIntent, ActorMotion, TravelTo};
+use crate::{ActionFailed, ActionFinished, Actor, ActorIntent, ActorMotion, TravelTo};
 
 /// How long an actor stays blocked before it replans, in seconds (R22).
 const REPLAN_DELAY: f32 = 1.0;
@@ -16,15 +16,19 @@ const MAX_REPLANS: u32 = 3;
 /// Travel to `goal`, or to within `reach` of it, at `speed`, in m/s, by a route over the
 /// navigation mesh. While it has no [`PlannedRoute`], one is asked for each tick until the meshes
 /// it needs are built; then the actor travels the route's turns. Removed when the actor arrives,
-/// which triggers [`ActionFinished`], when it gives up, or when something pre-empts it (R45),
-/// which also takes away its route and its travel.
-#[derive(Component, Reflect, Debug, Clone)]
+/// which triggers [`ActionFinished`]; when it gives up, which triggers [`ActionFailed`]; or when
+/// something pre-empts it (R45), which triggers neither. Its route and travel go with it.
+#[derive(Component, Reflect, Debug, Clone, PartialEq)]
 #[reflect(Component)]
 pub struct RouteTo {
     pub goal: Vec3,
     pub reach: f32,
     pub speed: f32,
+    /// Give up if no route comes within `reach`, rather than going to the nearest point one can.
+    #[reflect(default)]
+    pub must_reach: bool,
     /// How many times it has replanned, blocked.
+    #[reflect(default)]
     pub replans: u32,
 }
 
@@ -34,6 +38,7 @@ impl RouteTo {
             goal,
             reach,
             speed,
+            must_reach: false,
             replans: 0,
         }
     }
@@ -53,19 +58,15 @@ pub(crate) fn end_route(remove: On<Remove<RouteTo>>, mut commands: Commands) {
         .try_remove::<(PlannedRoute, TravelTo)>();
 }
 
-/// Travel's end is the request's.
-pub(crate) fn finish_route(
-    finished: On<ActionFinished>,
-    requests: Query<(), With<RouteTo>>,
-    mut commands: Commands,
-) {
-    if requests.contains(finished.entity) {
-        commands.entity(finished.entity).remove::<RouteTo>();
-    }
+/// Gives up `entity`'s request, for `reason`.
+fn give_up(commands: &mut Commands, entity: Entity, reason: impl FnOnce() -> String) {
+    debug!("Route of {entity}: {}", reason());
+    commands.entity(entity).remove::<RouteTo>();
+    commands.trigger(ActionFailed { entity });
 }
 
 /// Asks a route for each request without one. A request waits while a mesh it needs is not
-/// built; one whose actor stands off the mesh is dropped.
+/// built; one whose actor stands off the mesh, or that must reach its goal and cannot, gives up.
 pub(crate) fn plan_routes(
     mut commands: Commands,
     actors: Query<(Entity, &Actor, &ActorMotion, &RouteTo), Without<PlannedRoute>>,
@@ -79,6 +80,11 @@ pub(crate) fn plan_routes(
             costs: NavCosts::default(),
         };
         match routes.route(actor.realm, &query) {
+            Ok(route) if request.must_reach && !route.reached => {
+                give_up(&mut commands, entity, || {
+                    format!("no route reaches {}", request.goal)
+                });
+            }
             Ok(route) => {
                 let travel = TravelTo::through(route.turns(), request.speed);
                 commands
@@ -87,8 +93,9 @@ pub(crate) fn plan_routes(
             }
             Err(RouteError::NotReady(_)) => {}
             Err(error) => {
-                warn!("No route to {}: {error}", request.goal);
-                commands.entity(entity).remove::<RouteTo>();
+                give_up(&mut commands, entity, || {
+                    format!("no route to {}: {error}", request.goal)
+                });
             }
         }
     }
@@ -112,14 +119,16 @@ pub(crate) fn replan_blocked(
         };
         let distance = (request.goal - motion.position).xz().length();
         if distance <= request.reach {
-            commands.entity(entity).remove::<TravelTo>();
+            commands.entity(entity).remove::<RouteTo>();
             commands.trigger(ActionFinished { entity });
         } else if request.replans < MAX_REPLANS {
             request.replans += 1;
             commands.entity(entity).remove::<(PlannedRoute, TravelTo)>();
         } else {
-            warn!("Blocked on the way to {}; giving up", request.goal);
-            commands.entity(entity).remove::<RouteTo>();
+            let goal = request.goal;
+            give_up(&mut commands, entity, || {
+                format!("blocked on the way to {goal}")
+            });
         }
     }
 }

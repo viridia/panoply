@@ -1,20 +1,23 @@
 //! Actors' goals ([behavior.md](../../../docs/behavior.md)): trees of goal entities, rooted at an
-//! actor, that choose its body actions. A tree is evaluated when the actor's action finishes, never
-//! every tick (R49), and only in play.
+//! actor, that choose its body actions. A tree is evaluated when the actor's action finishes or
+//! fails, never every tick (R49), and only in play.
 
 use bevy::prelude::*;
 use panoply_core::GameMode;
 
+mod destination;
 mod goal;
 mod instance_trees;
 mod pose;
 mod sequence;
+mod travel;
 
 pub use goal::{
     BodyAction, Goal, GoalContext, GoalEval, GoalOf, GoalOutcome, Goals, SubgoalOf, Subgoals,
 };
 pub use pose::{Pose, PoseState};
 pub use sequence::{Sequence, SequenceState};
+pub use travel::{GoalTarget, Travel, TravelState};
 
 pub struct PanoplyGoalsPlugin;
 
@@ -28,10 +31,14 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<PoseState>()
             .register_type::<Sequence>()
             .register_type::<SequenceState>()
+            .register_type::<Travel>()
+            .register_type::<TravelState>()
+            .register_type::<GoalTarget>()
             .add_systems(OnEnter(GameMode::Play), goal::start_goals)
             .add_systems(OnExit(GameMode::Play), goal::stop_goals)
             .add_observer(goal::evaluate_new_tree)
             .add_observer(goal::evaluate_on_finished)
+            .add_observer(goal::evaluate_on_failed)
             .add_observer(instance_trees::spawn_instance_tree);
     }
 }

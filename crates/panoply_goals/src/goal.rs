@@ -1,7 +1,7 @@
 //! The goal runtime: the relations that make a tree, and the walk that evaluates it.
 
 use bevy::prelude::*;
-use panoply_actors::{ActionFinished, PlayClip};
+use panoply_actors::{ActionFailed, ActionFinished, ActorIntent, PlayClip, RouteTo};
 use panoply_core::GameMode;
 
 /// The root of a goal tree, and the actor whose goal it is. The tree despawns with the actor.
@@ -33,7 +33,8 @@ pub struct Subgoals(Vec<Entity>);
 pub enum GoalOutcome {
     Satisfied,
     Failed,
-    /// Not done, and nothing to do until something changes: the actor's action finishing.
+    /// Not done, and nothing to do until something changes: the actor's action finishing or
+    /// failing.
     Waiting,
     /// The body action to take. The goal waits for it once taken.
     Act(BodyAction),
@@ -43,19 +44,24 @@ pub enum GoalOutcome {
 #[derive(Debug, Clone, PartialEq)]
 pub enum BodyAction {
     PlayClip(PlayClip),
+    RouteTo(RouteTo),
 }
 
 impl BodyAction {
     fn take(self, actor: &mut EntityWorldMut) {
         match self {
             Self::PlayClip(play) => actor.insert(play),
+            Self::RouteTo(route) => actor.insert(route),
         };
     }
 
     /// Stops whatever body action a goal gave `actor`, which counts as pre-empting it: no
-    /// `ActionFinished`.
-    fn stop(actor: &mut EntityWorldMut) {
-        actor.remove::<PlayClip>();
+    /// `ActionFinished`. An actor stopped on its way stands where it is.
+    pub(crate) fn stop(actor: &mut EntityWorldMut) {
+        actor.remove::<(PlayClip, RouteTo)>();
+        if let Some(mut intent) = actor.get_mut::<ActorIntent>() {
+            intent.speed = 0.0;
+        }
     }
 }
 
@@ -171,6 +177,12 @@ pub(crate) fn evaluate_new_tree(
 /// Evaluates an actor's trees when its body action finishes.
 pub(crate) fn evaluate_on_finished(finished: On<ActionFinished>, mut commands: Commands) {
     let actor = finished.entity;
+    commands.queue(move |world: &mut World| evaluate_goals(world, actor));
+}
+
+/// Evaluates an actor's trees when its body action gives up.
+pub(crate) fn evaluate_on_failed(failed: On<ActionFailed>, mut commands: Commands) {
+    let actor = failed.entity;
     commands.queue(move |world: &mut World| evaluate_goals(world, actor));
 }
 

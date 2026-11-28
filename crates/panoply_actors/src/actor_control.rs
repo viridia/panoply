@@ -35,10 +35,28 @@ pub struct PlayerInteract;
 #[context(path = "player.control", tick = Render)]
 pub struct PlayerControl;
 
-/// Paces, in m/s (R17).
-const WALK_SPEED: f32 = 1.5;
-pub(crate) const TROT_SPEED: f32 = 3.0;
-const JOG_SPEED: f32 = 3.5;
+/// How fast an actor goes (R17).
+#[derive(Reflect, Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[reflect(Default)]
+pub enum Pace {
+    #[default]
+    Walk,
+    Trot,
+    Jog,
+    Run,
+}
+
+impl Pace {
+    /// The pace's speed, in m/s.
+    pub fn speed(self) -> f32 {
+        match self {
+            Self::Walk => 1.5,
+            Self::Trot => 3.0,
+            Self::Jog => 3.5,
+            Self::Run => 5.0,
+        }
+    }
+}
 
 /// Marks the actor the player controls.
 #[derive(Component, Debug, Default)]
@@ -88,19 +106,19 @@ pub(crate) fn drive_player(
     *intent = if forward {
         ActorIntent {
             heading: away,
-            speed: if fast { JOG_SPEED } else { TROT_SPEED },
+            speed: if fast { Pace::Jog } else { Pace::Trot }.speed(),
         }
     } else if back {
         // An actor facing the camera walks toward it rather than turning around to back up.
         if angle_between(motion.facing, away).abs() < PI * 0.5 {
             ActorIntent {
                 heading: away,
-                speed: -WALK_SPEED,
+                speed: -Pace::Walk.speed(),
             }
         } else {
             ActorIntent {
                 heading: away + PI,
-                speed: TROT_SPEED,
+                speed: Pace::Trot.speed(),
             }
         }
     } else {

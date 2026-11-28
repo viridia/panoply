@@ -2,10 +2,12 @@ use bevy::{
     prelude::*,
     state::{app::StatesPlugin, state::StateTransition},
 };
-use panoply_actors::{ActionFinished, PlayClip};
+use panoply_actors::{
+    ActionFailed, ActionFinished, ActorIntent, ActorMotion, Pace, PlayClip, RouteTo,
+};
 use panoply_core::GameMode;
 
-use crate::{GoalOf, PanoplyGoalsPlugin, Pose, Sequence, Subgoals};
+use crate::{GoalOf, GoalTarget, PanoplyGoalsPlugin, Pose, Sequence, Subgoals, Travel};
 
 /// An app in `mode`, with an actor.
 fn world_with_actor(mode: GameMode) -> (App, Entity) {
@@ -133,6 +135,114 @@ fn empty_looping_sequence_waits() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
     root(&mut app, actor, bsn! { Sequence { looping: true } });
     assert_eq!(playing(&app, actor), None);
+}
+
+const THERE: Vec3 = Vec3::new(4.0, 0.0, 2.0);
+
+/// A Travel to `THERE` at a trot, then a wave.
+fn travel_tree() -> impl Scene {
+    bsn! {
+        Sequence
+        Subgoals [
+            Travel { to: {GoalTarget::Point(THERE)}, pace: Pace::Trot }
+            --
+            Pose { clip: "Wave" }
+        ]
+    }
+}
+
+fn wave() -> Option<(String, Option<f32>)> {
+    Some(("Wave".to_owned(), None))
+}
+
+fn stand_at(app: &mut App, actor: Entity, position: Vec3) {
+    let world = app.world_mut();
+    world
+        .entity_mut(actor)
+        .insert(ActorMotion::standing_at(position, 0.0));
+}
+
+/// Ends the actor's route, as the body does, with `event`.
+fn end_route(app: &mut App, actor: Entity, event: impl FnOnce(Entity, &mut World)) {
+    let world = app.world_mut();
+    world.entity_mut(actor).remove::<RouteTo>();
+    event(actor, world);
+    world.flush();
+}
+
+#[test]
+fn travel_routes_at_its_pace() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    root(&mut app, actor, travel_tree());
+    let route = app.world().get::<RouteTo>(actor).cloned();
+    let expected = RouteTo {
+        must_reach: true,
+        ..RouteTo::new(THERE, 0.0, Pace::Trot.speed())
+    };
+    assert_eq!(route, Some(expected));
+}
+
+#[test]
+fn travel_already_there_is_satisfied() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    // Within the tolerance, on the same floor.
+    stand_at(&mut app, actor, THERE + Vec3::new(0.2, 0.5, 0.0));
+    root(&mut app, actor, travel_tree());
+    assert!(app.world().get::<RouteTo>(actor).is_none(), "routed");
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn travel_arrives() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    root(&mut app, actor, travel_tree());
+    stand_at(&mut app, actor, THERE);
+    end_route(&mut app, actor, |entity, world| {
+        world.trigger(ActionFinished { entity })
+    });
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn travel_that_gives_up_fails() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    root(&mut app, actor, travel_tree());
+    end_route(&mut app, actor, |entity, world| {
+        world.trigger(ActionFailed { entity })
+    });
+    assert!(app.world().get::<RouteTo>(actor).is_none(), "routed again");
+    assert_eq!(playing(&app, actor), None, "went on past the failure");
+}
+
+#[test]
+fn travel_short_of_its_point_fails() {
+    // Its route ended, but not there: the actor was stopped short.
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    root(&mut app, actor, travel_tree());
+    stand_at(&mut app, actor, THERE - Vec3::X);
+    end_route(&mut app, actor, |entity, world| {
+        world.trigger(ActionFinished { entity })
+    });
+    assert_eq!(playing(&app, actor), None, "went on short of its point");
+}
+
+#[test]
+fn leaving_play_stops_travel() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    app.world_mut().entity_mut(actor).insert(ActorIntent {
+        heading: 0.0,
+        speed: 3.0,
+    });
+    root(&mut app, actor, travel_tree());
+    set_mode(&mut app, GameMode::Edit);
+    let world = app.world();
+    assert!(world.get::<RouteTo>(actor).is_none(), "still routed");
+    assert_eq!(world.get::<ActorIntent>(actor).map(|i| i.speed), Some(0.0));
 }
 
 #[test]
