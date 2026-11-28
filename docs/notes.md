@@ -245,10 +245,12 @@ calls for work becomes an issue in [issues.md](issues.md).
   With more than one camera, the main one needs `TransformGizmoCamera`, since that overlay camera
   counts among them. Its `pub` helpers `intersect_plane` and `translation_plane_normal` are usable
   without the plugin.
-- Two checkouts of Panoply under `games/` share its target directory and give their workspace crates
-  the same artifact names, so building one replaces the other's, and Cargo may then take a stale
-  library as fresh (a missing-item error from a crate that has it). To compare with another commit,
-  `git archive` it beside the repo, and `cargo clean -p` the workspace crates on each switch.
+- Two checkouts of Panoply under `games/` (a `git archive` or a worktree) share its target directory
+  and give their workspace crates the same artifact names, so building one replaces the other's, and
+  Cargo may then take a stale library as fresh: a missing-item error from a crate that has it, or,
+  with no error, a game running the other commit's code (PAN83's metal vanished after a perf run in
+  a worktree, 2026-11-28). To compare with another commit, `git archive` it beside the repo, and
+  `cargo clean -p` the workspace crates on each switch.
 - Text-to-motion recipe (2026-11-26): generate on fal.ai's Hunyuan Motion (HY-Motion 1.0), which
   returns an SMPL-H FBX at 30 fps, in clips of a few seconds that do not loop. Then retarget it onto
   the humanoid with `scripts/retarget_smpl.py` in a live Blender session (its docstring has the

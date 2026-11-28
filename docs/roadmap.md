@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN139.**
+**Next: PAN140.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -600,6 +600,13 @@ D111.
 
 ## Effects
 
+- **PAN139 Bindless metal.** `MetalExtension` made bindless, as Bevy's
+  `examples/shader/extended_material_bindless.rs` does, so the metal materials (bronze, brass,
+  pewter and gold so far, with more to come, such as the steel bands on chests) share one bind group
+  and batch with one another. Today each is its own bind group and batches with nothing. The measure
+  is `plans/perf.py`'s editor stop (`128_128` at camera distance 40, whose shadow cascades reach far
+  past the view): PAN83's metal cost it about 0.14 ms (9.53 at `1760dcd`, 9.67 at PAN83's commit),
+  and both sides of the comparison must be clean builds (notes.md).
 - **PAN75 Point lights.** A `LightSource` (walls and fixtures; three lit fixtures so far, each 2 m)
   spawns a Bevy `PointLight` as a child of its instance, so it streams in and out with the precinct:
   `range` from `radius`, `color`, `intensity` (none set yet, so a default chosen by eye), at
