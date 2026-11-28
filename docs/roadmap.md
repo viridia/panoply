@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN141.**
+**Next: PAN142.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -449,7 +449,8 @@ components and every layer restartable from saved state (R104).
   saw them; moving ones are the aura's (R23). Where neither side stays on the mesh, the route
   replans. Before bending is built, an artifact for the author: its test cases, illustrated, to find
   the edge cases. Crowd and follower behavior (R86, R87) needs test scenarios: driver plans that
-  stage, for example, eight skeletons rushing the player, or two followers through a doorway.
+  stage, for example, eight skeletons rushing the player, or two followers through a doorway, in the
+  goal lab's arena, with a doorway added.
 
 ## Goals
 
@@ -459,6 +460,17 @@ from poses to faery's first demo, a guardsman walking a patrol path (`Patrol.tsx
 simplest. The goals that come after these (wander, fixture use, park, remarks, the goal inspector of
 R55) wait in X17.
 
+The goal lab is the playground's flat ground several precincts out in +z, beyond the load radius of
+`plans/perf.py`'s spots and of `plans/actors.py`'s steps at (0, 0), so its actors cost neither. It
+is a row of stages 20–30 m apart, each staging one situation with its own actors, so a plan step
+goes to one stage and sees only it. Each stage is built by the first chunk that tests there, from
+the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.…` and its actors
+colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
+real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
+
+- **PAN141 Goal lab ground.** *Needs:* PAN38d, PAN39. The lab's flat terrain, made with the editor's
+  terrain tools, and its first stage, for PAN134c: a guard on a loop round a few crates and one
+  wall, so one leg routes round a corner, with a Wait and a LookAt at one stop.
 - **PAN134g Random.** `Random { no_repeat }` (R51) picks one child, by the relative `GoalWeight`
   component each child may carry (1 without one), as faery's `weight` did, re-chosen on restart. A
   weight on a node whose parent is not a `Random` is reported when the tree spawns. The guardsman's
@@ -469,10 +481,10 @@ R55) wait in X17.
   the author edits, and following it is one body action, routed leg by leg, so the goal is evaluated
   when the action ends or fails, not at each point. Proved in `plans/actors.py`: the guardsman
   completes two laps of his path, which the author draws with PAN102c beforehand.
-- **PAN134c Composites and simple leaves.** The rest of R51's composites (ranked, contingent,
-  repeat, timeout, cooldown) and the leaves Wait and LookAt, checked by `cargo test` on trees built
-  in Rust, with one in play. Wait brings the wake a goal asks for (R49): evaluated again in N
-  seconds, with no action finishing.
+- **PAN134c Composites and simple leaves.** *Needs:* PAN141. The rest of R51's composites (ranked,
+  contingent, repeat, timeout, cooldown) and the leaves Wait and LookAt, checked by `cargo test` on
+  trees built in Rust, with one in play, the lab's first stage. Wait brings the wake a goal asks for
+  (R49): evaluated again in N seconds, with no action finishing.
 - **PAN134d Trees in SAGA.** *Needs:* PAN134c, PAN135. Trees declared as behavior.md's Format has
   them, in packages that are scripted aspects, in place of `instance_trees.rs`: the guardsman's tree
   moves into a package on his instance. `when` and `priority` parse, and PAN134b runs them.
@@ -505,7 +517,8 @@ R55) wait in X17.
   - By day only in faery; here all the time. Her night, sleeping in `tambry.sigrid.bed`, needs
     PAN121's clock, PAN134b's conditions and fixture use (X17).
   - Proved in `plans/actors.py`: she wanders within her area, wields the broom while she sweeps, and
-    holds none between sweeps.
+    holds none between sweeps. Wander's resampling is proved in a lab stage: a `MarkerArea` with
+    obstacles inside and a corner no route reaches.
 - **PAN134j Ivy's day.** *Needs:* PAN134g, PAN134i. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
@@ -536,10 +549,11 @@ R55) wait in X17.
   any depth, a reactive formula, skipped while false and restarted when it turns true (R50); and a
   higher goal pre-empting a lower one's body action. Proved by the guardsman turning to face the
   player within 2 m, a `FaceToward` leaf, and walking on once they leave: saga.md's first character
-  goal.
+  goal. The lab's first stage's guard, beside an open approach a plan walks the player along.
 - **PAN134e Pursue.** *Needs:* PAN134b. A moving target (R52): replanning as it moves 1 m, pace by
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
-  the hero with it.
+  the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16i's crowd
+  and follower scenarios share.
 - **PAN138 Utility choice.** *Needs:* PAN134b, PAN134j. X104's mechanism, proved without combat:
   Poul and Sigrid share the Ryba smithy in holm-overland by a division of labor, each choosing its
   next work by utility. faery's Poul chose at random between the forge and the anvil
@@ -565,6 +579,7 @@ R55) wait in X17.
   - Proved in `plans/actors.py`: the two are never at one station at once, each works more than one
     station over a dozen picks, the station left longest is picked first more often than not, and a
     rerun with the same seed picks the same.
+  - A lab stage stages contention alone: two stations and three workers, so one always waits.
 
 ## Portals
 
