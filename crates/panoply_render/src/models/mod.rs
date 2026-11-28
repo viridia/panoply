@@ -11,8 +11,8 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use crate::materials::{
-    BlackMaterialHandle, FlameMaterialHandle, HairExtension, HairMaterial, OutlineMaterialHandle,
-    PortalGlowMaterialHandle,
+    BlackMaterialHandle, FlameMaterialHandle, HairExtension, HairMaterial, MetalExtension,
+    MetalMatcap, MetalMaterial, OutlineMaterialHandle, PortalGlowMaterialHandle,
 };
 
 pub struct ModelsPlugin;
@@ -59,6 +59,9 @@ fn process_material_extras(
     standard_materials: Res<Assets<StandardMaterial>>,
     mut hair_materials: ResMut<Assets<HairMaterial>>,
     mut hair_by_source: Local<HashMap<AssetId<StandardMaterial>, AssetId<HairMaterial>>>,
+    r_matcap: Res<MetalMatcap>,
+    mut metal_materials: ResMut<Assets<MetalMaterial>>,
+    mut metal_by_source: Local<HashMap<AssetId<StandardMaterial>, AssetId<MetalMaterial>>>,
     q_materials: Query<
         (
             Entity,
@@ -97,6 +100,29 @@ fn process_material_extras(
                         .entity(entity)
                         .remove::<MeshMaterial3d<StandardMaterial>>()
                         .insert(MeshMaterial3d(hair));
+                }
+            }
+
+            if options.material.as_deref() == Some("metal") {
+                let cached = metal_by_source
+                    .get(&material.id())
+                    .and_then(|id| metal_materials.get_strong_handle(*id));
+                let metal = cached.or_else(|| {
+                    let base = standard_materials.get(material.id())?.clone();
+                    let handle = metal_materials.add(MetalMaterial {
+                        base,
+                        extension: MetalExtension {
+                            matcap: r_matcap.0.clone(),
+                        },
+                    });
+                    metal_by_source.insert(material.id(), handle.id());
+                    Some(handle)
+                });
+                if let Some(metal) = metal {
+                    commands
+                        .entity(entity)
+                        .remove::<MeshMaterial3d<StandardMaterial>>()
+                        .insert(MeshMaterial3d(metal));
                 }
             }
 

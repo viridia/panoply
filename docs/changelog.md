@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN83** Metal materials (glTF extra `"material": "metal"`) shine, reflecting a painted sky.
 - **PAN134k** Goal trees have a written form in SAGA, in behavior.md; the game reads none yet.
 - **PAN134f** Actors have goal trees, run in play; the lair's test guardsman dances and gestures.
 - **PAN102c** A selected path's points are moved with the gizmo, added by Ctrl+click, and deleted.

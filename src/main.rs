@@ -155,7 +155,7 @@ fn setup(mut commands: Commands) {
         },
         // No camera-wide EnvironmentMapLight: image-based lighting costs about 4 ms a frame
         // whatever the cubemap size. Ambient light comes from `HemisphereLight`; shiny objects
-        // should get `LightProbe` volumes instead.
+        // reflect a matcap (`MetalMaterial`).
         RenderLayers::none(),
         PrimaryCamera,
         SpatialListener::default(),

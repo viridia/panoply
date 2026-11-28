@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D132.**
+**Next: D133.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1175,3 +1175,9 @@ never reused.
   a constant cannot follow it. Given up: a character working one fixture its own way, which needs a
   task of its own. Reversing it means tools and clips written in every package that uses a fixture.
   (PAN134k)
+- **D132** Polished metal reflects a matcap, not an environment map: `MetalMaterial` replaces the
+  ambient light's flat reflection with a painted sphere looked up by the view-space normal, in
+  proportion to `metallic`, scaled by the ambient color and occlusion. It costs one texture read on
+  metal pixels, against about 4 ms a frame for a camera-wide environment map, and suits the outlined
+  look better than a physically right one. Given up: reflections of the room around the object,
+  which `LightProbe` volumes would give at a cost never measured. (PAN83)

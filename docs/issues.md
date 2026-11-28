@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I106.**
+**Next: I110.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -455,3 +455,18 @@ confirmed by running something or only by reading. Numbers are never reused.
   point can still be clicked. Candidates: a material for the pins that draws a faint pass over what
   hides them, as an overlay's underlay does; or the pin as an overlay shape, if the crate takes a
   texture. Seen by the author in the editor.
+- **I106** The editor's Cut setting is not saved with the other settings: it resets on the next
+  launch. Seen by the author.
+- **I107** Markers' overlays cannot be turned off, so the ground under a marker cannot be seen in
+  its true color, as when judging a terrain texture. Seen by the author in the editor.
+- **I108** Many instances in `holm-underground` cannot be picked, though the same exemplars are
+  picked above ground: furniture such as tables and chairs, not animated, with colliders. Those that
+  fail stand below y = 0, so picking may stop at a ground plane or clamp its ray there. Not
+  investigated. Seen by the author.
+- **I109** `plans/perf.py`'s editor spot rose about 0.4 ms in PAN83 (9.76 and 9.77, against 9.20 to
+  9.39 over the five runs before), though no metal is in its view and the game spot at the same
+  place (`128_128`) did not move. A run with the `"metal"` branch of `process_material_extras` off
+  gave 9.54, which settles nothing. Suspects: the metal materials, the re-exported
+  `decorations.glb`, `marble-palace.glb` and `walls-dungeon.glb`, and HEAD's art commit (`71d4a88`),
+  which perf never measured alone. The runs that settle it, back to back in one session: perf at
+  `bde3b50` and at `71d4a88`, then at PAN83's commit with the metal branch off and on.

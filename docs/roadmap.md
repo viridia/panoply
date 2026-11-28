@@ -611,11 +611,6 @@ D111.
   shadowed point light renders the depth around it six times a frame, a cube map, which is the cost
   that stays. Later: `enabled`, which needs instance properties, and missiles, which `can_attach`
   does not yet allow.
-- **PAN83 Reflections** for shiny objects: `LightProbe` volumes with `EnvironmentMapLight` (using
-  `skybox_diffuse_32.ktx2` and `skybox_specular.ktx2`) where shiny objects are, instead of on the
-  camera. The sky itself is never in view; the skybox is only there to light. Without an environment
-  map, mirrored surfaces look flat, and environment maps have proved expensive, so this is an
-  experiment in cost: measure each probe layout with `plans/perf.py`.
 - **PAN86 Particles**, as designed in [particles.md](particles.md): its first slice, the campfire's
   smoke. faery's `Campfire` had a `particles` aspect, `particles:WhiteSmoke` at `[0, 0.15, 0]`
   (`los-data/meta/particles.json`), which the converter dropped; Panoply's `Campfire`

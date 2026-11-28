@@ -3,12 +3,14 @@ use bevy::{asset::embedded_asset, prelude::*};
 mod flame;
 mod floor_noisy;
 mod hair;
+mod metal;
 mod outline;
 mod portal_glow;
 
 pub use flame::FlameMaterial;
 pub use floor_noisy::{FloorNoisyMaterial, FloorNoisyMaterialExt};
 pub use hair::{HairExtension, HairMaterial};
+pub use metal::{MetalExtension, MetalMaterial};
 pub use outline::OutlineMaterial;
 pub use portal_glow::PortalGlowMaterial;
 
@@ -24,6 +26,10 @@ pub struct FlameMaterialHandle(pub Handle<FlameMaterial>);
 #[derive(Debug, Clone, Resource, Default)]
 pub struct PortalGlowMaterialHandle(pub Handle<PortalGlowMaterial>);
 
+/// The matcap every `MetalMaterial` reflects.
+#[derive(Debug, Clone, Resource, Default)]
+pub struct MetalMatcap(pub Handle<Image>);
+
 pub struct MaterialsPlugin;
 
 impl Plugin for MaterialsPlugin {
@@ -31,16 +37,19 @@ impl Plugin for MaterialsPlugin {
         embedded_asset!(app, "flame.wesl");
         embedded_asset!(app, "flame_prepass.wesl");
         embedded_asset!(app, "hair.wesl");
+        embedded_asset!(app, "metal.wesl");
         embedded_asset!(app, "outline.wesl");
         embedded_asset!(app, "portal_glow.wesl");
         app.init_resource::<OutlineMaterialHandle>()
             .init_resource::<BlackMaterialHandle>()
             .init_resource::<FlameMaterialHandle>()
             .init_resource::<PortalGlowMaterialHandle>()
+            .init_resource::<MetalMatcap>()
             .add_plugins(MaterialPlugin::<FloorNoisyMaterial>::default())
             .add_plugins(MaterialPlugin::<OutlineMaterial>::default())
             .add_plugins(MaterialPlugin::<FlameMaterial>::default())
             .add_plugins(MaterialPlugin::<HairMaterial>::default())
+            .add_plugins(MaterialPlugin::<MetalMaterial>::default())
             .add_plugins(MaterialPlugin::<PortalGlowMaterial>::default())
             .add_systems(
                 Startup,
@@ -49,9 +58,14 @@ impl Plugin for MaterialsPlugin {
                     create_black_material,
                     create_flame_material,
                     create_portal_glow_material,
+                    load_metal_matcap,
                 ),
             );
     }
+}
+
+fn load_metal_matcap(mut matcap: ResMut<MetalMatcap>, asset_server: Res<AssetServer>) {
+    matcap.0 = asset_server.load("textures/matcap-metal.png");
 }
 
 fn create_outline_material(
