@@ -11,10 +11,14 @@ use bevy::{
 /// light.
 pub type MetalMaterial = ExtendedMaterial<StandardMaterial, MetalExtension>;
 
+/// Bindless, so that the metal materials share a bind group and batch with one another. Its index
+/// table, after `StandardMaterial`'s, takes bindless indices 50 and 51 and binding 100; without
+/// bindless, the texture and sampler are bound at 50 and 51.
 #[derive(AsBindGroup, TypePath, Debug, Clone, Default, Asset)]
+#[bindless(index_table(range(50..52), binding(100)))]
 pub struct MetalExtension {
-    #[texture(100)]
-    #[sampler(101)]
+    #[texture(50)]
+    #[sampler(51)]
     pub matcap: Handle<Image>,
 }
 

@@ -1,5 +1,6 @@
 import bevy_pbr::render::{
     mesh_view_bindings as view_bindings,
+    mesh_bindings::mesh,
     forward_io::{FragmentOutput, VertexOutput},
     pbr_fragment::pbr_input_from_standard_material,
     pbr_functions::{
@@ -9,11 +10,24 @@ import bevy_pbr::render::{
         main_pass_post_lighting_processing
     }
 };
+import bevy_render::bindless::{bindless_samplers_filtering, bindless_textures_2d};
 
+// Where `MetalExtension`'s resources sit in the bindless arrays, one entry per material slot.
+struct MetalIndices {
+    matcap_texture: u32, // 50
+    matcap_sampler: u32, // 51
+}
+
+@if(BINDLESS) {
 @group(constants::MATERIAL_BIND_GROUP) @binding(100)
+var<storage> metal_indices: array<MetalIndices>;
+}
+@else {
+@group(constants::MATERIAL_BIND_GROUP) @binding(50)
 var matcap_texture: texture_2d<f32>;
-@group(constants::MATERIAL_BIND_GROUP) @binding(101)
+@group(constants::MATERIAL_BIND_GROUP) @binding(51)
 var matcap_sampler: sampler;
+}
 
 // How bright the matcap is against the flat ambient reflection it replaces.
 const MATCAP_STRENGTH: f32 = 3.0;
@@ -43,6 +57,15 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let x = normalize(vec3<f32>(V.z, 0.0, -V.x));
     let y = cross(V, x);
     let uv = vec2<f32>(dot(x, N), -dot(y, N)) * 0.495 + 0.5;
+    @if(BINDLESS)
+    let slot = mesh[in.instance_index].material_and_lightmap_bind_group_slot & 0xffffu;
+    @if(BINDLESS)
+    let reflection = textureSample(
+            bindless_textures_2d[metal_indices[slot].matcap_texture],
+            bindless_samplers_filtering[metal_indices[slot].matcap_sampler],
+            uv,
+        ).rgb;
+    @else
     let reflection = textureSample(matcap_texture, matcap_sampler, uv).rgb;
 
     // As Bevy splits it: the metallic share reflects (here the matcap, tinted by the base color as
