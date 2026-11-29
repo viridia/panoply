@@ -1,25 +1,8 @@
-# Migration
-
-- Scripting
-- Revive editor
-
 # TODO
-
-- Better picking on tiers - disable terrain picks
-- wall draw sometimes kicks into remove mode - missing exemplar ref?
-- Terrain contour list.
-  - filter by group
-  - contours not appearing in the correct order in groups.
-  - empty tile shows nothing, should show black floor.
-- Possibly move to common crate:
-  - inline_assets?
-  - reflect_types
 
 Future:
 
 - Floor surface texture rotation
-- Unit tests for HexColor.
-- Editor-only floor surfaces (for things like water currents / hints)
 
 # Bevy Issues
 
@@ -63,11 +46,7 @@ Future:
     - GoalRoot
     - PrioritizedGoalList
   - parking
-  - SkinnedModel
   - ThreatMap
-- assets
-  - archetypes
-    - Archetype
 - audio
   - AudioFx
   - AudioFxTemplate
@@ -81,17 +60,8 @@ Future:
   - Inventory
   - InventoryItem
   - InventoryItemArchetype
-- nav
-  - NavigationMesh
-  - NavigationMeshBuilder
-  - NavController
-  - NavTract
-  - NavRouteRequest
-  - NavRouteTask
 - overlays
-  - DebugPhysicsOverlay
   - TargetingCircle
-  - PathVisualizer
   - [x] TranslucentLines
   - TranslucentSprites
   - TranslucentPoints
@@ -106,51 +76,13 @@ Future:
   - ParticleEmitter
   - ParticleAspect
 - physics
-- scenery
-  - [x] Fixture
-  - [x] FixtureArchetype
-  - [x] FixtureModels
-  - FixtureObstacles
-  - [x] FixturePhysics
-  - [x] Floor
-  - [x] FloorArchetype
-  - [x] FloorModels
-  - FloorObstacles
-  - [x] FloorPhysics
-  - [x] PrecinctCache
-  - [x] Precinct
-  - [x] Tier
 - skills
-- terrain
-  - [x] ParcelCache
-  - [x] Parcel
-  - [x] TerrainShape
-  - [x] TerrainFx
-- view
-  - [x] Viewpoint
-  - Portals
-  - Cutaways
-  - Nameplates
-- world
-  - [x] Biome
-  - [x] Realm
-  - [x] World
+- Nameplates
 
 # Convert PNG to premultiplied alpha:
 
 convert quest.png -background black -alpha Remove quest.png -compose Copy_Opacity -composite quest.png
 convert artwork/export/editor/building.png -background black -alpha Remove artwork/export/editor/building.png -compose Copy_Opacity -composite assets/editor/building.png
-
-# Editor folder organization
-
-- scenery
-  - mod
-  - panel
-  - tool_create_floor etc.
-  - enter / exit / update
-  - mutations / commands
-  - drag states
-  - overlays
 
 # Scripting
 
