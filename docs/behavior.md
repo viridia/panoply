@@ -272,7 +272,7 @@ What faery's trees needed that this leaves out or changes:
 - **Equip and Unequip as steps.** faery's work trees ended a Contingent with `Unequip`, which undoes
   its own `Equip`, so rechecking it would return to the `Equip` forever, and a pre-empted tree never
   reached the `Unequip`. Here `Wield` scopes the tool; `Unequip` stays for putting away what an
-  actor already holds. faery's `instant: true`, for no clip, goes, since neither plays one.
+  actor already holds. Both are instant for now; a clip where the actor has one is X160's.
 - **Counted loops.** faery's `Sequence { loop: 4 }` is a `Repeat` (R51).
 - **Work trees per fixture.** faery wrote a tree per kind of fixture, its tool and clips inside;
   here the fixture's `Workstation` holds them, and one task works any.

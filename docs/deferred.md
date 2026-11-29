@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X160.**
+**Next: X161.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -739,3 +739,11 @@ dropped, not deferred. Numbers are never reused.
   tree that would otherwise copy a complex parent chain once for each alternative. It chooses by
   `when`, not as R51 has it by the first child that does not fail (D138). *Gate:* that tree, after
   PAN134b.
+- **X160** Drawing and putting away with a clip: `Wield` and `Unequip` play a draw or sheathe clip
+  where the actor's `ClipNames` has one, the item appearing or going with it, and stay instant where
+  it has none, as a `Pose` stands for a clip its species lacks. faery played a placeholder
+  (`StandPoint`, `Equip.ts`, its comment naming `WieldSide` and `WieldBack`) and attached the item
+  when the clip ended. Open: whether the clip is named by the item or by the slot it is carried in
+  (a sword at the hip, a staff on the back), and whether the item appears at the clip's end or at a
+  marked moment, when the hand reaches it, which needs clip events. *Gate:* the first draw clips,
+  made by the author, and PAN134i's `Wield`.
