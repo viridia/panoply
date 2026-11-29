@@ -477,7 +477,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   - Failures to provoke: the player standing in the guard's doorway; a door locked after the route
     was planned; a fixture another actor holds; a target across water. They go in one of the goal
     lab's stages (roadmap, Goals), one actor per failure on a single Travel: a doorway one actor
-    wide, a fenced pen with no way in, and a door and a pond once PAN59 and PAN40 land.
+    wide, a fenced pen with no way out (built: `lab.enclosed.actor` inside, bound for
+    `lab.enclosed.exterior`), and a door and a pond once PAN59 and PAN40 land.
   - Mechanisms, from prior art: try/catch, the tree's own children as the body and another relation
     as the fallbacks, which assumes one response per failure; a higher-priority goal whose `when`
     reads the failure, which needs the failure as data. Behavior trees handle failure in the parent

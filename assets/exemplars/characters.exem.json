@@ -251,6 +251,30 @@
     },
     "extends": "#Proto.HumanMaleTunic"
   },
+  "Guard.Playground": {
+    "kind": "Actor",
+    "display_name": "Guardsman",
+    "aspects": {
+      "Colors": {
+        "Arms": "#384F31",
+        "Belt": "#000000",
+        "Boots": "#112233",
+        "Face": "#B28D6F",
+        "FacialHair": "#6B4F41",
+        "Gauntlets": "#16390A",
+        "Hair": "#967342",
+        "Legs": "#222255",
+        "Tunic": "#16390A",
+        "TunicTrim": "#384F31"
+      },
+      "Features": {
+        "FacialHairBeard": true,
+        "HairCrewCut": true,
+        "HatCossack": true
+      }
+    },
+    "extends": "#Proto.HumanMaleTunic"
+  },
   "Marcus": {
     "kind": "Actor",
     "display_name": "Marcus",

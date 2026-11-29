@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN141** The playground's goal lab has three stages: a fenced pen, a fenced path, a wander area.
 - **PAN39** Terrain mode lists the contours as thumbnails; a click sets the selected parcel's.
 - **PAN134a** The lair's test guardsman walks his path's corners; leaving play puts actors back.
 - **PAN140** Hair materials share one bind group, so crowds draw about 1 ms faster.

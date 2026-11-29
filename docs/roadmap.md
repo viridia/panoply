@@ -465,9 +465,6 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN141 Goal lab ground.** *Needs:* PAN38d. The lab's flat terrain, made with the editor's
-  terrain tools, and its first stage, for PAN134c: a guard on a loop round a few crates and one
-  wall, so one leg routes round a corner, with a Wait and a LookAt at one stop.
 - **PAN134g Random.** `Random { no_repeat }` (R51) picks one child, by the relative `GoalWeight`
   component each child may carry (1 without one), as faery's `weight` did, re-chosen on restart. A
   weight on a node whose parent is not a `Random` is reported when the tree spawns. The guardsman's
@@ -478,10 +475,12 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   the author edits, and following it is one body action, routed leg by leg, so the goal is evaluated
   when the action ends or fails, not at each point. Proved in `plans/actors.py`: the guardsman
   completes two laps of his path, which the author draws with PAN102c beforehand.
-- **PAN134c Composites and simple leaves.** *Needs:* PAN141. The rest of R51's composites (ranked,
-  contingent, repeat, timeout, cooldown) and the leaves Wait and LookAt, checked by `cargo test` on
-  trees built in Rust, with one in play, the lab's first stage. Wait brings the wake a goal asks for
-  (R49): evaluated again in N seconds, with no action finishing.
+- **PAN134c Composites and simple leaves.** The rest of R51's composites (ranked, contingent,
+  repeat, timeout, cooldown) and the leaves Wait and LookAt, checked by `cargo test` on trees built
+  in Rust, with one in play, on the lab's path stage: `lab.path.actor` walks the corners of
+  `lab.path.square`, round its fence and the crates on it, and at the corner by `lab.path.signpost`
+  waits and looks at the sign. Wait brings the wake a goal asks for (R49): evaluated again in N
+  seconds, with no action finishing.
 - **PAN134d Trees in SAGA.** *Needs:* PAN134c, PAN135. Trees declared as behavior.md's Format has
   them, in packages that are scripted aspects, in place of `instance_trees.rs`: the guardsman's tree
   moves into a package on his instance. `when` and `priority` parse, and PAN134b runs them.
@@ -514,8 +513,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   - By day only in faery; here all the time. Her night, sleeping in `tambry.sigrid.bed`, needs
     PAN121's clock, PAN134b's conditions and fixture use (X17).
   - Proved in `plans/actors.py`: she wanders within her area, wields the broom while she sweeps, and
-    holds none between sweeps. Wander's resampling is proved in a lab stage: a `MarkerArea` with
-    obstacles inside and a corner no route reaches.
+    holds none between sweeps. Wander's resampling is proved in the lab's wander stage,
+    `lab.wander.actor` in `lab.wander.region`, once the region has obstacles inside and a corner
+    fenced off, which no route reaches.
 - **PAN134j Ivy's day.** *Needs:* PAN134g, PAN134i. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
