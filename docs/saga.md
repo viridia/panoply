@@ -340,6 +340,126 @@ The timeline is data in abstract time: the hit is at 1.5 s because the ability a
 the animation and particles follow it as presentation. So combat resolves without presentation,
 which a headless balance simulator needs ([combat.md](combat.md)).
 
+## Sketch: a quest as a module
+
+PAN120b decides whether a quest is JSON with embedded formulas, as faery's were, or a SAGA module.
+This is faery's "Up in Arms" (`los-data/meta/regional/heroncreek.json`) written as a module, its
+state the stage index of [instances.md](instances.md) (Quest state), its roles those of
+[Exemplars.md](Exemplars.md) (Quest-side composition).
+
+```rust
+import package::quests::common::{arrived, holds, reward};
+
+quest UpInArms {
+    title: "Up in Arms",
+
+    setting armory = fixture("heron-creek-armory");
+    setting keep = fixture("armory-keep");
+    item orders = "quest-items#ArmoryOrders";
+
+    role sergeant = actor("stone") {
+        present: stage < Done,
+        lines: ["heroncreek.dialogue#Stone.UpInArms"],
+    }
+
+    role leader = actor("rosseau") {
+        goals {
+            Attack { when: self.sees(player()), target: player(), priority: Mission }
+        }
+    }
+
+    stages {
+        Accepted {
+            hint: "Sergeant Stone has asked you to travel to the Heron Creek Armory and \
+                   investigate any suspicious activity.",
+            marker: armory,
+            next: Investigating when arrived(armory),
+        }
+        Investigating {
+            hint: "Look around the armory for any suspicious activity.",
+            marker: keep,
+            next: Found when holds(orders),
+        }
+        Found {
+            hint: "Report your findings to Sergeant Stone.",
+            marker: sergeant,
+        }
+        Reported {
+            hint: "Report your findings to Sergeant Stone.",
+            marker: sergeant,
+        }
+        #[complete]
+        Done {
+            hint: "You discovered evidence of a conspiracy by members of the Crimson Watch.",
+            enter: {
+                take(player(), orders);
+                reward(Tier::Starter);
+            },
+        }
+    }
+}
+```
+
+and in `quests/common.saga`, shared by every quest:
+
+```rust
+/// Within a few metres of `place`, by the `proximity` memo.
+pub fn arrived(place: Entity) -> bool {
+    proximity(player(), place, 6.0, 8.0)
+}
+
+/// Anyone in the party holds `item`, since a quest cannot assume who carries it.
+pub fn holds(item: ItemKey) -> bool {
+    party_has_item(item)
+}
+```
+
+- **Stages are declared in order,** so `stage < Done` and spans such as `Accepted..Found` are the
+  index comparisons [instances.md](instances.md) settles. Each `next` is a reactive formula, a cell
+  only while its stage is current. `enter` is an effect, run once as its stage is reached.
+- **What faery wrote by name and parameters is a call.** `{"pred": "hasItem", "params": {...}}` is
+  `holds(...)`, checked as the module compiles. A rule for every quest, such as reading the party's
+  packs rather than the player's, changes in one helper.
+- **A quest names each thing it involves once.** A `role` names an actor and what the quest gives
+  it; a `setting` names a fixture, by label, and gives it nothing; an `item` names a kind of item by
+  key, its kind given by the keyword. Stages, formulas and markers use the names, so
+  `actor("stone")` is written once, and the quest's head lists every instance and item it touches,
+  which the editor's index of what quests name reads without compiling formulas. Moving the armory
+  moves the marker, where faery wrote coordinates. A marker shown while its precinct is not loaded
+  needs the fixture's position, which the label index would have to carry.
+- **The dialogue names the quest's stages, typed.** faery's `"gostage": "end"` and
+  `"ifstage": [["start", "investigate"]]` are strings resolved at runtime. A dialogue option that
+  imports the quest writes `UpInArms.stage in Accepted..Investigating` and
+  `set_stage(UpInArms, Done)`, a host command, since an effect writes only its own aspect's state
+  bare; a misspelt stage is a compile error. It needs formulas in dialogue assets to import, which
+  they cannot yet (X139), or dialogue written as text too ([Exemplars.md](Exemplars.md), Dialogue
+  text).
+- **A static declaration can be checked.** faery's `confront` stage is unreachable, since no stage
+  or line leads to it, and its `next` repeats `investigate`'s; a compiler warns of both. The quest
+  log and the editor read stages, hints and markers without running anything.
+- **Roles live with the stages.** Exemplars.md's leaning already declares roles in SAGA, so as JSON
+  a quest would be split across two formats.
+- **Hints have stable ids by their place:** `UpInArms.Accepted` is the key of that stage's hint in a
+  translation's JSON (X77), or `{"UpInArms": {"Accepted": ...}}` nested, so the text stays in the
+  module, and a translation loses a hint only when its quest or stage is renamed.
+- **A renamed stage or quest keeps its old names** in `#[alias("Killed")]`, as a renamed aspect and
+  an exemplar do ([save-games.md](save-games.md)). Aliases are read only by deserialization: a save
+  holding the old stage name and a translation keyed by it both still find it, and formulas use only
+  the current name.
+
+Against:
+
+- **No authoring in the editor.** Stages, hints and transitions are written in a text editor; the
+  editor shows them and jumps to the source. Authoring there is mixed: the property editor is a
+  narrow column half the window tall, so a long list of stages means scrolling between them, and
+  long text is easier to write in a text editor than in a text input. Its advantage is the diagram,
+  every stage and the transitions between them in one view. Since the module is a static
+  declaration, the editor can still draw it, read-only, as Yarn Spinner draws its nodes from text;
+  what is lost is editing in the diagram.
+- **The middle way:** a JSON quest whose formulas can import keeps editor authoring and gains the
+  helpers, and leaves the roles in SAGA and the stages in JSON. It needs X139's accessor index
+  extended to functions.
+
 ## Editor support
 
 - **Syntax highlighting:** a VS Code TextMate grammar in `tools/vscode-saga/`, installed as a local
