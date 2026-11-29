@@ -4,8 +4,9 @@ use rand::{rngs::SmallRng, RngExt, SeedableRng};
 use crate::{goal::subgoals, Goal, GoalContext, GoalEval, GoalOutcome, SubgoalOf};
 
 /// One child, picked at random by its `GoalWeight` and re-picked on restart (R51). A child that
-/// fails is put aside and another picked, in the same evaluation; the Random fails once none is
-/// left. With `no_repeat`, never the child picked last, unless no other is left.
+/// fails or is skipped is put aside and another picked, in the same evaluation. Once none is left,
+/// the Random is skipped if a child was, and fails if every child failed. With `no_repeat`, never
+/// the child picked last, unless no other is left.
 #[derive(Component, Reflect, Debug, Clone, Default)]
 #[reflect(Component, Default)]
 #[require(RandomState, RandomLastPick, GoalEval = GoalEval::of::<Random>())]
@@ -20,6 +21,8 @@ pub struct RandomState {
     pub chosen: Option<usize>,
     /// The children that have failed since the Random started, by index.
     pub failed: Vec<usize>,
+    /// The children that were skipped since the Random started, by index.
+    pub skipped: Vec<usize>,
 }
 
 /// The child a Random picked last, by index, kept apart from its state so a restart keeps it.
@@ -109,34 +112,44 @@ impl Goal for Random {
                 Some(index) => index,
                 None => {
                     let mut candidates: Vec<usize> = (0..children.len())
-                        .filter(|index| !state.failed.contains(index))
+                        .filter(|index| {
+                            !state.failed.contains(index) && !state.skipped.contains(index)
+                        })
                         .collect();
                     let last = cx.world.get::<RandomLastPick>(node).and_then(|last| last.0);
                     if let Some(last) = last.filter(|_| no_repeat && candidates.len() > 1) {
                         candidates.retain(|&index| index != last);
                     }
                     if candidates.is_empty() {
-                        return GoalOutcome::Failed;
+                        return if state.skipped.is_empty() {
+                            GoalOutcome::Failed
+                        } else {
+                            GoalOutcome::Skipped
+                        };
                     }
                     let index = pick(cx.world, &children, &candidates);
                     cx.world
                         .entity_mut(node)
                         .insert((RandomLastPick(Some(index)), RandomState {
                             chosen: Some(index),
-                            failed: state.failed,
+                            ..state
                         }));
                     index
                 }
             };
-            match cx.evaluate(children[index]) {
-                GoalOutcome::Failed => {
-                    debug!("Random {node} picks again: its goal {} failed", children[index]);
-                    if let Some(mut state) = cx.world.get_mut::<RandomState>(node) {
-                        state.chosen = None;
-                        state.failed.push(index);
-                    }
-                }
+            let outcome = cx.evaluate(children[index]);
+            let put_aside = match outcome {
+                GoalOutcome::Failed => "failed",
+                GoalOutcome::Skipped => "was skipped",
                 outcome => return outcome,
+            };
+            debug!("Random {node} picks again: its goal {} {put_aside}", children[index]);
+            if let Some(mut state) = cx.world.get_mut::<RandomState>(node) {
+                state.chosen = None;
+                match outcome {
+                    GoalOutcome::Failed => state.failed.push(index),
+                    _ => state.skipped.push(index),
+                }
             }
         }
     }

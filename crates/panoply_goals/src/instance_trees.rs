@@ -6,7 +6,7 @@ use panoply_actors::{HomePrecinct, PlacedAs};
 use panoply_precinct::PrecinctAsset;
 use panoply_scenery::precinct::Precinct;
 
-use crate::{GoalOf, GoalTarget, Pose, Random, Sequence, Subgoals, Travel};
+use crate::{Contingent, GoalOf, GoalTarget, LookAt, Pose, Random, Sequence, Subgoals, Travel, Wait};
 
 /// A point to travel to.
 fn point(x: f32, y: f32, z: f32) -> GoalTarget {
@@ -39,6 +39,27 @@ fn spawn_tree<'a>(commands: &'a mut Commands, label: &str) -> Option<EntityComma
                     Pose { clip: "StandPoint" }
                     --
                     Pose { clip: "StandGesture" }
+                ]
+            ]
+        })),
+        // Round the corners of `lab.path.square`, and at the one by `lab.path.signpost`, look at
+        // the sign for a while.
+        "lab.path.actor" => Some(commands.spawn_scene(bsn! {
+            Sequence { looping: true }
+            Subgoals [
+                Travel { to: {point(1.75, 0.0, 217.75)} }
+                --
+                Travel { to: {point(1.75, 0.0, 207.75)} }
+                --
+                Travel { to: {point(11.75, 0.0, 207.5)} }
+                --
+                Contingent
+                Subgoals [
+                    Travel { to: {point(11.75, 0.0, 217.75)} }
+                    --
+                    LookAt { target: {point(13.66, 1.0, 216.05)} }
+                    --
+                    Wait { delay: 3.0 }
                 ]
             ]
         })),

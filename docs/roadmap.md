@@ -470,15 +470,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   the author edits, and following it is one body action, routed leg by leg, so the goal is evaluated
   when the action ends or fails, not at each point. Proved in `plans/actors.py`: the guardsman
   completes two laps of his path, which the author draws with PAN102c beforehand.
-- **PAN134c Composites and simple leaves.** The rest of R51's composites (ranked, contingent,
-  repeat, timeout, cooldown) and the leaves Wait and LookAt, checked by `cargo test` on trees built
-  in Rust, with one in play, on the lab's path stage: `lab.path.actor` walks the corners of
-  `lab.path.square`, round its fence and the crates on it, and at the corner by `lab.path.signpost`
-  waits and looks at the sign. Wait brings the wake a goal asks for (R49): evaluated again in N
-  seconds, with no action finishing.
-- **PAN134d Trees in SAGA.** *Needs:* PAN134c, PAN135. Trees declared as behavior.md's Format has
-  them, in packages that are scripted aspects, in place of `instance_trees.rs`: the guardsman's tree
-  moves into a package on his instance. `when` and `priority` parse, and PAN134b runs them.
+- **PAN134d Trees in SAGA.** *Needs:* PAN135. Trees declared as behavior.md's Format has them, in
+  packages that are scripted aspects, in place of `instance_trees.rs`: the guardsman's tree moves
+  into a package on his instance. `when` and `priority` parse, and PAN134b runs them.
   - Each spawned node carries its declaration's source location, through any task's expansion, so a
     goal's warning names the line that wrote it, as a BSN tree's Rust would.
   - An actor's trees dump as text, each node's type, fields, state and source line, indented, from a
@@ -602,8 +596,8 @@ for charm in Tambry. faery's looped a Wander of `spooksy.explore` and a 2 s Wait
 for "some doggy thing". `canine.glb`'s clips are combat's and Sleep, so what he can do waits on the
 clips the author makes; the behaviors after the first chunk are X158's.
 
-- **PAN144 Spooksy explores.** *Needs:* PAN134c, PAN134e, PAN134i. Three behaviors on PAN134's
-  goals, and one native body feature.
+- **PAN144 Spooksy explores.** *Needs:* PAN134e, PAN134i. Three behaviors on PAN134's goals, and one
+  native body feature.
   - Explore: a Wander of `spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new clips in
     `canine.glb`.
   - Greet: within about 8 m of the player he runs up (Pursue), wags and circles once, then a

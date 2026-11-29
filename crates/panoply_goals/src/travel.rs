@@ -47,7 +47,11 @@ impl Goal for Travel {
             .world
             .get::<ActorMotion>(cx.actor)
             .is_some_and(|motion| destination.reached_from(motion.position));
-        let routing = cx.world.get::<RouteTo>(cx.actor).is_some();
+        // Its own route, not one a later step of a `Contingent` asked for.
+        let routing = cx
+            .world
+            .get::<RouteTo>(cx.actor)
+            .is_some_and(|route| route.goal == destination.point);
         if arrived {
             // Near enough before the route's end: what is left of it is not this goal's.
             if routing {

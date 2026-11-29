@@ -3,7 +3,8 @@ use bevy::prelude::*;
 use crate::{goal::subgoals, Goal, GoalContext, GoalEval, GoalOutcome};
 
 /// Each child once, in order, never back (R51); with `looping`, from the first again once the last
-/// is satisfied, the children reset. A child that fails fails the sequence.
+/// is satisfied, the children reset. A child that fails fails the sequence; one skipped is passed
+/// over.
 #[derive(Component, Reflect, Debug, Clone, Default)]
 #[reflect(Component, Default)]
 #[require(SequenceState, GoalEval = GoalEval::of::<Sequence>())]
@@ -46,9 +47,11 @@ impl Goal for Sequence {
                     return GoalOutcome::Satisfied;
                 }
                 // A second pass in one evaluation would be a third, and so on: nothing in the
-                // loop waits or acts.
+                // loop waits or acts. A wake asked for, by a goal cooling down, ends the wait.
                 if wrapped {
-                    warn!("Looping sequence {node} passed through its goals without acting");
+                    if !cx.wake_pending() {
+                        warn!("Looping sequence {node} passed through its goals without acting");
+                    }
                     return GoalOutcome::Waiting;
                 }
                 wrapped = true;
@@ -59,7 +62,7 @@ impl Goal for Sequence {
                 continue;
             };
             match cx.evaluate(child) {
-                GoalOutcome::Satisfied => set_index(cx, index + 1),
+                GoalOutcome::Satisfied | GoalOutcome::Skipped => set_index(cx, index + 1),
                 outcome => return outcome,
             }
         }

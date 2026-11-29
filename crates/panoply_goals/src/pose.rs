@@ -18,6 +18,8 @@ pub struct Pose {
 pub struct PoseState {
     /// Its `PlayClip` has been asked for.
     pub started: bool,
+    /// Its clip has ended: it stays satisfied, whatever plays later.
+    pub done: bool,
 }
 
 impl Goal for Pose {
@@ -31,7 +33,9 @@ impl Goal for Pose {
         let Some(mut state) = cx.world.get_mut::<PoseState>(node) else {
             return GoalOutcome::Failed;
         };
-        if !state.started {
+        if state.done {
+            GoalOutcome::Satisfied
+        } else if !state.started {
             state.started = true;
             GoalOutcome::Act(BodyAction::PlayClip(PlayClip {
                 clip: pose.clip,
@@ -40,6 +44,7 @@ impl Goal for Pose {
         } else if playing {
             GoalOutcome::Waiting
         } else {
+            state.done = true;
             GoalOutcome::Satisfied
         }
     }

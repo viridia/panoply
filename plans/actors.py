@@ -19,7 +19,8 @@ state the interaction writes. Facing the skirmisher shows Attack, and four blows
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman walks round his path's
 corners in play, posing at two, as his goals say, holds still while editing, and is back where he
-was placed when play ends. A click on the ground sends the player there by a route. In a house, in
+was placed when play ends. The goal lab's path actor walks its square and, at the corner by the
+sign, faces the sign and waits. A click on the ground sends the player there by a route. In a house, in
 play,
 the floor above is cut away (R15).
 The navigation input of precincts (0, 0) and (1, 0) is written to `panoply_nav`'s fixtures, which
@@ -34,7 +35,8 @@ not the file's default materials; the hair, outlined, sits on the head. Its hair
 in the view's center facing away from the camera; in `slope.png`, at the foot of the hill's
 face. In `creatures.png` (kreekin, feral dogs, bears, bandits; the alpha dog and the black bear
 larger than the rest), `townsfolk.png` and `avatars.png`, each group's actors face as placed.
-In `guard.png`, the guardsman poses at his path's far corner.
+In `guard.png`, the guardsman poses at his path's far corner; in `lab_path.png`, the lab's path
+actor faces the signpost from the square's corner.
 """
 
 import math
@@ -101,6 +103,18 @@ GUARD = [7.86, 0.02, 4.6]
 # The corners of `playground.path.test`, round him, which his tree travels to in turn.
 GUARD_CORNERS = [[5.5, 0.02, 6.5], [10.5, 0.1, 6.5], [10.5, 0.1, 2.5], [5.5, 0.1, 2.5]]
 ROUTE_TO = "panoply_actors::actor_route::RouteTo"
+TURN_TO = "panoply_actors::actor_travel::TurnTo"
+# The goal lab's path stage, in precinct (0, 3): `lab.path.actor` where it is placed, the corner of
+# `lab.path.square` by `lab.path.signpost`, and the sign; the player in the square's middle, so the
+# camera, following it in play, has most of the actor's walk in view.
+LAB_ACTOR = "Actor:lab.path.actor"
+LAB_PATH_ACTOR = [13.31, 0.0, 212.45]
+LAB_CORNER = [11.75, 0.0, 217.75]
+LAB_SIGN = [13.66, 0.0, 216.05]
+LAB_PLAYER = [6.75, 0.2, 212.5]
+LAB_PRECINCT = "Precinct:playground:0:3"
+# How far from a heading an actor faces it, `FACING_DISTANCE` in `panoply_actors`.
+FACING_DISTANCE = 0.05
 # The Crimson Watch skirmisher in precinct (1, 0), facing +x, the Combatant.
 SKIRMISHER = [123.45, 0.0, 16.55]
 VISIBILITY = "bevy_camera::visibility::Visibility"
@@ -439,6 +453,7 @@ def run(driver):
     check_combatant(driver)
     check_spears(driver)
     check_guard_travels(driver)
+    check_lab_path(driver)
     check_route(driver)
     check_cutaways(driver)
 
@@ -779,7 +794,7 @@ def check_guard_travels(driver):
     and the fourth, and round to the first again; back in editing he stands where he was placed,
     with no route or pose. The order of goals, and arrival, are checked by `cargo test`. Checked by
     eye in `guard.png`: he poses at the path's far corner."""
-    guard = "Actor:TestChar2"
+    guard = "Actor:playground.guard.test"
 
     def clip():
         play = component(driver, guard, PLAY_CLIP)
@@ -841,6 +856,62 @@ def check_guard_travels(driver):
     )
     back = position()
     assert flat_distance(back, GUARD) < 0.1, f"the guardsman is at {back}, not put back at {GUARD}"
+
+
+def check_lab_path(driver):
+    """The goal lab's path actor, its tree in `panoply_goals`: in play it walks round the square's
+    corners, and at the one by the sign turns to face the sign (`LookAt`) and stands there with no
+    route or pose (`Wait`), woken by its wake rather than an action's end, then walks on. Its
+    goals' order and the wake are checked by `cargo test`. Checked by eye in `lab_path.png`: the
+    actor at the square's corner, facing the signpost."""
+
+    driver.mode("Edit")
+    driver.goto(LAB_CORNER, 16.0, azimuth=math.pi)
+    place(driver, LAB_PLAYER)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    driver.present(LAB_ACTOR, timeout=WAIT)
+    driver.wait(
+        lambda: (component(driver, LAB_ACTOR, MOTION) is not None, "no motion"),
+        "the lab's path actor",
+        WAIT,
+    )
+    placed = component(driver, LAB_ACTOR, MOTION)["position"]
+    assert flat_distance(placed, LAB_PATH_ACTOR) < 0.1, f"the path actor stands at {placed}"
+    driver.wait(
+        lambda: (component(driver, LAB_PRECINCT, NAV_MESH) is not None, "no mesh"),
+        "the navigation mesh under the lab",
+        {"seconds": 30},
+    )
+
+    def motion():
+        return component(driver, LAB_ACTOR, MOTION)
+
+    def at_corner():
+        at = motion()["position"]
+        return flat_distance(at, LAB_CORNER) < 0.3, lambda: f"at {at}"
+
+    def facing_sign():
+        now = motion()
+        sign = math.atan2(LAB_SIGN[0] - now["position"][0], LAB_SIGN[2] - now["position"][2])
+        off = angle_between(now["facing"], sign)
+        return abs(off) < FACING_DISTANCE, lambda: f"{off:.3f} rad off the sign"
+
+    driver.mode("Play")
+    driver.wait(at_corner, "the path actor at the corner by the sign", {"seconds": 90})
+    driver.wait(facing_sign, "the path actor to face the sign", {"seconds": 5})
+    driver.seconds(2)
+    for type_path in (ROUTE_TO, PLAY_CLIP, TURN_TO):
+        found = component(driver, LAB_ACTOR, type_path)
+        assert found is None, f"the path actor has {type_path} while it waits: {found}"
+    ok, why = at_corner()
+    assert ok, f"the path actor left the corner while it waits, {why()}"
+    driver.screenshot("lab_path")
+    driver.wait(
+        lambda: (not at_corner()[0], "still at the corner"),
+        "the path actor to walk on",
+        {"seconds": 5},
+    )
+    driver.mode("Edit")
 
 
 def check_route(driver):

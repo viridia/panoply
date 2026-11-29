@@ -146,13 +146,16 @@ pub(crate) fn spawn_precinct_actors(
         }
         for (data, exemplar, placement) in spawned {
             let facing = data.facing.to_radians();
-            let label = data
-                .exemplar
-                .rsplit_once('#')
-                .map_or(data.exemplar.as_str(), |(_, label)| label);
+            // Named by its own label, so one actor of several from an exemplar can be found;
+            // without one, by its exemplar's.
+            let name = data.label.as_deref().unwrap_or_else(|| {
+                data.exemplar
+                    .rsplit_once('#')
+                    .map_or(data.exemplar.as_str(), |(_, label)| label)
+            });
             let key = data.iid.key();
             let mut actor = commands.spawn((
-                Name::new(format!("Actor:{label}")),
+                Name::new(format!("Actor:{name}")),
                 Actor {
                     exemplar,
                     realm: precinct.realm,

@@ -490,6 +490,11 @@ confirmed by running something or only by reading. Numbers are never reused.
     else wins; The Sims shows the failure as a balloon, so it reads as character, not a bug.
   - A failed root left idle for good is the one response that is plainly wrong; a retry after a
     delay is the smallest default.
+  - The author's lean (PAN134c): a `Fallback [ ... ]` relation any goal may have, beside its
+    `Subgoals`, as a try/catch whose body is the goal and whose catch is the fallback. Several
+    children run as one response in steps, an implicit sequence; alternatives are a Fallback nested
+    in the fallback. Open: whether a fallback that ends satisfies the goal, the failure caught, or
+    plays and passes the failure up.
 - **I112** Travel turns on a dime at each waypoint, which suits a test but not an actor walking a
   patrol, whose turns would be softened, rounding the corner. Candidates: a turn radius in
   `travel_actors` at a pace's speed, or cutting the corner once within a distance of it, as `passed`

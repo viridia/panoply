@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D137.**
+**Next: D141.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1213,3 +1213,29 @@ never reused.
   `bevy_math` already builds the same version, to sample shapes, without re-exporting it, and Wander
   will sample its area through `bevy_math`'s `ShapeSample`, which takes a `rand` generator. Given
   up: a hand-written generator, which `ShapeSample` could not take. (PAN134g)
+- **D137** A goal asks to be evaluated again at a time (`GoalContext::wake_at`, R49), kept as one
+  `GoalWake` on the actor, the earliest asked for. Each evaluation removes it before walking the
+  trees, and a goal still waiting asks again, so a wake no goal wants any more never fires and
+  nothing has to cancel one. Time is `Time<Virtual>`'s, named outright, since actions end in
+  `FixedUpdate`, where `Time` is the fixed clock. Given up: a timer per node, which would need
+  cancelling whenever its node is reset or pre-empted. (PAN134c)
+- **D138** A goal that is unavailable for now is `Skipped`, not `Failed`, since failure is for
+  errors and is not a way to choose ([behavior.md](behavior.md), Trees): a node cooling down is
+  skipped, as one whose `when` is false will be (PAN134b), and its parent passes over it. A `Random`
+  puts a skipped child aside as it does a failed one, and is skipped itself, not failed, when only
+  skipped children were left. Given up: a cooldown that fails, which a `Sequence` over it would take
+  for an error. (PAN134c)
+- **D139** `timeout` and `cooldown` are node fields, components on any node applied by the walk
+  around the node's own evaluation (`node_fields.rs`), not wrapper goals: a tree says
+  `Travel { ..., timeout: 20 }` rather than nesting the Travel a level deeper, the fields combine on
+  one node, and no goal type knows of them. A timeout over several siblings goes on a `Sequence` of
+  them. A cooldown's last end is kept apart from its state, so the reset that restarts its node
+  keeps it. Given up: R51's `Timeout` and `Cooldown` nodes. (PAN134c)
+- **D140** A `Contingent` checks the steps before the one it pursues again at every evaluation, by
+  evaluating them, and returns to the first that is no longer satisfied: it stops the actor's
+  action, resets that step and the ones after it, and evaluates it afresh. So a step's goal must
+  answer for itself alone: a Travel or LookAt tests its condition first, a Pose stays satisfied once
+  its clip has ended, and a Travel takes only a route to its own point for its own, so an earlier
+  step checked again does not stop a later one's route. Steps are checked again only when an
+  evaluation happens, at an action's end or a wake, not as conditions change, which `when` brings
+  (PAN134b). (PAN134c)

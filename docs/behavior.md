@@ -22,12 +22,13 @@ monomorphized for the type, that evaluate it and reset it. The walk goes from ea
 those pointers, because a combinator evaluates its active child and acts on the result in the
 same pass. The Rust goal types are a closed set per build; mods compose them.
 
-Evaluating a goal gives `Satisfied`, `Failed`, `Waiting`, or `Act`, with the body action to take
-(R48). A leaf returns its action rather than taking it, so the root can choose between trees before
-any is applied. An actor's trees are evaluated when one is rooted at it and when its body action
-finishes (`ActionFinished`) or gives up (`ActionFailed`), never every tick (R49); either is
-triggered once the action's component is gone, so a goal sees the action over. A tree that is
-satisfied or failed leaves its actor idle.
+Evaluating a goal gives `Satisfied`, `Failed`, `Waiting`, `Act`, with the body action to take (R48),
+or `Skipped`, unavailable for now, which is no error: its parent passes over it, as it will a node
+whose `when` is false. A leaf returns its action rather than taking it, so the root can choose
+between trees before any is applied. An actor's trees are evaluated when one is rooted at it, when
+its body action finishes (`ActionFinished`) or gives up (`ActionFailed`), and at a wake a goal asked
+for (`GoalWake`), never every tick (R49); the action's events are triggered once its component is
+gone, so a goal sees the action over. A tree that is satisfied or failed leaves its actor idle.
 
 Goals run only in play (`GameMode::Play`), so actors hold still while they are edited. Entering play
 evaluates every actor's trees. Leaving it ends each actor's body action, as a pre-emption, and
@@ -37,10 +38,14 @@ in editor restarts the world, so an actor is edited where it was placed.
 
 | Goal | Does |
 | --- | --- |
-| `Sequence { looping }` | Each child once, in order, never back; looping, from the first again, the children reset. A child's failure fails it. A looping sequence that passes through its children without one acting waits, so it cannot spin. |
-| `Random { no_repeat }` | One child, picked by the `GoalWeight` each child may carry (1 without one), picked again on restart. A child that fails is put aside and another picked, in the same evaluation; it fails once none is left, an empty one at once. With `no_repeat`, never the child picked last, unless no other is left. A weight on a node whose parent is not a Random, or one not a positive number, is reported when the tree is rooted. |
-| `Pose { clip, hold }` | Plays `clip` once, or looped for `hold` seconds, through `PlayClip`; satisfied when it ends. A species without the clip stands for as long. |
+| `Sequence { looping }` | Each child once, in order, never back; looping, from the first again, the children reset. A child's failure fails it; a skipped child is passed over. A looping sequence that passes through its children without one acting waits, so it cannot spin. |
+| `Contingent` | Each child in order, each a prerequisite of the next: at every evaluation the steps before the one pursued are checked again, and one that no longer holds is returned to, the actor's action stopped and that step and those after it reset. A step's failure fails it; a skipped step is passed over. |
+| `Repeat { count }` | Its child `count` times, or forever without one, reset between passes. Its child's failure fails it, a skip skips it. |
+| `Random { no_repeat }` | One child, picked by the `GoalWeight` each child may carry (1 without one), picked again on restart. A child that fails or is skipped is put aside and another picked, in the same evaluation; once none is left it is skipped if a child was, and fails if all failed, an empty one at once. With `no_repeat`, never the child picked last, unless no other is left. A weight on a node whose parent is not a Random, or one not a positive number, is reported when the tree is rooted. |
+| `Pose { clip, hold }` | Plays `clip` once, or looped for `hold` seconds, through `PlayClip`; satisfied when it ends, and from then on. A species without the clip stands for as long. |
 | `Travel { to, pace }` | Goes to `to`, a `Point` so far, at a `Pace` (R17), by a `RouteTo`. Satisfied on arrival, checked first at every evaluation: within 0.25 m across the ground, height counting for nothing within a metre and for 5 m more beyond it, faery's floor test. Fails if no route reaches the point, or the route gives up blocked. |
+| `LookAt { target }` | Turns in place to face `target`, a `Point` so far, through `TurnTo`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
+| `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
 
 Until trees are read from SAGA (Format, below), a few labelled instances have trees written in Rust
 (`instance_trees.rs`), each spawned when its actor spawns.
@@ -196,7 +201,7 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
   goal registers. A field left out takes its value from the type's `Default`, unless the field is
   marked `#[reflect(@Required)]`, when leaving it out is a compile error. A node is built as an
   aspect's data is, a default patched through reflection, and its `GoalEval` comes with it.
-- **Node fields.** Any node takes three fields beyond its type's, each a component of its own on the
+- **Node fields.** Any node takes five fields beyond its type's, each a component of its own on the
   node's entity, so no goal type declares them (one that does is an error as it registers):
   - `when`, a `GoalWhen` formula, at any depth: the node is skipped while it is false, and restarts
     when it turns true (R50).
@@ -205,6 +210,10 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
     score, a formula, when X104 brings it.
   - `weight`, a `GoalWeight`, the relative chance of a child of a `Random`, 1 without one, on a
     `Random`'s child only.
+  - `timeout`, a `GoalTimeout` in seconds, at any depth: the node fails if it runs longer, its
+    actor's action stopped.
+  - `cooldown`, a `GoalCooldown` in seconds, at any depth: the node is skipped if it would start
+    again within that time of its last end, with a wake asked for when the time is up.
 
   A `priority` below a root or a `weight` outside a `Random` is a compile error, since the compiler
   sees each tree whole.

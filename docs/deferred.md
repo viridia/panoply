@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X159.**
+**Next: X160.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -733,3 +733,9 @@ dropped, not deferred. Numbers are never reused.
   Ivy uses it (PAN134j); napping by the inn's hearth at night (PAN121's clock, PAN143 if he gets a
   bed); barking at guards and the Watch passing through (disposition, X146; a Bark clip and sound).
   *Gate:* PAN144, then each behavior's clip and goals.
+- **X159** A `Ranked` composite (R51), an if / else-if chain: the first of its children whose `when`
+  holds, as the alternatives to one step inside a longer tree. Choosing between goals is otherwise
+  the roots' competition by priority, and faery's content never used its `Ranked`, so it waits for a
+  tree that would otherwise copy a complex parent chain once for each alternative. It chooses by
+  `when`, not as R51 has it by the first child that does not fail (D138). *Gate:* that tree, after
+  PAN134b.

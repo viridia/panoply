@@ -55,6 +55,46 @@ fn passed(at: Vec2, from: Vec2, waypoint: Vec2, next: Vec2) -> bool {
     past && at.distance(waypoint + leg * t) <= LEG_TOLERANCE
 }
 
+/// How far from a heading an actor may face and count as facing it, in radians.
+pub const FACING_DISTANCE: f32 = 0.05;
+
+/// The heading from `from` toward `to`, seen from above, as `ActorMotion::facing` measures it.
+pub fn heading_toward(from: Vec3, to: Vec3) -> f32 {
+    let offset = (to - from).xz();
+    offset.x.atan2(offset.y)
+}
+
+/// Whether an actor facing `facing` faces `heading`, within `FACING_DISTANCE`.
+pub fn faces(facing: f32, heading: f32) -> bool {
+    angle_between(facing, heading).abs() < FACING_DISTANCE
+}
+
+/// Turn in place to face `heading`. Removed once the actor faces it, which triggers
+/// `ActionFinished`, or when something pre-empts it, which does not (R45).
+#[derive(Component, Reflect, Debug, Clone, PartialEq)]
+#[reflect(Component)]
+pub struct TurnTo {
+    pub heading: f32,
+}
+
+/// Turns actors toward their `TurnTo` headings, one fixed tick at a time, before they move.
+pub(crate) fn turn_actors(
+    mut commands: Commands,
+    mut actors: Query<(Entity, &TurnTo, &ActorMotion, &mut ActorIntent)>,
+) {
+    for (entity, turn, motion, mut intent) in &mut actors {
+        if faces(motion.facing, turn.heading) {
+            commands.entity(entity).remove::<TurnTo>();
+            commands.trigger(ActionFinished { entity });
+            continue;
+        }
+        *intent = ActorIntent {
+            heading: turn.heading,
+            speed: 0.0,
+        };
+    }
+}
+
 /// Triggered on an actor when its body action finishes (R45), once the action's component is
 /// gone, so whatever the trigger wakes sees the action over.
 #[derive(EntityEvent, Debug)]
@@ -146,5 +186,59 @@ mod tests {
     fn beside_the_next_leg_but_short_of_the_waypoint_is_not() {
         // Within the tolerance of the next leg's start, but not yet past the corner.
         assert!(!passed(Vec2::new(1.85, 0.1), FROM, CORNER, NEXT));
+    }
+
+    #[test]
+    fn headings_match_facing() {
+        // Facing 0 looks along +z, as the actor's model does.
+        assert!(heading_toward(Vec3::ZERO, Vec3::Z).abs() < 1e-6);
+        let east = heading_toward(Vec3::ZERO, Vec3::X);
+        assert!((east - std::f32::consts::FRAC_PI_2).abs() < 1e-6, "{east}");
+    }
+
+    #[test]
+    fn facing_wraps_round() {
+        let pi = std::f32::consts::PI;
+        assert!(faces(pi - 0.01, -pi + 0.01));
+        assert!(!faces(0.0, 0.1));
+    }
+
+    /// An app that turns actors, with an actor facing `facing`, turning to `heading`.
+    fn turning(facing: f32, heading: f32) -> (App, Entity) {
+        let mut app = App::new();
+        app.add_systems(Update, turn_actors);
+        let actor = app
+            .world_mut()
+            .spawn((
+                ActorMotion::standing_at(Vec3::ZERO, facing),
+                ActorIntent {
+                    heading: facing,
+                    speed: 0.0,
+                },
+                TurnTo { heading },
+            ))
+            .id();
+        (app, actor)
+    }
+
+    #[derive(Resource, Default)]
+    struct Finished(usize);
+
+    #[test]
+    fn turning_asks_for_the_heading_and_finishes_facing_it() {
+        let (mut app, actor) = turning(0.0, 1.0);
+        app.init_resource::<Finished>();
+        app.add_observer(|_: On<ActionFinished>, mut finished: ResMut<Finished>| {
+            finished.0 += 1;
+        });
+        app.update();
+        let intent = app.world().get::<ActorIntent>(actor).unwrap();
+        assert_eq!((intent.heading, intent.speed), (1.0, 0.0));
+        assert_eq!(app.world().resource::<Finished>().0, 0, "finished before turning");
+        // As `move_actors` would turn it.
+        app.world_mut().get_mut::<ActorMotion>(actor).unwrap().facing = 0.98;
+        app.update();
+        assert!(app.world().get::<TurnTo>(actor).is_none(), "still turning");
+        assert_eq!(app.world().resource::<Finished>().0, 1);
     }
 }

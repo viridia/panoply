@@ -294,5 +294,10 @@
     "name": "ruin.necropolis.under",
     "realm": "holm-underground",
     "pos": [1082.41, 2, 865.92]
+  },
+  {
+    "name": "playground.lab",
+    "realm": "playground",
+    "pos": [8.34, 1.79, 203.67]
   }
 ]

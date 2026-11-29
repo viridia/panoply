@@ -40,7 +40,9 @@ pub use actor_features::ActorFeature;
 pub use actor_model::*;
 pub use actor_physics::{capsule, ActorHeld, ActorMotion, ActorResting};
 pub use actor_route::RouteTo;
-pub use actor_travel::{ActionFailed, ActionFinished, TravelTo};
+pub use actor_travel::{
+    faces, heading_toward, ActionFailed, ActionFinished, TravelTo, TurnTo, FACING_DISTANCE,
+};
 pub use actor_wield::WieldedItem;
 pub use health::{Health, HealthMax, HealthState};
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
@@ -60,7 +62,7 @@ use self::actor_probe::{
     update_interaction_prompt, InteractionKey, ProbedInteraction,
 };
 use self::actor_route::{end_route, plan_routes, replace_route, replan_blocked};
-use self::actor_travel::travel_actors;
+use self::actor_travel::{travel_actors, turn_actors};
 use self::actor_wield::{attach_wielded_items, spawn_wielded_items};
 use self::precinct_actors::{
     mark_precinct_actors, put_back_precinct_actors, spawn_precinct_actors,
@@ -107,6 +109,7 @@ impl Plugin for ActorsPlugin {
             .register_type::<ActorFooting>()
             .register_type::<TravelTo>()
             .register_type::<RouteTo>()
+            .register_type::<TurnTo>()
             .register_type::<Pace>()
             .register_type::<PlayClip>()
             .register_type::<ActorAnimationState>()
@@ -200,6 +203,7 @@ impl Plugin for ActorsPlugin {
                     replan_blocked,
                     plan_routes,
                     travel_actors,
+                    turn_actors,
                     bump_actors,
                     move_actors,
                     place_actor_colliders,
