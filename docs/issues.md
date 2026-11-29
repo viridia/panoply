@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I118.**
+**Next: I119.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -520,7 +520,19 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I117** Zoomed all the way out, scenery floats in space past the edge of the loaded ground.
   Parcels and precincts load within the same radius of the viewpoint
   (`camera_distance() * 0.75 + 20`, `spawn_parcels`, `spawn_precincts`), but each rounds it out to
-  its own size, so precincts (64 m) reach up to a precinct further than parcels (16 m). Candidates:
-  parcels load every parcel under the loaded precincts, more parcels at the widest zoom than the
-  cache's 128; or scenery past the parcels' rect stays hidden. Seen by the author; the code read,
-  not measured.
+  its own size, so precincts (64 m) reach up to a precinct further than parcels (16 m). Seen by the
+  author; the code read, not measured.
+
+  The author would rather parcels reach further than precincts: when editing terrain, distant
+  parcels show what work remains. Trees are what limits it, being costly to draw. faery drew them as
+  billboards zoomed out in its editor, but with one tree image, so a biome's kinds of tree showed
+  only up close. Candidates: distant parcels drawn with ground and water but no flora, or with
+  impostors, one per tree model, rendered as the contour thumbnails are; and, at the least, parcels
+  loaded under every loaded precinct, though that is more than the cache's 128 at the widest zoom.
+  The editor zoomed out needs only to stay usable, not to match the game's frame rate, which is the
+  one that matters; so trees out to the further reach may do, measured zoomed out rather than held
+  to `plans/perf.py`'s stops.
+- **I118** The view moves at one speed whatever the zoom (`CAMERA_SPEED`, `src/input.rs`), so zoomed
+  out in the editor, crossing the map takes long. Candidate: scale the speed by the camera's
+  distance over the game's, never below it, which leaves play unchanged. Raised by the author
+  (PAN39).
