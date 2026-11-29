@@ -9,6 +9,7 @@ panoply_actors = { workspace = true }
 panoply_core = { workspace = true }
 panoply_precinct = { workspace = true }
 panoply_scenery = { workspace = true }
+rand = { workspace = true }
 
 [lints.clippy]
 type_complexity = "allow"

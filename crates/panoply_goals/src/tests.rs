@@ -7,7 +7,10 @@ use panoply_actors::{
 };
 use panoply_core::GameMode;
 
-use crate::{GoalOf, GoalTarget, PanoplyGoalsPlugin, Pose, Sequence, Subgoals, Travel};
+use crate::{
+    random::weight_problems, Goal, GoalContext, GoalEval, GoalOf, GoalOutcome, GoalRng,
+    GoalTarget, GoalWeight, PanoplyGoalsPlugin, Pose, Random, Sequence, Subgoals, Travel,
+};
 
 /// An app in `mode`, with an actor.
 fn world_with_actor(mode: GameMode) -> (App, Entity) {
@@ -22,6 +25,7 @@ fn world_with_actor(mode: GameMode) -> (App, Entity) {
     ))
     .insert_state(mode);
     app.world_mut().run_schedule(StateTransition);
+    app.insert_resource(GoalRng::seeded(134));
     let actor = app.world_mut().spawn_empty().id();
     (app, actor)
 }
@@ -260,4 +264,192 @@ fn tree_despawns_with_its_actor() {
     world.entity_mut(actor).despawn();
     let left = world.query::<&Pose>().iter(world).count();
     assert_eq!(left, 0, "{left} goals left");
+}
+
+/// A goal that fails whenever it is evaluated, as a Travel with no route does.
+#[derive(Component, Reflect, Debug, Clone, Default)]
+#[require(FailsState, GoalEval = GoalEval::of::<Fails>())]
+struct Fails;
+
+#[derive(Component, Default)]
+struct FailsState;
+
+impl Goal for Fails {
+    type State = FailsState;
+
+    fn evaluate(_: &mut GoalContext, _: Entity) -> GoalOutcome {
+        GoalOutcome::Failed
+    }
+}
+
+fn clip(app: &App, actor: Entity) -> Option<String> {
+    playing(app, actor).map(|(clip, _)| clip)
+}
+
+/// The clips played over `count` restarts of the Random that is the only child of a looping
+/// sequence, each ending when the clip does.
+fn draws(app: &mut App, actor: Entity, count: usize) -> Vec<String> {
+    (0..count)
+        .map(|_| {
+            let clip = clip(app, actor).expect("nothing playing");
+            finish(app, actor);
+            clip
+        })
+        .collect()
+}
+
+#[test]
+fn random_draws_by_weight() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Sequence { looping: true }
+            Subgoals [
+                Random
+                Subgoals [
+                    Pose { clip: "Wave" } GoalWeight(3.0)
+                    --
+                    Pose { clip: "Labor" }
+                ]
+            ]
+        },
+    );
+    let waves = draws(&mut app, actor, 400)
+        .iter()
+        .filter(|clip| *clip == "Wave")
+        .count();
+    assert!((260..=340).contains(&waves), "{waves} waves in 400, not about 300");
+}
+
+#[test]
+fn random_without_repeats() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Sequence { looping: true }
+            Subgoals [
+                Random { no_repeat: true }
+                Subgoals [
+                    Pose { clip: "Wave" } GoalWeight(10.0)
+                    --
+                    Pose { clip: "Labor" }
+                    --
+                    Pose { clip: "StandPoint" }
+                ]
+            ]
+        },
+    );
+    let draws = draws(&mut app, actor, 100);
+    assert!(
+        draws.windows(2).all(|pair| pair[0] != pair[1]),
+        "a repeat in {draws:?}"
+    );
+    // Not one draw alternating: all three are picked.
+    for pose in ["Wave", "Labor", "StandPoint"] {
+        assert!(draws.iter().any(|clip| clip == pose), "never {pose}");
+    }
+}
+
+#[test]
+fn random_picks_again_when_its_pick_fails() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Random
+            Subgoals [
+                Fails GoalWeight(1000.0)
+                --
+                Pose { clip: "Wave" }
+            ]
+        },
+    );
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn random_picks_again_when_its_pick_gives_up() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Random
+            Subgoals [
+                Travel { to: {GoalTarget::Point(THERE)} } GoalWeight(1000.0)
+                --
+                Pose { clip: "Wave" }
+            ]
+        },
+    );
+    assert!(app.world().get::<RouteTo>(actor).is_some(), "not routed");
+    end_route(&mut app, actor, |entity, world| {
+        world.trigger(ActionFailed { entity })
+    });
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn random_fails_when_every_pick_does() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    // The wave plays only if the Random does not fail.
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Sequence
+            Subgoals [
+                Random
+                Subgoals [ Fails -- Fails ]
+                --
+                Pose { clip: "Wave" }
+            ]
+        },
+    );
+    assert_eq!(playing(&app, actor), None);
+}
+
+#[test]
+fn empty_random_fails() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Sequence
+            Subgoals [ Random -- Pose { clip: "Wave" } ]
+        },
+    );
+    assert_eq!(playing(&app, actor), None);
+}
+
+#[test]
+fn misplaced_and_invalid_weights_are_found() {
+    let (mut app, _) = world_with_actor(GameMode::Edit);
+    let world = app.world_mut();
+    let tree = world
+        .spawn_scene(bsn! {
+            Sequence GoalWeight(1.0)
+            Subgoals [
+                Pose { clip: "Wave" } GoalWeight(2.0)
+                --
+                Random
+                Subgoals [
+                    Pose { clip: "Wave" } GoalWeight(0.0)
+                    --
+                    Pose { clip: "Labor" } GoalWeight(2.0)
+                ]
+            ]
+        })
+        .unwrap()
+        .id();
+    let problems = weight_problems(world, tree);
+    // The root's and the Pose's under the Sequence, misplaced; the zero, invalid.
+    assert_eq!(problems.len(), 3, "{problems:#?}");
 }

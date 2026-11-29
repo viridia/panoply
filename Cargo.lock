@@ -4904,6 +4904,7 @@ dependencies = [
  "panoply_core",
  "panoply_precinct",
  "panoply_scenery",
+ "rand",
 ]
 
 [[package]]

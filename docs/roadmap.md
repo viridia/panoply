@@ -465,11 +465,6 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134g Random.** `Random { no_repeat }` (R51) picks one child, by the relative `GoalWeight`
-  component each child may carry (1 without one), as faery's `weight` did, re-chosen on restart. A
-  weight on a node whose parent is not a `Random` is reported when the tree spawns. The guardsman's
-  tree picks among `Wave`, `Labor`, `StandPoint` and `StandGesture`; the draw is checked by
-  `cargo test`.
 - **PAN134h Patrol.** `Patrol { path, looping, pace }` follows a `MarkerPath` fixture in the actor's
   precinct, named by its label, typed for now. Unlike a Sequence of Travels, the path is an asset
   the author edits, and following it is one body action, routed leg by leg, so the goal is evaluated
@@ -501,7 +496,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     (`ryba.sigrid`), since a character is one person.
   - `Wander { area }` (R52) travels to a random reachable point within a `MarkerArea` fixture in the
     actor's precinct, named by its label as Patrol's path is: a point sampled in the shape and
-    snapped to the mesh, sampled again if no route reaches it.
+    snapped to the mesh, sampled again if no route reaches it or its route gives up blocked, as a
+    `Random` picks again (D135), up to a few times before it fails, so an area with no reachable
+    point cannot spin.
   - `Wield { item }`, the first scoped goal ([behavior.md](behavior.md), Format), holds an item
     while its child runs, through the bones the `WieldedItems` aspect's items attach to, which today
     spawn only with the body, and puts it away however it ends. Its `exit` is the reset hook
@@ -516,7 +513,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     holds none between sweeps. Wander's resampling is proved in the lab's wander stage,
     `lab.wander.actor` in `lab.wander.region`, once the region has obstacles inside and a corner
     fenced off, which no route reaches.
-- **PAN134j Ivy's day.** *Needs:* PAN134g, PAN134i. `ivy` works the inn as faery's `ivy` did by day
+- **PAN134j Ivy's day.** *Needs:* PAN134i. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
   (`tambry.ivy.sweep`, PAN134i's UseBroom) and standing at the counter (`tambry.ivy.counter`) for 10

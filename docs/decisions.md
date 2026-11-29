@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D135.**
+**Next: D137.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1201,3 +1201,15 @@ never reused.
   heights compare and the list's grids align. The camera looks down at 35°, shallower than the
   editor's 45°, which made thumbnails taller for what they showed and fewer rows fit. Given up:
   rendering only the rows in view, which saves memory not needed and stalls the scroll. (PAN39)
+- **D135** A `Random` whose pick fails picks another, and fails only when every child has
+  ([behavior.md](behavior.md)): a random choice prefers none of its children, so a pick that fails
+  is an unlucky roll, as a pick that never came up would have been. The failed child is put aside
+  until the Random restarts, since a leaf like Travel can fail within one evaluation, and drawing it
+  again could spin without acting. The absorbed failure is logged at `debug`, so a branch that
+  always fails is found by looking, not shown in play. Given up: failing like `Sequence`, leaving
+  every failure to I111's responses, which would make a random choice brittle for nothing. (PAN134g)
+- **D136** Goals draw from `rand`'s `SmallRng`, held in a `GoalRng` resource, seeded from the clock
+  in the game and fixed in tests. `rand` is the one crate added against D36's few dependencies:
+  `bevy_math` already builds the same version, to sample shapes, without re-exporting it, and Wander
+  will sample its area through `bevy_math`'s `ShapeSample`, which takes a `rand` generator. Given
+  up: a hand-written generator, which `ShapeSample` could not take. (PAN134g)

@@ -63,6 +63,9 @@ panoply_render = { path = "crates/panoply_render" }
 panoply_saga = { path = "crates/panoply_saga" }
 panoply_scenery = { path = "crates/panoply_scenery" }
 panoply_terrain = { path = "crates/panoply_terrain" }
+# The version `bevy_math` samples shapes with, which it does not re-export. `SmallRng` needs no
+# features.
+rand = { version = "0.10", default-features = false }
 rapier3d = { version = "0.36.1", features = ["debug-render"] }
 rmp-serde = "1.1.2"
 ron = "0.8.1"

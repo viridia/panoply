@@ -38,6 +38,7 @@ in editor restarts the world, so an actor is edited where it was placed.
 | Goal | Does |
 | --- | --- |
 | `Sequence { looping }` | Each child once, in order, never back; looping, from the first again, the children reset. A child's failure fails it. A looping sequence that passes through its children without one acting waits, so it cannot spin. |
+| `Random { no_repeat }` | One child, picked by the `GoalWeight` each child may carry (1 without one), picked again on restart. A child that fails is put aside and another picked, in the same evaluation; it fails once none is left, an empty one at once. With `no_repeat`, never the child picked last, unless no other is left. A weight on a node whose parent is not a Random, or one not a positive number, is reported when the tree is rooted. |
 | `Pose { clip, hold }` | Plays `clip` once, or looped for `hold` seconds, through `PlayClip`; satisfied when it ends. A species without the clip stands for as long. |
 | `Travel { to, pace }` | Goes to `to`, a `Point` so far, at a `Pace` (R17), by a `RouteTo`. Satisfied on arrival, checked first at every evaluation: within 0.25 m across the ground, height counting for nothing within a metre and for 5 m more beyond it, faery's floor test. Fails if no route reaches the point, or the route gives up blocked. |
 

@@ -470,7 +470,8 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I111** How an actor responds to a goal's failure is undecided: today the leaf fails, its
   Sequence fails, and the root warns and leaves the actor idle for good. The way to decide is to
   provoke failures in play and judge what reads right dramatically, character by character, before
-  committing to a mechanism. Discussed with the author (PAN134a).
+  committing to a mechanism. Discussed with the author (PAN134a). Settled for a `Random`, which
+  picks another child (D135); open for the rest.
   - Responses to try: emote, as the character would (a shrug, a curse, a remark); wait and retry; do
     something else; give up and go home; for a scheduled NPC no one is watching, arrive anyway, as
     Bethesda's RPGs teleport a stuck NPC.

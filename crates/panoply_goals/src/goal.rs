@@ -4,6 +4,8 @@ use bevy::prelude::*;
 use panoply_actors::{ActionFailed, ActionFinished, ActorIntent, PlayClip, RouteTo};
 use panoply_core::GameMode;
 
+use crate::random::weight_problems;
+
 /// The root of a goal tree, and the actor whose goal it is. The tree despawns with the actor.
 #[derive(Component, Reflect, Debug)]
 #[reflect(Component)]
@@ -163,14 +165,21 @@ fn evaluate_goals(world: &mut World, actor: Entity) {
     }
 }
 
-/// A tree's first evaluation, once it is rooted at its actor.
+/// A tree's first evaluation, once it is rooted at its actor, after reporting what is wrong with
+/// it.
 pub(crate) fn evaluate_new_tree(
     insert: On<Insert<GoalOf>>,
     roots: Query<&GoalOf>,
     mut commands: Commands,
 ) {
-    if let Ok(&GoalOf(actor)) = roots.get(insert.entity) {
-        commands.queue(move |world: &mut World| evaluate_goals(world, actor));
+    let root = insert.entity;
+    if let Ok(&GoalOf(actor)) = roots.get(root) {
+        commands.queue(move |world: &mut World| {
+            for problem in weight_problems(world, root) {
+                warn!("{problem}, in the tree of actor {actor}");
+            }
+            evaluate_goals(world, actor);
+        });
     }
 }
 

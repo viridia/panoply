@@ -6,7 +6,7 @@ use panoply_actors::{HomePrecinct, PlacedAs};
 use panoply_precinct::PrecinctAsset;
 use panoply_scenery::precinct::Precinct;
 
-use crate::{GoalOf, GoalTarget, Pose, Sequence, Subgoals, Travel};
+use crate::{GoalOf, GoalTarget, Pose, Random, Sequence, Subgoals, Travel};
 
 /// A point to travel to.
 fn point(x: f32, y: f32, z: f32) -> GoalTarget {
@@ -16,7 +16,7 @@ fn point(x: f32, y: f32, z: f32) -> GoalTarget {
 /// Spawns the tree of the instance labelled `label`, if it has one.
 fn spawn_tree<'a>(commands: &'a mut Commands, label: &str) -> Option<EntityCommands<'a>> {
     match label {
-        // Round the corners of `playground.path.test`, posing at two.
+        // Round the corners of `playground.path.test`, posing at two, the second a pose at random.
         "playground.guard.test" => Some(commands.spawn_scene(bsn! {
             Sequence { looping: true }
             Subgoals [
@@ -30,7 +30,16 @@ fn spawn_tree<'a>(commands: &'a mut Commands, label: &str) -> Option<EntityComma
                 --
                 Travel { to: {point(5.5, 0.1, 2.5)} }
                 --
-                Pose { clip: "StandGesture" }
+                Random { no_repeat: true }
+                Subgoals [
+                    Pose { clip: "Wave" }
+                    --
+                    Pose { clip: "Labor" }
+                    --
+                    Pose { clip: "StandPoint" }
+                    --
+                    Pose { clip: "StandGesture" }
+                ]
             ]
         })),
         _ => None,
