@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN39** Terrain mode lists the contours as thumbnails; a click sets the selected parcel's.
 - **PAN134a** The lair's test guardsman walks his path's corners; leaving play puts actors back.
 - **PAN140** Hair materials share one bind group, so crowds draw about 1 ms faster.
 - **PAN139** Metal materials share one bind group, so meshes of different metals batch together.

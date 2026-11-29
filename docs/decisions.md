@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D134.**
+**Next: D135.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1190,3 +1190,14 @@ never reused.
   point fails the goal rather than walking to the nearest point it can, since a goal that settles
   for near is a different goal. Given up: faery's `maintain`, which a Travel under a Contingent
   becomes. Reversing it means the goal tracking the route's progress itself. (PAN134a)
+- **D134** Contour thumbnails render once each, two at a time, from a preview parcel spawned in a
+  hidden realm for the render and despawned after it (`contour_thumbnails.rs`). The old engine kept
+  a parcel per contour alive and stalled when many drew at once; here the work spreads over the
+  frames, the rows in view first, and an image is kept until the contours change. A thumbnail counts
+  as drawn only after a frame, not its first, that the render world began with no pipeline
+  compiling, since a camera's draws are skipped while one compiles. The preview parcel's ground
+  ignores its neighbors, so a step keeps its edge heights. Every thumbnail has one size and scale,
+  fitting the contour that reaches furthest up the image (spans run to 6 m), each centered in it, so
+  heights compare and the list's grids align. The camera looks down at 35°, shallower than the
+  editor's 45°, which made thumbnails taller for what they showed and fewer rows fit. Given up:
+  rendering only the rows in view, which saves memory not needed and stalls the scroll. (PAN39)

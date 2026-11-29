@@ -10,7 +10,7 @@
 - Realms: Create Realm refuses a name in use, writes a new realm (deleted afterwards) and cuts to
   it. There the map size control, turned with the view, grows the map, undoably, and Save writes
   it; the playground's selected parcel does not count there, and a parcel selected there turns,
-  undoably. Change Realm lists the new realm and goes back, keeping the view's coordinates.
+  and takes the contour clicked in the contour list, undoably. Change Realm lists the new realm and goes back, keeping the view's coordinates.
 - Go To dialog: G opens it, centered over a barrier that covers the window, and Esc closes it.
   Its filter box has the keys as it opens: typing filters the list, a held arrow leaves the view
   where it was, Up and Down move the selection, and Enter travels to the point selected, or to
@@ -205,7 +205,8 @@ def create_and_change_realm(driver):
 
 def rotate_contour(driver):
     """In the new realm, whose map is its parcel (0, 0): the playground's selection does not count
-    here, and the rotate buttons turn a parcel selected here, undoably."""
+    here, and the rotate buttons turn a parcel selected here, and the contour list sets its
+    contour, undoably."""
     driver.click("TerrainMode")
     wait_mode(driver, editor_mode, "Terrain")
     expect_disabled(driver, "RotateCw", True)
@@ -216,6 +217,12 @@ def rotate_contour(driver):
     driver.expect("Toast/ToastText", TEXT, "Undo: Rotate contour")
     undo(driver, redo=True)
     driver.expect("Toast/ToastText", TEXT, "Redo: Rotate contour")
+    # A click in the contour list gives the parcel that contour, keeping its turn, undoably.
+    driver.click("Contour3")
+    driver.expect("ContourCaption", TEXT, "Contour 3, turned once")
+    undo(driver)
+    driver.expect("Toast/ToastText", TEXT, "Undo: Set contour")
+    driver.expect("ContourCaption", TEXT, "Contour 0, turned once")
     driver.click("RealmMode")
     wait_mode(driver, editor_mode, "Realm")
 

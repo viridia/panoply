@@ -25,7 +25,7 @@ use super::{
 
 /// Height allowance above the ground for what stands on a parcel: the tallest flora model
 /// (4.45 m) at its largest scale (0.8), rounded up.
-const PARCEL_CONTENT_HEIGHT: f32 = 4.0;
+pub const PARCEL_CONTENT_HEIGHT: f32 = 4.0;
 
 /// Slack around each parcel's bounds, covering ground blended toward neighboring contours at
 /// the edges and a camera that moved since the frustum was last computed.

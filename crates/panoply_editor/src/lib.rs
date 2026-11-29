@@ -21,6 +21,8 @@ pub mod adornment;
 pub mod aspect_chooser;
 pub mod catalog_entries;
 pub mod chooser;
+pub mod contour_chooser;
+pub mod contour_thumbnails;
 pub mod debug_views;
 pub mod diagnostics;
 pub mod exemplar_list;
@@ -94,6 +96,8 @@ impl PluginGroup for EditorPlugins {
             .add(quit_dialog::QuitDialogPlugin)
             .add(realm_panel::RealmPanelPlugin)
             .add(terrain_panel::TerrainPanelPlugin)
+            .add(contour_thumbnails::ContourThumbnailsPlugin)
+            .add(contour_chooser::ContourChooserPlugin)
             .add(scenery_panel::SceneryPanelPlugin)
             .add(scenery_properties::SceneryPropertiesPlugin)
             .add(exemplar_list::ExemplarListPlugin)

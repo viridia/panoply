@@ -2,6 +2,7 @@ use std::sync::{Arc, RwLock};
 
 use crate::{
     BiomesAsset, BiomesHandle, GroundMaterial, GroundMaterialCache, Parcel, ParcelTerrainFx,
+    ParcelThumbnail,
     RebuildParcelGroundMesh, RebuildParcelTerrainFx, RotatingSquareArray, ShapeRef, SquareArray,
     TerrainOptions, TerrainTypes, ADJACENT_COUNT, CENTER_SHAPE, PARCEL_HEIGHT_SCALE,
     PARCEL_MESH_SCALE, PARCEL_MESH_SIZE, PARCEL_MESH_SIZE_U, PARCEL_MESH_STRIDE,
@@ -38,7 +39,7 @@ pub const ATTRIBUTE_TERRAIN_FX: MeshVertexAttribute =
 pub fn gen_ground_meshes(
     mut commands: Commands,
     mut q_parcels: Query<
-        (Entity, &mut Parcel),
+        (Entity, &mut Parcel, Has<ParcelThumbnail>),
         (
             With<RebuildParcelGroundMesh>,
             Without<RebuildParcelTerrainFx>,
@@ -51,7 +52,7 @@ pub fn gen_ground_meshes(
 ) {
     let pool = AsyncComputeTaskPool::get();
 
-    for (entity, parcel) in q_parcels.iter_mut() {
+    for (entity, parcel, isolated) in q_parcels.iter_mut() {
         let Ok(realm) = q_realms.get(parcel.realm) else {
             continue;
         };
@@ -68,8 +69,9 @@ pub fn gen_ground_meshes(
 
         let shape_refs = parcel.contours;
         let terrain_fx = parcel.terrain_fx;
-        let task =
-            pool.spawn(async move { compute_ground_mesh(shape_refs, &terrain_fx, &contours) });
+        let task = pool.spawn(async move {
+            compute_ground_mesh(shape_refs, &terrain_fx, &contours, isolated)
+        });
         commands
             .entity(entity)
             .insert(ComputeGroundMeshTask(task))
@@ -163,6 +165,7 @@ fn compute_ground_mesh(
     shape_refs: [ShapeRef; ADJACENT_COUNT],
     terrain_fx: &ParcelTerrainFx,
     shapes: &Arc<RwLock<TerrainContoursTable>>,
+    isolated: bool,
 ) -> Option<GroundMeshResult> {
     let shapes_table = shapes.read().unwrap();
     let terrain_shape = shapes_table.get(shape_refs[CENTER_SHAPE].shape as usize);
@@ -172,7 +175,7 @@ fn compute_ground_mesh(
 
     // `ihm` stands for 'Interpolated height map.'
     let mut ihm = SquareArray::<f32>::new((PARCEL_MESH_STRIDE + 2) as usize, 0.);
-    compute_interpolated_mesh(&mut ihm, shape_refs, &shapes_table);
+    compute_interpolated_mesh(&mut ihm, shape_refs, &shapes_table, isolated);
 
     // `shm` stands for 'Smoothed height map`
     let mut shm = SquareArray::<f32>::new(PARCEL_MESH_STRIDE as usize, 0.);
@@ -475,22 +478,22 @@ fn pack_u32(n0: u32, n1: u32, n2: u32, n3: u32) -> u32 {
     n0 | (n1 << 8) | (n2 << 16) | (n3 << 24)
 }
 
+/// The heights of a parcel's mesh vertices, with a one-vertex margin, before smoothing: its own
+/// contour's, averaged with its neighbors' where they overlap at the edges. An `isolated` parcel
+/// (a contour thumbnail) has no neighbors: its margin repeats its own edge.
 pub fn compute_interpolated_mesh(
     // `ihm` stands for 'Interpolated height map.'
     ihm: &mut SquareArray<f32>,
     shape_refs: [ShapeRef; ADJACENT_COUNT],
     shapes_table: &TerrainContoursTable,
+    isolated: bool,
 ) {
     let mut weights = SquareArray::<f32>::new((PARCEL_MESH_STRIDE + 2) as usize, 0.);
 
-    let center = shapes_table.get(shape_refs[4].shape as usize);
-    if !center.has_terrain {
-        println!("No terrain");
-    }
-
     // Add terrain heights for center plot and all eight neighbors
-    for z in &[-1, 0, 1] {
-        for x in &[-1, 0, 1] {
+    let neighbors: &[i32] = if isolated { &[0] } else { &[-1, 0, 1] };
+    for z in neighbors {
+        for x in neighbors {
             let shape_ref = shape_refs[(z * 3 + x + 4) as usize];
             let shape = shapes_table.get(shape_ref.shape as usize);
             if shape.has_terrain {
@@ -512,6 +515,20 @@ pub fn compute_interpolated_mesh(
             if w > 0. {
                 *ihm.get_mut_ref(x, z) /= w;
             }
+        }
+    }
+
+    if isolated {
+        // The margin, which neighbors would fill, takes the nearest edge vertex: the contour's
+        // heights clamped to the parcel, as sampling it outside would give.
+        let last = PARCEL_MESH_SIZE_U + 2;
+        for i in 0..=last {
+            ihm.set(0, i, ihm.get(1, i));
+            ihm.set(last, i, ihm.get(last - 1, i));
+        }
+        for i in 0..=last {
+            ihm.set(i, 0, ihm.get(i, 1));
+            ihm.set(i, last, ihm.get(i, last - 1));
         }
     }
 }
@@ -584,6 +601,52 @@ fn interpolate_square(square: &RotatingSquareArray<i8>, x: f32, z: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{FloraType, TerrainContour};
+
+    /// A contour of `height(x, z)`, in height units, with terrain and no flora.
+    fn contour(id: usize, height: impl Fn(usize, usize) -> i8) -> TerrainContour {
+        let mut heights = SquareArray::new(PARCEL_SIZE_U + 1, 0);
+        for z in 0..=PARCEL_SIZE_U {
+            for x in 0..=PARCEL_SIZE_U {
+                heights.set(x, z, height(x, z));
+            }
+        }
+        TerrainContour {
+            id,
+            height: heights,
+            flora: SquareArray::new(PARCEL_SIZE_U, FloraType::None),
+            has_terrain: true,
+            has_water: false,
+        }
+    }
+
+    /// The smoothed heights of a ramp rising 8 units (4 m) toward +z, beside flat neighbors.
+    fn ramp_heights(isolated: bool) -> SquareArray<f32> {
+        let table =
+            TerrainContoursTable::new(vec![contour(0, |_, _| 0), contour(1, |_, z| z as i8 / 2)]);
+        let mut shapes = [ShapeRef::new(); ADJACENT_COUNT];
+        shapes[CENTER_SHAPE].shape = 1;
+        let mut ihm = SquareArray::<f32>::new((PARCEL_MESH_STRIDE + 2) as usize, 0.);
+        compute_interpolated_mesh(&mut ihm, shapes, &table, isolated);
+        let mut shm = SquareArray::<f32>::new(PARCEL_MESH_STRIDE_U, 0.);
+        compute_smoothed_mesh(&mut shm, &ihm);
+        shm
+    }
+
+    /// Flat neighbors pull a ramp's high edge down where they average with it; an isolated
+    /// parcel (a thumbnail's) keeps its own heights out to the edge.
+    #[test]
+    fn an_isolated_parcel_keeps_its_edges() {
+        let middle = PARCEL_MESH_SIZE_U / 2;
+        let isolated = ramp_heights(true);
+        let blended = ramp_heights(false);
+        let far = isolated.get(middle, PARCEL_MESH_SIZE_U);
+        assert!((far - 4.0).abs() < 0.05, "isolated far edge at {far}");
+        let near = isolated.get(middle, 0);
+        assert!(near.abs() < 0.05, "isolated near edge at {near}");
+        let pulled = blended.get(middle, PARCEL_MESH_SIZE_U);
+        assert!(pulled < 3.0, "blended far edge at {pulled}");
+    }
 
     /// A parcel's mesh laid out as `compute_ground_mesh` writes it, its height `x + 10 z`, with
     /// the terrain cell (3, 5) a hole: the coarse ground keeps every meter's corner and leaves

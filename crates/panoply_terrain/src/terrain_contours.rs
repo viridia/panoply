@@ -188,6 +188,18 @@ pub struct TerrainContoursTable {
 }
 
 impl TerrainContoursTable {
+    /// A table of `shapes`, in catalog order, each found by its `id`.
+    pub fn new(shapes: Vec<TerrainContour>) -> Self {
+        let mut by_id = Vec::with_capacity(shapes.len());
+        for (index, shape) in shapes.iter().enumerate() {
+            if by_id.len() <= shape.id {
+                by_id.resize(shape.id + 1, 0);
+            }
+            by_id[shape.id] = index;
+        }
+        Self { shapes, by_id }
+    }
+
     /// Get a reference to a terrain shape by it's id.
     pub fn get(&self, id: usize) -> &TerrainContour {
         assert!(id < self.by_id.len());
@@ -234,20 +246,9 @@ impl AssetLoader for TerrainContoursTableLoader {
         reader.read_to_end(&mut bytes).await?;
         let shapes: Vec<TerrainContour> =
             rmps::from_slice(&bytes).expect("unable to decode terrain shape");
-        let num_shapes = shapes.len();
-        let mut res = TerrainContoursTable {
-            shapes,
-            by_id: Vec::with_capacity(num_shapes),
-        };
-
-        for (index, shape) in res.shapes.iter().enumerate() {
-            if res.by_id.len() <= shape.id {
-                res.by_id.resize(shape.id + 1, 0);
-            }
-            res.by_id[shape.id] = index;
-        }
-
-        Ok(TerrainContoursTableAsset(Arc::new(RwLock::new(res))))
+        Ok(TerrainContoursTableAsset(Arc::new(RwLock::new(
+            TerrainContoursTable::new(shapes),
+        ))))
     }
 
     fn extensions(&self) -> &[&str] {

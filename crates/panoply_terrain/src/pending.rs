@@ -8,20 +8,14 @@ use crate::{
     terrain_map::TerrainMap,
     water_mesh::ComputeWaterMeshTask,
     BiomesHandle, ComputeGroundMeshTask, Parcel, ParcelCache, ParcelFloraChanged, ParcelKey,
-    ParcelWaterChanged, RebuildParcelGroundMesh, RebuildParcelTerrainFx, TerrainContoursHandle,
+    ParcelThumbnail, ParcelWaterChanged, RebuildParcelGroundMesh, RebuildParcelTerrainFx, TerrainContoursHandle,
     PARCEL_SIZE_F,
 };
 
-/// Terrain work still to do: assets loading, parcels whose ground, water or flora is not yet
-/// built, and flora scenes waiting for their frame budget. For readiness checks, such as the
-/// editor's `ViewReady` and actors' footprints, and the readiness survey.
+/// Parcels whose ground, water or flora is not yet built, and flora scenes waiting for their frame
+/// budget, the world's and contour thumbnails' alike.
 #[derive(SystemParam)]
-pub struct TerrainPending<'w, 's> {
-    server: Res<'w, AssetServer>,
-    contours: Res<'w, TerrainContoursHandle>,
-    biomes: Res<'w, BiomesHandle>,
-    maps: Query<'w, 's, &'static TerrainMap>,
-    parcels: Query<'w, 's, (Entity, &'static Parcel, &'static Visibility)>,
+pub struct ParcelsPending<'w, 's> {
     fx: Query<'w, 's, Entity, (With<Parcel>, With<RebuildParcelTerrainFx>)>,
     ground: Query<
         'w,
@@ -53,6 +47,44 @@ pub struct TerrainPending<'w, 's> {
     /// Each flora instance's parent is the parcel's flora entity, a child of the parcel.
     flora_scenes: Query<'w, 's, &'static ChildOf, (With<FloraInstance>, Without<WorldAssetRoot>)>,
     parents: Query<'w, 's, &'static ChildOf>,
+}
+
+impl ParcelsPending<'_, '_> {
+    /// The parcel that owns a flora scene still to spawn.
+    fn scene_parcel(&self, child_of: &ChildOf) -> Option<Entity> {
+        self.parents.get(child_of.parent()).ok().map(ChildOf::parent)
+    }
+
+    /// Whether `parcel` is fully built: its ground, water and flora, and every flora scene.
+    pub fn built(&self, parcel: Entity) -> bool {
+        !(self.fx.contains(parcel)
+            || self.ground.contains(parcel)
+            || self.water.contains(parcel)
+            || self.flora.contains(parcel)
+            || self
+                .flora_scenes
+                .iter()
+                .any(|child_of| self.scene_parcel(child_of) == Some(parcel)))
+    }
+}
+
+/// Terrain work still to do in the world: assets loading, parcels whose ground, water or flora is
+/// not yet built, and flora scenes waiting for their frame budget. Contour thumbnails' parcels,
+/// which are not part of the world, are left out. For readiness checks, such as the editor's
+/// `ViewReady` and actors' footprints, and the readiness survey.
+#[derive(SystemParam)]
+pub struct TerrainPending<'w, 's> {
+    server: Res<'w, AssetServer>,
+    contours: Res<'w, TerrainContoursHandle>,
+    biomes: Res<'w, BiomesHandle>,
+    maps: Query<'w, 's, &'static TerrainMap>,
+    parcels: Query<
+        'w,
+        's,
+        (Entity, &'static Parcel, &'static Visibility),
+        Without<ParcelThumbnail>,
+    >,
+    pending: ParcelsPending<'w, 's>,
     cache: Res<'w, ParcelCache>,
 }
 
@@ -70,15 +102,21 @@ pub struct ParcelStatus {
 impl TerrainPending<'_, '_> {
     /// Names the first kind of work still pending, or `None` when there is none.
     pub fn waiting_on(&self) -> Option<&'static str> {
+        let pending = &self.pending;
+        let in_world = |parcel: Entity| self.parcels.contains(parcel);
         if self.assets_loading() {
             Some("terrain assets")
-        } else if !self.fx.is_empty()
-            || !self.ground.is_empty()
-            || !self.water.is_empty()
-            || !self.flora.is_empty()
+        } else if pending.fx.iter().any(in_world)
+            || pending.ground.iter().any(in_world)
+            || pending.water.iter().any(in_world)
+            || pending.flora.iter().any(in_world)
         {
             Some("parcels")
-        } else if !self.flora_scenes.is_empty() {
+        } else if pending
+            .flora_scenes
+            .iter()
+            .any(|child_of| pending.scene_parcel(child_of).is_some_and(in_world))
+        {
             Some("flora scenes")
         } else {
             None
@@ -100,7 +138,7 @@ impl TerrainPending<'_, '_> {
                 let Some(parcel) = self.cache.peek(&ParcelKey { realm, x, z }) else {
                     return Some("parcels not loaded");
                 };
-                if self.ground.contains(parcel) || self.flora.contains(parcel) {
+                if self.pending.ground.contains(parcel) || self.pending.flora.contains(parcel) {
                     return Some("parcels");
                 }
             }
@@ -120,20 +158,21 @@ impl TerrainPending<'_, '_> {
 
     /// Every loaded parcel and what it still waits on.
     pub fn survey(&self) -> Vec<ParcelStatus> {
+        let pending = &self.pending;
         let mut scenes = HashMap::<Entity, usize>::new();
-        for child_of in &self.flora_scenes {
-            if let Ok(parcel) = self.parents.get(child_of.parent()) {
-                *scenes.entry(parcel.parent()).or_default() += 1;
+        for child_of in &pending.flora_scenes {
+            if let Some(parcel) = pending.scene_parcel(child_of) {
+                *scenes.entry(parcel).or_default() += 1;
             }
         }
         self.parcels
             .iter()
             .map(|(entity, parcel, visibility)| {
                 let mut pending: Vec<String> = [
-                    ("fx", self.fx.contains(entity)),
-                    ("ground", self.ground.contains(entity)),
-                    ("water", self.water.contains(entity)),
-                    ("flora", self.flora.contains(entity)),
+                    ("fx", pending.fx.contains(entity)),
+                    ("ground", pending.ground.contains(entity)),
+                    ("water", pending.water.contains(entity)),
+                    ("flora", pending.flora.contains(entity)),
                 ]
                 .into_iter()
                 .filter(|(_, pending)| *pending)

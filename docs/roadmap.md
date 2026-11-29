@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN142.**
+**Next: PAN143.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -21,8 +21,8 @@ to wait on one keeps its id and names a new deferral in its `*Needs:*`, as PAN28
 
 ## Terrain
 
-PAN38, Terrain mode's panel, in lettered parts: its layout, then its tools. PAN39 and PAN40 fill the
-rest of it. Ported from the Quill editor (`src/editor`, `ui/mode_terrain.rs`,
+PAN38, Terrain mode's panel, in lettered parts: its layout, then its tools. PAN142 and PAN40 fill
+the rest of it. Ported from the Quill editor (`src/editor`, `ui/mode_terrain.rs`,
 `ui/tool_terrain_edit.rs`) and faery's `PlotEditPanel.tsx` (`terrain.png`). Each edit marks its
 asset unsaved and goes on the undo stack.
 
@@ -32,13 +32,10 @@ asset unsaved and goes on the undo stack.
 - **PAN38e Flora drawing.** Draw trees, shrubs and herbs into the contour, and erase them, with a
   cursor around the cell under the pointer (the Quill editor's `DecalRectCursor`,
   `ui/overlays/terrain_cursor.rs`, and `terrain_pick_pos`), which the flora tools lack today.
-- **PAN39 Contour chooser.** The terrain contours as a list of 3D thumbnails, choosing the selected
-  parcel's contour, with controls to group and order the list (faery's + − ▲ ▼, `terrain.png`). From
-  the Quill editor's `ui/controls/contour_chooser.rs`, `renderers/terrain_thumbnail.rs` and
-  `terrain/terrain_contour_undo.rs`. Its thumbnails are offscreen render targets of preview parcels
-  in a hidden realm; rendering many at once stalled the engine, so one camera was retargeted to one
-  thumbnail a frame, and an edited contour's thumbnail updated a few frames later. Whether to keep
-  that or render only the rows in view is decided in the chunk.
+- **PAN142 Contour catalog.** *Needs:* PAN38d. Create, delete, group and order contours in the
+  contour list (`contour_chooser.rs`; faery's + − ▲ ▼, `terrain.png`), saved to
+  `terrain.groups.json` and the contours table. A new or edited contour's thumbnail re-renders
+  alone, where today any change to the table re-renders them all.
 - **PAN40 Water and biome.** In terrain mode, buttons that toggle whether the selected plot is water
   or terrain, and a selector for the current parcel's biome (faery's `PlotEditPanel.tsx`,
   `terrain.png`).
@@ -468,7 +465,7 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.�
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN141 Goal lab ground.** *Needs:* PAN38d, PAN39. The lab's flat terrain, made with the editor's
+- **PAN141 Goal lab ground.** *Needs:* PAN38d. The lab's flat terrain, made with the editor's
   terrain tools, and its first stage, for PAN134c: a guard on a loop round a few crates and one
   wall, so one leg routes round a corner, with a Wait and a LookAt at one stop.
 - **PAN134g Random.** `Random { no_repeat }` (R51) picks one child, by the relative `GoalWeight`

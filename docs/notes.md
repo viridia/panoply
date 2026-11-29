@@ -102,6 +102,10 @@ calls for work becomes an issue in [issues.md](issues.md).
   stops at (80, 80) and (112, 112) gained too, from actors within their loaded precincts.
 - Measure frame time by counting frames over wall time without polling: the driver's
   diagnostics return the latest single frame, and polling every 5 ms disturbs the app.
+- Music streaming in a browser tab (Vivaldi) during `plans/perf.py` added about 0.25 ms to every
+  stop on Falryn (PAN39, 2026-11-28): HEAD and the change measured alike with it playing, and the
+  change fell back to the earlier rows once it stopped. A rise across every stop, game and editor
+  alike, is checked against what else the machine is doing before the change.
 - Bevy 0.20 issues seen: (1) switching `DirectionalLight::shadow_maps_enabled` off at runtime
   panics the render thread ("Failed to get directional light visible entities for cascade",
   `bevy_pbr` `render/light.rs`); (2) an entity with two `MeshMaterial3d` components (e.g. an

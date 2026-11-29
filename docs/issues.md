@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I114.**
+**Next: I118.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -496,3 +496,31 @@ confirmed by running something or only by reading. Numbers are never reused.
   the first point, go on to the point it was heading for, or go to the path's nearest point. faery's
   `Patrol` was a looping Sequence of Travels, so it did whatever resetting a pre-empted Sequence
   did; here that is PAN134b's (R50). Raised by the author (PAN134a).
+- **I114** One or two contours were authored in a rotation other than 0, so their thumbnails in
+  PAN39's chooser show the back of the slope, not the face that identifies them. Left unfixed when
+  too much map data used them. A script can now fix each mechanically: rotate its height and flora
+  arrays to rotation 0 in `terrain.contours`, then shift the rotation of every parcel using it in
+  each `.terrain` map by the same quarter-turns, leaving the world unchanged. The script can also
+  find them: contours fit together by a standard edge profile (flat, small step of 2 m, large step
+  of 4 m, small corner, large corner), so each contour's edge heights give its profile, and a rule
+  gives its rotation: the high side away from the thumbnail camera, which looks toward +x+z
+  (`contour_thumbnails.rs`), so a corner's high corner at +x+z and a step's high edge at +x or +z,
+  the rule fixing which. Contours fitting no profile are listed for the author rather than turned.
+  Raised by the author (PAN39).
+- **I115** Placing a contour from PAN39's chooser keeps the parcel's rotation, so a contour that
+  fits needs Rotate until its edges meet the neighbours'. With I114's edge profiles, a click could
+  instead pick the rotation whose edges match the neighbouring parcels, keeping the current one when
+  none or several match. Raised in discussion (PAN39).
+- **I116** Quitting with Cmd+Q, which exits at once, sometimes hangs about 10 s (a beachball) before
+  the window closes: five times while trying PAN39's build, each after at least 30 s of use, then
+  not in ten runs more. Plan runs, which quit by Escape, have not hung. Unknown whether PAN39 causes
+  it: the hangs came after its thumbnails had long finished, so not its pipelines compiling. Settled
+  by where the app waits: during the next hang, `sample panoply 5` in a terminal, or Activity
+  Monitor's Sample Process, shows the stuck threads. Seen by the author, not reproduced.
+- **I117** Zoomed all the way out, scenery floats in space past the edge of the loaded ground.
+  Parcels and precincts load within the same radius of the viewpoint
+  (`camera_distance() * 0.75 + 20`, `spawn_parcels`, `spawn_precincts`), but each rounds it out to
+  its own size, so precincts (64 m) reach up to a precinct further than parcels (16 m). Candidates:
+  parcels load every parcel under the loaded precincts, more parcels at the widest zoom than the
+  cache's 128; or scenery past the parcels' rect stays hidden. Seen by the author; the code read,
+  not measured.

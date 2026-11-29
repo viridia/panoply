@@ -25,7 +25,8 @@ use bevy_immediate::{
     Imm,
 };
 use panoply_core::{
-    GotoLocation, NavPoint, NavPointsAsset, NavPointsHandleResource, Realm, Viewpoint,
+    realm::HiddenRealm, GotoLocation, NavPoint, NavPointsAsset, NavPointsHandleResource, Realm,
+    Viewpoint,
 };
 use panoply_terrain::PARCEL_SIZE;
 
@@ -262,8 +263,12 @@ fn open_create_realm(_activate: On<Activate>, realms: Query<&Realm>, mut command
     );
 }
 
-/// Observer on Change Realm: asks which realm to go to.
-fn open_change_realm(_activate: On<Activate>, realms: Query<&Realm>, mut commands: Commands) {
+/// Observer on Change Realm: asks which realm to go to, of the world's.
+fn open_change_realm(
+    _activate: On<Activate>,
+    realms: Query<&Realm, Without<HiddenRealm>>,
+    mut commands: Commands,
+) {
     let names = realms.iter().map(|r| r.name.clone()).collect();
     commands
         .spawn_scene(chooser_dialog("Change Realm", "Go", names))

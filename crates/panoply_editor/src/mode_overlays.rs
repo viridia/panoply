@@ -349,13 +349,14 @@ fn spawn_selected_contour(mut gizmos: ResMut<Assets<GizmoAsset>>, mut commands: 
     commands.spawn((
         Name::new("SelectedContour"),
         SelectedContour::default(),
-        gizmo(&mut gizmos, 1.0),
+        // Thin and faint, so the ground's seams with its neighbors show through.
+        gizmo(&mut gizmos, 0.75),
         Propagate(RenderLayers::none()),
         DespawnOnExit(EditorMode::Terrain),
         children![(
             Name::new("SelectedContourBorder"),
             SelectedContourBorder,
-            gizmo(&mut gizmos, 3.0),
+            gizmo(&mut gizmos, 2.0),
         )],
     ));
 }
@@ -410,7 +411,7 @@ fn draw_selected_contour(
             let point = |x: usize, z: usize| {
                 Vec3::new(x as f32, contour.heights[z * CONTOUR_STRIDE + x], z as f32)
             };
-            let color = css::YELLOW.with_alpha(0.8);
+            let color = css::YELLOW.with_alpha(0.35);
             for i in 0..CONTOUR_STRIDE {
                 lines.linestrip((0..CONTOUR_STRIDE).map(|j| point(i, j)), color);
                 lines.linestrip((0..CONTOUR_STRIDE).map(|j| point(j, i)), color);
@@ -422,7 +423,7 @@ fn draw_selected_contour(
                 .chain((0..n).map(|z| point(n, z)))
                 .chain((0..n).map(|x| point(n - x, n)))
                 .chain((0..=n).map(|z| point(0, n - z)));
-            outline.linestrip(around, css::YELLOW);
+            outline.linestrip(around, css::YELLOW.with_alpha(0.7));
         }
         for (gizmo, asset) in [(lattice, lines), (border, outline)] {
             if let Some(mut current) = gizmos.get_mut(&gizmo.handle) {

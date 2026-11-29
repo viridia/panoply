@@ -1,5 +1,6 @@
 //! Terrain mode's panel, laid out as faery's: on the left the tool palette, then the contour's Has
-//! water and Has terrain, Terrain Groups and Biomes; on the right the contour list. The palette is
+//! water and Has terrain, Terrain Groups and Biomes; on the right the contour list
+//! (`contour_chooser`). The palette is
 //! a segmented grid of buttons, as the mode selector is: each tool button chooses its
 //! [`TerrainTool`], and the rotate buttons act on the selected parcel.
 
@@ -22,6 +23,7 @@ use bevy_immediate::{
 };
 
 use crate::{
+    contour_chooser::ContourChooser,
     mode_selector::{EditorModeSettings, TerrainTool},
     parcel_selection::SelectedParcelEdits,
     shell::SAVE_DELAY,
@@ -131,8 +133,8 @@ impl Plugin for TerrainPanelPlugin {
     }
 }
 
-/// The panel, which `PanelBody` shows while in terrain mode. Has water and Has terrain, the groups,
-/// the biomes and the contour list are empty places for now.
+/// The panel, which `PanelBody` shows while in terrain mode. Has water and Has terrain, the groups
+/// and the biomes are empty places for now.
 pub(crate) fn terrain_panel() -> impl Scene {
     bsn! {
         #TerrainPanel
@@ -166,9 +168,15 @@ pub(crate) fn terrain_panel() -> impl Scene {
                 #Biomes
             ]
             --
-            @list_place()
+            // The contour list (`contour_chooser`), taking the rest of the width.
+            ContourChooser
             #ContourList
-            Node { flex_grow: 1.0, min_width: px(0) }
+            Node {
+                flex_direction: FlexDirection::Column,
+                flex_grow: 1.0,
+                min_width: px(0),
+                min_height: px(0),
+            }
         ]
     }
 }

@@ -25,7 +25,8 @@ use panoply_core::{
     realm_physics::collision_groups, GameMode, PrimaryCamera, Realm, RealmPhysics, Viewpoint,
 };
 use panoply_terrain::{
-    Parcel, ParcelCache, ParcelKey, TerrainMap, TerrainMapAsset, PARCEL_SIZE_F, WATER_HEIGHT,
+    Parcel, ParcelCache, ParcelKey, ShapeRef, TerrainMap, TerrainMapAsset, PARCEL_SIZE_F,
+    WATER_HEIGHT,
 };
 
 use crate::{
@@ -188,6 +189,29 @@ impl SelectedParcelEdits<'_, '_> {
         let realm = self.realms.get(self.viewpoint.realm?).ok()?;
         let parcel = self.selection.in_realm(realm)?;
         self.edits.map()?.contains_pt(parcel).then_some(parcel)
+    }
+
+    /// The selected parcel's contour and its rotation.
+    pub(crate) fn shape(&self) -> Option<ShapeRef> {
+        let parcel = self.parcel()?;
+        Some(self.edits.map()?.shape_at(parcel))
+    }
+
+    /// Gives the selected parcel the contour `id`, keeping its rotation. Choosing the contour it
+    /// has already is no edit.
+    pub(crate) fn set_contour(&mut self, id: u16) {
+        let Some(parcel) = self.parcel() else {
+            return;
+        };
+        self.edits.edit("Set contour", |map| {
+            let mut shape = map.shape_at(parcel);
+            if shape.shape == id {
+                return false;
+            }
+            shape.shape = id;
+            map.set_shape_at(parcel, shape);
+            true
+        });
     }
 
     /// Turns the selected parcel's contour by `turns` quarter turns.

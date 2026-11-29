@@ -10,7 +10,7 @@ use bevy::{
 use futures_lite::future;
 
 use crate::{
-    Parcel, ParcelWaterChanged, ShapeRef, SquareArray, TerrainContoursHandle, TerrainContoursTable,
+    Parcel, ParcelThumbnail, ParcelWaterChanged, ShapeRef, SquareArray, TerrainContoursHandle, TerrainContoursTable,
     TerrainContoursTableAsset, WaterMaterialResource, ADJACENT_COUNT, ATTRIBUTE_DEPTH_MOTION,
     PARCEL_SIZE_F,
 };
@@ -26,7 +26,7 @@ use super::{
 /// Spawns a task for each parcel to compute the water mesh geometry.
 pub fn gen_water_meshes(
     mut commands: Commands,
-    mut query: Query<(Entity, &mut Parcel), With<ParcelWaterChanged>>,
+    mut query: Query<(Entity, &mut Parcel, Has<ParcelThumbnail>), With<ParcelWaterChanged>>,
     q_realms: Query<(&Realm, &TerrainMap)>,
     server: Res<AssetServer>,
     ts_handle: Res<TerrainContoursHandle>,
@@ -34,7 +34,7 @@ pub fn gen_water_meshes(
 ) {
     let pool = AsyncComputeTaskPool::get();
 
-    for (entity, parcel) in query.iter_mut() {
+    for (entity, parcel, isolated) in query.iter_mut() {
         let realm = q_realms.get(parcel.realm);
         if realm.is_err() {
             return;
@@ -56,7 +56,7 @@ pub fn gen_water_meshes(
         //     parcel.coords
         // );
         let shape_refs = parcel.contours;
-        let task = pool.spawn(async move { compute_water_mesh(shape_refs, &shapes) });
+        let task = pool.spawn(async move { compute_water_mesh(shape_refs, &shapes, isolated) });
         commands
             .entity(entity)
             .insert(ComputeWaterMeshTask(task))
@@ -125,6 +125,7 @@ pub fn insert_water_meshes(
 fn compute_water_mesh(
     shape_refs: [ShapeRef; ADJACENT_COUNT],
     shapes: &Arc<RwLock<TerrainContoursTable>>,
+    isolated: bool,
 ) -> Option<Mesh> {
     let shapes_table = shapes.read().unwrap();
     let terrain_shape = shapes_table.get(shape_refs[4].shape as usize);
@@ -134,7 +135,7 @@ fn compute_water_mesh(
 
     // `ihm` stands for 'Interpolated height map.'
     let mut ihm = SquareArray::<f32>::new((PARCEL_MESH_STRIDE + 2) as usize, 0.);
-    compute_interpolated_mesh(&mut ihm, shape_refs, &shapes_table);
+    compute_interpolated_mesh(&mut ihm, shape_refs, &shapes_table, isolated);
 
     // `shm` stands for 'Smoothed height map`
     let mut shm = SquareArray::<f32>::new(PARCEL_MESH_STRIDE as usize, 0.);

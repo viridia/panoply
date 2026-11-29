@@ -26,7 +26,7 @@ pub use hemisphere::HemisphereLight;
 pub use metrics::*;
 pub use parcel::*;
 pub use parcel_cache::*;
-pub use pending::{ParcelStatus, TerrainPending};
+pub use pending::{ParcelStatus, ParcelsPending, TerrainPending};
 pub use rotator::*;
 pub use square::*;
 pub use terrain_contours::*;

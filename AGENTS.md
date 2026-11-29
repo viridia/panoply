@@ -33,6 +33,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 - `precinct.py`: reads precinct files, in place of a throwaway script: a precinct's sections or one
   instance (`show`), the instances using an exemplar, label or aspect (`find`), and, after anything
   re-saves a precinct, what changed against git (`diff`).
+- `msgpack_dump.py`: prints any MessagePack asset as JSON (terrain contours and maps, precincts), in
+  place of a throwaway decoder: one key path (`--select`), byte strings whole (`--bytes`).
 - `show.py`: prints ledger entries by id.
 - `outlines.py`: lists the meshes in `assets/` drawn without an outline, and whether faery outlined
   them (`--none` for those nothing outlines).

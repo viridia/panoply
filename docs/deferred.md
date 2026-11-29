@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X156.**
+**Next: X157.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -55,19 +55,16 @@ dropped, not deferred. Numbers are never reused.
   empirical `- 0.25`; decoding it properly changes the ripples' strength and bias.
   *Gate:* author's direction.
 - **X12** Art direction for lighting: painterly (pre-Raphaelite, art nouveau). D30 restored the
-  three.js balance (no tone mapping, ambient over sun); tune `Sunlight` and `HemisphereLight`
-  by eye with `plans/lighting.py` (`SUN=`, `AMBIENT=`, `SHOTS=`), then repaint textures in
-  Krita where they still don't fit (grass and cobbles may be too high-frequency). The editor's
-  terrain thumbnail (`terrain_thumbnail.rs`) still has its own 3000 lux light and default tone
-  mapping. Underground realms a little more gothic, still
-  painterly (`RealmLighting::Interior`). Day/night cycle: sun shadows fade out in the evening
-  before they grow long; the moon casts shadows only at night. Night uses the cinematic blue
-  filter: red and green illumination reduced, blue brighter (artistic, not realistic).
-  Outlines read a little thinner than in the old engine, and the dark shadows make them hard
-  to see; compare the old engine's extrusion (units, any distance scaling) with
-  `outline.wesl` when tuning. Some models still put `outline` on objects instead of materials,
-  which the game ignores; the author is moving it in Blender.
-  *Gate:* scenery restored, for whole scenes to judge.
+  three.js balance (no tone mapping, ambient over sun); tune `Sunlight` and `HemisphereLight` by eye
+  with `plans/lighting.py` (`SUN=`, `AMBIENT=`, `SHOTS=`), then repaint textures in Krita where they
+  still don't fit (grass and cobbles may be too high-frequency). Underground realms a little more
+  gothic, still painterly (`RealmLighting::Interior`). Day/night cycle: sun shadows fade out in the
+  evening before they grow long; the moon casts shadows only at night. Night uses the cinematic blue
+  filter: red and green illumination reduced, blue brighter (artistic, not realistic). Outlines read
+  a little thinner than in the old engine, and the dark shadows make them hard to see; compare the
+  old engine's extrusion (units, any distance scaling) with `outline.wesl` when tuning. Some models
+  still put `outline` on objects instead of materials, which the game ignores; the author is moving
+  it in Blender. *Gate:* scenery restored, for whole scenes to judge.
 - **X13** Sweep the old JavaScript/three.js engine (`../faery`) for design elements worth
   carrying over. It was far more complete than this version; it was abandoned for jankiness,
   not design. About 300k lines (TypeScript, GLSL) in 14 packages (`game`, `los-game`,
@@ -728,3 +725,6 @@ dropped, not deferred. Numbers are never reused.
   closes to shooting range without coming within reach of a blade; a follower keeps elbow room from
   the player and the other followers, so as not to be underfoot, while staying in conversation
   range. *Gate:* ranged combat's approach, or followers (R86).
+- **X156** Contour thumbnails in another biome than meadow, which shows a contour's shape best: a
+  group could name the biome its thumbnails render in, where its contours are meant for snow or
+  desert. *Gate:* PAN142, when groups become editable and can carry the setting.

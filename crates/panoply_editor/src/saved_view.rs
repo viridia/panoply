@@ -6,7 +6,10 @@ use bevy::{
     prelude::*,
     settings::{ReflectSettingsGroup, SaveSettingsDeferred, SettingsGroup},
 };
-use panoply_core::{realm::RealmsHandleResource, GameMode, Realm, Viewpoint};
+use panoply_core::{
+    realm::{HiddenRealm, RealmsHandleResource},
+    GameMode, Realm, Viewpoint,
+};
 
 use crate::{mode_selector::EditorModeSettings, shell::SAVE_DELAY};
 
@@ -33,7 +36,8 @@ impl Plugin for SavedViewPlugin {
 fn sync_editor_view(
     folders: Res<Assets<LoadedFolder>>,
     folder: Res<RealmsHandleResource>,
-    realms: Query<(Entity, &Realm)>,
+    // The world's realms, which the realms folder lists; not the contour thumbnails' own.
+    realms: Query<(Entity, &Realm), Without<HiddenRealm>>,
     mode: Res<EditorModeSettings>,
     mut settings: ResMut<EditorViewSettings>,
     mut viewpoint: ResMut<Viewpoint>,

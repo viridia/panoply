@@ -18,7 +18,6 @@ mod camera;
 mod events;
 mod exemplars;
 mod lib;
-pub mod renderers;
 mod scenery;
 mod terrain;
 mod ui;
@@ -99,25 +98,11 @@ impl Plugin for EditorPlugin {
             .insert_state(ui::quick_nav::QuickNavOpen::default())
             .add_systems(OnEnter(EditorMode::Realm), mode_realm::enter)
             .add_systems(OnExit(EditorMode::Realm), mode_realm::exit)
-            .add_systems(
-                Startup,
-                (
-                    renderers::setup_thumbnail_realm,
-                    renderers::setup_thumbnail_camera.after(renderers::setup_thumbnail_realm),
-                    renderers::setup_thumbnail_observer,
-                ),
-            )
             .add_systems(PostStartup, ui::setup_editor_view)
             .add_systems(
                 Update,
                 (
                     camera::camera_controller,
-                    (
-                        renderers::create_terrain_thumbnails,
-                        renderers::update_terrain_thumbnails,
-                        renderers::assign_thumbnails_to_camera,
-                    )
-                        .chain(),
                     unsaved::receive_asset_saving,
                     update_zoom_level,
                 ),
