@@ -324,16 +324,10 @@ pub fn root_pane(
     collapsed: &mut CollapsedRows,
     role: Option<&PaneRole>,
 ) -> Option<PaneAction> {
-    let overridable = match role {
-        Some(PaneRole::Missing {
-            blocked, addable, ..
-        }) => {
-            return missing_pane(ui, inspected, blocked.is_some(), *addable);
-        }
-        Some(PaneRole::Inherited { overridable }) => Some(*overridable),
-        _ => None,
-    };
-    let inherited = overridable.is_some();
+    if let Some(PaneRole::Missing { blocked, .. }) = role {
+        return missing_pane(ui, inspected, blocked.is_some());
+    }
+    let inherited = matches!(role, Some(PaneRole::Inherited));
     let (root, value) = (&inspected.root, inspected.value.as_ref());
     let caption = root.caption();
     let image = aspect_icon(value);
@@ -375,10 +369,8 @@ pub fn root_pane(
                     rows.summary(ui, value, expanded);
                 });
                 ui.ch().on_spawn_insert(widget_line).add(|ui| {
-                    if let Some(overridable) = overridable {
-                        if overridable
-                            && icon_button(ui, "override", OVERRIDE_ICON, px(12), tokens::TEXT_DIM)
-                        {
+                    if inherited {
+                        if icon_button(ui, "override", OVERRIDE_ICON, px(12), tokens::TEXT_DIM) {
                             action = Some(PaneAction::Override);
                         }
                         return;
@@ -418,12 +410,11 @@ pub fn root_pane(
 
 /// The pane of an aspect that one of the root's aspects requires and the root's resolved aspects
 /// lack: a header alone, bordered and unfilled, its icon and caption dim, then, where `blocked`,
-/// a warning that it cannot attach at its defaults. With `addable`, a + ends it, which adds it.
+/// a warning that it cannot attach at its defaults. A + ends it, which adds it.
 fn missing_pane(
     ui: &mut Imm<CapsPanel>,
     inspected: &InspectedValue,
     blocked: bool,
-    addable: bool,
 ) -> Option<PaneAction> {
     let root = &inspected.root;
     let caption = root.caption();
@@ -462,11 +453,7 @@ fn missing_pane(
                     }
                 });
                 ui.ch().on_spawn_insert(widget_line).add(|ui| {
-                    if addable {
-                        add = icon_button(ui, "add", ADD_ICON, px(14), tokens::TEXT_DIM);
-                    } else {
-                        remove_button(ui, None);
-                    }
+                    add = icon_button(ui, "add", ADD_ICON, px(14), tokens::TEXT_DIM);
                 });
             });
         });

@@ -1,6 +1,6 @@
 use bevy::{asset::LoadContext, math::Vec3, reflect::TypeRegistry};
 use panoply_exemplar::{AspectListDeserializer, InstanceAspects};
-use panoply_saga::FormulaQueue;
+use panoply_saga::{scripted::AspectDecl, FormulaQueue};
 use serde::{
     de::{self, DeserializeSeed, Visitor},
     ser::SerializeMap,
@@ -91,6 +91,7 @@ struct ActorInstanceVisitor<'a, 'b> {
     load_context: &'a mut LoadContext<'b>,
     formulas: &'a mut FormulaQueue,
     parent_label: &'a str,
+    scripted: &'a [Arc<AspectDecl>],
 }
 
 impl<'de> Visitor<'de> for ActorInstanceVisitor<'_, '_> {
@@ -120,8 +121,7 @@ impl<'de> Visitor<'de> for ActorInstanceVisitor<'_, '_> {
                             load_context: self.load_context,
                             formulas: self.formulas,
                             label_prefix: self.parent_label,
-                            // TODO(PAN135): scripted aspects on instances.
-                            scripted: &[],
+                            scripted: self.scripted,
                         })?);
                 }
             }
@@ -136,6 +136,7 @@ struct ActorInstanceDeserializer<'a, 'b> {
     load_context: &'a mut LoadContext<'b>,
     formulas: &'a mut FormulaQueue,
     parent_label: &'a str,
+    scripted: &'a [Arc<AspectDecl>],
 }
 
 impl<'de> DeserializeSeed<'de> for ActorInstanceDeserializer<'_, '_> {
@@ -150,6 +151,7 @@ impl<'de> DeserializeSeed<'de> for ActorInstanceDeserializer<'_, '_> {
             load_context: self.load_context,
             formulas: self.formulas,
             parent_label: self.parent_label,
+            scripted: self.scripted,
         })
     }
 }
@@ -159,6 +161,7 @@ struct ActorInstanceListVisitor<'a, 'b> {
     load_context: &'a mut LoadContext<'b>,
     formulas: &'a mut FormulaQueue,
     parent_label: &'a str,
+    scripted: &'a [Arc<AspectDecl>],
 }
 
 impl<'de> Visitor<'de> for ActorInstanceListVisitor<'_, '_> {
@@ -178,6 +181,7 @@ impl<'de> Visitor<'de> for ActorInstanceListVisitor<'_, '_> {
             load_context: self.load_context,
             formulas: self.formulas,
             parent_label: self.parent_label,
+            scripted: self.scripted,
         })? {
             result.push(instance);
         }
@@ -190,6 +194,7 @@ pub(crate) struct ActorInstanceListDeserializer<'a, 'b> {
     pub(crate) load_context: &'a mut LoadContext<'b>,
     pub(crate) formulas: &'a mut FormulaQueue,
     pub(crate) parent_label: &'a str,
+    pub(crate) scripted: &'a [Arc<AspectDecl>],
 }
 
 impl<'de> DeserializeSeed<'de> for ActorInstanceListDeserializer<'_, '_> {
@@ -204,6 +209,7 @@ impl<'de> DeserializeSeed<'de> for ActorInstanceListDeserializer<'_, '_> {
             load_context: self.load_context,
             formulas: self.formulas,
             parent_label: self.parent_label,
+            scripted: self.scripted,
         })
     }
 }

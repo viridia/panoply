@@ -3,8 +3,8 @@ use bevy::{
     prelude::*,
     reflect::{TypeRegistry, TypeRegistryArc},
 };
-use panoply_exemplar::{AspectListDeserializer, InstanceAspects};
-use panoply_saga::{FormulaQueue, SagaHost};
+use panoply_exemplar::{load_scripted_aspects, AspectListDeserializer, InstanceAspects};
+use panoply_saga::{scripted::AspectDecl, FormulaQueue, SagaHost};
 use serde::{
     de::{DeserializeSeed, Visitor},
     ser::{SerializeMap, SerializeTuple},
@@ -17,7 +17,8 @@ use std::{
 use thiserror::Error;
 
 use crate::{
-    actor_instance::ActorInstanceListDeserializer, ActorInstanceData, FloorRegionSer, InstanceKey,
+    actor_instance::ActorInstanceListDeserializer, aspect_keys::aspect_keys, ActorInstanceData,
+    FloorRegionSer, InstanceKey,
 };
 
 extern crate rmp_serde as rmps;
@@ -576,6 +577,7 @@ struct CompressedInstanceVisitor<'a, 'b> {
     load_context: &'a mut LoadContext<'b>,
     formulas: &'a mut FormulaQueue,
     parent_label: &'a str,
+    scripted: &'a [Arc<AspectDecl>],
 }
 
 impl<'de> Visitor<'de> for CompressedInstanceVisitor<'_, '_> {
@@ -618,8 +620,7 @@ impl<'de> Visitor<'de> for CompressedInstanceVisitor<'_, '_> {
             load_context: self.load_context,
             formulas: self.formulas,
             label_prefix: self.parent_label,
-            // TODO(PAN135): scripted aspects on instances.
-            scripted: &[],
+            scripted: self.scripted,
         })? {
             result.aspects = InstanceAspects(aspects);
         }
@@ -633,6 +634,7 @@ struct CompressedInstanceDeserializer<'a, 'b> {
     load_context: &'a mut LoadContext<'b>,
     formulas: &'a mut FormulaQueue,
     parent_label: &'a str,
+    scripted: &'a [Arc<AspectDecl>],
 }
 
 impl<'de> DeserializeSeed<'de> for CompressedInstanceDeserializer<'_, '_> {
@@ -647,6 +649,7 @@ impl<'de> DeserializeSeed<'de> for CompressedInstanceDeserializer<'_, '_> {
             load_context: self.load_context,
             formulas: self.formulas,
             parent_label: self.parent_label,
+            scripted: self.scripted,
         })
     }
 }
@@ -656,6 +659,7 @@ struct CompressedInstanceListVisitor<'a, 'b> {
     load_context: &'a mut LoadContext<'b>,
     formulas: &'a mut FormulaQueue,
     parent_label: &'a str,
+    scripted: &'a [Arc<AspectDecl>],
 }
 
 impl<'de> Visitor<'de> for CompressedInstanceListVisitor<'_, '_> {
@@ -676,6 +680,7 @@ impl<'de> Visitor<'de> for CompressedInstanceListVisitor<'_, '_> {
                 load_context: self.load_context,
                 formulas: self.formulas,
                 parent_label: self.parent_label,
+                scripted: self.scripted,
             })?
         {
             result.push(compressed_instance);
@@ -689,6 +694,7 @@ struct CompressedInstanceListDeserializer<'a, 'b> {
     load_context: &'a mut LoadContext<'b>,
     formulas: &'a mut FormulaQueue,
     parent_label: &'a str,
+    scripted: &'a [Arc<AspectDecl>],
 }
 
 impl<'de> DeserializeSeed<'de> for CompressedInstanceListDeserializer<'_, '_> {
@@ -703,6 +709,7 @@ impl<'de> DeserializeSeed<'de> for CompressedInstanceListDeserializer<'_, '_> {
             load_context: self.load_context,
             formulas: self.formulas,
             parent_label: self.parent_label,
+            scripted: self.scripted,
         })
     }
 }
@@ -711,6 +718,7 @@ struct PrecinctAssetDeserializer<'a, 'b> {
     type_registry: &'a TypeRegistry,
     load_context: &'a mut LoadContext<'b>,
     formulas: &'a mut FormulaQueue,
+    scripted: &'a [Arc<AspectDecl>],
 }
 
 impl<'de> DeserializeSeed<'de> for PrecinctAssetDeserializer<'_, '_> {
@@ -737,6 +745,7 @@ impl<'de> DeserializeSeed<'de> for PrecinctAssetDeserializer<'_, '_> {
             type_registry: &'a TypeRegistry,
             load_context: &'a mut LoadContext<'b>,
             formulas: &'a mut FormulaQueue,
+            scripted: &'a [Arc<AspectDecl>],
         }
 
         impl<'de> Visitor<'de> for PrecinctVisitor<'_, '_> {
@@ -766,6 +775,7 @@ impl<'de> DeserializeSeed<'de> for PrecinctAssetDeserializer<'_, '_> {
                                     load_context: self.load_context,
                                     formulas: self.formulas,
                                     parent_label: "scenery",
+                                    scripted: self.scripted,
                                 })?;
                         }
                         Field::TerrainFxTypes => {
@@ -784,6 +794,7 @@ impl<'de> DeserializeSeed<'de> for PrecinctAssetDeserializer<'_, '_> {
                                     load_context: self.load_context,
                                     formulas: self.formulas,
                                     parent_label: "actors",
+                                    scripted: self.scripted,
                                 })?;
                         }
                         Field::Layers => {
@@ -801,6 +812,7 @@ impl<'de> DeserializeSeed<'de> for PrecinctAssetDeserializer<'_, '_> {
             type_registry: self.type_registry,
             load_context: self.load_context,
             formulas: self.formulas,
+            scripted: self.scripted,
         })
     }
 }
@@ -842,15 +854,20 @@ impl AssetLoader for PrecinctAssetLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
+        let (scripted, _modules) =
+            load_scripted_aspects(aspect_keys(&bytes), load_context).await;
         let mut formulas = FormulaQueue::default();
         let precinct = PrecinctAssetDeserializer {
             type_registry: &self.type_registry.read(),
             load_context: &mut *load_context,
             formulas: &mut formulas,
+            scripted: &scripted,
         }
         .deserialize(&mut rmps::Deserializer::from_read_ref(&bytes))?;
         let path = load_context.path().to_string();
-        formulas.compile(&path, self.host.get(), &bytes, &[]).await;
+        formulas
+            .compile(&path, self.host.get(), &bytes, &scripted)
+            .await;
         Ok(precinct)
     }
 

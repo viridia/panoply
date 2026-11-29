@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN135** Instances in precincts take scripted aspects, overridden or added in the editor.
 - **PAN134c** Goals wait, look, repeat, time out and cool down; the lab's walker faces its sign.
 - **PAN134g** The test guardsman ends each lap in one of four poses, at random, never twice running.
 - **PAN141** The playground's goal lab has three stages: a fenced pen, a fenced path, a wander area.

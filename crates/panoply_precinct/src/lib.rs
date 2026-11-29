@@ -2,6 +2,7 @@
 //! terrain (D24). Scenery and actors each spawn their part of it.
 
 mod actor_instance;
+mod aspect_keys;
 mod floor_region;
 mod instance_key;
 mod precinct_asset;

@@ -248,23 +248,31 @@ fn module_path(key: &str) -> Option<String> {
     Some(format!("{}.saga", module.replace("::", "/")))
 }
 
-/// The aspects declared by the modules that a catalog's scripted aspects name, which are loaded
-/// as dependencies of the catalog's loader, so that editing one reloads the catalog, and the
-/// modules, which the declarations hold only weakly, to keep while the catalog is read. A module
-/// that fails to load is logged, and its aspects are skipped as the catalog loads.
-async fn load_scripted_aspects(
-    bytes: &[u8],
-    load_context: &mut LoadContext<'_>,
-) -> (Vec<Arc<AspectDecl>>, Vec<Arc<ScriptModule>>) {
+/// The keys of the aspects a catalog's exemplars hold.
+fn catalog_aspect_keys(bytes: &[u8]) -> Vec<String> {
     // A file that does not parse fails in the deserializer, which says where.
     let Ok(serde_json::Value::Object(catalog)) = serde_json::from_slice(bytes) else {
-        return (Vec::new(), Vec::new());
+        return Vec::new();
     };
-    let mut modules: Vec<String> = catalog
+    catalog
         .values()
         .filter_map(|exemplar| exemplar.get("aspects")?.as_object())
-        .flat_map(|aspects| aspects.keys())
-        .filter_map(|key| module_path(key))
+        .flat_map(|aspects| aspects.keys().cloned())
+        .collect()
+}
+
+/// The aspects declared by the modules that the scripted aspects among `keys` name, which are
+/// loaded as dependencies of the asset `load_context` loads, so that editing one reloads the
+/// asset, and the modules, which the declarations hold only weakly, to keep while the asset is
+/// read. A module that fails to load is logged, and its aspects are skipped as the asset loads.
+/// Keys of native aspects are passed over.
+pub async fn load_scripted_aspects(
+    keys: impl IntoIterator<Item = impl AsRef<str>>,
+    load_context: &mut LoadContext<'_>,
+) -> (Vec<Arc<AspectDecl>>, Vec<Arc<ScriptModule>>) {
+    let mut modules: Vec<String> = keys
+        .into_iter()
+        .filter_map(|key| module_path(key.as_ref()))
         .collect();
     modules.sort();
     modules.dedup();
@@ -331,7 +339,8 @@ impl AssetLoader for ExemplarLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        let (scripted, _modules) = load_scripted_aspects(&bytes, load_context).await;
+        let (scripted, _modules) =
+            load_scripted_aspects(catalog_aspect_keys(&bytes), load_context).await;
         let mut formulas = FormulaQueue::default();
         let catalog = {
             let mut deserializer =

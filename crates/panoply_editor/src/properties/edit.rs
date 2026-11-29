@@ -709,17 +709,14 @@ pub enum PaneRole {
     /// One of the root's own aspects, which × takes out: where it `overrides` an inherited
     /// aspect, that one shows again.
     Own { overrides: bool },
-    /// Inherited along the root's exemplar chain, shown but not edited, until overridden, where
-    /// `overridable`.
-    Inherited { overridable: bool },
+    /// Inherited along the root's exemplar chain, shown but not edited, until overridden.
+    Inherited,
     /// Required by one of the root's aspects, and missing from its resolved aspects: + adds it at
-    /// its defaults, at `index` in the root's own aspects, where `addable`. On an instance,
-    /// `blocked` says why it cannot attach at its defaults, which keeps the aspect requiring it
-    /// from attaching (D121).
+    /// its defaults, at `index` in the root's own aspects. On an instance, `blocked` says why it
+    /// cannot attach at its defaults, which keeps the aspect requiring it from attaching (D121).
     Missing {
         index: usize,
         blocked: Option<String>,
-        addable: bool,
     },
 }
 
@@ -844,8 +841,6 @@ fn exemplar_id(world: &World, exemplar: &AssetPath) -> Option<AssetId<Exemplar>>
 pub struct InheritedAspect {
     pub from: AssetPath<'static>,
     pub aspect: String,
-    /// Whether the root may override it.
-    pub overridable: bool,
 }
 
 impl PropertyRoot for InheritedAspect {
@@ -884,9 +879,7 @@ impl AspectPane for InheritedAspect {
     }
 
     fn role(&self) -> PaneRole {
-        PaneRole::Inherited {
-            overridable: self.overridable,
-        }
+        PaneRole::Inherited
     }
 }
 
@@ -907,8 +900,6 @@ pub struct MissingAspect {
     pub index: usize,
     /// On an instance, why it cannot attach at its defaults.
     pub blocked: Option<String>,
-    /// Whether the root may have it as its own.
-    pub addable: bool,
     #[reflect(ignore)]
     pub decls: RequiredDecls,
 }
@@ -946,7 +937,6 @@ impl AspectPane for MissingAspect {
         PaneRole::Missing {
             index: self.index,
             blocked: self.blocked.clone(),
-            addable: self.addable,
         }
     }
 }
@@ -1625,7 +1615,6 @@ mod tests {
         let root: Arc<dyn PropertyRoot> = Arc::new(InheritedAspect {
             from: AssetPath::from("exemplars/characters.exem.json#Marcus"),
             aspect: "Wings".into(),
-            overridable: true,
         });
         world
             .resource_mut::<PropertyEdits>()

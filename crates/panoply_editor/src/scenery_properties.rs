@@ -39,7 +39,6 @@ use bevy_immediate::{
 };
 use panoply_exemplar::{
     aspect_mut, required_aspect, Aspect, Exemplar, ExemplarData, InstanceAspects, InstanceKind,
-    ScriptedAspect,
 };
 use panoply_precinct::PrecinctAsset;
 use panoply_scenery::precinct::Precinct;
@@ -473,10 +472,6 @@ pub(crate) struct HeldAspects {
     /// The keys of the aspects it inherits, which the chooser leaves out: the pencil overrides
     /// them.
     pub inherited: Vec<String>,
-    /// Whether the root is an instance, which takes native aspects only, since a precinct does not
-    /// load scripted ones.
-    // TODO(PAN135): scripted aspects on instances.
-    pub instance: bool,
 }
 
 /// The aspects `root`, an exemplar's or an instance's root, holds and inherits.
@@ -502,7 +497,6 @@ pub(crate) fn held_aspects(root: &dyn PropertyRoot, world: &World) -> Option<Hel
             kind: data.kind,
             own: keys(&data.aspects),
             inherited: inherited(&chain[1..]),
-            instance: false,
         });
     }
     let instance = (root as &dyn Any).downcast_ref::<InstanceRoot>()?;
@@ -515,7 +509,6 @@ pub(crate) fn held_aspects(root: &dyn PropertyRoot, world: &World) -> Option<Hel
         kind: chain.first()?.1.kind,
         own: keys(&aspects.0),
         inherited: inherited(&chain),
-        instance: true,
     })
 }
 
@@ -584,23 +577,13 @@ fn chain_aspects<'a>(
         .collect()
 }
 
-/// Whether `aspect` is scripted, declared in a module rather than a Rust type.
-fn is_scripted(aspect: &dyn Aspect) -> bool {
-    aspect
-        .as_partial_reflect()
-        .try_downcast_ref::<ScriptedAspect>()
-        .is_some()
-}
-
 /// The roots of the panes of the aspects of a root keyed `holder`, which has `own` as its own and
 /// inherits `chain`'s, nearest first: in the chain's order, from its farthest exemplar, each where
 /// it first appears, then the own aspects nothing along the chain has. An own aspect's root is
 /// `own_root`'s, given its key and whether it overrides an inherited one; an inherited aspect's
 /// is from the nearest exemplar that has it. After each aspect come those it requires that the
-/// resolved aspects lack. With `instance`, the root is an instance of `kind`: a required aspect
-/// that cannot attach at its defaults says why, and a scripted aspect is neither overridden nor
-/// added, since a precinct does not load scripted aspects.
-// TODO(PAN135): scripted aspects on instances.
+/// resolved aspects lack. With `instance`, the root is an instance of `kind`, and a required aspect
+/// that cannot attach at its defaults says why.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn aspect_roots(
     holder: &str,
@@ -641,7 +624,6 @@ pub(crate) fn aspect_roots(
                 roots.push(Arc::new(InheritedAspect {
                     from: path.clone(),
                     aspect: key.to_string(),
-                    overridable: !(instance && is_scripted(aspect.as_ref())),
                 }));
                 aspect
             }
@@ -652,10 +634,6 @@ pub(crate) fn aspect_roots(
                 continue;
             }
             missing.push(required);
-            let scripted = aspect
-                .required_decls()
-                .iter()
-                .any(|decl| decl.key == *required);
             let blocked = match instance {
                 true => required_aspect(aspect.as_ref(), required, kind, registry).err(),
                 false => None,
@@ -665,7 +643,6 @@ pub(crate) fn aspect_roots(
                 aspect: required.to_string(),
                 index: own_index(key).map_or(own.len(), |index| index + 1),
                 blocked,
-                addable: !(instance && scripted),
                 decls: RequiredDecls(aspect.required_decls().to_vec()),
             }));
         }
@@ -979,7 +956,7 @@ fn scrolled_rows(
                         };
                         edits.push_aspects(holder, kind, Vec::new(), vec![key]);
                     }
-                    (PaneAction::Override, PaneRole::Inherited { .. }) => {
+                    (PaneAction::Override, PaneRole::Inherited) => {
                         if let Some(copy) = as_aspect(registry, aspect.value.as_ref()) {
                             collapsed.expand_pane(&aspect.root.caption());
                             let add = vec![(usize::MAX, copy)];
@@ -1100,11 +1077,10 @@ mod tests {
     /// on an instance, since `Key` cannot attach at its defaults.
     #[test]
     fn aspects_are_in_chain_order() {
-        let inherited = PaneRole::Inherited { overridable: true };
+        let inherited = PaneRole::Inherited;
         let missing = |blocked: Option<&str>| PaneRole::Missing {
             index: 2,
             blocked: blocked.map(str::to_string),
-            addable: true,
         };
         let expected = |blocked| {
             vec![

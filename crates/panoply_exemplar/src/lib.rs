@@ -37,6 +37,7 @@ pub use entry::{
 pub use exemplar::{Exemplar, ExemplarCatalog, ExemplarData};
 pub use instance_kind::{InstanceKind, UnknownInstanceKind};
 pub use interaction::*;
+pub use loader::load_scripted_aspects;
 pub use script_components::{ScriptComponentAppExt, ScriptComponents};
 pub use scripted_aspect::{part_from_json, part_to_json, ScriptedAspect};
 

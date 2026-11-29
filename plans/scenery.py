@@ -20,7 +20,8 @@
   turns it, undoably, and Delete removes it. The list's
   filter menu shows unlabelled instances and narrows them by kind; Rename… labels the selection
   and clears the label, undoably, and a click outside its dialog closes it, keeping the selection.
-  The selected actor's inherited aspect is overridden, undoably, keeping the selection.
+  The selected actor's inherited aspect is overridden, undoably, keeping the selection, and a
+  scripted aspect added from the aspects chooser stays through the precinct's save and reload.
 - Markers: a marker fixture shows its pin and its area, faint, outlined on hover, and bright when
   selected.
 - Paths: with a path selected, Alt+Right chooses its first point, whose gizmo has no ring; Ctrl+click
@@ -486,7 +487,8 @@ def select_instance(driver):
     filter menu shows unlabelled instances, the pot among them, and narrows them by kind to actors,
     where the actor is chosen, then renamed through Rename…, whose box starts with the name;
     a click outside the dialog closes it and keeps the selection, and undo takes the rename back.
-    The precinct is restored afterwards."""
+    A scripted aspect added to the actor is saved and reloaded. The precinct is restored
+    afterwards."""
     driver.click("PlaceFixture")
     wait_mode(driver, scenery_tool, "PlaceFixture")
     choose(driver, "fixture", "FlowerPot")
@@ -660,7 +662,16 @@ def select_instance(driver):
         driver.expect("Toast/ToastText", TEXT, "Undo: Override Marcus.CollisionSize")
         driver.present("Properties/CollisionSize/header/override", timeout=WAIT)
 
+        # The aspects chooser offers the actor a scripted aspect, Combatant, which the precinct
+        # keeps through its save's reload, its module loaded with it.
+        driver.click("PaneHeader/aspects")
+        driver.click("AspectChooser/Combatant")
+        driver.click("AspectChooser/Save")
+        driver.present("Properties/Combatant/header/remove", timeout=WAIT)
         save(driver)
+        assert b"scripts::combatant::Combatant" in precinct.read_bytes(), "Combatant not saved"
+        driver.present("Properties/Combatant/header/remove", timeout=WAIT)
+        driver.screenshot("instance_scripted")
     finally:
         restore(precinct, original)
     expect_elements(driver, base)

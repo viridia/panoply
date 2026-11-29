@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN145.**
+**Next: PAN146.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -268,8 +268,7 @@ were PNGs of the same size as these, so theirs likely carry over.
     overlaps the trap are woken and pushed sideways out of it (`ActorMotion::push`, as `bump_actors`
     shoves), before the collider rises, so that none is lifted onto the wall (I85).
   - Picking the binding comes with it: the plate in the world, then its aspect and output, each
-    chosen for the author where only one is offered; the popup chooser stays PAN79's. It needs
-    PAN135.
+    chosen for the author where only one is offered; the popup chooser stays PAN79's.
   - Proved by the player standing on the plate, since there are no followers yet (X131) and nothing
     to use as a weight (X140). No relay, and no damage until actors have health (PAN111). Where it
     is placed is decided in the chunk.
@@ -356,11 +355,6 @@ set an edit is one of (`EditKind`).
 
 - **PAN28f Nav points.** A root for the realm panel's selected nav point (faery's `NavPointEditor`),
   saved as the realm's `NavPointsAsset` is now.
-- **PAN135 Scripted aspects on instances**, in precincts and actor instances: their loaders pass no
-  scripted aspects to `AspectListDeserializer`, so one there is skipped, with a warning. A precinct
-  loads the modules its scripted aspects name, as a catalog does. Then the property editor lets an
-  instance override an inherited scripted aspect, add one from the aspects chooser, and add a
-  missing one, which PAN28e withholds from instances; PAN79a's `SignalInput` is the first wanted.
 - **PAN28g New, Clone and Rename.** *Needs:* X153. The scenery panel's New… and Clone…
   (`TODO(PAN28g)`), which add exemplars to a catalog: saving merges edits into the file (D73), so a
   new exemplar needs an insert beside it. Renaming an exemplar, whose old name joins its `alias`
@@ -470,9 +464,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   the author edits, and following it is one body action, routed leg by leg, so the goal is evaluated
   when the action ends or fails, not at each point. Proved in `plans/actors.py`: the guardsman
   completes two laps of his path, which the author draws with PAN102c beforehand.
-- **PAN134d Trees in SAGA.** *Needs:* PAN135. Trees declared as behavior.md's Format has them, in
-  packages that are scripted aspects, in place of `instance_trees.rs`: the guardsman's tree moves
-  into a package on his instance. `when` and `priority` parse, and PAN134b runs them.
+- **PAN134d Trees in SAGA.** Trees declared as behavior.md's Format has them, in packages that are
+  scripted aspects, in place of `instance_trees.rs`: the guardsman's tree moves into a package on
+  his instance. `when` and `priority` parse, and PAN134b runs them.
   - Each spawned node carries its declaration's source location, through any task's expansion, so a
     goal's warning names the line that wrote it, as a BSN tree's Rust would.
   - An actor's trees dump as text, each node's type, fields, state and source line, indented, from a
@@ -853,6 +847,14 @@ sooner when it bites.
   release, and Escape cancels one mid-drag. And the click observers that handle a click without
   consuming it, which D94 asks of them, do: `select_parcel` (`parcel_selection.rs`), and the
   chooser's and the model picker's rows (`chooser.rs`, `model_picker.rs`).
+- **PAN145 Actors stored as scenery is.** A precinct stores each actor as a map with named fields,
+  its exemplar's path written out in full (`actor_instance.rs`), where scenery is a tuple naming its
+  exemplar by index into `scenery_types`. Actors become tuples too,
+  `[type, facing, position, id, aspects?]`, the type an index into an `actor_types` table of paths,
+  its label in the id as scenery's is. Still paths, not handles, so a missing exemplar cannot hold
+  up the load. Every precinct is rewritten once: a loader that reads both forms, then each saved
+  through `to_bytes`, as `tests/round_trip.rs` loads them all; then the old form's reader goes.
+  `aspect_keys.rs` reads the new form. Aspect keys stay strings: most instances have no aspects.
 - **PAN91 One reload per save.** An edit made just after saving can be lost: the save barrier
   (`update_save_barrier`, `unsaved.rs`) lifts on the saved file's first reload, and one save can
   bring a second, which replaces the exemplars with the file as saved. Seen in `plans/smoke.py`'s

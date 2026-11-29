@@ -1,7 +1,6 @@
 //! The dialog the root pane's Aspects… opens, for an exemplar or an instance: a checkbox per aspect
 //! that can attach to the root's type and that it does not inherit, native or declared by a module
-//! in `scripts/` (D107), though an instance is offered native ones only, checked where the root has
-//! the aspect as its own. Native aspects are under a heading per crate (until mods have packages,
+//! in `scripts/` (D107), checked where the root has the aspect as its own. Native aspects are under a heading per crate (until mods have packages,
 //! X65), scripted ones under their module's path. Save adds the newly checked
 //! aspects, each at its default, and removes the unchecked ones, as one edit. Cancel, Esc or a
 //! click outside closes it.
@@ -43,9 +42,7 @@ struct AspectChooser {
 struct AspectOption(String);
 
 /// Opens a chooser of the aspects `root`, an exemplar's or an instance's root, may have as its
-/// own. Those it inherits are left out, since their pencils override them; an instance is offered
-/// native aspects only, since a precinct does not load scripted ones.
-// TODO(PAN135): scripted aspects on instances.
+/// own. Those it inherits are left out, since their pencils override them.
 pub(crate) fn open_aspect_chooser(
     In(root): In<Arc<dyn PropertyRoot>>,
     world: &World,
@@ -60,10 +57,7 @@ pub(crate) fn open_aspect_chooser(
     let mut groups: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let offered = |key: &str| !held.inherited.iter().any(|inherited| inherited == key);
     for decl in scripted_aspects(modules) {
-        if !held.instance
-            && offered(&decl.key)
-            && held.kind.is_some_and(|kind| can_attach(decl, kind))
-        {
+        if offered(&decl.key) && held.kind.is_some_and(|kind| can_attach(decl, kind)) {
             let (module, _) = decl.key.rsplit_once("::").unwrap_or_default();
             let group = groups.entry(module.to_string()).or_default();
             group.push(decl.key.to_string());
