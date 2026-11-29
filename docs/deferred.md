@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X157.**
+**Next: X159.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -95,8 +95,8 @@ dropped, not deferred. Numbers are never reused.
   with game entities kept in one ECS world, per-world spatial queries, and moving a body
   between worlds (an actor crossing a portal); and a release supports the Bevy in use.
 - **X17** The goals after PAN134's, as [behavior.md](behavior.md) designs them: wander, fixture use,
-  park, remarks, the goal inspector (R55), behavior packages, saves of goal state, and the testing
-  tools. *Gate:* PAN134d, trees in SAGA.
+  remarks, the goal inspector (R55), behavior packages, saves of goal state, and the testing tools.
+  *Gate:* PAN134d, trees in SAGA.
 - **X20** Keep unknown aspects lossless (D25) in precincts: hold each as an opaque value that saves
   back unchanged, so the editor cannot drop data owned by a mod or module that is not loaded.
   Catalogs already keep them, since a save merges edits into the file (D73). faery's data does not
@@ -168,11 +168,6 @@ dropped, not deferred. Numbers are never reused.
   interaction for E's probe. In faery no object ever had two enabled at once (an unlocked door could
   offer both close and lock, but nothing in the game calls for locking one), so E performs the one
   enabled. *Gate:* content with an object that has two interactions enabled at once.
-- **X44** The precise move (R32): to an exact point, height included, with collisions off. PAN3h's
-  travel (`TravelTo`) goes through the character controller, so furniture would stop it. With it, an
-  actor lies down in a bed (`BedSingle`, `FancyDoubleBed`) and plays R33's sleep state, held on its
-  last frame (R35), with PAN86's snoring; a pose action finishes when its animation does (R37).
-  *Gate:* the pose action (R43), or the first actor to sit or lie down (R82).
 - **X45** Clips from outside sources, so the author's animation time stops limiting combat moves and
   poses, as it has so far. Candidates: Mixamo (royalty-free in projects, but no redistribution of
   the files, which a public repo or extractable assets may break) and CC0 sets such as Quaternius's;
@@ -728,3 +723,13 @@ dropped, not deferred. Numbers are never reused.
 - **X156** Contour thumbnails in another biome than meadow, which shows a contour's shape best: a
   group could name the biome its thumbnails render in, where its contours are meant for snow or
   desert. *Gate:* PAN142, when groups become editable and can carry the setting.
+- **X157** Ivy's full day and night: PAN134j's day by daylight, and by night asleep in
+  `tambry.ivy.bed`, as faery's `ivy` was (`behaviors/tambry.tsx`), the switch a condition on the
+  clock. *Gate:* PAN121, PAN134b and PAN143.
+- **X158** Spooksy's later behaviors, after PAN144's, each taken up when its clips are drawn and its
+  goals have landed: tagging along at the player's heel round town, and drifting home past the walls
+  (followers, R86); making the rounds, sitting by a townsperson at work and leaving Sigrid be while
+  she sweeps (PAN138's reading of another actor's state; a Sit clip); begging by the cook pot while
+  Ivy uses it (PAN134j); napping by the inn's hearth at night (PAN121's clock, PAN143 if he gets a
+  bed); barking at guards and the Watch passing through (disposition, X146; a Bark clip and sound).
+  *Gate:* PAN144, then each behavior's clip and goals.

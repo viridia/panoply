@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN143.**
+**Next: PAN145.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -454,8 +454,8 @@ components and every layer restartable from saved state (R104).
 PAN134, Goals, in lettered parts: the goal trees of [behavior.md](behavior.md), a slice at a time,
 from poses to faery's first demo, a guardsman walking a patrol path (`Patrol.tsx` in
 `game/src/goals`). Travel, Pursue, Wander and Patrol are the goals that navigate, Travel the
-simplest. The goals that come after these (wander, fixture use, park, remarks, the goal inspector of
-R55) wait in X17.
+simplest. The goals that come after these (wander, fixture use, remarks, the goal inspector of R55)
+wait in X17.
 
 The goal lab is the playground's flat ground several precincts out in +z, beyond the load radius of
 `plans/perf.py`'s spots and of `plans/actors.py`'s steps at (0, 0), so its actors cost neither. It
@@ -511,7 +511,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   - Her package is SAGA, and UseBroom a `task` taking the area, so philo and serela can take it in
     theirs.
   - By day only in faery; here all the time. Her night, sleeping in `tambry.sigrid.bed`, needs
-    PAN121's clock, PAN134b's conditions and fixture use (X17).
+    PAN121's clock, PAN134b's conditions and parking (PAN143).
   - Proved in `plans/actors.py`: she wanders within her area, wields the broom while she sweeps, and
     holds none between sweeps. Wander's resampling is proved in the lab's wander stage,
     `lab.wander.actor` in `lab.wander.region`, once the region has obstacles inside and a corner
@@ -536,8 +536,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     Contingent sees the push only if Travel's arrival is a value reactions track, a memo with slack
     as `proximity` is, not a test made when an action ends.
   - The counter is a Travel to a fixture named by its label.
-  - Her night, sleeping in `tambry.ivy.bed`, and her conversation are PAN121's, PAN134b's and
-    PAN120a's.
+  - Her night is X157's, and her conversation PAN120a's.
   - Proved in `plans/actors.py`: within a few picks she works at two different stations, each time
     standing at a use mark, facing the fixture, with its tool in hand.
 - **PAN134b Priorities and conditions.** *Needs:* PAN134d. Several trees on an actor, run in R47's
@@ -561,7 +560,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     so its `Workstation` is on a wall, as D131's `SceneryLabel` allows.
   - The grindstone (`tambry.bsmith.gs.wheel`) has use marks but no clip of its own yet, so its
     `Workstation` plays `Labor`, as faery's `UseGrindstone` did, with no tool. Its stool
-    (`tambry.bsmith.gs.stool`) waits for parking (R56, X17), so it is worked standing.
+    (`tambry.bsmith.gs.stool`) waits for parking (PAN143), so it is worked standing.
   - `Choose`, a composite picking one child by its `utility`, a node field and a reactive formula as
     `when` is, at random among the children within a margin of the best, the roll native and seeded;
     the chosen child is state on the node, which other actors' formulas read.
@@ -577,6 +576,46 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     station over a dozen picks, the station left longest is picked first more often than not, and a
     rerun with the same seed picks the same.
   - A lab stage stages contention alone: two stations and three workers, so one always waits.
+- **PAN143 Parking.** *Needs:* PAN120a. `Park { fixture }`, sitting in a chair or sleeping in a bed
+  (R56): the actor travels to the fixture's nearest `enter` mark, gets in by R82's steps onto its
+  `sit` or `sleep` mark, and stays parked until the goal ends; however it ends, its exit runs the
+  steps back out, as Wield's puts the item away. The clips are in `humanoid-armature.glb`
+  (`SitPrep`, `Sit`, `SleepPrep`, `SleepBed`).
+  - Each step's motion is a precise move (R32): a straight line to an exact point, height included,
+    with physics off while parking, parked and unparking (R78), since `TravelTo` goes through the
+    character controller and furniture would stop it.
+  - Getting out picks where to stand: the nearest `enter` mark the actor would not collide at, so a
+    player standing at one side of the bed sends it out the other; with none free, the nearest point
+    on the mesh beside the fixture that is free.
+  - A parked actor unparks before any other body action or speech (R57). Talked to, PAN120a's
+    `Converse` pre-empts `Park`, whose exit stands the actor up, and the conversation is held
+    standing; there are no seated conversations.
+  - Not yet: saving parking state (R58), with goal state's saves (X17); snoring, PAN86's.
+  - It serves Ivy's night (X157), Sergeant Stone seated as "Up in Arms" begins (PAN6), and the
+    grindstone's stool (PAN138).
+  - Proved on the lab's park stage, a bed and a table with chairs: `lab.park.actor` alternates
+    between a chair and the bed. Talked to while parked, it gets out at a free `enter` mark and the
+    conversation opens; with the player on that mark, it gets out at another.
+
+## Spooksy
+
+Tambry's dog (`spooksy`, the `Spooksy` exemplar), who has no quest: behavior to entertain the
+player, each piece staged in a lab stage of its own first, a small region and one dog, then judged
+for charm in Tambry. faery's looped a Wander of `spooksy.explore` and a 2 s Wait whose comment asked
+for "some doggy thing". `canine.glb`'s clips are combat's and Sleep, so what he can do waits on the
+clips the author makes; the behaviors after the first chunk are X158's.
+
+- **PAN144 Spooksy explores.** *Needs:* PAN134c, PAN134e, PAN134i. Three behaviors on PAN134's
+  goals, and one native body feature.
+  - Explore: a Wander of `spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new clips in
+    `canine.glb`.
+  - Greet: within about 8 m of the player he runs up (Pursue), wags and circles once, then a
+    cooldown of a few minutes before he greets again.
+  - Nap: now and then he lies down where he is, the Sleep clip, for a Wait.
+  - The wag is procedural, an oscillation of the tail bones over whatever clip plays, so it needs no
+    clip, and any later behavior can turn it on.
+  - Proved in `plans/actors.py`: he stops at several points in his region, and runs to the player
+    placed near him, then not again within the cooldown.
 
 ## Portals
 
@@ -609,7 +648,7 @@ D111.
   smoke. faery's `Campfire` had a `particles` aspect, `particles:WhiteSmoke` at `[0, 0.15, 0]`
   (`los-data/meta/particles.json`), which the converter dropped; Panoply's `Campfire`
   (`camping.exem.json`) gets it back, beside the `Test.Particles` fixtures faery kept for trying
-  effects. Snoring waits for a sleep state (X44).
+  effects. Snoring waits for a sleep state (PAN143).
 - **PAN87 Missiles.** *Needs:* PAN86. Entities without automatic instancing that collide, light,
   sound and emit particles, as faery's particles did and GPU particles cannot
   ([particles.md](particles.md), Two layers). The first are the fireball traps: `FireballEmitter`
@@ -765,12 +804,12 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   until the author redesigns it: faery's (`docs/faery-screenshots/combat.png`) falls short of its
   other UI, and resized with its background pattern unstretched, which its SVG did; Bevy's
   nine-slice can tile its edges and center (`SliceScaleMode::Tile`) rather than stretch them.
-- **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN106, PAN111, PAN120, PAN125. The first playable:
-  the "Up in Arms" quest, end to end. Its steps and what each needs are in [goals.md](goals.md). Its
-  quest phases Sergeant Stone and the Crimson Watch, so it builds on presence (D123), with both
-  latches: an actor appears and disappears only out of view, whether its presence changes or its
-  precinct is evicted ([instances.md](instances.md), Actors far from home). Revises R10, which
-  latches only disappearing.
+- **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN106, PAN111, PAN120, PAN125, PAN143. The first
+  playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
+  [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
+  presence (D123), with both latches: an actor appears and disappears only out of view, whether its
+  presence changes or its precinct is evicted ([instances.md](instances.md), Actors far from home).
+  Revises R10, which latches only disappearing.
 
 ## Performance
 
