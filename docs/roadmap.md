@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN146.**
+**Next: PAN147.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -368,6 +368,14 @@ in [faery.md](faery.md), Editor, its screenshots included; bevy_reactor_3's `Ins
 Widgets ask for edits rather than writing values (D72); each part adds its operations to the closed
 set an edit is one of (`EditKind`).
 
+- **PAN146 Catalogs mode.** The Catalogs mode's panel, after faery's (`catalogs-quests.png`): a kind
+  selector, the chosen kind's entries listed with a filter, and the chosen entry in the property
+  editor, through `catalog_entries.rs`'s root and saving (D91). Its kinds to start: particles, which
+  no scenery tool places and so cannot be edited today, and floors and terrain effects, which
+  scenery mode also lists; faery's others (quests, dialogues, books, items, spawn tables) join as
+  their data migrates. And a chooser for a field naming a catalog entry, listing its kind's entries:
+  the field a newtype by its kind (D45), first `ParticleEmitterDesc`'s `effect`, plain text until
+  now. New and Clone add an entry to a loaded catalog, which waits on X153 as PAN28g's New does.
 - **PAN28f Nav points.** A root for the realm panel's selected nav point (faery's `NavPointEditor`),
   saved as the realm's `NavPointsAsset` is now.
 - **PAN28g New, Clone and Rename.** *Needs:* X153. The scenery panel's New… and Clone…
@@ -644,18 +652,10 @@ D111.
   shadowed point light renders the depth around it six times a frame, a cube map, which is the cost
   that stays. Later: `enabled`, which needs instance properties, and missiles, which `can_attach`
   does not yet allow.
-- **PAN86a Particles: the campfire's smoke**, as designed in [particles.md](particles.md), end to
-  end on the CPU path. The lower layer's draw path: instanced billboards in the transparent pass,
-  sorted back to front, depth-tested without writing depth, normal blending only. The upper layer:
-  the effect asset (a disc emitter, one rate, divergence, curves of size, colour and alpha, spin
-  variance), the CPU simulation, and an emitter that follows its entity at an offset and, stopped,
-  lets its particles live out their age. faery's `Campfire` exemplar had a `particles` aspect,
-  `particles:WhiteSmoke` at `[0, 0.15, 0]` (`los-data/meta/particles.json`), which the converter
-  dropped; Panoply's `Campfire` (`camping.exem.json`) gets it back.
-- **PAN86b Particles: faery's test fixtures.** *Needs:* PAN86a. The `Test.Particles.1`–`4` exemplars
-  faery kept for trying effects (`los-data/meta/archetypes/camping.json`), with the effects they
-  use: `GreenSmoke`, `Snoring` and `Sparkles`, and the additive pipeline variant most of them need.
-  Snoring on an actor waits for a sleep state (PAN143).
+- **PAN86b Particles: faery's test fixtures.** The `Test.Particles.1`–`4` exemplars faery kept for
+  trying effects (`los-data/meta/archetypes/camping.json`), with the effects they use: `GreenSmoke`,
+  `Snoring` and `Sparkles`, and the additive pipeline variant most of them need. Snoring on an actor
+  waits for a sleep state (PAN143).
 - **PAN87 Missiles.** *Needs:* PAN86b. Entities without automatic instancing that collide, light,
   sound and emit particles, as faery's particles did and GPU particles cannot
   ([particles.md](particles.md), Two layers). The first are the fireball traps: `FireballEmitter`

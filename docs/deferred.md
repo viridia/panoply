@@ -385,11 +385,6 @@ dropped, not deferred. Numbers are never reused.
   the instance's aspects and its exemplar's chain, once the precinct's exemplars have loaded. Until
   then such a formula is checked only as it runs: a missing component fails its evaluation, logged
   once. *Gate:* the first precinct instance with a formula of its own.
-- **X97** Catalogs mode's panel: faery's catalog kinds (quests, dialogues, remarks, books,
-  particles, items, item tables, spawn tables, cut scenes), the chosen kind's entries, New, Clone
-  and a filter (`catalogs-quests.png`). Some kinds may be exemplar-based and reuse PAN41's chooser;
-  which is decided once their data is in Panoply. *Gate:* the first catalog's data migrated from
-  faery.
 - **X98** Port the property editor's walk and apply (PAN28) to `bevy_reflect2`, as an early customer
   whose findings go upstream. Worth it only while Bevy is still shaping the crate; once its own
   crates have moved, Panoply follows with them. *Gate:* `bevy_reflect2` can reach a field by path,

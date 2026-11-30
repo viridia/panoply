@@ -8,6 +8,8 @@
 - Scenery: playground precincts spawn tiers, floor regions (with outlines) and scenery models.
   Screenshots at a scenery element (walls, and the road from terrain effects) and at the origin
   (the tiered dungeon floors of precinct 0,0).
+- Particles: the village campfire's emitter has spawned smoke, its bounds grown above the fire;
+  a screenshot of it (`campfire`).
 - Actors: after that tour, which evicts the ground under the actors at the start, none is falling.
 - Editor: T shows the editor panel beside the view, starting on Realm. Each mode's button
   chooses it, highlighted, its panel shown, in a screenshot each; F2 switches to play and back to
@@ -49,6 +51,9 @@ SAVED_VIEW = "panoply_editor::saved_view::EditorViewSettings"
 VIRTUAL = "bevy_time::time::Time<bevy_time::virt::Virtual>"
 # Far from `SPOT`, past the playground's terrain.
 FAR = [400.0, 0.0, 400.0]
+# The campfire in the village (`camping.exem.json#Campfire`).
+CAMPFIRE = [48.47, 0.0, 60.52]
+AABB = "bevy_camera::primitives::Aabb"
 # The arrows fly the view at 10 m/s.
 CAMERA_SPEED = 10.0
 # Each editor mode, and its panel where it has one.
@@ -70,6 +75,8 @@ def run(driver):
     camera(driver)
     driver.caption("scenery")
     scenery(driver)
+    driver.caption("particles")
+    particles(driver)
     driver.caption("actors")
     actors_hold(driver)
     driver.caption("editor")
@@ -160,6 +167,18 @@ def scenery(driver):
         print(f"{label} at ({x:.1f}, {z:.1f})")
         driver.goto([x, 0.0, z], 15.0)
         driver.screenshot(label)
+
+
+def particles(driver):
+    """The campfire in the village, playground precinct (0, 0), smokes: its emitter's bounds,
+    which cover its particles, reach above the fire."""
+    driver.goto(CAMPFIRE, 6.0)
+    driver.seconds(2.0)
+    emitters = by_name(driver, "ParticleEmitter", [AABB])
+    print(f"{len(emitters)} particle emitters: {[row['components'][AABB] for row in emitters]}")
+    assert emitters, "no particle emitter"
+    assert any(row["components"][AABB]["half_extents"][1] > 0.5 for row in emitters), emitters
+    driver.screenshot("campfire")
 
 
 def editor(driver):

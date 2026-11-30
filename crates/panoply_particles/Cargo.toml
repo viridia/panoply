@@ -1,0 +1,18 @@
+[package]
+name = "panoply_particles"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+bevy = { workspace = true }
+panoply_core = { workspace = true }
+panoply_exemplar = { workspace = true }
+rand = { workspace = true }
+
+[dev-dependencies]
+panoply_saga = { workspace = true }
+serde_json = { workspace = true }
+
+[lints.clippy]
+type_complexity = "allow"
+too_many_arguments = "allow"

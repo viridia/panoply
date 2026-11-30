@@ -28,6 +28,7 @@ use crate::{
 use panoply_actors::ActorsPlugin;
 use panoply_goals::PanoplyGoalsPlugin;
 use panoply_nav::PanoplyNavPlugin;
+use panoply_particles::PanoplyParticlesPlugin;
 use panoply_portals::PanoplyPortalsPlugin;
 use panoply_render::PanoplyRenderPlugin;
 use panoply_scenery::PanoplySceneryPlugin;
@@ -98,6 +99,7 @@ fn main() {
         PanoplyGoalsPlugin,
         PanoplyNavPlugin,
         PanoplyPortalsPlugin,
+        PanoplyParticlesPlugin,
         // TODO(X5): restore
         // WorldInspectorPlugin::new(),
     ));

@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN86a** Campfires smoke: particle effects are catalog entries, started by an aspect.
 - **PAN135** Instances in precincts take scripted aspects, overridden or added in the editor.
 - **PAN134c** Goals wait, look, repeat, time out and cool down; the lab's walker faces its sign.
 - **PAN134g** The test guardsman ends each lap in one of four poses, at random, never twice running.

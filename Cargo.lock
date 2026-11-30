@@ -4819,6 +4819,7 @@ dependencies = [
  "panoply_exemplar",
  "panoply_goals",
  "panoply_nav",
+ "panoply_particles",
  "panoply_portals",
  "panoply_render",
  "panoply_scenery",
@@ -4930,6 +4931,18 @@ name = "panoply_overlays"
 version = "0.1.0"
 dependencies = [
  "bevy",
+]
+
+[[package]]
+name = "panoply_particles"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "panoply_core",
+ "panoply_exemplar",
+ "panoply_saga",
+ "rand",
+ "serde_json",
 ]
 
 [[package]]

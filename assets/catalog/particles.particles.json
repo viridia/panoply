@@ -1,0 +1,49 @@
+{
+  "WhiteSmoke": {
+    "texture": "textures/puff1.png",
+    "max_particles": 60,
+    "rate": 6,
+    "preroll": 6,
+    "speed": 1,
+    "divergence": 0.2,
+    "size": [
+      {
+        "time": 0,
+        "value": 0.2
+      },
+      {
+        "time": 6,
+        "value": 1
+      }
+    ],
+    "color": [
+      {
+        "time": 0,
+        "value": "#221100"
+      },
+      {
+        "time": 3,
+        "value": "#cccccc"
+      }
+    ],
+    "alpha": [
+      {
+        "time": 0,
+        "value": 0.01
+      },
+      {
+        "time": 0.2,
+        "value": 0.25
+      },
+      {
+        "time": 3,
+        "value": 0.25
+      },
+      {
+        "time": 6,
+        "value": 0
+      }
+    ],
+    "rotation_speed_variance": 1
+  }
+}

@@ -7,7 +7,7 @@
 # Needs curl and rsvg-convert (macOS: `brew install librsvg`; Ubuntu: `apt install librsvg2-bin`).
 set -euo pipefail
 
-VERSION="0.460.0"
+VERSION="1.72.0"
 BASE="https://unpkg.com/lucide-static@${VERSION}"
 OUT="$(cd "$(dirname "$0")/.." && pwd)/assets/editor/icons/lucide"
 
