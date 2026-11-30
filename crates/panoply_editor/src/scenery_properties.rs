@@ -48,7 +48,7 @@ use crate::{
     chooser::{chooser_dialog, ItemChosen},
     exemplar_list::{chosen_exemplar, named_exemplars, placed_entry, SceneryChoices},
     instance_selection::ScenerySelection,
-    mode_selector::{EditorModeSettings, SceneryTool},
+    mode_selector::{EditorMode, EditorModeSettings, SceneryTool},
     precinct_edit::EditedPrecincts,
     properties::{
         disable_inherited_rows,
@@ -652,6 +652,7 @@ pub(crate) fn aspect_roots(
 
 #[derive(SystemParam)]
 struct InspectParams<'w, 's> {
+    mode: Option<Res<'w, State<EditorMode>>>,
     settings: Res<'w, EditorModeSettings>,
     choices: Res<'w, SceneryChoices>,
     selection: Res<'w, ScenerySelection>,
@@ -766,11 +767,12 @@ impl InspectParams<'_, '_> {
 }
 
 /// Inspects the exemplar chosen in the current tool's list, or in selection mode the selected
-/// instance, if any. A tool that places catalog entries is `catalog_entries`'. The roots are
-/// replaced only when they change, keys, captions or panes.
+/// instance, if any, in scenery mode. A tool that places catalog entries, and catalogs mode, are
+/// `catalog_entries`'. The roots are replaced only when they change, keys, captions or panes.
 fn inspect_scenery_roots(params: InspectParams, mut inspected: ResMut<InspectedRoots>) {
     let tool = params.settings.scenery_tool;
-    if placed_entry(tool).is_some() {
+    let scenery = params.mode.as_deref().map(State::get) == Some(&EditorMode::Scenery);
+    if !scenery || placed_entry(tool).is_some() {
         return;
     }
     let roots = match tool {

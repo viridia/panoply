@@ -32,7 +32,7 @@ pub use catalogs::{CatalogMember, CatalogRoots, CatalogServer};
 pub use command::{required_aspect, UpdateAspects};
 pub use entry::{
     read_entries, CatalogEntry, CatalogEntryAppExt, EntryCatalog, EntryCatalogLoader,
-    EntryCatalogLoaderError,
+    EntryCatalogLoaderError, EntryRef,
 };
 pub use exemplar::{Exemplar, ExemplarCatalog, ExemplarData};
 pub use instance_kind::{InstanceKind, UnknownInstanceKind};

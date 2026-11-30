@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D142.**
+**Next: D143.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1245,3 +1245,8 @@ never reused.
   possible move to native code (D8) could not follow. WebGPU itself is not the obstacle, though as
   of 2026-11 it is partial on Linux and absent from Firefox on Android. So rendering may use what
   WebGL2 lacks, such as compute shaders and storage buffers. A browser build is X165.
+- **D142** A field naming a catalog entry is `EntryRef<T>`, its kind a type parameter, rather than a
+  newtype per kind as D45 put it: the kinds share their code generically (D91), and so does the
+  reference, written as its bare `file#Label`. The editor finds a field's kind through type data
+  registered on `EntryRef<T>` with the kind (`ReflectEntryRef`), which lists that kind's entries, so
+  the property editor names no kind. (PAN146)

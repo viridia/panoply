@@ -4872,6 +4872,7 @@ dependencies = [
  "panoply_exemplar",
  "panoply_nav",
  "panoply_overlays",
+ "panoply_particles",
  "panoply_portals",
  "panoply_precinct",
  "panoply_render",

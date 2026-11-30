@@ -128,7 +128,8 @@ pub fn tool_chooser(tool: SceneryTool, selected: Option<String>) -> impl Scene {
     }
 }
 
-fn load_catalogs(mut folders: ResMut<CatalogFolders>, server: Res<AssetServer>) {
+/// Loads the folders of exemplar catalogs, catalog entries and scripts, once.
+pub(crate) fn load_catalogs(mut folders: ResMut<CatalogFolders>, server: Res<AssetServer>) {
     if folders.exemplars.is_none() {
         folders.exemplars = Some(server.load_folder("exemplars"));
     }

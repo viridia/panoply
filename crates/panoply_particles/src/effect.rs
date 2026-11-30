@@ -1,7 +1,11 @@
 //! Particle effects, catalog entries (`*.particles.json`, D90): how an emitter's particles are
 //! spawned, move and look over their age.
 
-use bevy::{annotations::DisplayName, color::Mix, prelude::*};
+use bevy::{
+    annotations::{DisplayName, Step},
+    color::Mix,
+    prelude::*,
+};
 use panoply_core::HexColor;
 use panoply_exemplar::CatalogEntry;
 
@@ -27,10 +31,10 @@ pub struct ParticleEffect {
     #[reflect(@DisplayName("Preroll"))]
     pub preroll: f32,
     /// The radius of the disc particles spawn on, level in the emitter's space.
-    #[reflect(@DisplayName("Emitter radius"))]
+    #[reflect(@Step(0.1), @DisplayName("Emitter radius"))]
     pub emitter_radius: f32,
     /// A particle's starting speed up the emitter's y axis, in meters a second.
-    #[reflect(@DisplayName("Speed"))]
+    #[reflect(@Step(0.1), @DisplayName("Speed"))]
     pub speed: f32,
     /// A particle's starting speed outward from the disc's centre, in meters a second at its rim,
     /// in proportion to its distance from the centre. Applies even when the radius is 0, as if
@@ -116,7 +120,9 @@ impl ParticleEffect {
 #[derive(Reflect, Clone, Debug, Default, PartialEq)]
 #[reflect(Default, where T: Default)]
 pub struct CurveKey<T> {
+    #[reflect(@DisplayName("Time"))]
     pub time: f32,
+    #[reflect(@DisplayName("Value"))]
     pub value: T,
 }
 

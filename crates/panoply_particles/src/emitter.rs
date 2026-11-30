@@ -41,7 +41,7 @@ impl NativeAspect for ParticleEmitters {
 pub struct ParticleEmitterDesc {
     /// The effect, as `file#Label`, such as `catalog/particles.particles.json#WhiteSmoke`.
     #[reflect(@DisplayName("Effect"))]
-    pub effect: String,
+    pub effect: EntryRef<ParticleEffect>,
     /// Where the particles spawn, relative to the entity.
     #[reflect(@Step(0.05), @DisplayName("Offset"))]
     pub offset: Option<Vec3>,
@@ -126,7 +126,7 @@ pub(crate) fn start_emitters(
                 Name::new("ParticleEmitter"),
                 ParticleEmitter {
                     source,
-                    effect_path: desc.effect.clone(),
+                    effect_path: desc.effect.0.clone(),
                     effect: None,
                     texture: Handle::default(),
                     offset: desc.offset.unwrap_or_default(),
@@ -146,18 +146,31 @@ pub(crate) fn start_emitters(
     }
 }
 
-/// Looks up each new emitter's effect, once its catalog has loaded, and loads its texture.
+/// Looks up each new emitter's effect, once its catalog has loaded, and loads its texture, again
+/// when the effect changes, as an edit in the editor changes it.
 pub(crate) fn resolve_effects(
     mut emitters: Query<&mut ParticleEmitter>,
+    mut events: MessageReader<AssetEvent<ParticleEffect>>,
     mut catalogs: CatalogServer,
     effects: Res<Assets<ParticleEffect>>,
     server: Res<AssetServer>,
 ) {
+    let modified: Vec<AssetId<ParticleEffect>> = events
+        .read()
+        .filter_map(|event| match event {
+            AssetEvent::Modified { id } => Some(*id),
+            _ => None,
+        })
+        .collect();
     for mut emitter in &mut emitters {
         if emitter.effect.is_none() {
             emitter.effect = catalogs.get::<ParticleEffect>(&emitter.effect_path);
         }
-        if emitter.texture == Handle::default() {
+        let changed = emitter
+            .effect
+            .as_ref()
+            .is_some_and(|effect| modified.contains(&effect.id()));
+        if changed || emitter.texture == Handle::default() {
             let texture = emitter
                 .effect
                 .as_ref()
@@ -239,9 +252,22 @@ pub(crate) fn simulate_emitters(
             (a.min(b), a.max(b))
         });
         *aabb = Aabb::from_min_max(min, max);
-        drawn.center = world.map_or(Vec3::ZERO, |(min, max)| (min + max) / 2.);
+        // Sorted from where it spawns, not from the middle of its particles, which shifts as they
+        // come and go and so flipped its order against what it overlaps, a campfire's flame
+        // blinking under the smoke. Nudged toward the camera, so it draws after its source's own
+        // transparent parts and covers them. A stopped emitter keeps its last place.
+        if let Some(origin) = origin {
+            let at = Vec3::from(origin.translation);
+            drawn.center = eye.map_or(at, |eye| {
+                at + (eye - at).normalize_or_zero() * SOURCE_CLEARANCE
+            });
+        }
     }
 }
+
+/// How far toward the camera an emitter is sorted from its origin, in meters: past its source's
+/// transparent parts, such as a campfire's flame.
+const SOURCE_CLEARANCE: f32 = 0.5;
 
 impl ParticleEmitter {
     /// Simulates the effect's preroll from `origin`, in steps of a thirtieth of a second.

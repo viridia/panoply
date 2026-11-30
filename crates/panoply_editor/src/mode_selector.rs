@@ -33,7 +33,7 @@ pub enum EditorMode {
     Terrain,
     /// Walls, floors, fixtures and actors.
     Scenery,
-    /// Quests, dialogues, items and the other catalogs.
+    /// Catalog entries, such as particle effects.
     Catalogs,
 }
 

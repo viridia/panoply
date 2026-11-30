@@ -28,6 +28,58 @@ pub trait CatalogEntry: Asset + Reflect + Typed + GetTypeRegistration + Default 
     const EXTENSION: &'static str;
 }
 
+/// A field naming a catalog entry of kind `T`, as `file#Label` (D45): written as that bare string,
+/// and chosen in the editor from `T`'s entries.
+#[derive(Reflect)]
+#[reflect(Default, Serialize, Deserialize)]
+pub struct EntryRef<T: CatalogEntry>(
+    pub String,
+    #[reflect(ignore)] PhantomData<fn() -> T>,
+);
+
+impl<T: CatalogEntry> EntryRef<T> {
+    /// A reference to the entry at `path`.
+    pub fn new(path: impl Into<String>) -> Self {
+        Self(path.into(), PhantomData)
+    }
+}
+
+impl<T: CatalogEntry> Default for EntryRef<T> {
+    fn default() -> Self {
+        Self::new(String::new())
+    }
+}
+
+impl<T: CatalogEntry> Clone for EntryRef<T> {
+    fn clone(&self) -> Self {
+        Self::new(self.0.clone())
+    }
+}
+
+impl<T: CatalogEntry> PartialEq for EntryRef<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
+
+impl<T: CatalogEntry> fmt::Debug for EntryRef<T> {
+    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        fmt::Debug::fmt(&self.0, formatter)
+    }
+}
+
+impl<T: CatalogEntry> serde::Serialize for EntryRef<T> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de, T: CatalogEntry> serde::Deserialize<'de> for EntryRef<T> {
+    fn deserialize<D: de::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer).map(Self::new)
+    }
+}
+
 /// A file of catalog entries of one kind. Its entries are its labeled assets, `file#Label`.
 #[derive(Asset, TypePath)]
 pub struct EntryCatalog<T: CatalogEntry> {
@@ -226,7 +278,7 @@ impl<T: CatalogEntry> AssetLoader for EntryCatalogLoader<T> {
 
 /// Adds a kind of catalog entry to an app.
 pub trait CatalogEntryAppExt {
-    /// Registers `T`, its asset, and the loader of its files. Adds [`SagaPlugin`], which the
+    /// Registers `T`, its asset, [`EntryRef<T>`], and the loader of its files. Adds [`SagaPlugin`], which the
     /// loader compiles formulas with, if it is not added yet.
     fn register_catalog_entry<T: CatalogEntry>(&mut self) -> &mut Self;
 }
@@ -237,6 +289,7 @@ impl CatalogEntryAppExt for App {
             self.add_plugins(SagaPlugin);
         }
         self.register_type::<T>()
+            .register_type::<EntryRef<T>>()
             .init_asset::<T>()
             .init_asset::<EntryCatalog<T>>()
             .init_asset_loader::<EntryCatalogLoader<T>>()
@@ -321,6 +374,29 @@ mod tests {
         assert!(good.module().is_some(), "{:?}", good.error());
         let error = entries[1].1.when.as_ref().unwrap().error().unwrap();
         assert!(error.starts_with("test.sign.json:3:"), "{error}");
+    }
+
+    /// A field naming an entry reads and writes through reflection as its bare path.
+    #[test]
+    fn an_entry_ref_is_a_bare_string() {
+        #[derive(Reflect, Default)]
+        struct Post {
+            sign: EntryRef<Sign>,
+        }
+        let mut registry = registry();
+        registry.register::<Post>();
+        let registration = registry.get(std::any::TypeId::of::<Post>()).unwrap();
+        let json = r#"{"sign":"catalog/signs.sign.json#Inn"}"#;
+        let read = TypedReflectDeserializer::new(registration, &registry)
+            .deserialize(&mut serde_json::Deserializer::from_str(json))
+            .unwrap();
+        let post = Post::from_reflect(&*read).unwrap();
+        assert_eq!(post.sign.0, "catalog/signs.sign.json#Inn");
+        let written = serde_json::to_string(&bevy::reflect::serde::TypedReflectSerializer::new(
+            &post, &registry,
+        ))
+        .unwrap();
+        assert_eq!(written, json);
     }
 
     #[test]

@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN147.**
+**Next: PAN149.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -368,14 +368,17 @@ in [faery.md](faery.md), Editor, its screenshots included; bevy_reactor_3's `Ins
 Widgets ask for edits rather than writing values (D72); each part adds its operations to the closed
 set an edit is one of (`EditKind`).
 
-- **PAN146 Catalogs mode.** The Catalogs mode's panel, after faery's (`catalogs-quests.png`): a kind
-  selector, the chosen kind's entries listed with a filter, and the chosen entry in the property
-  editor, through `catalog_entries.rs`'s root and saving (D91). Its kinds to start: particles, which
-  no scenery tool places and so cannot be edited today, and floors and terrain effects, which
-  scenery mode also lists; faery's others (quests, dialogues, books, items, spawn tables) join as
-  their data migrates. And a chooser for a field naming a catalog entry, listing its kind's entries:
-  the field a newtype by its kind (D45), first `ParticleEmitterDesc`'s `effect`, plain text until
-  now. New and Clone add an entry to a loaded catalog, which waits on X153 as PAN28g's New does.
+- **PAN147 Curve editor.** arbor_day's scalar curves and their widget (`src/curve/`, about 4,300
+  lines) forked into Panoply as its property editor was (PAN28; sharing is X48): `ScalarCurve` and
+  its model in an engine crate, since effects store it, the widget in `panoply_editor`, shown for a
+  field of that type. A particle effect's size and alpha become `ScalarCurve`s, replacing their
+  `CurveKey` lists, and `particles.particles.json` is converted. Smooth segments cost the CPU path a
+  curve evaluation per particle; the GPU path bakes them anyway ([particles.md](particles.md)).
+- **PAN148 Color gradient editor.** A field holding a color over a parameter, a particle effect's
+  color over age (`Vec<CurveKey<HexColor>>` today), edited as a strip drawn with the gradient (Bevy
+  UI's `LinearGradient`): a stop per key, dragged along it, added by a click, removed by its ×, and
+  the selected stop's color in feathers' color input. Its own type (`ColorGradient`), so the
+  property editor picks the widget by type (D45). Neither faery nor arbor_day has one.
 - **PAN28f Nav points.** A root for the realm panel's selected nav point (faery's `NavPointEditor`),
   saved as the realm's `NavPointsAsset` is now.
 - **PAN28g New, Clone and Rename.** *Needs:* X153. The scenery panel's New… and Clone…
@@ -385,7 +388,8 @@ set an edit is one of (`EditKind`).
   selected instance: a New whose `extends` is the instance's exemplar and whose aspects are its
   overrides, after which the instance names the new exemplar and its overrides are cleared, as one
   undoable edit (Unreal's Blueprint from selection, Unity's prefab variant). Until then,
-  `precinct.py show --label` prints an instance's overrides as catalog JSON.
+  `precinct.py show --label` prints an instance's overrides as catalog JSON. Catalogs mode's New…
+  and Clone… (`TODO(PAN28g)` in `catalogs_panel.rs`) add catalog entries the same way.
 
 ## Actors
 

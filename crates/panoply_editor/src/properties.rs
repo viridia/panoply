@@ -103,6 +103,7 @@ use panoply_exemplar::{
 };
 
 use crate::{
+    catalog_entries::{open_entry_chooser, ChosenEntry, ReflectEntryRef},
     instance_list::open_label_dialog,
     model_picker::{model_field, open_model_picker, ChosenModel, ModelKind},
     scenery_properties::{open_extends_chooser, ExemplarRef, InstanceLabel},
@@ -142,12 +143,14 @@ impl_capability_set!(
     )
 );
 
-/// Lets the panel take the model a model field's picker last chose.
+/// Lets the panel take the model a model field's picker last chose, and the entry a catalog entry
+/// field's chooser last chose.
 pub struct CapabilityModelPicker;
 
 impl ImmCapability for CapabilityModelPicker {
     fn build<Caps: CapSet>(app: &mut App, cap_req: &mut ImmCapAccessRequests<Caps>) {
         cap_req.request_component_write::<ChosenModel>(app.world_mut());
+        cap_req.request_component_write::<ChosenEntry>(app.world_mut());
     }
 }
 
@@ -984,6 +987,21 @@ impl Rows<'_> {
             if attrs.get::<ReadOnly>().is_none() {
                 let row = ui.ch_id(path.clone());
                 if let Some(chosen) = model_row(row, head, kind, model, remove) {
+                    self.set(&path.with_tuple(0), chosen);
+                }
+                return;
+            }
+        }
+        // A catalog entry, chosen from its kind's entries.
+        let entry_kind = value
+            .get_represented_type_info()
+            .and_then(|info| self.registry.get_type_data::<ReflectEntryRef>(info.type_id()))
+            .cloned();
+        let entry = newtype_field(value).and_then(|field| field.try_downcast_ref::<String>());
+        if let (Some(kind), Some(entry)) = (entry_kind, entry) {
+            if attrs.get::<ReadOnly>().is_none() {
+                let row = ui.ch_id(path.clone());
+                if let Some(chosen) = entry_ref_row(row, head, caption, kind, entry, remove) {
                     self.set(&path.with_tuple(0), chosen);
                 }
                 return;
@@ -2044,6 +2062,59 @@ fn model_row(
         remove_button(ui, remove);
     });
     chosen.filter(|model| model != value)
+}
+
+/// A caption with a button, named `pick`, whose text, named `name`, is the label of the catalog
+/// entry `value` names, or "none". The button opens a chooser, titled `title`, of the entries of
+/// `kind` (`open_entry_chooser`). Returns the path of the entry chosen in it. With `remove`, a ×
+/// ends the row.
+fn entry_ref_row(
+    row: ImmEntity<CapsPanel>,
+    head: RowHead,
+    title: &str,
+    kind: ReflectEntryRef,
+    value: &str,
+    remove: Option<&mut bool>,
+) -> Option<String> {
+    let mut chosen = None;
+    let shown = match value.rsplit_once('#') {
+        Some((_, label)) => label,
+        None if value.is_empty() => "none",
+        None => value,
+    }
+    .to_string();
+    row.on_spawn_insert(move || head.node()).add(|ui| {
+        head.caption_cell(ui);
+        let mut button = ui.ch_id("pick").on_spawn_apply_scene(|| {
+            bsn! {
+                @FeathersButton
+                #pick
+                ChosenEntry
+                Node {
+                    flex_grow: 1.0,
+                    min_width: px(0),
+                    justify_content: JustifyContent::Start,
+                    overflow: Overflow::clip_x(),
+                }
+            }
+        });
+        if let Ok(Some(mut entry)) = button.cap_get_component_mut::<ChosenEntry>() {
+            chosen = entry.0.take();
+        }
+        if button.activated() {
+            let (entity, title) = (button.entity(), title.to_string());
+            button
+                .commands()
+                .run_system_cached_with(open_entry_chooser, (entity, title, kind));
+        }
+        button.add(|ui| {
+            ui.ch()
+                .on_spawn_apply_scene(|| button_text("name"))
+                .on_hash_change_text_fn(&shown, || shown.clone());
+        });
+        remove_button(ui, remove);
+    });
+    chosen.filter(|entry| entry != value)
 }
 
 /// A caption with a button, named `pick`, whose text, named `name`, is the label of the exemplar

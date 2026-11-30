@@ -37,6 +37,7 @@ use crate::{
     goto::OpenGotoDialog,
     mode_selector::{EditorMode, ModeSelector, ToggleGameMode, SELECTOR_WIDTH},
     realm_panel::realm_panel,
+    catalogs_panel::catalogs_panel,
     scenery_panel::scenery_panel,
     terrain_panel::terrain_panel,
     unsaved::{SaveAssets, UnsavedAssets},
@@ -386,8 +387,7 @@ pub(crate) struct PanelBodyParams<'w> {
 impl ImmediateAttach<CapsUiFeathers> for PanelBody {
     type Params = PanelBodyParams<'static>;
 
-    /// One child, keyed by the mode, so a mode switch replaces it; none while playing. The other
-    /// modes have no panel yet.
+    /// One child, keyed by the mode, so a mode switch replaces it; none while playing.
     fn construct(ui: &mut Imm<CapsUiFeathers>, params: &mut PanelBodyParams) {
         match params.mode.as_deref().map(State::get) {
             Some(EditorMode::Realm) => {
@@ -399,7 +399,10 @@ impl ImmediateAttach<CapsUiFeathers> for PanelBody {
             Some(EditorMode::Scenery) => {
                 ui.ch_id("scenery").on_spawn_apply_scene(scenery_panel);
             }
-            Some(EditorMode::Catalogs) | None => {}
+            Some(EditorMode::Catalogs) => {
+                ui.ch_id("catalogs").on_spawn_apply_scene(catalogs_panel);
+            }
+            None => {}
         }
     }
 }

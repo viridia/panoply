@@ -20,6 +20,7 @@ pub mod actor_tool;
 pub mod adornment;
 pub mod aspect_chooser;
 pub mod catalog_entries;
+pub mod catalogs_panel;
 pub mod chooser;
 pub mod contour_chooser;
 pub mod contour_thumbnails;
@@ -102,6 +103,7 @@ impl PluginGroup for EditorPlugins {
             .add(scenery_properties::SceneryPropertiesPlugin)
             .add(exemplar_list::ExemplarListPlugin)
             .add(catalog_entries::CatalogEntriesPlugin)
+            .add(catalogs_panel::CatalogsPanelPlugin)
             .add(scenery_pointer::SceneryPointerPlugin)
             .add(precinct_edit::PrecinctEditPlugin)
             .add(wall_tool::WallToolPlugin)

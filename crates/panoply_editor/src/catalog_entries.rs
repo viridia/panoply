@@ -1,21 +1,29 @@
-//! Catalog entries (D90) in scenery mode: the entries of the kind a tool places, listed as its
-//! exemplars are, and the chosen one's fields in the property editor. A kind is added with
+//! Catalog entries (D90) in the editor: in scenery mode, the entries of the kind a tool places,
+//! listed as its exemplars are; in catalogs mode, the entries of the kind chosen there
+//! (`catalogs_panel`). The chosen entry's fields show in the property editor, and a field naming an
+//! entry, an [`EntryRef`], is chosen from its kind's entries. A kind is added with
 //! [`EditCatalogEntryAppExt::edit_catalog_entry`]; nothing else here names a kind.
 
 use std::{any::TypeId, marker::PhantomData, sync::Arc};
 
 use bevy::{
-    annotations::DisplayName, asset::AssetPath, platform::collections::HashMap, prelude::*,
-    reflect::TypeInfo,
+    annotations::DisplayName,
+    asset::AssetPath,
+    platform::collections::HashMap,
+    prelude::*,
+    reflect::{CreateTypeData, TypeInfo},
+    settings::{ReflectSettingsGroup, SaveSettingsDeferred, SettingsGroup},
 };
-use panoply_exemplar::{CatalogEntry, EntryCatalog};
+use panoply_exemplar::{CatalogEntry, EntryCatalog, EntryRef};
+use panoply_particles::ParticleEffect;
 use panoply_scenery::{FloorSurface, TerrainEffect};
 
 use crate::{
-    chooser::Chooser,
+    chooser::{chooser_dialog, Chooser, ItemChosen},
     exemplar_list::{placed_entry, CatalogFolders, SceneryChoices, ToolChooser},
-    mode_selector::{EditorModeSettings, SceneryTool},
+    mode_selector::{EditorMode, EditorModeSettings, SceneryTool},
     properties::edit::{apply_property_edits, read_inspected_values, InspectedRoots, PropertyRoot},
+    shell::SAVE_DELAY,
     unsaved::{RegisterSaveable, UnsavedAssets},
 };
 
@@ -24,21 +32,31 @@ pub struct CatalogEntriesPlugin;
 
 impl Plugin for CatalogEntriesPlugin {
     fn build(&self, app: &mut App) {
-        app.edit_catalog_entry::<FloorSurface>()
+        app.add_systems(Update, save_entry_choice)
+            .edit_catalog_entry::<FloorSurface>()
+            .edit_catalog_entry::<ParticleEffect>()
             .edit_catalog_entry::<TerrainEffect>();
     }
 }
 
 /// Adds a kind of catalog entry to the editor.
 pub trait EditCatalogEntryAppExt {
-    /// Lists `T`'s entries for the tool that places them (`placed_entry`), shows the chosen one
-    /// in the property editor, and saves its files.
+    /// Lists `T`'s entries for the tool that places them (`placed_entry`) and in catalogs mode,
+    /// shows the chosen one in the property editor, saves its files, and lets a field naming one
+    /// choose it from a list.
     fn edit_catalog_entry<T: CatalogEntry>(&mut self) -> &mut Self;
 }
 
 impl EditCatalogEntryAppExt for App {
     fn edit_catalog_entry<T: CatalogEntry>(&mut self) -> &mut Self {
+        self.init_resource::<CatalogKinds>();
+        self.world_mut()
+            .resource_mut::<CatalogKinds>()
+            .0
+            .push((TypeId::of::<T>(), kind_caption::<T>()));
         self.register_type::<EntryRoot<T>>()
+            .register_type::<EntryRef<T>>()
+            .register_type_data::<EntryRef<T>, ReflectEntryRef>()
             .register_saveable::<EntryCatalog<T>>()
             .add_systems(Update, list_entries::<T>)
             .add_systems(
@@ -48,6 +66,47 @@ impl EditCatalogEntryAppExt for App {
                     .before(read_inspected_values),
             )
     }
+}
+
+/// The kinds of catalog entry, in the order added, each with its caption, its type's
+/// `DisplayName`.
+#[derive(Resource, Default)]
+pub(crate) struct CatalogKinds(pub(crate) Vec<(TypeId, String)>);
+
+/// What is chosen in catalogs mode, saved between runs: the kind, by its caption, and each kind's
+/// entry, by its name in the list.
+#[derive(Resource, SettingsGroup, Reflect, Clone, PartialEq, Debug, Default)]
+#[reflect(Resource, SettingsGroup, Default)]
+#[settings_group(group = "catalog_choices")]
+pub struct CatalogChoices {
+    pub kind: Option<String>,
+    pub entries: HashMap<String, String>,
+}
+
+impl CatalogChoices {
+    /// The kind chosen, or the first while none is.
+    pub(crate) fn kind<'a>(&self, kinds: &'a CatalogKinds) -> Option<&'a (TypeId, String)> {
+        kinds
+            .0
+            .iter()
+            .find(|(_, caption)| Some(caption) == self.kind.as_ref())
+            .or(kinds.0.first())
+    }
+}
+
+/// The caption of kind `T`: its `DisplayName`, or its short type path.
+fn kind_caption<T: CatalogEntry>() -> String {
+    let info = T::type_info();
+    let attributes = match info {
+        TypeInfo::Struct(info) => Some(info.custom_attributes()),
+        TypeInfo::TupleStruct(info) => Some(info.custom_attributes()),
+        TypeInfo::Enum(info) => Some(info.custom_attributes()),
+        _ => None,
+    };
+    attributes
+        .and_then(|attributes| attributes.get::<DisplayName>())
+        .map_or(info.type_path_table().short_path(), |name| name.0)
+        .to_string()
 }
 
 /// A catalog entry, the property editor's pane, captioned with its kind and label.
@@ -71,17 +130,7 @@ impl<T: CatalogEntry> PropertyRoot for EntryRoot<T> {
     }
 
     fn kind(&self) -> String {
-        let info = T::type_info();
-        let attributes = match info {
-            TypeInfo::Struct(info) => Some(info.custom_attributes()),
-            TypeInfo::TupleStruct(info) => Some(info.custom_attributes()),
-            TypeInfo::Enum(info) => Some(info.custom_attributes()),
-            _ => None,
-        };
-        attributes
-            .and_then(|attributes| attributes.get::<DisplayName>())
-            .map_or(info.type_path_table().short_path(), |name| name.0)
-            .to_string()
+        kind_caption::<T>()
     }
 
     fn key(&self) -> String {
@@ -162,16 +211,31 @@ fn places<T: CatalogEntry>(tool: SceneryTool) -> bool {
     placed_entry(tool) == Some(TypeId::of::<T>())
 }
 
-/// Lists, in each [`ToolChooser`] whose tool places entries of kind `T`, those entries, once the
-/// catalog folder has loaded, and again as a file of them reloads.
+/// A chooser in catalogs mode listing the entries of one kind.
+#[derive(Component, Clone)]
+pub(crate) struct EntryChooser {
+    pub(crate) kind: TypeId,
+}
+
+impl Default for EntryChooser {
+    fn default() -> Self {
+        Self {
+            kind: TypeId::of::<()>(),
+        }
+    }
+}
+
+/// Lists the entries of kind `T` in each [`ToolChooser`] whose tool places them and each
+/// [`EntryChooser`] of kind `T`, once the catalog folder has loaded, and again as a file of them
+/// reloads.
 fn list_entries<T: CatalogEntry>(
     mut events: MessageReader<AssetEvent<EntryCatalog<T>>>,
-    added: Query<(), Added<ToolChooser>>,
+    added: Query<(), Or<(Added<ToolChooser>, Added<EntryChooser>)>>,
     folders: Res<CatalogFolders>,
     mut was_loaded: Local<bool>,
     server: Res<AssetServer>,
     catalogs: Res<Assets<EntryCatalog<T>>>,
-    mut choosers: Query<(&mut Chooser, &ToolChooser)>,
+    mut choosers: Query<(&mut Chooser, Option<&ToolChooser>, Option<&EntryChooser>)>,
 ) {
     let changed = events.read().count() > 0;
     let loaded = folders.entries_loaded(&server);
@@ -180,8 +244,10 @@ fn list_entries<T: CatalogEntry>(
     if !loaded || !(just_loaded || changed || !added.is_empty()) {
         return;
     }
-    for (mut chooser, list) in &mut choosers {
-        if !places::<T>(list.tool) {
+    for (mut chooser, tool, kind) in &mut choosers {
+        let lists = tool.is_some_and(|list| places::<T>(list.tool))
+            || kind.is_some_and(|list| list.kind == TypeId::of::<T>());
+        if !lists {
             continue;
         }
         let items: Vec<String> = named_entries(&server, &catalogs)
@@ -194,19 +260,67 @@ fn list_entries<T: CatalogEntry>(
     }
 }
 
-/// Inspects the entry chosen in the current tool's list, if the tool places entries of kind `T`.
+/// Saves the selection of each [`EntryChooser`] as its kind's choice. A selection the filter hides
+/// is cleared in the chooser but kept as the choice.
+fn save_entry_choice(
+    choosers: Query<(&Chooser, &EntryChooser), Changed<Chooser>>,
+    kinds: Res<CatalogKinds>,
+    mut choices: ResMut<CatalogChoices>,
+    mut commands: Commands,
+) {
+    for (chooser, list) in &choosers {
+        let Some(selected) = &chooser.selected else {
+            continue;
+        };
+        let Some((_, caption)) = kinds.0.iter().find(|(kind, _)| *kind == list.kind) else {
+            continue;
+        };
+        if choices.entries.get(caption) != Some(selected) {
+            choices.entries.insert(caption.clone(), selected.clone());
+            commands.queue(SaveSettingsDeferred(SAVE_DELAY));
+        }
+    }
+}
+
+#[derive(bevy::ecs::system::SystemParam)]
+struct ChosenEntryParams<'w> {
+    mode: Option<Res<'w, State<EditorMode>>>,
+    settings: Res<'w, EditorModeSettings>,
+    scenery: Res<'w, SceneryChoices>,
+    catalogs: Res<'w, CatalogChoices>,
+    kinds: Res<'w, CatalogKinds>,
+}
+
+impl ChosenEntryParams<'_> {
+    /// The name of the entry of kind `T` chosen in the current list, `Some(None)` if the list is
+    /// of kind `T` and nothing is chosen, and `None` if the list is of another kind or there is
+    /// none.
+    fn chosen<T: CatalogEntry>(&self) -> Option<Option<String>> {
+        match self.mode.as_deref().map(State::get) {
+            Some(EditorMode::Scenery) if places::<T>(self.settings.scenery_tool) => {
+                Some(self.scenery.choice(self.settings.scenery_tool))
+            }
+            Some(EditorMode::Catalogs) => {
+                let (kind, caption) = self.catalogs.kind(&self.kinds)?;
+                (*kind == TypeId::of::<T>()).then(|| self.catalogs.entries.get(caption).cloned())
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Inspects the entry chosen in the current list, if it lists entries of kind `T`: the scenery
+/// tool's, or catalogs mode's.
 fn inspect_chosen_entry<T: CatalogEntry>(
-    settings: Res<EditorModeSettings>,
-    choices: Res<SceneryChoices>,
+    params: ChosenEntryParams,
     server: Res<AssetServer>,
     catalogs: Res<Assets<EntryCatalog<T>>>,
     mut inspected: ResMut<InspectedRoots>,
 ) {
-    let tool = settings.scenery_tool;
-    if !places::<T>(tool) {
+    let Some(name) = params.chosen::<T>() else {
         return;
-    }
-    let chosen = choices.choice(tool).and_then(|name| {
+    };
+    let chosen = name.and_then(|name| {
         let (_, id) = named_entries(&server, &catalogs)
             .into_iter()
             .find(|(found, _)| *found == name)?;
@@ -229,4 +343,58 @@ fn inspect_chosen_entry<T: CatalogEntry>(
     if !same {
         inspected.roots = vec![root];
     }
+}
+
+/// What the property editor needs to choose a value for an [`EntryRef`] field: its kind's
+/// entries.
+#[derive(Clone)]
+pub(crate) struct ReflectEntryRef {
+    /// Each entry of the field's kind: its name in a list, and its `file#Label` path.
+    pub(crate) entries: fn(&World) -> Vec<(String, String)>,
+}
+
+impl<T: CatalogEntry> CreateTypeData<EntryRef<T>> for ReflectEntryRef {
+    fn create_type_data(_: ()) -> Self {
+        Self {
+            entries: entry_paths::<T>,
+        }
+    }
+}
+
+/// Each entry of kind `T`: its name in a list, and its path.
+fn entry_paths<T: CatalogEntry>(world: &World) -> Vec<(String, String)> {
+    let server = world.resource::<AssetServer>();
+    named_entries(server, world.resource::<Assets<EntryCatalog<T>>>())
+        .into_iter()
+        .filter_map(|(name, id)| Some((name, server.get_path(id)?.to_string())))
+        .collect()
+}
+
+/// The path an [`EntryRef`] field's chooser last chose, on the button that opened it, for the
+/// property editor to take.
+#[derive(Component, Default, Clone)]
+pub(crate) struct ChosenEntry(pub(crate) Option<String>);
+
+/// Opens a chooser of the entries `kind` lists, titled `title`, which sets `button`'s
+/// [`ChosenEntry`] to the path of the entry chosen.
+pub(crate) fn open_entry_chooser(
+    In((button, title, kind)): In<(Entity, String, ReflectEntryRef)>,
+    world: &mut World,
+) {
+    let entries = (kind.entries)(world);
+    let names = entries.iter().map(|(name, _)| name.clone()).collect();
+    let paths: HashMap<String, String> = entries.into_iter().collect();
+    world
+        .commands()
+        .spawn_scene(chooser_dialog(&title, "Choose", names))
+        .insert(Name::new("EntryChooser"))
+        .observe(
+            move |chosen: On<ItemChosen>, mut buttons: Query<&mut ChosenEntry>| {
+                if let (Some(path), Ok(mut slot)) = (paths.get(&chosen.name), buttons.get_mut(button))
+                {
+                    slot.0 = Some(path.clone());
+                }
+            },
+        );
+    world.flush();
 }

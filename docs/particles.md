@@ -68,11 +68,13 @@ The lower layer is unopinionated only if two different consumers fit it, so two 
   boundary and is also the escape hatch for a one-off effect.
 
 The first slice is the campfire's smoke on the CPU path: an emitter on a fixture, one rate, one set
-of curves, one blend mode (PAN86a). Each emitter is a draw, sorted among the transparent pass's; its
-particles are sorted back to front from the primary camera, so a portal's view, seen from elsewhere,
-may blend a few out of order. faery's test fixtures follow, with additive blending (PAN86b). GPU
-simulation and the compiled consumer wait for an effect the CPU cannot carry (X163), mesh particles
-for one billboards cannot draw (X164), and editing effects for Catalogs mode (PAN146).
+of curves, one blend mode (PAN86a). Each emitter is a draw, sorted among the transparent pass's from
+its origin, nudged toward the camera so it covers its source's own flame (PAN146); its particles are
+sorted back to front from the primary camera, so a portal's view, seen from elsewhere, may blend a
+few out of order. faery's test fixtures follow, with additive blending (PAN86b). GPU simulation and
+the compiled consumer wait for an effect the CPU cannot carry (X163), mesh particles for one
+billboards cannot draw (X164). Effects are edited in Catalogs mode, live: an emitter reads its
+effect each frame.
 
 ## Shaders
 

@@ -1,5 +1,6 @@
-"""The editor's property panes, below the scenery tools' lists: one representative field, and the
-catalog entries a floor or terrain effect edits, each saved and restored.
+"""The editor's property panes, below the scenery tools' lists and in catalogs mode: one
+representative field, and the catalog entries a floor, terrain effect or particle effect edits,
+each saved and restored.
 
     bevy-remote-driver plans/properties.py
 
@@ -14,6 +15,10 @@ catalog entries a floor or terrain effect edits, each saved and restored.
   saved leaves the file as it was. Inherited aspects show dim, and an aspect's required aspects
   that the exemplar lacks follow it; + adds one, the pencil overrides an inherited one, and ×
   reverts it.
+- Entry fields: the campfire's effect shows its entry's label, and its button opens a chooser of
+  the particle effects.
+- Catalogs mode: the kinds of catalog entry, particle effects among them, each listing its entries
+  and the chosen one's fields; a rate saved writes that one line.
 
 The other fields' edits, and the lines each saves, are checked by `cargo test`
 (`properties/edit.rs`, `panoply_exemplar`'s `save.rs`). Settings start empty, so the panel starts
@@ -27,6 +32,7 @@ from _editor import (
     TEXT,
     WAIT,
     choose,
+    editor_mode,
     expect_choice,
     expect_disabled,
     expect_marker,
@@ -50,6 +56,7 @@ SCROLL = "bevy_ui::ui_node::ScrollPosition"
 CHARACTERS = ASSETS / "exemplars" / "characters.exem.json"
 FLOORS = ASSETS / "catalog" / "floors.floor.json"
 TERRAIN_EFFECTS = ASSETS / "catalog" / "terrain-effects.terrainfx.json"
+PARTICLES = ASSETS / "catalog" / "particles.particles.json"
 # Inside the playground's precinct (0, 0), among its floors.
 FLOORS_SPOT = [8.0, 0.0, 8.0]
 # The tilled rows (`Tilled.Z`) in the playground's precinct (1, 0).
@@ -67,6 +74,12 @@ def run(driver):
     driver.click("PlaceActor")
     wait_mode(driver, scenery_tool, "PlaceActor")
     exemplar_properties(driver)
+    driver.caption("entry field")
+    driver.click("PlaceFixture")
+    wait_mode(driver, scenery_tool, "PlaceFixture")
+    entry_field(driver)
+    driver.caption("catalogs mode")
+    catalogs_mode(driver)
     driver.exits("Escape")
 
 
@@ -127,6 +140,39 @@ def terrain_effects(driver):
     )
     driver.click("Exemplars/ClearFilter")
     driver.goto(SPOT, 20.0)
+
+
+def entry_field(driver):
+    """A field naming a catalog entry, the campfire's smoke, shows the entry's label, and its button
+    opens a chooser of that kind's entries. Shown wired only; Cancel leaves the field."""
+    choose(driver, "fixture", "Campfire")
+    pick = "Properties/ParticleEmitters/effect/pick"
+    driver.expect(f"{pick}/name", TEXT, "WhiteSmoke", timeout=WAIT)
+    driver.click(pick)
+    driver.present("EntryChooser/WhiteSmoke", timeout=WAIT)
+    driver.screenshot("entry_chooser")
+    driver.click("EntryChooser/Cancel")
+    driver.absent("EntryChooser")
+    driver.click("Exemplars/ClearFilter")
+
+
+def catalogs_mode(driver):
+    """Catalogs mode lists the kinds of catalog entry; choosing particle effects lists them, and the
+    chosen one's fields show below. A rate typed there is saved into that entry alone."""
+    driver.click("CatalogsMode")
+    wait_mode(driver, editor_mode, "Catalogs")
+    driver.click("Kinds/Particle effect")
+    row = "Entries/WhiteSmoke"
+    driver.present(row, timeout=WAIT)
+    driver.absent("Entries/MossyPaversBordered")
+    driver.click(row)
+    rate = "Properties/rate/input"
+    driver.expect(rate, NUMERIC, {"F64": 6.0}, timeout=WAIT)
+    driver.screenshot("catalogs_mode")
+    retype(driver, rate, "30")
+    driver.key("Enter")
+    driver.expect(rate, NUMERIC, {"F64": 30.0})
+    saved_diff(driver, PARTICLES, row, ['-    "rate": 6,', '+    "rate": 30,'])
 
 
 def exemplar_properties(driver):
