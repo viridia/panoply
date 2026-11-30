@@ -1,6 +1,6 @@
 # Particles
 
-Visual effects split in two: particles, purely visual, instanced and drawn in bulk (PAN86); and
+Visual effects split in two: particles, purely visual, instanced and drawn in bulk (PAN86a); and
 missiles, entities that collide, light, sound and emit particles (PAN87). This doc records what
 particles must do, the engines considered, and the design Panoply leans toward.
 
@@ -27,8 +27,8 @@ colour and alpha over age, spin, bursts and continuous emission, and normal or a
 9. Effects are assets, editable through reflection in the editor.
 10. It builds on Bevy main (D34) at a maintenance cost Panoply can carry.
 
-Collision with the world is out: Panoply's terrain is too large to sample from a shader, and
-what must collide is a missile. WebGL2 is not targeted (see Platforms).
+Collision with the world is out: Panoply's terrain is too large to sample from a shader, and what
+must collide is a missile. WebGL2 is not targeted (D141).
 
 Swarm, the effects engine of The Sims 2, is a source of ideas rather than requirements: an
 effect composed of typed parts (particles, decal, camera, screen), and nearly every parameter a
@@ -42,9 +42,8 @@ note](https://gist.github.com/ammaraskar/62f4af3a02e82e0ea11be62999854194) lists
   ribbons, and child spawning on the GPU. It is large, and most of it sits on render internals,
   the part of Bevy main that changes most, so a fork pinned to Panoply's commit would need
   migrating at every bump. It needs compute shaders.
-- **bevy_enoki** is 2D only: CPU simulation with SIMD, instanced quads, point and circle
-  emitters, curves of scale and colour, sprite sheets, RON assets and its own editor. It runs on
-  WebGL2. Being 2D rules it out.
+- **bevy_enoki** is 2D only: CPU simulation with SIMD, instanced quads, point and circle emitters,
+  curves of scale and colour, sprite sheets, RON assets and its own editor. Being 2D rules it out.
 - **Panoply's own**, in two layers (below). The recommendation, since Panoply's requirements are
   modest and the code that churns with Bevy main stays small.
 
@@ -69,7 +68,9 @@ The lower layer is unopinionated only if two different consumers fit it, so two 
   boundary and is also the escape hatch for a one-off effect.
 
 The first slice is the campfire's smoke on the CPU path: an emitter on a fixture, one rate, one set
-of curves, one blend mode. The snoring Z's follow, on an actor.
+of curves, one blend mode (PAN86a). faery's test fixtures follow, with additive blending (PAN86b).
+GPU simulation and the compiled consumer wait for an effect the CPU cannot carry (X163), mesh
+particles for one billboards cannot draw (X164), and editing effects for Catalogs mode (X97).
 
 ## Shaders
 
@@ -89,11 +90,13 @@ approach has a few pipeline variants. Inside the shader there are three choices:
 - **Shader defs:** one source with `#ifdef` switches, and a pipeline per feature set that some
   effect uses. Bevy's materials work this way. Warm-up is still needed, but for fewer pipelines.
 
-## Platforms
-
-Steam and itch.io downloads are native, and browsers can run Panoply through WebGPU. WebGL2 has
-no compute shaders and, in Bevy, no storage buffers, which would limit the whole renderer, not
-just particles. Keeping the CPU path in the lower layer leaves a WebGL2 build possible.
+Textures are not bindless. Alpha sorting across overlapping emitters interleaves particles of
+different effects in one draw, so each instance picks its own texture; a `texture_2d_array` does
+that without bindless. Every sprite and flipbook frame is a layer, and an instance's effect index
+picks its layer, its row of the curve texture and its parameters in a storage buffer. A custom
+pipeline is not a `Material`, so bindless would mean keeping both binding paths, for GPUs with
+binding arrays and without, by hand. The cost is one size and format for every layer; sprites too
+varied for that would reopen the choice.
 
 ## Upstream
 

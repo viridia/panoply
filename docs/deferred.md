@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X163.**
+**Next: X166.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -758,3 +758,12 @@ dropped, not deferred. Numbers are never reused.
   hangs off it by a relation, Escape handled on the `ModalDialog`, closing kept apart from exited in
   `bevy_ui_widgets`, and premultiplied blending for an `ImageNode`. Bevy's review queue is the
   constraint, short of reviewers. *Gate:* PAN128 lands, and the author judges the queue has room.
+- **X163** GPU particles, as [particles.md](particles.md) designs them beyond PAN86a's CPU path:
+  spawn and update dispatches in the lower layer, with both consumers that test its boundary, the
+  curated uber-shader and WGSL compiled per effect. *Gate:* an effect whose particle count the CPU
+  path cannot carry within the frame, measured in `plans/perf.py`.
+- **X164** Mesh particles (particles.md's requirement 2), aligned to the camera, the direction of
+  travel or world up. *Gate:* an effect that billboards cannot draw, such as a spell's shards.
+- **X165** A browser build, against D141: first only compiling the game for `wasm32` on WebGPU and
+  measuring its frame time in a busy spot, before any design for assets, saves or threads. *Gate:* a
+  browser demo wanted, such as one on itch.io.

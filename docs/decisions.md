@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D141.**
+**Next: D142.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1239,3 +1239,9 @@ never reused.
   step checked again does not stop a later one's route. Steps are checked again only when an
   evaluation happens, at an action's end or a wake, not as conditions change, which `when` brings
   (PAN134b). (PAN134c)
+- **D141** Panoply ships native only, as downloads from Steam and itch.io, not in a browser. Bevy in
+  a browser normally runs on one thread, where a frame Panoply spreads across cores natively would
+  likely miss 60 fps; assets would come over HTTP and saves go to browser storage; and SAGA's
+  possible move to native code (D8) could not follow. WebGPU itself is not the obstacle, though as
+  of 2026-11 it is partial on Linux and absent from Firefox on Android. So rendering may use what
+  WebGL2 lacks, such as compute shaders and storage buffers. A browser build is X165.

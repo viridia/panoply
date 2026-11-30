@@ -318,7 +318,7 @@ is Panoply's Rust. Combat timing follows faery's combat clocks (`design/combat.m
 3. **It commits.** *Native:* its clock advances 3 s and the action locks. The executor walks it
    into range, faces the target and starts the wind-up. The frost circle shows on the ground before
    the storm lands: the audience sees the blow coming.
-4. **The timeline.** *Native:* the channel animation at 0 s, particles (PAN86) at 1.2 s, the hit at
+4. **The timeline.** *Native:* the channel animation at 0 s, particles (PAN86a) at 1.2 s, the hit at
    1.5 s.
 5. **The hit.** *Native:* finds the actors in the circle. *Formula, effect:* `on_hit(caster,
    target)` runs per target, buffering `damage(target, Frost, roll(8, 14) * caster.stat(Intellect) /
