@@ -188,17 +188,32 @@ were PNGs of the same size as these, so theirs likely carry over.
   inset borders (3 px and 0.3 px, a CSS `filter`), which Bevy's UI lacks; a `BoxShadow` may stand
   in. Its hover, focus and disabled looks are a style sheet, so it meets X103's gate and builds
   [widget-styles.md](widget-styles.md)'s first slice. Proved on PAN126's menu.
-- **PAN128 Dialog transitions.** *Needs:* PAN126. A dialog fades and scales as it opens and closes.
-  Fading each node looks wrong where parts overlap, so the dialog is drawn to an offscreen image and
-  the image fades and scales. Bevy does this for a whole UI root without changes: the root's
-  `UiTargetCamera` names a camera whose target is an image, shown in the main UI by an `ImageNode`
-  whose `UiTransform` and colour animate. Picking then lands on the `ImageNode`, and
-  `examples/ui/render_ui_to_texture.rs` maps the pointer into the image by hand. Proposed before
-  code, settling: whether the dialog is offscreen only while it animates, with no input then, and
-  drawn directly at rest, which needs the two to match pixel for pixel, or always, with the pointer
-  forwarded; and the image's size and scale factor. A generic component that sends any node's
-  children offscreen would need Bevy to redirect a subtree below a root; what that takes is noted
-  for the author, as a proof of concept at most.
+- **PAN128 Dialog transitions.** A modal dialog fades and scales as it opens and closes, proved on
+  the editor's feathers dialogs. Fading each node looks wrong where parts overlap, so the frame is
+  drawn to an offscreen image, and the image fades and scales: a `CompositeLayer` component, on a
+  root only. The frame is offscreen only while it animates, taking no input then, and drawn directly
+  at rest. Bevy is unchanged.
+  - The frame is the dialog's root, and the barrier hangs off it by a relation of Panoply's own:
+    Bevy honours a `UiTargetCamera` only on a root, and the barrier stays in the main UI, unscaled,
+    blocking clicks across the window while the frame shrinks. Panoply's copy of `FeathersDialog`'s
+    scene turns it around this way. Events in the dialog bubble to the frame, so the owner's
+    `RequestClose` observer and Escape (the barrier's, in `bevy_ui_widgets`) are handled there, and
+    a click on the barrier sends `RequestClose` to its frame. The frame's `GlobalZIndex` lies above
+    the barrier's and below the menus'.
+  - The frame sits in a root sized in `px` to the window's logical size, which centres it and lays
+    out the same against any target, so nothing in it uses `vw` or `vh` (feathers' padding becomes
+    `px`). Opening spends one frame hidden, laying out. The buffer is then the frame's size, padded
+    for its shadow and outline, and the root is offset by minus the frame's position, so the frame
+    lands at the buffer's origin; the image target's scale factor is the window's. The image is
+    drawn at the frame's measured position with premultiplied blending (`One, OneMinusSrcAlpha`):
+    the buffer holds premultiplied colour, and `ImageNode` would multiply by alpha again, darkening
+    the shadow and edges and popping where drawing turns direct. A `UiMaterial` if its pipeline can
+    set the blend state.
+  - `RequestClose` starts the close, through a helper the dialogs call in place of despawning, which
+    despawns at once a dialog with no transition. When the animation ends the dialog has exited, and
+    the frame, barrier, camera and image despawn. The widgets' modal stack drops a dialog only when
+    it despawns, so a closing dialog keeps focus until then.
+  - `CompositeLayer` below a root is X161; the upstream tickets, X162.
 - **PAN132 Application icon.** The game's icon in the Dock and the taskbar, from faery's
   `artwork/icons/menus/magic.svg` (copied to `artwork/icons/`; 48 px, its glow a Gaussian blur, so
   rendered by `rsvg-convert`, which `lucide_icons.sh` already needs), with nothing installed. Bevy

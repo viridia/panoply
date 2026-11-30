@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X161.**
+**Next: X163.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -747,3 +747,14 @@ dropped, not deferred. Numbers are never reused.
   (a sword at the hip, a staff on the back), and whether the item appears at the clip's end or at a
   marked moment, when the hand reaches it, which needs clip events. *Gate:* the first draw clips,
   made by the author, and PAN134i's `Wield`.
+- **X161** `CompositeLayer` on any UI node, sending its subtree offscreen, as CSS's `will-change`
+  hints at an animation without naming it, for effects (fade, scale, blur) on a layer below a root.
+  Bevy honours `UiTargetCamera` only on a root and strips a nested one each frame
+  (`propagate_ui_target_cameras`), so it is a change to `bevy_ui_render`: extraction sends the
+  subtree to an image of its size, and one composite item takes its place in the stacking order.
+  PAN128's premultiplied composite and lifecycle carry over. A proof of concept upstream at most.
+  *Gate:* a layer wanted below a root (a HUD panel), after PAN128.
+- **X162** Upstream tickets from PAN128: a modal dialog whose frame is its root and whose barrier
+  hangs off it by a relation, Escape handled on the `ModalDialog`, closing kept apart from exited in
+  `bevy_ui_widgets`, and premultiplied blending for an `ImageNode`. Bevy's review queue is the
+  constraint, short of reviewers. *Gate:* PAN128 lands, and the author judges the queue has room.
