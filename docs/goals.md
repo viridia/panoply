@@ -51,6 +51,9 @@ The author's estimates for the finished world, for designs to size against:
 - Most instances are local: nothing outside their precinct names them.
 - Every actor has goals or dialogue. Actors point to dialogue as they point to meshes.
 - About 10% of actors take part in a quest.
+- Everything is compressed, as an open world's distances and a theme park's lands are: a book is a
+  tract or pamphlet, the taste of literature without the length, and one volume of a multi-volume
+  tract is the size of a short chapter.
 
 ## Art
 

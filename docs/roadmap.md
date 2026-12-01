@@ -345,16 +345,28 @@ were PNGs of the same size as these, so theirs likely carry over.
   a corpse handles it with no lid. It opens once `SceneryAnimations` reports the lid's clip done,
   not after faery's fixed `openDelay`, which needs that event.
 - **PAN78 Signs and books.** *Needs:* PAN104, PAN126. Among the last chunks of all: things to read.
-  A sign is a scenery aspect whose interaction shows its text; a document is an inventory item that
-  links to text content and a page style (faery's book aspect opened its content in a frame, `codex`
-  by default). The text is a book, a Markdown file (D143), not an exemplar: `#` its title, `##` a
-  heading, paragraphs as written, `*` emphasis, and some mark of the chunk's own for the rare
-  centered line. A file may hold several volumes, as the author's Markdown originals of faery's
-  books do: each starts at its `#` title, which names its label (`# Volume II {#Founding}`), and is
-  referenced as `file#Label`, as D91's entries are. faery's book held a `quest` and `gostage`; here
-  the quest watches for the book being read, so the file holds only text. The parser is proposed in
-  the chunk: `pulldown-cmark`, ignoring what the subset leaves out, over a hand-written one, which
-  goes wrong on emphasis and escapes.
+  A sign is a scenery aspect whose interaction shows its text. A phrase (an inn's name) is a field
+  of the aspect, set on the exemplar or overridden per instance, shown as a caption, and one of the
+  fields X77 extracts; anything longer names a document. A document is an inventory item that links
+  to text content and a page style (faery's book aspect opened its content in a frame, `codex` by
+  default). The text is a book, a Markdown file (D143, `*.doc.md` in `assets/documents/`), not an
+  exemplar: `#` its title, `##` a heading, paragraphs as written, `*` emphasis. YAML frontmatter
+  (`title`, `subtitle`) heads every entry in its file. A file may hold several entries, as a
+  multi-volume tract and a region's short notices do: a heading of any level carrying a label
+  (`## Book 2: Magick and Geography {#Geography}`) starts one, referenced as `file#Label` as D91's
+  entries are; a heading without one is a heading within the entry, and a file with no labels is one
+  entry. An entry has no fields of its own; one that needs them gets a file. `---` past the
+  frontmatter separates nothing (a page or scene break, the chunk's choice). A heading is centered
+  by a class (`# Reward Offered {.center}`); a paragraph is aligned by a blockquote opening with a
+  marker in the GitHub alert form, `> [!CENTER]` or `> [!RIGHT]` (a signature), and a blockquote
+  without one is a quotation. faery's book held a `quest` and `gostage`; here the quest watches for
+  the book being read, so the file holds only text. The parser is proposed in the chunk:
+  `pulldown-cmark`, ignoring what the subset leaves out, over a hand-written one, which goes wrong
+  on emphasis and escapes. Its heading attributes (`ENABLE_HEADING_ATTRIBUTES`) give the labels and
+  classes; its alerts (`ENABLE_GFM`) know only GitHub's five kinds, so a marker of ours arrives as a
+  plain blockquote whose first text, possibly split across events, reads `[!RIGHT]`. Quotes are
+  straight in the files and curled by its smart punctuation (`ENABLE_SMART_PUNCTUATION`), which also
+  makes `--` an en dash and `...` an ellipsis.
 
   Emphasis is an italic Corath, a slanted copy that `font_corath.py` builds; there is no bold.
   Titles and headings take a face of their own with real weight, chosen in a book frame at reading
