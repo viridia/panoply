@@ -50,7 +50,7 @@ It has been known since ancient times that Magickal Art comprises a manipulation
 
 In traditional, pre-modern cultures these five elements were believed to be Light, Shadow, Breath, Spirit and Thought.
 
-It should be understood that when we use the term *element" we are not literally speaking of a material substance such as iron or flesh, although non-scholars are often confused by this. The traditional perspective is that these five elements represent different "personalities*, that is, five different modes of behavior and response to manipulation and interaction. This system of elements is an attempt to describe the behavior of different organizing principles within an animistic framework.
+It should be understood that when we use the term *element* we are not literally speaking of a material substance such as iron or flesh, although non-scholars are often confused by this. The traditional perspective is that these five elements represent different "personalities*, that is, five different modes of behavior and response to manipulation and interaction. This system of elements is an attempt to describe the behavior of different organizing principles within an animistic framework.
 
 However, in more modern times, as we have begun to study Magick in a systematic and empirical way, we have had to restructure our ideas about the five elements.
 
@@ -59,7 +59,7 @@ scholar Euphaneth (whom I had the privilege to study under.)
 
 The five Euphanetic elements are Stone, Wood, Metal, Crystal, and Acid.
 
-Again, the term *wood" does not literally mean wood from a tree, but rather an organizing principle in which matter or energy grows in an organic, cellular fashion. Similarly, "crystal" represents the structure which is characterized by a regular and symmetrical lattice structure, while "acid* is the process whereby the bonds that define structures are broken, causing the substance to reform at a lower energy state.
+Again, the term *wood* does not literally mean wood from a tree, but rather an organizing principle in which matter or energy grows in an organic, cellular fashion. Similarly, "crystal" represents the structure which is characterized by a regular and symmetrical lattice structure, while "acid* is the process whereby the bonds that define structures are broken, causing the substance to reform at a lower energy state.
 
 Because viridia is an organizing principle, it is requisite upon the practitioner to choose the form of organization that they wish to impose upon the subject when casting a spell.
 
