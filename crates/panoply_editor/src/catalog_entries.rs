@@ -390,7 +390,8 @@ pub(crate) fn open_entry_chooser(
         .insert(Name::new("EntryChooser"))
         .observe(
             move |chosen: On<ItemChosen>, mut buttons: Query<&mut ChosenEntry>| {
-                if let (Some(path), Ok(mut slot)) = (paths.get(&chosen.name), buttons.get_mut(button))
+                if let (Some(path), Ok(mut slot)) =
+                    (paths.get(&chosen.name), buttons.get_mut(button))
                 {
                     slot.0 = Some(path.clone());
                 }

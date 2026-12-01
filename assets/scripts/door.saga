@@ -1,0 +1,20 @@
+// A door or gate that is opened and shut by hand. Whether it is open is the native `Door`'s state,
+// which routing reads. Its interactions reach the probe's full 1.5 m, so that the opener can stand
+// clear of the leaf's swing.
+#[icon("editor/icons/lucide/door-open.png")]
+#[require(Door)]
+aspect ManualDoor for Wall, Fixture {
+    interaction open {
+        caption: "Open",
+        cursor: "open-door",
+        when: !self.door.open,
+        perform: { self.door.open = true },
+    }
+
+    interaction close {
+        caption: "Close",
+        cursor: "open-door",
+        when: self.door.open,
+        perform: { self.door.open = false },
+    }
+}

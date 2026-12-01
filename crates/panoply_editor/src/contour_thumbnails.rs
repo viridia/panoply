@@ -32,7 +32,7 @@ use rapier3d::prelude::{RigidBodyBuilder, RigidBodyHandle};
 
 use crate::mode_selector::EditorMode;
 use panoply_terrain::{
-    FloraType, Parcel, ParcelThumbnail, ParcelTerrainFx, ParcelsPending, ShapeRef, TerrainContour,
+    FloraType, Parcel, ParcelTerrainFx, ParcelThumbnail, ParcelsPending, ShapeRef, TerrainContour,
     TerrainContoursHandle, TerrainContoursTable, TerrainContoursTableAsset, TerrainFxVertexAttr,
     TerrainMap, ADJACENT_COUNT, CENTER_SHAPE, PARCEL_CONTENT_HEIGHT, PARCEL_HEIGHT_SCALE,
     PARCEL_SIZE_F, PARCEL_SIZE_U, PARCEL_TERRAIN_FX_AREA,
@@ -173,7 +173,11 @@ fn image_extent(contour: &TerrainContour) -> (f32, f32) {
                 .map(|(dx, dz)| height(x + dx, z + dz))
                 .into_iter()
                 .fold(f32::MIN, f32::max);
-            let top = Vec3::new(x as f32 + 0.5, ground + PARCEL_CONTENT_HEIGHT, z as f32 + 0.5);
+            let top = Vec3::new(
+                x as f32 + 0.5,
+                ground + PARCEL_CONTENT_HEIGHT,
+                z as f32 + 0.5,
+            );
             high = high.max(up.dot(top));
         }
     }
@@ -353,7 +357,11 @@ fn render_thumbnails(
         let shape = table.get(contour);
         // The ground and the trees insert their colliders on the parcel's body; the parcel's
         // removal takes the body away (`cleanup_parcel_physics`).
-        let body = physics.insert_body(RigidBodyBuilder::fixed().translation(origin.to_rapier()).build());
+        let body = physics.insert_body(
+            RigidBodyBuilder::fixed()
+                .translation(origin.to_rapier())
+                .build(),
+        );
         let parcel = spawn_preview_parcel(realm, contour, shape, origin, body, &mut commands);
         let extent = image_extent(shape);
         let camera = commands
@@ -464,7 +472,9 @@ fn spawn_preview_parcel(
                 ground_entity: None,
                 water_entity: None,
                 flora_entity: None,
-                terrain_fx: ParcelTerrainFx([TerrainFxVertexAttr::default(); PARCEL_TERRAIN_FX_AREA]),
+                terrain_fx: ParcelTerrainFx(
+                    [TerrainFxVertexAttr::default(); PARCEL_TERRAIN_FX_AREA],
+                ),
                 physics: body,
                 terrain_collider: Default::default(),
                 has_terrain: shape.has_terrain,
@@ -515,7 +525,10 @@ mod tests {
         let up = screen_up();
         let depth = up.dot(Vec3::new(PARCEL_SIZE_F, 0., PARCEL_SIZE_F));
         let (low, high) = image_extent(&contour(|_, _| 0., false));
-        assert!(low.abs() < 1e-4 && (high - depth).abs() < 1e-4, "{low} {high}");
+        assert!(
+            low.abs() < 1e-4 && (high - depth).abs() < 1e-4,
+            "{low} {high}"
+        );
         let (_, rising) = image_extent(&contour(|x, z| (x + z) as f32 / 8., false));
         assert!((rising - depth - 4. * up.y).abs() < 1e-4, "{rising}");
         let (_, treed) = image_extent(&contour(|_, _| 0., true));

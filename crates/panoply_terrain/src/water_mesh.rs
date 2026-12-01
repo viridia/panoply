@@ -10,9 +10,9 @@ use bevy::{
 use futures_lite::future;
 
 use crate::{
-    Parcel, ParcelThumbnail, ParcelWaterChanged, ShapeRef, SquareArray, TerrainContoursHandle, TerrainContoursTable,
-    TerrainContoursTableAsset, WaterMaterialResource, ADJACENT_COUNT, ATTRIBUTE_DEPTH_MOTION,
-    PARCEL_SIZE_F,
+    Parcel, ParcelThumbnail, ParcelWaterChanged, ShapeRef, SquareArray, TerrainContoursHandle,
+    TerrainContoursTable, TerrainContoursTableAsset, WaterMaterialResource, ADJACENT_COUNT,
+    ATTRIBUTE_DEPTH_MOTION, PARCEL_SIZE_F,
 };
 use bevy::platform::collections::HashMap;
 use panoply_core::Realm;

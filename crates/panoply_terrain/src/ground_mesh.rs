@@ -2,11 +2,11 @@ use std::sync::{Arc, RwLock};
 
 use crate::{
     BiomesAsset, BiomesHandle, GroundMaterial, GroundMaterialCache, Parcel, ParcelTerrainFx,
-    ParcelThumbnail,
-    RebuildParcelGroundMesh, RebuildParcelTerrainFx, RotatingSquareArray, ShapeRef, SquareArray,
-    TerrainOptions, TerrainTypes, ADJACENT_COUNT, CENTER_SHAPE, PARCEL_HEIGHT_SCALE,
-    PARCEL_MESH_SCALE, PARCEL_MESH_SIZE, PARCEL_MESH_SIZE_U, PARCEL_MESH_STRIDE,
-    PARCEL_MESH_STRIDE_U, PARCEL_MESH_VERTEX_COUNT, PARCEL_SIZE, PARCEL_SIZE_F, PARCEL_SIZE_U,
+    ParcelThumbnail, RebuildParcelGroundMesh, RebuildParcelTerrainFx, RotatingSquareArray,
+    ShapeRef, SquareArray, TerrainOptions, TerrainTypes, ADJACENT_COUNT, CENTER_SHAPE,
+    PARCEL_HEIGHT_SCALE, PARCEL_MESH_SCALE, PARCEL_MESH_SIZE, PARCEL_MESH_SIZE_U,
+    PARCEL_MESH_STRIDE, PARCEL_MESH_STRIDE_U, PARCEL_MESH_VERTEX_COUNT, PARCEL_SIZE, PARCEL_SIZE_F,
+    PARCEL_SIZE_U,
 };
 use panoply_core::{Realm, RealmPhysics};
 
@@ -69,9 +69,10 @@ pub fn gen_ground_meshes(
 
         let shape_refs = parcel.contours;
         let terrain_fx = parcel.terrain_fx;
-        let task = pool.spawn(async move {
-            compute_ground_mesh(shape_refs, &terrain_fx, &contours, isolated)
-        });
+        let task =
+            pool.spawn(
+                async move { compute_ground_mesh(shape_refs, &terrain_fx, &contours, isolated) },
+            );
         commands
             .entity(entity)
             .insert(ComputeGroundMeshTask(task))

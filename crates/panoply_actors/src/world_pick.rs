@@ -19,9 +19,7 @@ use panoply_core::{
 use panoply_exemplar::{hover_cursor, OwnedAspects, DEFAULT_INTERACTION_CURSOR};
 use panoply_saga::SagaHost;
 
-use crate::{
-    actor_control::PlayerActor, actor_physics::WALKABLE_NORMAL_Y, Pace, RouteTo,
-};
+use crate::{actor_control::PlayerActor, actor_physics::WALKABLE_NORMAL_Y, Pace, RouteTo};
 
 /// How far from the camera a pointer's ray can hit something, in meters.
 const PICK_RANGE: f32 = 500.;
@@ -43,10 +41,11 @@ const CURSOR_IDLE_SECONDS: f32 = 1.;
 const WORLD_CURSOR: &str = "pointer";
 
 /// Each cursor's name, its image, and the pixel of the image that points.
-const CURSORS: [(&str, &str, (u16, u16)); 3] = [
+const CURSORS: [(&str, &str, (u16, u16)); 4] = [
     (WORLD_CURSOR, "cursors/pointer.png", (2, 2)),
     (DEFAULT_INTERACTION_CURSOR, "cursors/hand.png", (5, 2)),
     ("open-chest", "cursors/chest-open.png", (16, 12)),
+    ("open-door", "cursors/door-open.png", (12, 16)),
 ];
 
 /// The cursors that interactions can name.

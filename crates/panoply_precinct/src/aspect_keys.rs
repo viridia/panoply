@@ -186,7 +186,10 @@ mod tests {
         let bytes = rmps::to_vec_named(&precinct).unwrap();
         assert_eq!(
             aspect_keys(&bytes),
-            vec!["scripts::lever::Lever".to_string(), "ActorScale".to_string()]
+            vec![
+                "scripts::lever::Lever".to_string(),
+                "ActorScale".to_string()
+            ]
         );
     }
 }

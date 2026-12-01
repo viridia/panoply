@@ -3513,6 +3513,32 @@
   "MossyBrickDoorway": {
     "kind": "Wall",
     "aspects": {
+      "scripts::door::ManualDoor": {},
+      "SceneryAnimations": [
+        {
+          "clips": [
+            "OpenAction.001"
+          ],
+          "when": "self.door.open",
+          "transitions": [
+            {
+              "to": true,
+              "delay": 0.5,
+              "sound": {
+                "asset": "sfx/door-open.ogg",
+                "volume": 0.5
+              }
+            },
+            {
+              "to": false,
+              "sound": {
+                "asset": "sfx/door-close-heavy.ogg",
+                "delay": 1.1
+              }
+            }
+          ]
+        }
+      ],
       "SceneryModels": [
         {
           "asset": "scenery/models/walls-dungeon.glb#MossyBrickDoorway"
@@ -3541,7 +3567,7 @@
           "half_extents": [0.05, 0.8, 0.4],
           "origin": [-0.1, 0, -0.35],
           "pickable": true,
-          "animation": "Door2"
+          "follow": "Door2"
         }
       ],
       "SceneryMarks": {
@@ -3583,7 +3609,7 @@
           "half_extents": [0.05, 0.8, 0.4],
           "origin": [-0.1, 0, -0.35],
           "pickable": true,
-          "animation": "Door2"
+          "follow": "Door2"
         }
       ]
     }
@@ -3663,7 +3689,7 @@
           "half_extents": [0.05, 0.8, 0.35],
           "origin": [-0.1, 0, -0.35],
           "pickable": true,
-          "animation": "Door"
+          "follow": "Door"
         }
       ],
       "SceneryMarks": {
@@ -3906,6 +3932,32 @@
   "CottageWallDoorway": {
     "kind": "Wall",
     "aspects": {
+      "scripts::door::ManualDoor": {},
+      "SceneryAnimations": [
+        {
+          "clips": [
+            "OpenDoor"
+          ],
+          "when": "self.door.open",
+          "transitions": [
+            {
+              "to": true,
+              "delay": 0.5,
+              "sound": {
+                "asset": "sfx/door-open.ogg",
+                "volume": 0.5
+              }
+            },
+            {
+              "to": false,
+              "sound": {
+                "asset": "sfx/door-close-heavy.ogg",
+                "delay": 1.1
+              }
+            }
+          ]
+        }
+      ],
       "SceneryModels": [
         {
           "asset": "scenery/models/cottage.glb#CottageWallDoorway"
@@ -3934,7 +3986,7 @@
           "half_extents": [0.35, 0.9, 0.05],
           "origin": [0.4, 0, 0.3],
           "pickable": true,
-          "animation": "WoodenDoor"
+          "follow": "WoodenDoor"
         },
         {
           "shape": "box",
@@ -3954,6 +4006,34 @@
   "HeavyWoodenGate": {
     "kind": "Wall",
     "aspects": {
+      "scripts::door::ManualDoor": {},
+      "SceneryAnimations": [
+        {
+          "clips": [
+            "OpenGateLeft",
+            "OpenGateRight"
+          ],
+          "when": "self.door.open",
+          "transitions": [
+            {
+              "to": true,
+              "delay": 0.5,
+              "sound": {
+                "asset": "sfx/heavy-gate-open.ogg",
+                "volume": 0.3
+              }
+            },
+            {
+              "to": false,
+              "sound": {
+                "asset": "sfx/heavy-gate-close.ogg",
+                "delay": 0.02,
+                "volume": 0.3
+              }
+            }
+          ]
+        }
+      ],
       "WallSize": {
         "x": 2,
         "y": 1
@@ -3971,7 +4051,7 @@
           "half_extents": [0.5, 0.92, 0.1],
           "origin": [-0.4, 0, 0],
           "pickable": true,
-          "animation": "HeavyGateLeft"
+          "follow": "HeavyGateLeft"
         },
         {
           "shape": "box",
@@ -3980,7 +4060,7 @@
           "half_extents": [0.5, 0.92, 0.1],
           "origin": [1.4, 0, 0],
           "pickable": true,
-          "animation": "HeavyGateRight"
+          "follow": "HeavyGateRight"
         },
         {
           "shape": "box",
@@ -4130,6 +4210,33 @@
   "IronFenceGate": {
     "kind": "Wall",
     "aspects": {
+      "scripts::door::ManualDoor": {},
+      "SceneryAnimations": [
+        {
+          "clips": [
+            "GateOpenLeft",
+            "GateOpenRight"
+          ],
+          "when": "self.door.open",
+          "transitions": [
+            {
+              "to": true,
+              "delay": 0.5,
+              "sound": {
+                "asset": "sfx/gate-open.ogg",
+                "volume": 0.5
+              }
+            },
+            {
+              "to": false,
+              "sound": {
+                "asset": "sfx/gate-close.ogg",
+                "delay": 0.12
+              }
+            }
+          ]
+        }
+      ],
       "WallSize": {
         "x": 1,
         "y": 2
@@ -4148,7 +4255,7 @@
           "half_extents": [0.05, 0.8, 0.45],
           "origin": [0, 0, -0.5],
           "pickable": true,
-          "animation": "IronFenceGateRight"
+          "follow": "IronFenceGateRight"
         },
         {
           "shape": "box",
@@ -4157,7 +4264,7 @@
           "half_extents": [0.05, 0.8, 0.45],
           "origin": [0, 0, 1.5],
           "pickable": true,
-          "animation": "IronFenceGateLeft"
+          "follow": "IronFenceGateLeft"
         },
         {
           "shape": "box",
@@ -4197,7 +4304,7 @@
           "half_extents": [0.1, 1, 0.5],
           "origin": [0.5, 0, -0.5],
           "pickable": true,
-          "animation": "StickWallDoorSwing"
+          "follow": "StickWallDoorSwing"
         }
       ],
       "SceneryMarks": {
@@ -4469,7 +4576,7 @@
           "type": "door",
           "offset": [0, 0, 0],
           "half_extents": [0.5, 0.8, 0.15],
-          "animation": "Spears"
+          "follow": "Spears"
         }
       ]
     }
@@ -4728,7 +4835,7 @@
           "type": "door",
           "offset": [0, 0, 0],
           "half_extents": [0.5, 0.8, 0.03],
-          "animation": "Spears"
+          "follow": "Spears"
         }
       ]
     }

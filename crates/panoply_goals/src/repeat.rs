@@ -32,7 +32,10 @@ impl Goal for Repeat {
         };
         let mut restarted = false;
         loop {
-            let done = cx.world.get::<RepeatState>(node).map_or(0, |state| state.done);
+            let done = cx
+                .world
+                .get::<RepeatState>(node)
+                .map_or(0, |state| state.done);
             if count.is_some_and(|count| done >= count) {
                 return GoalOutcome::Satisfied;
             }

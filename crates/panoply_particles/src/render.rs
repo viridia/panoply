@@ -35,7 +35,9 @@ use bevy::{
         renderer::{RenderDevice, RenderQueue},
         sync_world::RenderEntity,
         texture::GpuImage,
-        view::{ExtractedView, RenderVisibleEntities, ViewUniform, ViewUniformOffset, ViewUniforms},
+        view::{
+            ExtractedView, RenderVisibleEntities, ViewUniform, ViewUniformOffset, ViewUniforms,
+        },
         Extract, GpuResourceAppExt, Render, RenderApp, RenderSystems,
     },
 };
@@ -173,11 +175,7 @@ fn prepare_particle_bind_groups(
         let bind_group = device.create_bind_group(
             "particle_bind_group",
             &layout,
-            &BindGroupEntries::sequential((
-                instances.clone(),
-                &image.texture_view,
-                &image.sampler,
-            )),
+            &BindGroupEntries::sequential((instances.clone(), &image.texture_view, &image.sampler)),
         );
         bind_groups.0.insert(extracted.texture, bind_group);
     }

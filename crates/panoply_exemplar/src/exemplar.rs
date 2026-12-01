@@ -159,11 +159,14 @@ impl Exemplar {
     }
 
     /// Whether an instance of `exemplar` would get the aspect whose key is `aspect`, from it or
-    /// along its inheritance chain.
+    /// along its inheritance chain, or as one an aspect there requires (D121). Only a direct
+    /// requirement counts, not one a required aspect requires in turn.
     pub fn has_aspect(exemplars: &Assets<Exemplar>, exemplar: &ExemplarData, aspect: &str) -> bool {
         let mut next = Some(exemplar);
         while let Some(exemplar) = next {
-            if exemplar.aspects.iter().any(|a| a.key() == aspect) {
+            if exemplar.aspects.iter().any(|a| {
+                a.key() == aspect || a.requires().iter().any(|required| &**required == aspect)
+            }) {
                 return true;
             }
             next = exemplar

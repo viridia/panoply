@@ -8,9 +8,15 @@ mod string;
 use std::{any::TypeId, sync::Arc};
 
 use bevy::{
-    ecs::{component::Component, entity::Entity, world::World},
+    ecs::{
+        component::{Component, Mutable},
+        entity::Entity,
+        world::World,
+    },
     platform::collections::HashMap,
-    reflect::{PartialReflect, Reflect, Typed, attributes::CustomAttributesBuilder},
+    reflect::{
+        GetPath, PartialReflect, Reflect, TypeInfo, Typed, attributes::CustomAttributesBuilder,
+    },
 };
 use smol_str::SmolStr;
 
@@ -34,9 +40,10 @@ pub type HostFunction = fn(&mut InvocationContext) -> Result<(), VMError>;
 /// A global property's value. It takes the VM mutably to track what it reads.
 pub type GlobalPropertyAccessor = fn(&mut ScriptVm) -> Result<StackValue, VMError>;
 
-/// A component scripts read from an entity, a range of its slots at a time.
+/// A component scripts read from an entity, a range of its slots at a time, and may write if it
+/// was registered writable.
 #[derive(Debug)]
-pub(crate) struct ComponentRead {
+pub(crate) struct ComponentAccess {
     /// The component on an entity, its read tracked; an error if the entity lacks it.
     pub(crate) read: for<'w> fn(
         &'w World,
@@ -44,7 +51,17 @@ pub(crate) struct ComponentRead {
         &mut TrackingScope,
     ) -> Result<&'w dyn PartialReflect, VMError>,
     pub(crate) layout: Layout,
+    /// The component's type, whose fields a write names.
+    pub(crate) info: &'static TypeInfo,
+    /// How an effect's write reaches the component, for one registered writable
+    /// ([`HostState::add_writable_component`]); `None` for one scripts only read.
+    pub(crate) write: Option<ComponentWrite>,
 }
+
+/// Writes `value` to field `field` of an entity's component: monomorphized for the component, so
+/// applying a write needs no type registry. An error names what went wrong.
+pub(crate) type ComponentWrite =
+    fn(&mut World, Entity, &str, &dyn PartialReflect) -> Result<(), String>;
 
 /// Symbol table containing the methods and fields of a composite type such as a struct.
 #[derive(Default, Debug)]
@@ -173,7 +190,7 @@ pub(crate) enum HostMember {
     InstanceMethod(HostFunction),
 
     /// A component of an entity, read by [`HostState::add_component`]'s accessor.
-    Component(ComponentRead),
+    Component(ComponentAccess),
 }
 
 /// Contains global definitions and method registrations for the compiler and VM.
@@ -274,14 +291,33 @@ impl HostState {
     /// tracks the read; on an entity without `C`, the evaluation fails. A formula's reads of it
     /// through `self` are listed in [`ScriptModule::self_components`](crate::ScriptModule).
     pub fn add_component<C: Component + Reflect + Typed>(&mut self, name: impl Into<SmolStr>) {
+        self.add_component_member::<C>(name.into(), None);
+    }
+
+    /// As [`Self::add_component`], and an effect may also write `C`'s fields of one slot, as
+    /// `self.door.open = true`; the write applies with the effect's others (D105).
+    pub fn add_writable_component<C: Component<Mutability = Mutable> + Reflect + Typed>(
+        &mut self,
+        name: impl Into<SmolStr>,
+    ) {
+        self.add_component_member::<C>(name.into(), Some(write_component::<C>));
+    }
+
+    fn add_component_member<C: Component + Reflect + Typed>(
+        &mut self,
+        name: SmolStr,
+        write: Option<ComponentWrite>,
+    ) {
         let typ = ExprType::from_type_info(C::type_info());
-        let member = HostMember::Component(ComponentRead {
+        let member = HostMember::Component(ComponentAccess {
             read: read_component::<C>,
             layout: Layout::of(C::type_info()),
+            info: C::type_info(),
+            write,
         });
         self.get_host_type_mut::<Entity>()
             .expect("HostState::new adds Entity")
-            .add(name.into(), member, typ, false);
+            .add(name, member, typ, false);
         self.component_members
             .insert(self.members.len() - 1, TypeId::of::<C>());
     }
@@ -364,6 +400,17 @@ impl HostState {
     /// Whether member `index` is a component accessor.
     pub(crate) fn is_component(&self, index: usize) -> bool {
         matches!(self.members.get(index), Some(HostMember::Component(_)))
+    }
+
+    /// Whether member `index` is a component accessor that effects may write through.
+    pub(crate) fn is_writable_component(&self, index: usize) -> bool {
+        matches!(
+            self.members.get(index),
+            Some(HostMember::Component(ComponentAccess {
+                write: Some(_),
+                ..
+            }))
+        )
     }
 
     fn add_global(&mut self, name: SmolStr, decl: Decl) {
@@ -543,4 +590,24 @@ fn read_component<'w, C: Component + Reflect>(
     component
         .map(|c| c.as_partial_reflect())
         .ok_or(VMError::MissingComponent(core::any::type_name::<C>()))
+}
+
+/// The writer [`HostState::add_writable_component`] registers: applies `value` to `field` of
+/// `entity`'s `C`.
+fn write_component<C: Component<Mutability = Mutable> + Reflect>(
+    world: &mut World,
+    entity: Entity,
+    field: &str,
+    value: &dyn PartialReflect,
+) -> Result<(), String> {
+    let mut component = world
+        .get_entity_mut(entity)
+        .ok()
+        .and_then(|entity| entity.into_mut::<C>())
+        .ok_or_else(|| format!("{entity} has no {}", core::any::type_name::<C>()))?;
+    component
+        .reflect_path_mut(field)
+        .map_err(|err| err.to_string())?
+        .try_apply(value)
+        .map_err(|err| err.to_string())
 }

@@ -66,11 +66,7 @@ impl Goal for Travel {
             state.started = true;
             GoalOutcome::Act(BodyAction::RouteTo(RouteTo {
                 must_reach: true,
-                ..RouteTo::new(
-                    destination.point,
-                    destination.distance,
-                    travel.pace.speed(),
-                )
+                ..RouteTo::new(destination.point, destination.distance, travel.pace.speed())
             }))
         } else if routing {
             GoalOutcome::Waiting

@@ -8,8 +8,8 @@ use crate::{
     terrain_map::TerrainMap,
     water_mesh::ComputeWaterMeshTask,
     BiomesHandle, ComputeGroundMeshTask, Parcel, ParcelCache, ParcelFloraChanged, ParcelKey,
-    ParcelThumbnail, ParcelWaterChanged, RebuildParcelGroundMesh, RebuildParcelTerrainFx, TerrainContoursHandle,
-    PARCEL_SIZE_F,
+    ParcelThumbnail, ParcelWaterChanged, RebuildParcelGroundMesh, RebuildParcelTerrainFx,
+    TerrainContoursHandle, PARCEL_SIZE_F,
 };
 
 /// Parcels whose ground, water or flora is not yet built, and flora scenes waiting for their frame
@@ -52,7 +52,10 @@ pub struct ParcelsPending<'w, 's> {
 impl ParcelsPending<'_, '_> {
     /// The parcel that owns a flora scene still to spawn.
     fn scene_parcel(&self, child_of: &ChildOf) -> Option<Entity> {
-        self.parents.get(child_of.parent()).ok().map(ChildOf::parent)
+        self.parents
+            .get(child_of.parent())
+            .ok()
+            .map(ChildOf::parent)
     }
 
     /// Whether `parcel` is fully built: its ground, water and flora, and every flora scene.
@@ -78,12 +81,8 @@ pub struct TerrainPending<'w, 's> {
     contours: Res<'w, TerrainContoursHandle>,
     biomes: Res<'w, BiomesHandle>,
     maps: Query<'w, 's, &'static TerrainMap>,
-    parcels: Query<
-        'w,
-        's,
-        (Entity, &'static Parcel, &'static Visibility),
-        Without<ParcelThumbnail>,
-    >,
+    parcels:
+        Query<'w, 's, (Entity, &'static Parcel, &'static Visibility), Without<ParcelThumbnail>>,
     pending: ParcelsPending<'w, 's>,
     cache: Res<'w, ParcelCache>,
 }

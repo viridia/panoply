@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN59** Cottage, dungeon and keep doors and gates open and shut with E; shut, they block.
 - **PAN149** The game UI's font, key prompts too, is Corath: Macondo Swash Caps with a plain E.
 - **PAN146** Catalogs mode edits particle effects, floors and terrain effects; fields pick entries.
 - **PAN86a** Campfires smoke: particle effects are catalog entries, started by an aspect.

@@ -854,8 +854,7 @@ impl AssetLoader for PrecinctAssetLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        let (scripted, _modules) =
-            load_scripted_aspects(aspect_keys(&bytes), load_context).await;
+        let (scripted, _modules) = load_scripted_aspects(aspect_keys(&bytes), load_context).await;
         let mut formulas = FormulaQueue::default();
         let precinct = PrecinctAssetDeserializer {
             type_registry: &self.type_registry.read(),

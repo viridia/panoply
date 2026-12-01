@@ -90,7 +90,15 @@ pub(crate) struct ContourChooserParams<'w, 's> {
     groups: Res<'w, Assets<TerrainGroupsAsset>>,
     thumbnails: ResMut<'w, ContourThumbnails>,
     parcel: SelectedParcelEdits<'w, 's>,
-    items: Query<'w, 's, (&'static ContourItem, &'static ComputedNode, &'static UiGlobalTransform)>,
+    items: Query<
+        'w,
+        's,
+        (
+            &'static ContourItem,
+            &'static ComputedNode,
+            &'static UiGlobalTransform,
+        ),
+    >,
     scroll: Query<'w, 's, (&'static ComputedNode, &'static UiGlobalTransform), With<ContourScroll>>,
     /// The contour outlined last frame, so a change re-outlines only the two it concerns.
     outlined: Local<'s, Option<usize>>,
@@ -180,7 +188,9 @@ impl ImmediateAttach<CapsUiFeathers> for ContourChooser {
         });
 
         let order: Vec<usize> = groups.iter().flat_map(|(_, c)| c.iter().copied()).collect();
-        params.thumbnails.want(in_view_first(order, &params.items, &params.scroll));
+        params
+            .thumbnails
+            .want(in_view_first(order, &params.items, &params.scroll));
     }
 }
 
@@ -322,8 +332,9 @@ fn in_view_first(
         })
         .map(|(item, ..)| item.contour)
         .collect();
-    let (mut first, rest): (Vec<_>, Vec<_>) =
-        order.into_iter().partition(|contour| in_view.contains(contour));
+    let (mut first, rest): (Vec<_>, Vec<_>) = order
+        .into_iter()
+        .partition(|contour| in_view.contains(contour));
     first.extend(rest);
     first
 }

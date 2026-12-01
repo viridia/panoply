@@ -14,7 +14,8 @@ Fallen into a hole or off the map, the actor is put back where it last stood. It
 reloaded, it is rebuilt with its hair and sword.
 The movement keys drive the actor only in play (`GameMode`); in editing W moves the camera. In
 play the arrows do as WASD, and Go To moves the actor. Facing a chest shows its prompt, and E
-opens and shuts it; facing the wall switch shows Use, and E throws it, its lever following the
+opens and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
+its swing, and an opened gate lets it through. Facing the wall switch shows Use, and E throws it, its lever following the
 state the interaction writes. Facing the skirmisher shows Attack, and four blows of E kill it.
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman walks round his path's
@@ -96,6 +97,17 @@ OFF_THE_MAP = [-5.0, 2.0, 47.0]
 INSIDE = [53.0, 0.5, 41.0]
 # In front of the mossy wall switch at (7.6, 26.4), on a wall facing +z.
 SWITCH_STAND = [7.6, 1.0, 27.2]
+# The cottage door at (36.5, 38.5) in precinct (0, 0), on a wall along x: south of it, facing it;
+# and in its swing, 0.6 m south of its hinge at (36.9, 38.8), which its leaf passes as it opens.
+DOOR = [36.5, 0.0, 38.5]
+BEFORE_DOOR = [36.5, 0.2, 37.9]
+IN_SWING = [36.9, 0.2, 38.2]
+# West of the open leaf, which ends near (37.0, 38.4), so facing east faces it.
+BESIDE_OPEN_LEAF = [36.4, 0.2, 38.2]
+# The iron gate at (39.5, 50.5), on a fence along z: west of its opening, and the fence's line.
+BEFORE_GATE = [38.7, 0.2, 51.0]
+GATE_LINE_X = 39.5
+DOOR_STATE = "panoply_scenery::door_aspect::DoorState"
 # The spear trap `proximate-spears` in precinct (0, 0), open floor on its +z side.
 SPEARS = [28.5, 0.02, 21.5]
 # `playground.guard.test`, in the lair.
@@ -449,6 +461,7 @@ def run(driver):
     assert flat_distance(back["position"], lip["position"]) < 0.1, f"not at the lip: {back}"
 
     check_chest(driver)
+    check_door(driver)
     check_switch(driver)
     check_combatant(driver)
     check_spears(driver)
@@ -665,6 +678,100 @@ def check_chest(driver):
     driver.set("Actor", MOTION, motion)
     driver.frames(5)
     assert prompt(driver) == "", f"prompt not cleared: {prompt(driver)!r}"
+    driver.mode("Edit")
+
+
+def stand_facing(driver, position, facing):
+    """Puts the actor at `position`, landed, facing `facing` (radians; 0 is +z)."""
+    place(driver, position)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    motion = driver.get("Actor", MOTION)
+    motion.update(facing=facing)
+    driver.set("Actor", MOTION, motion)
+    driver.frames(5)
+
+
+def check_door(driver):
+    """The cottage door's leaf is solid: W into it does not pass. Facing it, the prompt
+    offers Open, E writes its native `DoorState` and offers Close. The actor rests in the leaf's
+    swing and is woken and pushed clear as it opens, by under a metre and still on its feet, not
+    thrown as faery's unsticking threw it. E shuts it. The iron gate opens the same way, and the
+    player walks through. Checked by eye in `door_shut.png`, `door_open.png` and `gate_open.png`."""
+    rows = driver.call(
+        "world.query",
+        {
+            "data": {"components": [DOOR_STATE, GLOBAL_TRANSFORM]},
+            "filter": {"with": [DOOR_STATE]},
+        },
+    )
+    door = min(rows, key=lambda row: flat_distance(row["components"][GLOBAL_TRANSFORM][9:], DOOR))
+    door = door["entity"]
+
+    def is_open():
+        return driver.call("world.get_components", {"entity": door, "components": [DOOR_STATE]})[
+            "components"
+        ][DOOR_STATE]["open"]
+
+    driver.goto(DOOR, 8.0, azimuth=0.0)
+    driver.mode("Play")
+    stand_facing(driver, BEFORE_DOOR, 0.0)
+    driver.press("KeyW")
+    driver.seconds(1.5)
+    driver.release("KeyW")
+    driver.frames(5)
+    pressed = driver.get("Actor", MOTION)["position"]
+    print(f"pressed against the door: {pressed}")
+    assert pressed[2] < 38.75, f"walked through the shut door to {pressed}"
+    assert prompt(driver) == "[E] Open", f"prompt {prompt(driver)!r} at the door"
+    driver.screenshot("door_shut")
+
+    stand_facing(driver, IN_SWING, 0.0)
+    wait_resting(driver, "Actor", True)
+    stood = driver.get("Actor", MOTION)["position"]
+    assert prompt(driver) == "[E] Open", f"prompt {prompt(driver)!r} in the swing"
+    driver.key("KeyE")
+    driver.frames(5)
+    assert is_open(), "E did not open the door"
+    assert prompt(driver) == "[E] Close", f"prompt {prompt(driver)!r} on the open door"
+    # The transition waits 0.5 s; `OpenDoor` runs 1.25 s.
+    driver.seconds(2.0)
+    swept = driver.get("Actor", MOTION)
+    print(f"in the swing: {stood} to {swept}")
+    moved = flat_distance(stood, swept["position"])
+    assert moved == Between(0.05, 1.0), f"the leaf moved the actor {moved} m: {swept}"
+    assert swept["grounded"], f"thrown off its feet: {swept}"
+    driver.screenshot("door_open")
+    # Open, the doorway is empty: facing the open leaf, east of it, offers Close.
+    stand_facing(driver, BESIDE_OPEN_LEAF, math.pi / 2)
+    assert prompt(driver) == "[E] Close", f"prompt {prompt(driver)!r} at the open door"
+    driver.key("KeyE")
+    driver.frames(5)
+    assert not is_open(), "E did not shut the door"
+    driver.seconds(1.5)
+
+    driver.mode("Edit")
+    driver.goto(BEFORE_GATE, 8.0, azimuth=math.pi / 2)
+    driver.mode("Play")
+    stand_facing(driver, BEFORE_GATE, math.pi / 2)
+    assert prompt(driver) == "[E] Open", f"prompt {prompt(driver)!r} at the gate"
+    driver.key("KeyE")
+    # The transition waits 0.5 s; the gate's clips run 1.25 s.
+    driver.seconds(2.0)
+    driver.screenshot("gate_open")
+    driver.press("KeyW")
+    driver.seconds(1.0)
+    driver.release("KeyW")
+    driver.frames(5)
+    through = driver.get("Actor", MOTION)["position"]
+    assert through[0] > GATE_LINE_X + 0.5, f"did not pass the open gate: {through}"
+    # Shut again, as the later checks found it.
+    gate = min(
+        rows, key=lambda row: flat_distance(row["components"][GLOBAL_TRANSFORM][9:], BEFORE_GATE)
+    )
+    driver.call(
+        "world.insert_components",
+        {"entity": gate["entity"], "components": {DOOR_STATE: {"open": False}}},
+    )
     driver.mode("Edit")
 
 

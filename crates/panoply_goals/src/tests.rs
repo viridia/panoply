@@ -325,7 +325,10 @@ fn random_draws_by_weight() {
         .iter()
         .filter(|clip| *clip == "Wave")
         .count();
-    assert!((260..=340).contains(&waves), "{waves} waves in 400, not about 300");
+    assert!(
+        (260..=340).contains(&waves),
+        "{waves} waves in 400, not about 300"
+    );
 }
 
 #[test]

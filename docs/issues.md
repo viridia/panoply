@@ -72,9 +72,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   Read, not run.
 - **I25** A gap shows between scenery bases and the terrain on dirt areas. Seen by the author; the
   cause not looked into.
-- **I26** The character can tunnel through doors by pressing against them. Seen by the author.
-  Likely cause: door colliders are not built at all (`ColliderDesc::shape` returns `None` for them),
-  read, not run. PAN59 builds them.
 - **I28** Bevy's `StandardMaterial` anisotropy lights a surface white where its directions are not
   computed, since the lighting is gated only on `STANDARD_MATERIAL_ANISOTROPY`. In
   `pbr_fragment.wesl` they need the `pbr_anisotropy_texture` feature even for an untextured
@@ -361,12 +358,11 @@ confirmed by running something or only by reading. Numbers are never reused.
   thousands of cells polling, with a spatial memo (`proximity`) under moving actors, so that both
   the polling cost and how far a spatial read's change ripples are numbers before content depends on
   them. Read, not run.
-- **I84** An instance whose only collider is animated cannot be picked in the world: an animated
-  collider is not built until PAN59 makes colliders follow their nodes, and picking and the
-  footprint take only `Solid` and `Marker` colliders (`scenery_colliders.rs`, `footprint`). Placing
-  `SpearTrapProximity` (PAN105) needed the Go To filter's unlabeled instances to select it.
-  Candidate: an instance with no pickable collider is picked by its model's bounds. Seen by the
-  author.
+- **I84** An instance whose only colliders are animated, such as `SpearTrapProximity`, draws no
+  selection outline: `ColliderDesc::footprint` leaves animated colliders out, since they move. Since
+  PAN59 they are built, so the editor's pick now meets them (`instance_selection.rs` picks every
+  group but the canopy), where placing it in PAN105 needed the Go To filter. Candidate: the
+  footprint of an animated collider at rest. Seen by the author; the pick read, not run.
 - **I85** Underground realms have no ceiling, so an actor that physics lifts (a collider rising
   under it, as faery's spear trap tossed the player) can end up on top of the walls, in the
   cutaway's black rock. A flat ceiling does not fit tiers joined by ramps. Candidates: ceilings
@@ -479,7 +475,8 @@ confirmed by running something or only by reading. Numbers are never reused.
     was planned; a fixture another actor holds; a target across water. They go in one of the goal
     lab's stages (roadmap, Goals), one actor per failure on a single Travel: a doorway one actor
     wide, a fenced pen with no way out (built: `lab.enclosed.actor` inside, bound for
-    `lab.enclosed.exterior`), and a door and a pond once PAN59 and PAN40 land.
+    `lab.enclosed.exterior`), a door (PAN16j adds one to the path stage), and a pond once PAN40
+    lands.
   - Mechanisms, from prior art: try/catch, the tree's own children as the body and another relation
     as the fallbacks, which assumes one response per failure; a higher-priority goal whose `when`
     reads the failure, which needs the failure as data. Behavior trees handle failure in the parent

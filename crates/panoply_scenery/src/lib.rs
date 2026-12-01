@@ -19,7 +19,7 @@ use self::{
     },
     precinct::{mark_precinct_data, read_precinct_data},
     scenery_aspect::{LightSource, ModelComponent, SceneryMarks, SceneryModels},
-    scenery_colliders::build_se_colliders,
+    scenery_colliders::{build_se_colliders, follow_animated_colliders},
     scenery_element::{
         rebuild_changed_se_aspects, spawn_se_model_instances, spawn_se_models, update_se_aspects,
     },
@@ -31,12 +31,14 @@ use self::{
 
 mod animation_aspect;
 pub mod cutaways;
+mod door_aspect;
 mod floor_mesh;
 pub mod floor_region;
 mod floor_surface;
 mod lock_aspect;
 mod marker_aspect;
 
+pub use door_aspect::{Door, DoorState};
 pub use floor_surface::{FloorMaterial, FloorSurface};
 pub use lock_aspect::{Lock, LockState};
 pub use marker_aspect::{MarkerArea, MarkerAreaShape, MarkerPath, MarkerPin};
@@ -96,6 +98,9 @@ impl Plugin for PanoplySceneryPlugin {
             .register_type::<Lock>()
             .register_type::<LockState>()
             .register_script_component::<Lock, LockState>("lock")
+            .register_type::<Door>()
+            .register_type::<DoorState>()
+            .register_writable_script_component::<Door, DoorState>("door")
             .register_type::<MarkerPin>()
             .register_type::<MarkerArea>()
             .register_type::<MarkerAreaShape>()
@@ -124,6 +129,10 @@ impl Plugin for PanoplySceneryPlugin {
                     .before(VisibilitySystems::VisibilityPropagate),
             )
             .add_systems(PostUpdate, hide_cut_away_scenery.in_set(CutawaySystems))
+            .add_systems(
+                PostUpdate,
+                follow_animated_colliders.after(TransformSystems::Propagate),
+            )
             .add_systems(Startup, init_outline)
             .add_systems(
                 Update,

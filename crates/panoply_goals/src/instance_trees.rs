@@ -6,7 +6,9 @@ use panoply_actors::{HomePrecinct, PlacedAs};
 use panoply_precinct::PrecinctAsset;
 use panoply_scenery::precinct::Precinct;
 
-use crate::{Contingent, GoalOf, GoalTarget, LookAt, Pose, Random, Sequence, Subgoals, Travel, Wait};
+use crate::{
+    Contingent, GoalOf, GoalTarget, LookAt, Pose, Random, Sequence, Subgoals, Travel, Wait,
+};
 
 /// A point to travel to.
 fn point(x: f32, y: f32, z: f32) -> GoalTarget {

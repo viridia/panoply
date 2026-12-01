@@ -66,6 +66,10 @@ pub(crate) enum StackOp<'e> {
         read: u16,
         field: u16,
     },
+    StoreComponent {
+        member: u16,
+        field: u16,
+    },
     StoreLocal {
         slot: u16,
         count: u16,

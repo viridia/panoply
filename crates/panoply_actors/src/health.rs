@@ -124,7 +124,7 @@ mod tests {
     use futures_lite::future::block_on;
     use panoply_exemplar::{add_interaction_fields, annotations::add_editor_attributes};
     use panoply_saga::{compile_module, format_error, NoImports};
-    use panoply_scenery::LockState;
+    use panoply_scenery::{DoorState, LockState};
 
     use super::*;
 
@@ -135,6 +135,7 @@ mod tests {
         add_interaction_fields(&mut host);
         add_editor_attributes(&mut host);
         host.add_component::<LockState>("lock");
+        host.add_writable_component::<DoorState>("door");
         host.add_component::<HealthState>("health");
         host.add_component::<HealthMax>("health_max");
         add_damage_command(&mut host);

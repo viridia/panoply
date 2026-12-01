@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X167.**
+**Next: X169.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -761,3 +761,15 @@ dropped, not deferred. Numbers are never reused.
   Code extension ([Exemplars.md](Exemplars.md), Dialogue text). PAN120a's load checks catch the
   mistakes; the graph is for following the flow. *Gate:* a dialogue set whose flow is hard to follow
   from its text.
+- **X167** Durable scripted state: a scripted aspect's state field marked `#[durable]`
+  (`#[durable] state disarmed: bool`) outlives its precinct's eviction and goes into a save, as a
+  native aspect's state does through its `Aspect::save` ([save-games.md](save-games.md), Chunk
+  format); unmarked fields are forgotten, as a door's open state is. So a trap a quest needs
+  disarmed stays disarmed. A scripted aspect has no Rust `save`, so the mark is how its author
+  chooses. *Gate:* the first scripted state that must outlive eviction.
+- **X168** `TownDoor`, a third scripted door beside `ManualDoor` and PAN104d's `SelfClosingDoor`,
+  requiring `Door`: it shuts itself once the player has been farther than some distance for some
+  seconds (`proximity` and a deadline), as though someone closed it, so a town the player explores
+  does not fill with doors left open. Out of sight would read better than far away, but needs a
+  visibility test from the camera. NPCs closing doors behind them (PAN16j) cover only the doors
+  their routes pass. *Gate:* playtesting a town shows open doors piling up.

@@ -227,6 +227,111 @@ fn a_host_command_outside_an_effect_is_an_error() {
     }
 }
 
+/// A native component effects may write, as a door's open state.
+#[derive(Component, Reflect, Default)]
+struct Hatch {
+    open: bool,
+    turns: i32,
+}
+
+/// A native component scripts read but may not write.
+#[derive(Component, Reflect, Default)]
+struct Seal {
+    broken: bool,
+}
+
+fn host_with_hatch() -> HostState {
+    let mut host = host();
+    host.add_writable_component::<Hatch>("hatch");
+    host.add_component::<Seal>("seal");
+    host
+}
+
+#[test]
+fn an_effect_writes_a_writable_component() {
+    let host = host_with_hatch();
+    let src = r#"aspect Crank for Fixture {
+        interaction open {
+            caption: "Open",
+            when: !self.hatch.open && !self.seal.broken,
+            perform: { self.hatch.open = true; self.hatch.turns += 2; self.hatch.turns += 3 },
+        }
+    }"#;
+    let module = module(src, &host).unwrap();
+    let decl = module.aspects()[0].clone();
+    let mut world = World::new();
+    let hatch = world.spawn((Hatch::default(), Seal::default())).id();
+    let open = interaction(&decl, "open");
+    let when = open.field("when").unwrap();
+    assert!(
+        module
+            .run_formula::<bool>(&world, &host, hatch, when)
+            .unwrap()
+    );
+    let effects = module
+        .run_effect(&world, &host, hatch, open.field("perform").unwrap())
+        .unwrap();
+    // Buffered: each `+=` read `turns` as it was, 0.
+    assert_eq!(effects.len(), 3);
+    assert!(!world.get::<Hatch>(hatch).unwrap().open);
+    effects.apply(&mut world);
+    let written = world.get::<Hatch>(hatch).unwrap();
+    assert!(written.open);
+    assert_eq!(written.turns, 3);
+    assert!(
+        !module
+            .run_formula::<bool>(&world, &host, hatch, when)
+            .unwrap()
+    );
+}
+
+#[test]
+fn a_write_to_an_entity_without_the_component_is_skipped() {
+    let host = host_with_hatch();
+    let src = r#"aspect Crank for Fixture {
+        interaction open { caption: "Open", perform: { self.hatch.open = true } }
+    }"#;
+    let module = module(src, &host).unwrap();
+    let decl = module.aspects()[0].clone();
+    let mut world = World::new();
+    let bare = world.spawn_empty().id();
+    let perform = interaction(&decl, "open").field("perform").unwrap();
+    module
+        .run_effect(&world, &host, bare, perform)
+        .unwrap()
+        .apply(&mut world);
+    assert!(world.get::<Hatch>(bare).is_none());
+}
+
+#[test]
+fn bad_component_writes_are_errors() {
+    let host = host_with_hatch();
+    let cases = [
+        (
+            "perform: { self.seal.broken = true }",
+            "Scripts may read seal but not write it",
+        ),
+        (
+            "when: { self.hatch.open = true; true }, perform: {}",
+            "Only an effect may write open",
+        ),
+        (
+            "perform: { self.hatch.ajar = true }",
+            "Unknown field: interactions::Hatch.ajar",
+        ),
+        (
+            "perform: { self.hatch.open = 1 }",
+            "Cannot assign type i32 to bool",
+        ),
+    ];
+    for (fields, message) in cases {
+        let src =
+            format!("aspect A for Wall {{ interaction use {{ caption: \"Use\", {fields} }} }}");
+        let err = module(&src, &host).unwrap_err();
+        assert_eq!(err.to_string(), message, "{src}");
+    }
+}
+
 #[test]
 fn bad_interactions_are_errors() {
     let host = host();

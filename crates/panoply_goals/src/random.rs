@@ -128,12 +128,13 @@ impl Goal for Random {
                         };
                     }
                     let index = pick(cx.world, &children, &candidates);
-                    cx.world
-                        .entity_mut(node)
-                        .insert((RandomLastPick(Some(index)), RandomState {
+                    cx.world.entity_mut(node).insert((
+                        RandomLastPick(Some(index)),
+                        RandomState {
                             chosen: Some(index),
                             ..state
-                        }));
+                        },
+                    ));
                     index
                 }
             };
@@ -143,7 +144,10 @@ impl Goal for Random {
                 GoalOutcome::Skipped => "was skipped",
                 outcome => return outcome,
             };
-            debug!("Random {node} picks again: its goal {} {put_aside}", children[index]);
+            debug!(
+                "Random {node} picks again: its goal {} {put_aside}",
+                children[index]
+            );
             if let Some(mut state) = cx.world.get_mut::<RandomState>(node) {
                 state.chosen = None;
                 match outcome {
@@ -167,7 +171,9 @@ pub(crate) fn weight_problems(world: &World, root: Entity) -> Vec<String> {
         };
         let parent = world.get::<SubgoalOf>(node).map(|parent| parent.0);
         if !parent.is_some_and(|parent| world.get::<Random>(parent).is_some()) {
-            problems.push(format!("Goal {node} has a weight, but its parent is not a Random"));
+            problems.push(format!(
+                "Goal {node} has a weight, but its parent is not a Random"
+            ));
         }
         if !weight.valid() {
             problems.push(format!(

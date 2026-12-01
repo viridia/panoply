@@ -93,8 +93,8 @@ pub(crate) fn put_back_precinct_actors(
 ) {
     for (entity, placed, mut transform) in &mut actors {
         let facing = placed.facing.to_radians();
-        *transform =
-            Transform::from_translation(placed.position).with_rotation(Quat::from_rotation_y(facing));
+        *transform = Transform::from_translation(placed.position)
+            .with_rotation(Quat::from_rotation_y(facing));
         commands
             .entity(entity)
             .remove::<(ActorMotion, TravelTo, RouteTo)>()

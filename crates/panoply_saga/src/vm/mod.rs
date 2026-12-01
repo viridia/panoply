@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use bevy::{
     ecs::{component::Component, entity::Entity, system::Command, world::World},
-    reflect::PartialReflect,
+    reflect::{PartialReflect, TypeInfo},
 };
 use thiserror::Error;
 
@@ -17,7 +17,7 @@ use crate::{
     EffectBuffer, ScriptModule,
     codegen::instr,
     host::{
-        HostMember, HostState,
+        ComponentAccess, HostMember, HostState,
         layout::{Layout, Leaf, SlotSink, flatten},
     },
     reactive::MemoTable,
@@ -422,6 +422,7 @@ const fn build_jump_table() -> [InstrHandler; 256] {
     table[OP_LOAD_COMPONENT as usize] = load_component;
     table[OP_LOAD_SCRIPTED as usize] = load_scripted;
     table[OP_STORE_SCRIPTED as usize] = store_scripted;
+    table[OP_STORE_COMPONENT as usize] = store_component;
     table[OP_STORE_LOCAL as usize] = store_local;
     table[OP_EXTRACT as usize] = extract;
     table[OP_INDEX as usize] = index;
@@ -720,9 +721,58 @@ fn store_scripted(vm: &mut ScriptVm) -> Result<(), VMError> {
         .and_then(|module| module.scripted_reads.get(read))
         .ok_or_else(invalid)?;
     let field = aspect.fields.get(field).ok_or_else(invalid)?;
-    let mismatch =
-        || VMError::MismatchedTypes(ExprType::from_type_info(field.info), value_type(&value));
-    let reflected: Box<dyn PartialReflect> = match (ExprType::from_type_info(field.info), value) {
+    let reflected = reflect_slot(vm, field.info, value)?;
+    let effects = vm
+        .effects
+        .as_deref_mut()
+        .ok_or(VMError::Unsupported("a write outside an effect"))?;
+    effects.write_scripted(entity, aspect.key.clone(), field.name.clone(), reflected);
+    Ok(())
+}
+
+/// Pops a value of one slot and the entity below it, and buffers a write of the value to a field
+/// of one of the entity's components, which the host registered writable. Only an effect writes.
+fn store_component(vm: &mut ScriptVm) -> Result<(), VMError> {
+    let member = vm.read_u16();
+    let field = vm.read_u16();
+    let value = vm.pop()?;
+    let StackValue::Entity(entity) = vm.pop()? else {
+        return Err(VMError::InvalidType(ExprType::Entity));
+    };
+    let Some(HostMember::Component(ComponentAccess {
+        info,
+        write: Some(write),
+        ..
+    })) = vm.host.members.get(member)
+    else {
+        return Err(VMError::InvalidNativeProp(member));
+    };
+    let (info, write) = (*info, *write);
+    let field = match info {
+        TypeInfo::Struct(info) => info.field_at(field),
+        _ => None,
+    }
+    .ok_or(VMError::Unsupported("a component field the host lacks"))?;
+    let field_info = field
+        .type_info()
+        .ok_or(VMError::Unsupported("a component field of this type"))?;
+    let reflected = reflect_slot(vm, field_info, value)?;
+    let effects = vm
+        .effects
+        .as_deref_mut()
+        .ok_or(VMError::Unsupported("a write outside an effect"))?;
+    effects.write_component(entity, write, field.name(), reflected);
+    Ok(())
+}
+
+/// A value of one slot as the reflected value of a field of type `info`, for an effect's write.
+fn reflect_slot(
+    vm: &ScriptVm,
+    info: &'static TypeInfo,
+    value: StackValue,
+) -> Result<Box<dyn PartialReflect>, VMError> {
+    let mismatch = || VMError::MismatchedTypes(ExprType::from_type_info(info), value_type(&value));
+    Ok(match (ExprType::from_type_info(info), value) {
         (ExprType::Boolean, StackValue::Bool(v)) => Box::new(v),
         (ExprType::I32, StackValue::I32(v)) => Box::new(v),
         (ExprType::I64, StackValue::I64(v)) => Box::new(v),
@@ -736,13 +786,7 @@ fn store_scripted(vm: &mut ScriptVm) -> Result<(), VMError> {
                 .to_string(),
         ),
         _ => return Err(mismatch()),
-    };
-    let effects = vm
-        .effects
-        .as_deref_mut()
-        .ok_or(VMError::Unsupported("a write outside an effect"))?;
-    effects.write_scripted(entity, aspect.key.clone(), field.name.clone(), reflected);
-    Ok(())
+    })
 }
 
 /// Keeps `n` slots from `offset` of the top `total`: a field of a value.

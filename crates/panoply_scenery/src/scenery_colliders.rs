@@ -3,22 +3,27 @@ use std::f32::consts::FRAC_PI_2;
 
 use bevy::{
     annotations::{DisplayName, Step},
+    gltf::{Gltf, GltfNode},
+    math::Affine3A,
     prelude::*,
 };
-use panoply_core::{realm_physics::collision_groups, OwnedColliders, RealmPhysics, ToRapier};
+use panoply_core::{
+    realm_physics::collision_groups, OwnedColliders, RealmPhysics, ToBevy, ToRapier,
+};
 use panoply_exemplar::{
     annotations::{PropertySummary, ReflectPropertySummary},
     Exemplar, InstanceKind,
 };
 use rapier3d::prelude::{
-    ColliderBuilder, Group, InteractionGroups, InteractionTestMode, Pose, SharedShape,
+    ColliderBuilder, ColliderHandle, Group, InteractionGroups, InteractionTestMode, Pose,
+    SharedShape,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::{
     precinct::Precinct,
     scenery_aspect::SceneryColliders,
-    scenery_element::{SceneryElement, SceneryElementRebuildColliders},
+    scenery_element::{SceneryElement, SceneryElementMesh, SceneryElementRebuildColliders},
 };
 
 /// A collider's shape and its dimensions, which differ by shape. Every shape but the ellipsoid
@@ -104,11 +109,13 @@ pub struct ColliderDesc {
     #[reflect(@DisplayName("Pickable"))]
     pub pickable: Option<bool>,
 
-    /** If true, this is an animated collider that is attached to a sub-component of the tile. */
-    #[reflect(@DisplayName("Animation"))]
-    pub animation: Option<String>,
+    /// The node of the model this collider follows, by name, as a door's leaf follows the node its
+    /// clip turns. The clip itself is chosen in `SceneryAnimations`.
+    #[reflect(@DisplayName("Follow"))]
+    pub follow: Option<String>,
 
-    /** For animated tiles,. */
+    /// For a collider that follows a node, where that node's pivot is at rest, relative to the
+    /// element; `offset` is from it.
     #[reflect(@DisplayName("Origin"))]
     pub origin: Option<Vec3>,
 
@@ -153,12 +160,20 @@ impl ColliderDesc {
     /// The shape and its pose relative to the element, placed as faery's `createCollider.ts`
     /// placed it, since the content was authored against that: `offset` is the bottom center, so
     /// shapes other than ellipsoids are raised by their half-height; the offset turns with the
-    /// element. `None` for descriptors that are not static solids (doors, sensors, hints and the
-    /// rest come with the features that use them; markers are [`Self::marker_shape`]'s) and for
-    /// hulls that fail.
+    /// element. `None` for descriptors that are not static solids (animated ones are
+    /// [`Self::animated_shape`]'s, markers [`Self::marker_shape`]'s; sensors, hints and the rest come
+    /// with the features that use them) and for hulls that fail.
     pub fn shape(&self) -> Option<(SharedShape, Pose)> {
         (self.kind == ColliderType::Solid)
             .then(|| self.geometry())
+            .flatten()
+    }
+
+    /// The shape and rest pose of a solid or door that follows a node of the model (`follow`),
+    /// placed as [`Self::shape`] places a solid's: at rest, the closed leaf [`Self::volume`] gives.
+    pub fn animated_shape(&self) -> Option<(SharedShape, Pose)> {
+        (matches!(self.kind, ColliderType::Solid | ColliderType::Door) && self.follow.is_some())
+            .then(|| self.rest_geometry())
             .flatten()
     }
 
@@ -184,7 +199,7 @@ impl ColliderDesc {
     /// picked instance. `None` for the types not picked.
     pub fn footprint(&self) -> Option<Vec<Vec2>> {
         if !matches!(self.kind, ColliderType::Solid | ColliderType::Marker)
-            || self.animation.is_some()
+            || self.follow.is_some()
         {
             return None;
         }
@@ -219,7 +234,7 @@ impl ColliderDesc {
 
     /// The shape and pose of a static descriptor, whatever its type.
     fn geometry(&self) -> Option<(SharedShape, Pose)> {
-        if self.animation.is_some() {
+        if self.follow.is_some() {
             return None;
         }
         self.rest_geometry()
@@ -298,9 +313,32 @@ fn ellipsoid_points(size: Vec3) -> Vec<Vec3> {
     points
 }
 
+/// An element's colliders that follow nodes of its model, as a door's leaf follows the node its
+/// clip turns.
+#[derive(Component)]
+pub(crate) struct AnimatedColliders(Vec<AnimatedCollider>);
+
+struct AnimatedCollider {
+    /// A standalone collider, so that it can be moved (`RealmPhysics::set_collider_pose`).
+    handle: ColliderHandle,
+    /// The node it follows, by name.
+    node: String,
+    /// Its pose at rest, relative to the element.
+    rest: Isometry3d,
+    /// The node, once found under the element's model.
+    bound: Option<BoundNode>,
+}
+
+struct BoundNode {
+    entity: Entity,
+    /// The node's own transform at rest, as the glTF gives it, before any clip moves it.
+    rest: Transform,
+}
+
 /// Builds an element's colliders on its precinct's body, from its `SceneryColliders`, after its
 /// aspects are applied or it moves. The element owns them (`OwnedColliders`), so replacing or
-/// despawning it removes them.
+/// despawning it removes them. Those that follow a node of the model are standalone colliders,
+/// built at rest and listed in [`AnimatedColliders`] for [`follow_animated_colliders`] to move.
 pub fn build_se_colliders(
     mut commands: Commands,
     q_elements: Query<
@@ -315,7 +353,7 @@ pub fn build_se_colliders(
         let mut element_commands = commands.entity(entity);
         element_commands.remove::<SceneryElementRebuildColliders>();
         let Some(colliders) = colliders else {
-            element_commands.remove::<OwnedColliders>();
+            element_commands.remove::<(OwnedColliders, AnimatedColliders)>();
             continue;
         };
         let Ok(precinct) = q_precincts.get(parent.parent()) else {
@@ -342,26 +380,159 @@ pub fn build_se_colliders(
             .iter()
             .filter_map(ColliderDesc::marker_shape)
             .map(|shape| (shape, collision_groups::MARKER));
-        let handles = solids
+        let build = |shape, pose, group| {
+            ColliderBuilder::new(shape)
+                .position(pose)
+                .collision_groups(InteractionGroups::new(
+                    group,
+                    Group::ALL,
+                    InteractionTestMode::And,
+                ))
+                .user_data(entity.to_bits() as u128)
+                .build()
+        };
+        let mut handles: Vec<_> = solids
             .chain(markers)
             .map(|((shape, pose), group)| {
-                let collider = ColliderBuilder::new(shape)
-                    .position(placement * pose)
-                    .collision_groups(InteractionGroups::new(
-                        group,
-                        Group::ALL,
-                        InteractionTestMode::And,
-                    ))
-                    .user_data(entity.to_bits() as u128)
-                    .build();
-                physics.insert_collider(precinct.physics, collider)
+                physics.insert_collider(precinct.physics, build(shape, placement * pose, group))
             })
             .collect();
+        // Standalone, so placed in the world: the precinct's body, then the element.
+        let origin = physics
+            .world()
+            .bodies
+            .get(precinct.physics)
+            .map_or(Pose::IDENTITY, |body| *body.position());
+        let mut animated = Vec::new();
+        for desc in &colliders.0 {
+            let (Some((shape, pose)), Some(node)) = (desc.animated_shape(), &desc.follow) else {
+                continue;
+            };
+            let handle =
+                physics.insert_standalone_collider(build(shape, origin * placement * pose, group));
+            handles.push(handle);
+            animated.push(AnimatedCollider {
+                handle,
+                node: node.clone(),
+                rest: Isometry3d::new(pose.translation.to_bevy(), pose.rotation.to_bevy()),
+                bound: None,
+            });
+        }
         element_commands.insert(OwnedColliders {
             realm: precinct.realm,
             handles,
         });
+        if animated.is_empty() {
+            element_commands.remove::<AnimatedColliders>();
+        } else {
+            element_commands.insert(AnimatedColliders(animated));
+        }
     }
+}
+
+/// Moves each animated collider (`AnimatedColliders`) with the node it follows: the node's motion
+/// from its rest pose, applied to the collider's rest pose, so it turns about the node's pivot and
+/// at rest is the leaf navigation reads. A collider is bound to its node lazily, by name under the
+/// element's models, so one rebuilt after a move binds again. Runs once transforms are propagated;
+/// the next fixed step brings the broad phase up to date.
+pub(crate) fn follow_animated_colliders(
+    mut elements: Query<(
+        Entity,
+        &mut AnimatedColliders,
+        &OwnedColliders,
+        &GlobalTransform,
+    )>,
+    models: Query<&SceneryElementMesh>,
+    children: Query<&Children>,
+    names: Query<&Name>,
+    nodes: Query<(Ref<Transform>, &ChildOf)>,
+    globals: Query<&GlobalTransform>,
+    gltfs: Res<Assets<Gltf>>,
+    gltf_nodes: Res<Assets<GltfNode>>,
+    mut realms: Query<&mut RealmPhysics>,
+) {
+    for (element, mut animated, owned, element_global) in &mut elements {
+        for collider in &mut animated.0 {
+            let just_bound = collider.bound.is_none();
+            if just_bound {
+                collider.bound = bind_node(
+                    element,
+                    &collider.node,
+                    (&models, &children, &names),
+                    (&gltfs, &gltf_nodes),
+                );
+            }
+            let Some(bound) = &collider.bound else {
+                continue;
+            };
+            let Ok((local, parent)) = nodes.get(bound.entity) else {
+                // Its model was replaced: find the node again next frame.
+                collider.bound = None;
+                continue;
+            };
+            if !(just_bound || local.is_changed()) {
+                continue;
+            }
+            let Ok(parent) = globals.get(parent.parent()) else {
+                continue;
+            };
+            let pose = followed_pose(
+                element_global.affine(),
+                parent.affine(),
+                bound.rest,
+                *local,
+                collider.rest,
+            );
+            if let Ok(mut physics) = realms.get_mut(owned.realm) {
+                physics.set_collider_pose(collider.handle, pose);
+            }
+        }
+    }
+}
+
+/// The node called `name` under one of `element`'s models whose glTF has it, with its rest
+/// transform from the glTF.
+fn bind_node(
+    element: Entity,
+    name: &str,
+    (models, children, names): (
+        &Query<&SceneryElementMesh>,
+        &Query<&Children>,
+        &Query<&Name>,
+    ),
+    (gltfs, gltf_nodes): (&Assets<Gltf>, &Assets<GltfNode>),
+) -> Option<BoundNode> {
+    children.iter_descendants(element).find_map(|model| {
+        let mesh = models.get(model).ok()?;
+        let rest = gltfs
+            .get(&mesh.handle)?
+            .named_nodes
+            .get(name)
+            .and_then(|handle| gltf_nodes.get(handle))?
+            .transform;
+        let entity = children
+            .iter_descendants(model)
+            .find(|node| names.get(*node).is_ok_and(|n| n.as_str() == name))?;
+        Some(BoundNode { entity, rest })
+    })
+}
+
+/// The world pose of a collider whose rest pose relative to the element is `rest`, following a
+/// node whose parent is at `parent` and whose own transform has gone from `node_rest` to `node`:
+/// the node's motion, `parent · node · node_rest⁻¹ · parent⁻¹`, applied to the collider at rest
+/// in the world, `element · rest`.
+fn followed_pose(
+    element: Affine3A,
+    parent: Affine3A,
+    node_rest: Transform,
+    node: Transform,
+    rest: Isometry3d,
+) -> Pose {
+    let motion =
+        parent * node.compute_affine() * node_rest.compute_affine().inverse() * parent.inverse();
+    let (_, rotation, translation) =
+        (motion * element * Affine3A::from(rest)).to_scale_rotation_translation();
+    Pose::from_parts(translation.to_rapier(), rotation.to_rapier())
 }
 
 #[cfg(test)]
@@ -396,7 +567,7 @@ mod tests {
     #[test]
     fn an_animated_door_has_a_volume_and_no_shape() {
         let text = r#"{"shape":"box","type":"door","half_extents":[0.5,0.92,0.1],
-            "offset":[0.4,0,0],"origin":[-0.4,0,0],"animation":"HeavyGateLeft"}"#;
+            "offset":[0.4,0,0],"origin":[-0.4,0,0],"follow":"HeavyGateLeft"}"#;
         let door: ColliderDesc = serde_json::from_str(text).unwrap();
         assert!(door.shape().is_none());
         let (_, pose) = door.volume().unwrap();
@@ -405,6 +576,42 @@ mod tests {
         let text = r#"{"shape":"box","type":"marker","half_extents":[1,1,1]}"#;
         let marker: ColliderDesc = serde_json::from_str(text).unwrap();
         assert!(marker.volume().is_none());
+    }
+
+    /// The cottage door's leaf follows its node about the node's pivot: at rest it is where
+    /// navigation reads it, and a quarter turn of the node swings it a quarter turn about the
+    /// hinge, wherever the element stands and faces.
+    #[test]
+    fn an_animated_collider_turns_about_its_nodes_pivot() {
+        let text = r#"{"shape":"box","type":"door","offset":[-0.4,0,0],
+            "half_extents":[0.35,0.9,0.05],"origin":[0.4,0,0.3],"follow":"WoodenDoor"}"#;
+        let door: ColliderDesc = serde_json::from_str(text).unwrap();
+        let (_, pose) = door.animated_shape().unwrap();
+        assert_eq!(pose, door.volume().unwrap().1);
+        let rest = Isometry3d::new(pose.translation.to_bevy(), pose.rotation.to_bevy());
+
+        let facing = Quat::from_rotation_y(FRAC_PI_2);
+        let element = Affine3A::from_rotation_translation(facing, Vec3::new(10., 0., 5.));
+        // The model's root sits on the element; the node, its hinge, at the descriptor's origin.
+        let parent = element;
+        let hinge = Transform::from_xyz(0.4, 0., 0.3);
+        let at_rest = followed_pose(element, parent, hinge, hinge, rest);
+        let expected = Vec3::new(10., 0., 5.) + facing * Vec3::new(0., 0.9, 0.3);
+        assert!(at_rest.translation.to_bevy().distance(expected) < 1e-5);
+
+        let turned = hinge.with_rotation(Quat::from_rotation_y(FRAC_PI_2));
+        let swung = followed_pose(element, parent, hinge, turned, rest);
+        // From the hinge, the leaf's center went from -x (0.4 m) to +z, in the element's frame.
+        let hinge_world = Vec3::new(10., 0., 5.) + facing * Vec3::new(0.4, 0., 0.3);
+        let expected = hinge_world + facing * Vec3::new(0., 0.9, 0.4);
+        assert!(
+            swung.translation.to_bevy().distance(expected) < 1e-5,
+            "{:?} != {expected}",
+            swung.translation
+        );
+        let turn = swung.rotation.to_bevy() * at_rest.rotation.to_bevy().inverse();
+        // `angle_between` takes an `acos` near 1, good to about 3e-4.
+        assert!(turn.angle_between(Quat::from_rotation_y(FRAC_PI_2)) < 1e-3);
     }
 
     #[test]

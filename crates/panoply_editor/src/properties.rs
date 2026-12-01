@@ -995,7 +995,10 @@ impl Rows<'_> {
         // A catalog entry, chosen from its kind's entries.
         let entry_kind = value
             .get_represented_type_info()
-            .and_then(|info| self.registry.get_type_data::<ReflectEntryRef>(info.type_id()))
+            .and_then(|info| {
+                self.registry
+                    .get_type_data::<ReflectEntryRef>(info.type_id())
+            })
             .cloned();
         let entry = newtype_field(value).and_then(|field| field.try_downcast_ref::<String>());
         if let (Some(kind), Some(entry)) = (entry_kind, entry) {

@@ -3,8 +3,8 @@
 
 use std::any::TypeId;
 
-use bevy::{platform::collections::HashMap, prelude::*, reflect::Typed};
-use panoply_saga::SagaHostBuilder;
+use bevy::{ecs::component::Mutable, platform::collections::HashMap, prelude::*, reflect::Typed};
+use panoply_saga::{HostState, SagaHostBuilder};
 
 use crate::{exemplar::ExemplarData, Aspect, Exemplar};
 
@@ -27,6 +27,16 @@ pub trait ScriptComponentAppExt {
         &mut self,
         accessor: &'static str,
     ) -> &mut Self;
+
+    /// As [`Self::register_script_component`], and effects may also write `C`'s fields, as
+    /// `self.door.open = true` writes `DoorState` (D105).
+    fn register_writable_script_component<
+        A: Aspect + TypePath,
+        C: Component<Mutability = Mutable> + Reflect + Typed,
+    >(
+        &mut self,
+        accessor: &'static str,
+    ) -> &mut Self;
 }
 
 impl ScriptComponentAppExt for App {
@@ -34,23 +44,45 @@ impl ScriptComponentAppExt for App {
         &mut self,
         accessor: &'static str,
     ) -> &mut Self {
-        self.world_mut()
-            .get_resource_mut::<SagaHostBuilder>()
-            .expect("register_script_component runs while plugins build, after SagaPlugin")
-            .0
-            .add_component::<C>(accessor);
-        self.world_mut()
-            .get_resource_or_init::<ScriptComponents>()
-            .0
-            .insert(
-                TypeId::of::<C>(),
-                ScriptComponent {
-                    aspect: A::short_type_path(),
-                    accessor,
-                },
-            );
-        self
+        host_builder(self).add_component::<C>(accessor);
+        record_script_component::<A, C>(self, accessor)
     }
+
+    fn register_writable_script_component<
+        A: Aspect + TypePath,
+        C: Component<Mutability = Mutable> + Reflect + Typed,
+    >(
+        &mut self,
+        accessor: &'static str,
+    ) -> &mut Self {
+        host_builder(self).add_writable_component::<C>(accessor);
+        record_script_component::<A, C>(self, accessor)
+    }
+}
+
+fn host_builder(app: &mut App) -> Mut<'_, HostState> {
+    app.world_mut()
+        .get_resource_mut::<SagaHostBuilder>()
+        .expect("script components are registered while plugins build, after SagaPlugin")
+        .map_unchanged(|builder| &mut builder.0)
+}
+
+/// Records which aspect gives an instance `C`, for [`missing_aspects`].
+fn record_script_component<'a, A: Aspect + TypePath, C: Component>(
+    app: &'a mut App,
+    accessor: &'static str,
+) -> &'a mut App {
+    app.world_mut()
+        .get_resource_or_init::<ScriptComponents>()
+        .0
+        .insert(
+            TypeId::of::<C>(),
+            ScriptComponent {
+                aspect: A::short_type_path(),
+                accessor,
+            },
+        );
+    app
 }
 
 /// A formula reading a component from `self` that its exemplar gives no instance.
@@ -159,6 +191,27 @@ mod tests {
         }
     }
 
+    /// An aspect that requires [`Lidded`] (D121), as `ManualDoor` requires `Door`.
+    #[derive(Reflect, Clone)]
+    struct Latch {
+        #[reflect(ignore)]
+        requires: Vec<Arc<str>>,
+    }
+
+    impl NativeAspect for Latch {
+        type Config = ();
+
+        fn config(&self) {}
+
+        fn can_attach(&self, _kind: InstanceKind) -> bool {
+            true
+        }
+
+        fn requires(&self) -> &[Arc<str>] {
+            &self.requires
+        }
+    }
+
     fn exemplar(
         aspects: AspectList,
         extends: Option<Handle<Exemplar>>,
@@ -208,7 +261,14 @@ mod tests {
             None,
             Vec::new(),
         ))));
-        let derived = exemplar(Vec::new(), Some(base), formulas);
+        let derived = exemplar(Vec::new(), Some(base), formulas.clone());
         assert!(missing_aspects(&exemplars, &derived, &components).is_empty());
+
+        // So does one an aspect there requires, which an instance gets at its defaults.
+        let latch = Latch {
+            requires: vec!["Lidded".into()],
+        };
+        let latched = exemplar(vec![Arc::new(latch)], None, formulas);
+        assert!(missing_aspects(&exemplars, &latched, &components).is_empty());
     }
 }

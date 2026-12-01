@@ -32,10 +32,7 @@ pub trait CatalogEntry: Asset + Reflect + Typed + GetTypeRegistration + Default 
 /// and chosen in the editor from `T`'s entries.
 #[derive(Reflect)]
 #[reflect(Default, Serialize, Deserialize)]
-pub struct EntryRef<T: CatalogEntry>(
-    pub String,
-    #[reflect(ignore)] PhantomData<fn() -> T>,
-);
+pub struct EntryRef<T: CatalogEntry>(pub String, #[reflect(ignore)] PhantomData<fn() -> T>);
 
 impl<T: CatalogEntry> EntryRef<T> {
     /// A reference to the entry at `path`.

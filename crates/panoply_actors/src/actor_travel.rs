@@ -234,9 +234,16 @@ mod tests {
         app.update();
         let intent = app.world().get::<ActorIntent>(actor).unwrap();
         assert_eq!((intent.heading, intent.speed), (1.0, 0.0));
-        assert_eq!(app.world().resource::<Finished>().0, 0, "finished before turning");
+        assert_eq!(
+            app.world().resource::<Finished>().0,
+            0,
+            "finished before turning"
+        );
         // As `move_actors` would turn it.
-        app.world_mut().get_mut::<ActorMotion>(actor).unwrap().facing = 0.98;
+        app.world_mut()
+            .get_mut::<ActorMotion>(actor)
+            .unwrap()
+            .facing = 0.98;
         app.update();
         assert!(app.world().get::<TurnTo>(actor).is_none(), "still turning");
         assert_eq!(app.world().resource::<Finished>().0, 1);

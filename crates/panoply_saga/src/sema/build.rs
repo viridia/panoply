@@ -959,13 +959,40 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
     }
 
     /// The target of an assignment: a mutable local, or in an effect, a state field of its
-    /// aspect of one slot, named bare.
+    /// aspect of one slot, named bare, or a field of one slot of a component the host lets
+    /// scripts write, as `self.door.open` (D105).
     fn build_lvalue(
         &mut self,
         ast: &ASTNode,
         scope: &Scope,
     ) -> Result<&'e Expr<'e>, CompilationError> {
         let loc = ast.location;
+        if let NodeKind::FieldName(base, field) = &ast.kind
+            && let NodeKind::FieldName(_, accessor) = &base.kind
+            && self.scripted_aspect(accessor).is_none()
+        {
+            let component = self.build_expr(base, scope)?;
+            let ExprKind::NativeProp(_, member) = component.kind else {
+                return Err(CompilationError::InvalidAssignmentTarget(loc));
+            };
+            if !self.host.is_component(member) {
+                return Err(CompilationError::InvalidAssignmentTarget(loc));
+            }
+            if !self.host.is_writable_component(member) {
+                return Err(CompilationError::NotWritable(loc, (*accessor).into()));
+            }
+            if !self.effect {
+                return Err(CompilationError::WriteOutsideEffect(loc, (*field).into()));
+            }
+            let target = self.build_member(loc, component, field)?;
+            if !one_slot(&self.type_of(target)) {
+                return Err(CompilationError::Unsupported(
+                    loc,
+                    "writes to fields of this type",
+                ));
+            }
+            return Ok(target);
+        }
         let NodeKind::Ident(name) = &ast.kind else {
             return Err(CompilationError::InvalidAssignmentTarget(loc));
         };
@@ -988,17 +1015,7 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
                 if !field.is_state {
                     return Err(CompilationError::WriteToConfig(loc, (*name).into()));
                 }
-                let one_slot = matches!(
-                    ExprType::from_type_info(field.info),
-                    ExprType::Boolean
-                        | ExprType::I32
-                        | ExprType::I64
-                        | ExprType::F32
-                        | ExprType::F64
-                        | ExprType::Entity
-                        | ExprType::String
-                );
-                if !one_slot {
+                if !one_slot(&ExprType::from_type_info(field.info)) {
                     return Err(CompilationError::Unsupported(
                         loc,
                         "writes to fields of this type",
@@ -1102,4 +1119,18 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
         let lhs = self.expr(loc, ExprKind::LocalRef(local_index), typ);
         Ok(self.expr(loc, ExprKind::Assign { lhs, rhs: init }, ExprType::Void))
     }
+}
+
+/// Whether a value of `typ` takes one slot, which is what an effect's write to a field carries.
+fn one_slot(typ: &ExprType) -> bool {
+    matches!(
+        typ,
+        ExprType::Boolean
+            | ExprType::I32
+            | ExprType::I64
+            | ExprType::F32
+            | ExprType::F64
+            | ExprType::Entity
+            | ExprType::String
+    )
 }

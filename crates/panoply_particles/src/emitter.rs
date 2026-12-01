@@ -236,14 +236,14 @@ pub(crate) fn simulate_emitters(
             emitter.sort_back_to_front(eye);
         }
         drawn.instances.clear();
-        drawn.instances.extend(emitter.particles.iter().map(|p| {
-            ParticleInstance {
+        drawn
+            .instances
+            .extend(emitter.particles.iter().map(|p| ParticleInstance {
                 position: p.position,
                 size: effect.size_at(p.age),
                 color: effect.color_at(p.age).to_vec4(),
                 rotation: p.rotation,
-            }
-        }));
+            }));
         // Bounds in the emitter's own space, which visibility transforms by its transform.
         let world = world_bounds(&emitter.particles, effect.max_size());
         let local = transform.affine().inverse();
@@ -338,7 +338,10 @@ impl ParticleEmitter {
 
     fn sort_back_to_front(&mut self, eye: Vec3) {
         self.particles.sort_by(|a, b| {
-            let (da, db) = (a.position.distance_squared(eye), b.position.distance_squared(eye));
+            let (da, db) = (
+                a.position.distance_squared(eye),
+                b.position.distance_squared(eye),
+            );
             db.total_cmp(&da)
         });
     }
@@ -421,7 +424,11 @@ mod tests {
         let mut emitter = emitter();
         emitter.preroll(&effect, Affine3A::IDENTITY);
         assert_eq!(emitter.particles.len(), 36);
-        let highest = emitter.particles.iter().map(|p| p.position.y).fold(0., f32::max);
+        let highest = emitter
+            .particles
+            .iter()
+            .map(|p| p.position.y)
+            .fold(0., f32::max);
         assert!(highest > 5.5, "{highest}");
     }
 

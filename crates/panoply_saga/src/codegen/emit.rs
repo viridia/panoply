@@ -479,10 +479,30 @@ impl<'f, 'e> Emitter<'f, 'e> {
         rhs: &'e Expr<'e>,
         op: Option<BinaryOp>,
     ) -> Result<(), CompilationError> {
-        if let ExprKind::ScriptedField(entity, read, field) = lhs.kind {
+        let loc = lhs.location;
+        let store = match lhs.kind {
+            ExprKind::ScriptedField(entity, read, field) => Some((
+                entity,
+                StackOp::StoreScripted {
+                    read: imm16(loc, read, "more than 65535 scripted aspects")?,
+                    field: imm16(loc, field, "more than 65535 fields")?,
+                },
+            )),
+            ExprKind::Field(component, field) => match component.kind {
+                ExprKind::NativeProp(entity, member) if self.host.is_component(member) => Some((
+                    entity,
+                    StackOp::StoreComponent {
+                        member: imm16(loc, member, "more than 65535 host members")?,
+                        field: imm16(loc, field, "more than 65535 fields")?,
+                    },
+                )),
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some((entity, store)) = store {
             // The entity, then the value, which a compound assignment computes from the field's
             // value now: a write is buffered, so the field still holds it.
-            let loc = lhs.location;
             self.visit_expr(entity)?;
             if op.is_some() {
                 self.visit_expr(lhs)?;
@@ -492,10 +512,7 @@ impl<'f, 'e> Emitter<'f, 'e> {
                 let typ = op_type(loc, self.type_of(lhs))?;
                 self.out.add_op(StackOp::BinaryOp(op, typ));
             }
-            self.out.add_op(StackOp::StoreScripted {
-                read: imm16(loc, read, "more than 65535 scripted aspects")?,
-                field: imm16(loc, field, "more than 65535 fields")?,
-            });
+            self.out.add_op(store);
             return Ok(());
         }
         let ExprKind::LocalRef(index) = lhs.kind else {
@@ -751,6 +768,11 @@ fn visit_stack_op(op: &StackOp, out: &mut InstructionBuilder) -> Result<(), Comp
         StackOp::StoreScripted { read, field } => {
             out.push_op(instr::OP_STORE_SCRIPTED);
             out.push_immediate(*read);
+            out.push_immediate(*field);
+        }
+        StackOp::StoreComponent { member, field } => {
+            out.push_op(instr::OP_STORE_COMPONENT);
+            out.push_immediate(*member);
             out.push_immediate(*field);
         }
         StackOp::StoreLocal { slot, count } => {

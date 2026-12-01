@@ -101,6 +101,9 @@ pub enum CompilationError {
     /// An assignment to a config field, which play never changes.
     #[error("{1} is config; only state fields can be written")]
     WriteToConfig(TokenLocation, SmolStr),
+    /// An assignment to a component's field that the host lets scripts read but not write.
+    #[error("Scripts may read {1} but not write it")]
+    NotWritable(TokenLocation, SmolStr),
     /// A broken invariant in the compiler: a bug, reported rather than panicking so that it
     /// fails one script, not the game.
     #[error("Internal compiler error: {1}")]
@@ -145,6 +148,7 @@ impl CompilationError {
             | WriteOutsideEffect(loc, _)
             | CommandOutsideEffect(loc, _)
             | WriteToConfig(loc, _)
+            | NotWritable(loc, _)
             | Internal(loc, _) => *loc,
         }
     }

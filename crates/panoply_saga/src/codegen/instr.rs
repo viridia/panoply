@@ -31,6 +31,9 @@ pub const OP_STORE_LOCAL: u8 = 26; // (imm u16 slot, u16 count)
 pub const OP_EXTRACT: u8 = 27;
 /// Replaces an array and the `i32` index above it with the element. (imm u16 size, u16 len)
 pub const OP_INDEX: u8 = 28;
+/// Pops a one-slot value and the entity below it, and buffers a write of it to a field of one of
+/// the entity's components, registered writable. Only in an effect. (imm u16 member, u16 field)
+pub const OP_STORE_COMPONENT: u8 = 29;
 
 // Unary operators: consume TOS and push the result.
 pub const OP_NOT: u8 = 50;
@@ -360,6 +363,9 @@ fn disassemble_one(reader: &mut InstructionReader, offset: usize, out: &mut Stri
                 )
             }
             OP_STORE_SCRIPTED => format!("store scripted[{}].{}", reader.u16()?, reader.u16()?),
+            OP_STORE_COMPONENT => {
+                format!("store component[{}].{}", reader.u16()?, reader.u16()?)
+            }
             OP_STORE_LOCAL => format!("store local {}", slots(reader.u16()?, reader.u16()?)),
             OP_EXTRACT => {
                 let range = slots(reader.u16()?, reader.u16()?);

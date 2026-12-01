@@ -33,11 +33,11 @@ use panoply_core::{realm_physics::collision_groups, GameViewNode, ViewOverlay, V
 use rapier3d::prelude::Group;
 
 use crate::{
+    catalogs_panel::catalogs_panel,
     debug_views::DebugViews,
     goto::OpenGotoDialog,
     mode_selector::{EditorMode, ModeSelector, ToggleGameMode, SELECTOR_WIDTH},
     realm_panel::realm_panel,
-    catalogs_panel::catalogs_panel,
     scenery_panel::scenery_panel,
     terrain_panel::terrain_panel,
     unsaved::{SaveAssets, UnsavedAssets},

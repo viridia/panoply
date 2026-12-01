@@ -161,6 +161,8 @@ scripted aspects were, with fields and hooks. Precedents for its field kinds: Un
     `MossyStoneToggleAction` animation plays with faery's release sound, delayed 0.5 s. The toggle
     switch is not offered while it animates, as faery's `toggleButton` timed it. Wiring across
     entities is PAN79's.
+  - And by a door that shuts itself: `SelfClosingDoor` in `door.saga`, beside `ManualDoor` and
+    requiring `Door` as it does, whose Open sets a deadline a few seconds on, which closes it.
 
 ## Game UI
 
@@ -253,21 +255,10 @@ were PNGs of the same size as these, so theirs likely carry over.
     recomputed as what it reads changes, a cell per attached aspect (PAN105), named bare inside its
     aspect and read through its accessor, never stored or saved. It writes nothing, so it needs no
     queue of later passes. PAN79's gates and X123's exported quest signals are its later customers.
-- **PAN59 Door.** A `Door` aspect on the cottage door (`CottageWallDoorway`), played by its
-  `OpenDoor` clip through `SceneryAnimations`. Whether it is open stays native, since routing reads
-  it (D105), so its Open and Close are the first effects to write a native component: the host
-  registers the components scripts may write (`add_writable_component::<C>`), each written through a
-  monomorphized `reflect_path_mut`, so applying needs no registry. Its collider is built and follows
-  the animated glTF node its descriptor's `animation` names, as faery's `PhysicsMovable` did (a
-  kinematic body moved by the model's own animation, with no separate animation data), so the leaf
-  is solid and within the probe's reach through the whole swing. An actor in the swing: in faery,
-  unsticking turned the overlap into velocity and threw the actor across the map. Panoply's push-out
-  (R26) moves position only, a capped amount per tick, but skips resting actors (`ActorResting`), so
-  the leaf must wake what it sweeps; checked with an actor standing in the swing. Closes I26.
-- **PAN79a Plate and spears.** *Needs:* PAN59, PAN116. The first mechanism, from faery's
-  `spearTrap2` and `pressurePlate` (`game/src/behaviors/playground.ts`,
-  `game/src/aspects/mechanisms.ts`). The puzzle: the spears are down only while something stands on
-  the plate, so the player must get a follower or a weight onto it to pass.
+- **PAN79a Plate and spears.** *Needs:* PAN116. The first mechanism, from faery's `spearTrap2` and
+  `pressurePlate` (`game/src/behaviors/playground.ts`, `game/src/aspects/mechanisms.ts`). The
+  puzzle: the spears are down only while something stands on the plate, so the player must get a
+  follower or a weight onto it to pass.
   - A native sensor on the `PressurePlate`'s sensor collider, whose config names the collision
     layers it senses (actors only, as faery's `canSense` sensed), and from whose contacts physics
     writes `SensorState { active }`. Physics reports and scripts read: nothing calls a script from
@@ -276,7 +267,7 @@ were PNGs of the same size as these, so theirs likely carry over.
     instance to the plate's `SensorState.active`, marked `@Signal`, and its `SceneryAnimations` open
     the spears while the input reads true; how a formula reads a binding is decided here, as is
     `#[signal]` for scripted outputs. Which way the `SpearsAction` clip plays is read in the chunk.
-    Its collider follows the animated node, as PAN59's door leaf does.
+    Its collider already follows the animated node, as a door's leaf does.
   - `SignalInput`'s source is the first field without a default that an instance must supply, the
     error case of `#[require]` (D121) met in a game.
   - The first collider that rises under an actor: as the spears start up, actors whose footprint
@@ -301,33 +292,35 @@ were PNGs of the same size as these, so theirs likely carry over.
   element signals another through cells, a formula over the other's state, wherever a formula can
   say it, and through an event only where none can: engines built on events, such as the Creation
   Kit, tangle when several signals must be correlated. Which parts are native aspects and which are
-  SAGA is to decide. Elements are wired by D122's signal bindings, each held by the sink and filled
-  two ways, never by typing: by picking in the world, or from a popup listing instances to browse,
-  with a filter, as PAN35's chooser does. The popup lists the labelled instances in the index,
-  across the game, and the loaded precincts' unlabelled keyed instances by exemplar and place. A
-  bound instance gets a key (D87). The editor draws a selected sink's wires, and a selected source's
-  from the reverse index (D122), and lists the bindings that name a selected instance; copying a
-  trap with its source binds the copy to the copied source. Hovering or focusing a binding's row
-  highlights its wire: the row, a binding's own kind as `ExemplarRef`'s is, names its source, and
-  its picking observers and `InputFocus` set the wire that is drawn highlighted. Logic over several
-  signals is a gate, a placed instance with a native visualization aspect giving its gizmo in the
-  editor (icon, shape, color) and a scripted logic aspect whose inputs are bindings and whose output
-  is a signal. faery's `triggerGroup`, plates carpeting an area acting as one, is `SignalInputs` set
-  to any; each plate still depresses under whatever is on it. Precedents: Planet's Edge's logic
-  tiles beyond the map's edge, Source's `logic_relay`, and Unreal's placed Blueprint actors with
-  picked references. A precinct is named by its realm and coordinates, and is like a module: its
-  walls and fixtures that others can refer to are its exports, by key ([instances.md](instances.md),
-  Ids). A reference into a precinct that is not loaded suspends the formula reading it
-  ([saga.md](saga.md), Values). faery's notes, of unknown currency, and likely to differ from what
-  Panoply builds: in `design/Scripting.md`, a reference syntax, an `Instance` observable that is
-  null while its target is not loaded, a `StructureRefNode` watching structures load and unload, and
-  global variables or lazily loaded scope objects for long-range wiring; global references by realm
-  and coordinates in `design/scripting/predicates.md`; animated instances (moving parts) kept apart
-  from static instancing in `engine/src/models/InstancedModels.ts`. The first gate is PAN79a's
-  trap's second part, which faery never built: once past the spears, the player throws a switch that
-  locks them down, so the follower on the plate can rejoin the party; the trap is then open while
-  the plate is pressed or the switch is on, logic across three entities. Then PAN6's door opened by
-  a button ([goals.md](goals.md), step 4).
+  SAGA is to decide. A door that only a mechanism opens is a `Door` with no scripted aspect, so
+  nothing offers Open, and the mechanism's effect opens it by writing its `door.open`. Elements are
+  wired by D122's signal bindings, each held by the sink and filled two ways, never by typing: by
+  picking in the world, or from a popup listing instances to browse, with a filter, as PAN35's
+  chooser does. The popup lists the labelled instances in the index, across the game, and the loaded
+  precincts' unlabelled keyed instances by exemplar and place. A bound instance gets a key (D87).
+  The editor draws a selected sink's wires, and a selected source's from the reverse index (D122),
+  and lists the bindings that name a selected instance; copying a trap with its source binds the
+  copy to the copied source. Hovering or focusing a binding's row highlights its wire: the row, a
+  binding's own kind as `ExemplarRef`'s is, names its source, and its picking observers and
+  `InputFocus` set the wire that is drawn highlighted. Logic over several signals is a gate, a
+  placed instance with a native visualization aspect giving its gizmo in the editor (icon, shape,
+  color) and a scripted logic aspect whose inputs are bindings and whose output is a signal. faery's
+  `triggerGroup`, plates carpeting an area acting as one, is `SignalInputs` set to any; each plate
+  still depresses under whatever is on it. Precedents: Planet's Edge's logic tiles beyond the map's
+  edge, Source's `logic_relay`, and Unreal's placed Blueprint actors with picked references. A
+  precinct is named by its realm and coordinates, and is like a module: its walls and fixtures that
+  others can refer to are its exports, by key ([instances.md](instances.md), Ids). A reference into
+  a precinct that is not loaded suspends the formula reading it ([saga.md](saga.md), Values).
+  faery's notes, of unknown currency, and likely to differ from what Panoply builds: in
+  `design/Scripting.md`, a reference syntax, an `Instance` observable that is null while its target
+  is not loaded, a `StructureRefNode` watching structures load and unload, and global variables or
+  lazily loaded scope objects for long-range wiring; global references by realm and coordinates in
+  `design/scripting/predicates.md`; animated instances (moving parts) kept apart from static
+  instancing in `engine/src/models/InstancedModels.ts`. The first gate is PAN79a's trap's second
+  part, which faery never built: once past the spears, the player throws a switch that locks them
+  down, so the follower on the plate can rejoin the party; the trap is then open while the plate is
+  pressed or the switch is on, logic across three entities. Then PAN6's door opened by a button
+  ([goals.md](goals.md), step 4).
 - **PAN106 Containers.** *Needs:* PAN71, PAN126. What a container holds. An open chest shows its
   contents on an inventory screen whose style its container type names (`chest`, `stone` and
   `corpse` in `assets/modals/containers/`), with the container's name and its item list placed where
@@ -456,15 +449,20 @@ components and every layer restartable from saved state (R104).
   over 0.1 s (`createRoutePlanner.ts`). The gesture is a `PlayClip` of `StandPoint`, played once
   over the idle; a pose fades in over 300 ms, so a fade of its own if faery's 0.1 s matters. An
   interaction's effect runs on the element alone, so what performs it, the probe, which knows the
-  actor, plays the gesture. The actor faces the container as it reaches. PAN59's door uses the same
-  gesture. Checked in `plans/actors.py`, at the chest check: E plays the gesture, then the idle.
+  actor, plays the gesture. The actor faces the container as it reaches. A door's `ManualDoor` uses
+  the same gesture, and an opener standing in the leaf's swing first steps back out of it, so the
+  leaf never shoves it aside (push-out, R26, stays for others in the way). The swing's extent comes
+  from the clip, the leaf's rest and end poses about its node; the step is a short move, as
+  `TravelTo` makes, within the transition's 0.5 s delay. Checked in `plans/actors.py`, at the chest
+  check: E plays the gesture, then the idle; and at the door, the player in its swing steps clear
+  before the leaf moves.
 - **PAN17b Click to interact.** *Needs:* PAN3t. A click on a fixture that offers an interaction,
   which the cursor over it already shows (`pick_world`), walks the player into position to use it,
   then performs it with its pose, as E does at the probe (R92). The position is its nearest use mark
   where it has them (R79), which this chunk introduces, or else within the interaction distance (1.5
-  m, the probe's reach), facing it. A door is clicked the same way once PAN59 lands. W or S on the
-  way cancels it, as for a ground click. An actor is clicked the same way: the skirmisher's Attack
-  (PAN111a), within its reach, facing it.
+  m, the probe's reach), facing it. A door is clicked the same way. W or S on the way cancels it, as
+  for a ground click. An actor is clicked the same way: the skirmisher's Attack (PAN111a), within
+  its reach, facing it.
 - **PAN16h Routes in behaviors.** Its first customer is PAN111's henchmen, the first NPCs walking
   somewhere at once, each asking for a route as PAN17a's click does; PAN134a's lone guardsman asks
   as the click does, unqueued. A route is searched on the main thread, under a millisecond across
@@ -472,13 +470,16 @@ components and every layer restartable from saved state (R104).
   wait in a queue, run each frame until a budget is spent, the player's click ahead of them; a
   search paused across frames, which restarts when a precinct it touched gets a new mesh, only if
   one search alone exceeds the budget; tasks off the main thread only if both fall short.
-- **PAN16j Doors in routes.** *Needs:* PAN59. faery read each door's `open` signal inside its
+- **PAN16j Doors in routes.** faery read each door's `open` signal (here `DoorState`) inside its
   search, but a door does not change during one query, so its cost is set before the query from
   PAN16f's table (passable at a cost, or blocked if automatic, or locked) and the door-use waypoints
   added after it, along the corridor (`findDoorUseLocation`). A door is its element's entity
   (`NavMesh::doors`); one missing is a door despawned while its precinct's mesh is rebuilt (D100),
   skipped. Following the route, an actor stops at the door's use mark, plays the opening, then goes
-  through (R52).
+  through (R52), and shuts it behind it from the far side's mark if it was shut when the actor came,
+  leaving it as found; so doors on NPCs' daily routes close without anyone sent to close them (X168
+  for the rest). Checked at a door added to the goal lab's path stage (`playground.lab`), in the
+  path actor's way.
 - **PAN16k Portals in routes.** *Needs:* PAN4c. The portal area is set per query, open to the
   player's click-to-move routes and closed to NPCs' (R31), as faery's portal areas were.
 - **PAN16i Routing around actors.** Exclusion zones where actors stand (R86): the generator does not
@@ -797,8 +798,9 @@ D111.
   changes per precinct, written on eviction; a save is only a root index of chunk versions. Design
   and what it asks of the engine in [save-games.md](save-games.md). X14's picked cells would live in
   the precinct chunk. The camera angle is saved too; a load follows the player with
-  `Viewpoint::follow_snapped`, which keeps it. The first state to save: a chest left open. Its save
-  and load dialogs are styles on PAN126's sliced column frame, opened from the system menu.
+  `Viewpoint::follow_snapped`, which keeps it. Open and shut does not save, so the first state to
+  save is a chest unlocked (`LockState`), or its contents. Its save and load dialogs are styles on
+  PAN126's sliced column frame, opened from the system menu.
 
 ## A Free Lunch
 

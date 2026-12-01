@@ -220,6 +220,22 @@ impl RealmPhysics {
         self.collider_changes += u64::from(blocks(collider));
     }
 
+    /// Moves and turns a standalone collider to `pose`, if it is elsewhere, as
+    /// [`Self::move_collider`] moves one: what follows an animated node, such as a door's leaf.
+    /// The change counts, so resting actors wake and are pushed out of where it now is.
+    pub fn set_collider_pose(&mut self, handle: ColliderHandle, pose: Pose) {
+        let colliders = &mut self.world.colliders;
+        if colliders
+            .get(handle)
+            .is_none_or(|collider| *collider.position() == pose)
+        {
+            return;
+        }
+        let collider = &mut colliders[handle];
+        collider.set_position(pose);
+        self.collider_changes += u64::from(blocks(collider));
+    }
+
     fn count_change(&mut self, collider: &Collider) {
         self.collider_changes += u64::from(blocks(collider));
     }

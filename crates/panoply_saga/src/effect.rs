@@ -11,7 +11,10 @@ use bevy::{
 };
 use smol_str::SmolStr;
 
-use crate::{FromSlots, HostState, ScriptModule, ScriptVm, TrackingScope, VMError, scripted};
+use crate::{
+    FromSlots, HostState, ScriptModule, ScriptVm, TrackingScope, VMError, host::ComponentWrite,
+    scripted,
+};
 
 /// One write an effect made.
 enum EffectWrite {
@@ -20,6 +23,13 @@ enum EffectWrite {
         entity: Entity,
         key: Arc<str>,
         field: SmolStr,
+        value: Box<dyn PartialReflect>,
+    },
+    /// A field of a component the host registered writable.
+    Component {
+        entity: Entity,
+        write: ComponentWrite,
+        field: &'static str,
         value: Box<dyn PartialReflect>,
     },
     /// What a host command queued.
@@ -35,6 +45,7 @@ impl std::fmt::Debug for EffectWrite {
             Self::Scripted {
                 entity, key, field, ..
             } => write!(f, "{entity} {key}.{field}"),
+            Self::Component { entity, field, .. } => write!(f, "{entity} component .{field}"),
             Self::Command(_) => write!(f, "a host command"),
         }
     }
@@ -72,6 +83,21 @@ impl EffectBuffer {
         });
     }
 
+    pub(crate) fn write_component(
+        &mut self,
+        entity: Entity,
+        write: ComponentWrite,
+        field: &'static str,
+        value: Box<dyn PartialReflect>,
+    ) {
+        self.writes.push(EffectWrite::Component {
+            entity,
+            write,
+            field,
+            value,
+        });
+    }
+
     pub(crate) fn queue(&mut self, command: HostCommand) {
         self.writes.push(EffectWrite::Command(command));
     }
@@ -82,6 +108,16 @@ impl EffectBuffer {
         for write in self.writes {
             match write {
                 EffectWrite::Command(command) => command(world),
+                EffectWrite::Component {
+                    entity,
+                    write,
+                    field,
+                    value,
+                } => {
+                    if let Err(err) = write(world, entity, field, value.as_ref()) {
+                        error!("{entity}.{field}: an effect's write failed: {err}");
+                    }
+                }
                 EffectWrite::Scripted {
                     entity,
                     key,
