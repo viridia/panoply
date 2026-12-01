@@ -39,6 +39,8 @@ LEDGERS = [
     ("D", DOCS / "decisions.md", True),
     ("X", DOCS / "deferred.md", True),
     ("I", DOCS / "issues.md", True),
+    # The author's own tasks, moved out of issues.md with their ids.
+    ("I", DOCS / "art.md", False),
     ("R", DOCS / "actor-requirements.md", False),
 ]
 
@@ -139,7 +141,12 @@ def main():
     known = {}
     for prefix, path, _ in LEDGERS:
         ids, dupes = defined(path, entry_def(prefix))
-        known[prefix] = (set(ids), path.relative_to(ROOT))
+        where = path.relative_to(ROOT)
+        if prefix in known:
+            earlier, files = known[prefix]
+            known[prefix] = (earlier | set(ids), f"{files} or {where}")
+        else:
+            known[prefix] = (set(ids), where)
         for n, i in dupes:
             fail(path, n, f"{i} is defined more than once")
     chunks = set()

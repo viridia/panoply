@@ -440,7 +440,7 @@ fn row(name: String, italic: bool) -> impl Scene {
         @FeathersListRow
         // The list view clips only vertically, and a name on one line can be wider than the row:
         // clip it at the row's content box.
-        // TODO(I35): drop once feathers' list view clips horizontally too.
+        // TODO(X169): drop once feathers' list view clips horizontally too.
         Node {
             overflow: Overflow::clip_x(),
             overflow_clip_margin: OverflowClipMargin::content_box(),

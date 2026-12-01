@@ -141,10 +141,10 @@ impl Plugin for EditorThemePlugin {
 /// Every popover (a menu's or a select's popup) laid out as a root of its own, a `FixedNode`,
 /// rather than inside its parent's layout: an absolutely positioned popup still counts toward its
 /// containing block's scrollable overflow, so one below the last select in a scrolling panel
-/// stretched the panel's scroll range, open or closed (I44). It keeps its place in the hierarchy,
+/// stretched the panel's scroll range, open or closed. It keeps its place in the hierarchy,
 /// so picking, despawning and inherited theme and font still follow its parent; `Popover` places
 /// it from its parent's on-screen rect, which a `FixedNode` does not change.
-// TODO(I44): drop once `Popover` requires `FixedNode` upstream.
+// TODO(X169): drop once `Popover` requires `FixedNode` upstream.
 struct FixedPopoversPlugin;
 
 impl Plugin for FixedPopoversPlugin {
@@ -155,9 +155,9 @@ impl Plugin for FixedPopoversPlugin {
 
 /// Every color input's swatch shows its color. Feathers' color input sends its color to an entity
 /// it names `#swatch` from a scene other than the one that spawns the swatch it draws, so the two
-/// are separate entities and the drawn swatch stays white (I48). The drawn one keeps the name, so
+/// are separate entities and the drawn swatch stays white. The drawn one keeps the name, so
 /// the color is copied to it, its own swatch only: the picker's recent colors are swatches too.
-// TODO(I48): drop once feathers' color input reaches its own swatch.
+// TODO(X169): drop once feathers' color input reaches its own swatch.
 struct ColorSwatchesPlugin;
 
 impl Plugin for ColorSwatchesPlugin {
@@ -188,9 +188,9 @@ fn show_color_input_swatches(
 
 /// A number input's label (the X, Y or Z beside an axis's sigil) shares the solid fill, which a
 /// subpane body (`SurfaceLevel::Higher`) leaves at the gray it raises the input itself to, so the
-/// label vanished into its input (I37). The label gets a fill of its own, a step lighter there,
+/// label vanished into its input. The label gets a fill of its own, a step lighter there,
 /// as the theme lightens `GRAY_3` where it has no lighter gray. Buttons keep the solid fill.
-// TODO(I37): drop once feathers' theme separates the two upstream.
+// TODO(X169): drop once feathers' theme separates the two upstream.
 fn raise_input_labels(theme: &mut ThemeProps) {
     const LABEL_FILL: SemanticToken = SemanticToken::new_static("panoply.fill.label");
     theme

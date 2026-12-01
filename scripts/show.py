@@ -16,7 +16,9 @@ import sys
 
 from xref import CHANGELOG, CHUNK, LEDGERS, ROADMAP, ROOT, entry_def, prose
 
-FILES = {prefix: [path] for prefix, path, _ in LEDGERS}
+FILES = {}
+for prefix, path, _ in LEDGERS:
+    FILES.setdefault(prefix, []).append(path)
 FILES[CHUNK] = [ROADMAP, CHANGELOG]
 PREFIX = re.compile(rf"({'|'.join(FILES)})\d+[a-z]?")
 WIDTH = 100

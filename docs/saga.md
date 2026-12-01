@@ -465,8 +465,6 @@ Against:
 
 - **Syntax highlighting:** a VS Code TextMate grammar in `tools/vscode-saga/`, installed as a local
   extension (its README), for `.saga` files.
-- **Formulas embedded in assets** (dialogue conditions, X17's goals) are highlighted by an injection
-  grammar into JSON, for the keys that hold a formula (I33).
 - **Semantic tokens and diagnostics** need a language server over `panoply_saga`'s parser and type
   solver (X88).
 

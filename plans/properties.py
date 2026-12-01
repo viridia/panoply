@@ -185,13 +185,13 @@ def exemplar_properties(driver):
     expect_choice(driver, "actor", "FeralDogAlpha")
     driver.present("Properties/extends")
     scale = "Properties/ActorScale/input"
-    # An f32 field's input holds its shortest decimal (I39).
+    # An f32 field's input holds its shortest decimal (X169).
     loaded = {"F64": 1.2}
     edited = {"F64": 1.5}
     driver.expect(scale, NUMERIC, loaded)
     # Its `Precision` rounds a drag to two places.
     expect_marker(driver, scale, PRECISION, True, ("rounded", "unrounded"))
-    # A color's swatch shows it (I48's workaround): Fur is #a68d6b, its channels as `f32`s.
+    # A color's swatch shows it (X169's workaround): Fur is #a68d6b, its channels as `f32`s.
     fur = {
         "Srgba": {
             "red": 0.6509804129600525,

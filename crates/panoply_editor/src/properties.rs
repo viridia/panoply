@@ -1642,7 +1642,7 @@ impl Rows<'_> {
 
 /// An `f32` as the number input is given it: the `f64` of its shortest decimal, 0.35 rather than
 /// 0.3499999940395355, so the input's chevrons step off it.
-// TODO(I39): give the input the `f32` once feathers' chevrons allow for an `f32`'s error.
+// TODO(X169): give the input the `f32` once feathers' chevrons allow for an `f32`'s error.
 fn shown_f32(value: f32) -> f64 {
     value.to_string().parse().unwrap_or(value.into())
 }

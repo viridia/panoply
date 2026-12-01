@@ -12,8 +12,9 @@ Panoply is a semi-procedural RPG on Bevy main.
 The other ledgers, read by entry when cited: `docs/decisions.md` (`D<n>`, why things are as they
 are), `docs/deferred.md` (`X<n>`, work put off, each with its gate), `docs/actor-requirements.md`
 (`R<n>`), `docs/notes.md` (measurements, Bevy's observed behaviour, recipes) and `docs/changelog.md`
-(what has landed). Print an entry by its id rather than reading the file: `scripts/show.py D24 PAN3`
-(`--toc D` lists one prefix's entries).
+(what has landed); `docs/art.md` holds the author's own tasks, kept out of issues. Print an entry by
+its id rather than reading the file: `scripts/show.py D24 PAN3` (`--toc D` lists one prefix's
+entries).
 
 The rest of `docs/` are design docs, each owning one subsystem's design and cited by section
 (`saga.md`, `modding.md`, `combat.md`), and references, which map something outside Panoply

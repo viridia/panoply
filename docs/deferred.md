@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X169.**
+**Next: X176.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -316,8 +316,9 @@ dropped, not deferred. Numbers are never reused.
   directly; another language looks each key up and falls back to English. *Gate:* before captions
   and other player-facing text are authored in quantity.
 - **X78** The rest of faery's hover feedback (PAN60, `SceneView.tsx`): the disabled cursor over an
-  instance offering nothing, and an actor's nameplate on hover. Its other cursors are in `../faery`,
-  to copy as entries name them. *Gate:* content or play that misses each.
+  instance offering nothing, and an actor's nameplate on hover, placed as PAN133's labels are. Its
+  other cursors are in `../faery`, to copy as entries name them. *Gate:* content or play that misses
+  each.
 - **X79** Deleting a realm from the editor. Today its files (`realms/<name>.realm.json`,
   `terrain/maps/<name>.terrain`) are removed by hand, which also undoes a realm made by mistake
   (D65). *Gate:* realms deleted often enough to miss it.
@@ -407,7 +408,7 @@ dropped, not deferred. Numbers are never reused.
   types' default, 0, so a box made a sphere has no size, and the physics drawing shows nothing of
   it. Candidates: dimension newtypes with sizable defaults (`Radius`, `HalfExtents`, D45), judged
   clutter for now; or marking a collider of no size where colliders are drawn. *Gate:* the editor
-  draws colliders itself (X101, or I12's retained gizmos).
+  draws colliders itself (X101, or PAN151's retained gizmos).
 - **X103** Style sheets for the game UI's widgets, as designed in
   [widget-styles.md](widget-styles.md). *Gate:* the first game-UI widget beyond the interaction
   prompt.
@@ -773,3 +774,64 @@ dropped, not deferred. Numbers are never reused.
   does not fill with doors left open. Out of sight would read better than far away, but needs a
   visibility test from the camera. NPCs closing doors behind them (PAN16j) cover only the doors
   their routes pass. *Gate:* playtesting a town shows open doors piling up.
+- **X169** Upstream fixes to Bevy and feathers, each found in Panoply. Each item leaves when its fix
+  reaches the locked Bevy, taking its workaround (`TODO(X169)`, beside the item's name) with it; the
+  unfiled ones are the author's to file. *Gate:* a Bevy bump that brings one.
+  - `Selected` (`bevy_ui::interaction_states`) does not derive `Reflect`, so a plan cannot read
+    which list row is highlighted ([bevy#26499](https://github.com/bevyengine/bevy/issues/26499)).
+  - List view: `Overflow::scroll_y()` leaves x visible, so a row's text wider than the row draws
+    past the list's edge. The chooser clips each row itself (`chooser.rs`). Not filed.
+  - Number input: no Up and Down keys to nudge by the step, a hundred steps with Cmd, as faery's had
+    ([bevy#26535](https://github.com/bevyengine/bevy/issues/26535)).
+  - Number input: at `SurfaceLevel::Higher` the field fill is raised to `GRAY_3`, the label's fill,
+    so the X, Y and Z labels vanish into it
+    ([bevy#26534](https://github.com/bevyengine/bevy/issues/26534)); `raise_input_labels`.
+  - Number input: a stepped input drags a step per 100 px (`BASE_DRAG_SPEED`), so a snapped value
+    sits still for an inch; faery dragged a step per pixel
+    ([bevy#26533](https://github.com/bevyengine/bevy/issues/26533)). Panoply cannot set it.
+  - Number input: chevrons stick on some `f32` values snapped to their step, `step_snapped_f64`
+    allowing 1e-9 of a step where a widened `f32` is off by 1e-7
+    ([bevy#26536](https://github.com/bevyengine/bevy/issues/26536)); `shown_f32`.
+  - Tree view: `FeathersTreeView` puts rows under an inner scrolling node, but the headless tree
+    looks for rows only among the `TreeView` entity's children, so nested rows would not indent and
+    the arrow keys do nothing. The model picker puts `TreeView` on its scrolling node. Not filed.
+  - Popups stretch a scroll area, open or closed, since taffy counts every absolutely positioned box
+    in its containing block's overflow. `Popover` should require `FixedNode`
+    ([bevy#26541](https://github.com/bevyengine/bevy/issues/26541)); `FixedPopoversPlugin`.
+  - Color input: the swatch stays white, the color going to a `#swatch` in a nested `bsn!` that is a
+    separate entity since bevy#26314. Awaiting cart's ruling on whether a name reaches into a nested
+    macro; `ColorSwatchesPlugin`.
+  - A mesh whose `Mesh3d` was removed and inserted again draws nothing: its material instance is
+    swept and taken back only on a change of `ViewVisibility` or `MeshMaterial3d<M>` (`bevy_pbr`'s
+    `material.rs`). `panoply_overlays` hides the entity instead. Not filed.
+  - A click inside a modal dialog that its target does not consume escapes it: the barrier stops
+    `PointerPress` only (`modal_dialog_barrier_on_click`), and the text input handles no
+    `PointerClick`. Not filed.
+  - Checkbox: the outline keeps the default `flex_shrink`, so a wide caption squeezes the box
+    ([bevy#26630](https://github.com/bevyengine/bevy/issues/26630)). Panoply cannot set it, the
+    marker being private.
+  - A camera's `is_active` turned on from a plan panics in `prepare_lights`, which unwraps cascades
+    built only for cameras already active. `plans/ablate.py`'s `camera inactive` hits it, and once
+    ended the app silently at (23, 23) in the lair. Not filed.
+- **X170** Holding Up or Down in the Go To list steps once: `chooser` binds them as `Button`
+  actions, which see no OS key repeats. *Gate:* `bevy_action_map`'s chunk 208; then bump the lock
+  and add `.key_repeat()` to the two bindings.
+- **X171** Climbing onto furniture at sitting height (benches, hay bales, about 0.45 m), above
+  R105's 0.25 m step. The author leans to yes, with resistance: slower than walking, perhaps a clip
+  of its own. A new feature, not part of stepping. *Gate:* content that needs it.
+- **X172** A formula reading an instance whose precinct is not loaded suspends, and each consumer
+  falls back silently ([saga.md](saga.md), Values), so an author cannot see that a quest's condition
+  is false only because its target is unloaded. A suspension logged once per formula and target, and
+  marked on the formula in the editor. *Gate:* the first chunk that reads across precincts.
+- **X173** An instance whose `SceneryAnimations` move more than one of its models binds only the
+  last to spawn: `bind_scenery_animations` runs per model and inserts the instance's one
+  `BoundAnimations`, so the second replaces the first. *Gate:* the first instance animating two
+  models.
+- **X174** SAGA's promise that no script panics is tested only on hand-picked inputs
+  (`tests/no_panic.rs`): a `cargo-fuzz` target compiling arbitrary formulas and running what
+  compiles. *Gate:* the author's approval of the dependency.
+- **X175** SAGA type definition files. A script compiles only in a running game, which supplies the
+  host's types. Instead the host's definitions would be extracted to a source file of intrinsic
+  declarations, as TypeScript's `.d.ts` files are, so a script compiles or validates without the
+  game. It needs the language to declare intrinsics, and every host type to be expressible in SAGA.
+  *Gate:* a need to compile or validate scripts offline.

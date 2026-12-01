@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN150.**
+**Next: PAN161.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -113,6 +113,15 @@ reference (`REFERENCE(PAN95)`): each chunk that replaces a part of it deletes th
 - **PAN133 Instance labels.** A Show menu item drawing each labelled wall and fixture's label above
   it in the selected precinct, as faery's Show Instance IDs did (`SceneryInstanceIdsOverlay.tsx`): a
   UI text node a label, placed each frame by `Camera::world_to_viewport`, hidden behind the camera.
+  The placing is the foundation the game's nameplates use too (X78), so it is a crate's, not the
+  editor's: a UI node anchored to a world entity, above it or beside it, that neither lags nor
+  jitters as the camera or the entity moves. That takes reading the frame's order in the locked
+  Bevy: the node placed after both transforms are final, and before UI layout reads it.
+- **PAN157 Corner roof colliders.** The cottage's corner roof tiles (`CottageRoofShinglesConvex`,
+  `...Concave`) each collide as one straight tile's ramp, shifted 0.5 m along the ridge, as in
+  faery, while their models span 2.5 m both ways. A valley is the union of two ramps, so two
+  descriptors fit it; a hip is their intersection, which no descriptor shape makes, so it needs a
+  shape of its own or a hull. PAN3j fixed the same copied ramp on the 2- and 3-wide tiles.
 
 ## Review
 
@@ -272,7 +281,7 @@ were PNGs of the same size as these, so theirs likely carry over.
     error case of `#[require]` (D121) met in a game.
   - The first collider that rises under an actor: as the spears start up, actors whose footprint
     overlaps the trap are woken and pushed sideways out of it (`ActorMotion::push`, as `bump_actors`
-    shoves), before the collider rises, so that none is lifted onto the wall (I85).
+    shoves), before the collider rises, so that none is lifted onto the wall.
   - Picking the binding comes with it: the plate in the world, then its aspect and output, each
     chosen for the author where only one is offered; the popup chooser stays PAN79's.
   - Proved by the player standing on the plate, since there are no followers yet (X131) and nothing
@@ -413,6 +422,55 @@ set an edit is one of (`EditKind`).
   undoable edit (Unreal's Blueprint from selection, Unity's prefab variant). Until then,
   `precinct.py show --label` prints an instance's overrides as catalog JSON. Catalogs mode's New…
   and Clone… (`TODO(PAN28g)` in `catalogs_panel.rs`) add catalog entries the same way.
+- **PAN152 Editor fixes.** Small fixes found in use, each proved by `cargo test` or the editor plan
+  of its area; split by letter if it runs long.
+  - Removing an aspect checks again the formulas of its exemplar and those extending it:
+    `missing_aspects` runs only as a chain loads (`script_components.rs`), so a formula reading the
+    removed aspect's component errors only once the catalog reloads.
+  - A map's + focuses the new entry's empty key, scrolling it into view. Today the entry lands below
+    the panel's scroll, and + does nothing while an empty key is there.
+  - The rotate left and right tools move from the toolbar into the terrain and scenery panels, the
+    only modes where they mean anything.
+  - A `Skin`'s model picker leaves out scenes whose node carries the `feature` extra (PAN28k), so it
+    lists bodies only: D77's reversal without the scene extras it planned.
+  - An instance whose only colliders are animated (`SpearTrapProximity`) draws a selection outline:
+    `ColliderDesc::footprint` takes an animated collider at rest, where it now leaves it out.
+  - An exemplar extending one of another kind (a wall extending `Proto.Container`) is an error as
+    the catalog resolves `extends`.
+  - An actor placed over ground with no colliders falls back to the tier's plane
+    (`PlacementGesture::update`), and `start_actor_physics` waits for a ray down to meet something,
+    so it gets no collider and cannot be picked. Refuse the placement, or start its physics anyway.
+  - `update_se_aspects` queues `UpdateAspects` with `queue_handled`, so an element despawned in the
+    same frame does not panic (seen once in `plans/scenery.py`).
+  - The Cut setting is saved with the other editor settings.
+  - Furniture in `holm-underground` cannot be picked where the same exemplars are above ground;
+    those that fail stand below y = 0, so the pick may stop at a ground plane. Investigated first.
+  - `CliffHintFullWide` (`wall-tiles.exem.json`), a wall with only a `hint` collider, so unseen and
+    unpickable, deleted, in the converter too, or the next conversion brings it back.
+  - Alt held during a wall tool drag erases the rectangle, whatever is chosen, where erasing now
+    takes choosing `(erase)` and then the wall again. Some Linux window managers take Alt-drag.
+  - Markers' overlays get a Show toggle, so the ground under one can be judged in its true color.
+  - `plans/smoke.py`'s floor test raises a floor under actors, who stay embedded, since Rapier's
+    controller depenetrates only when asked for no movement; the test raises one no actor stands on.
+- **PAN153 Zoomed-out editor.** Zoomed all the way out, scenery floats past the loaded ground:
+  parcels and precincts load within one radius (`camera_distance() * 0.75 + 20`), but each rounds it
+  to its own size, so precincts (64 m) reach a precinct further than parcels (16 m). Parcels should
+  reach further than precincts instead, since distant parcels show the terrain work left. Trees
+  limit it: candidates are distant parcels with ground and water but no flora, or with an impostor
+  per tree model, rendered as the contour thumbnails are; at the least, parcels under every loaded
+  precinct, though that is more than the cache's 128 at the widest zoom. Zoomed out, the editor need
+  only stay usable, measured there rather than at `plans/perf.py`'s stops. With it, the view's speed
+  (`CAMERA_SPEED`, `src/input.rs`) scales by the camera's distance over the game's, never below it,
+  so the map is quick to cross zoomed out and play is unchanged.
+- **PAN156 Lighter value text.** Widgets that show a value (list rows, a select's value, an id in a
+  pane) set a weight lighter than buttons, which act. Feathers bundles only Fira Sans Regular and
+  Bold, so Panoply ships Firava ([hellogreg/firava](https://github.com/hellogreg/firava), OFL 1.1),
+  Fira Sans 4.2 made variable, weights 100 to 900, as `Firava.ttf` and `FiravaItalic.ttf`, and sets
+  `FontWeight::LIGHT` on the value text it builds (`chooser.rs`'s rows, `properties.rs`'s summaries
+  and values, `instance_list.rs`'s id), or moves all its text to it. Its text names the families
+  Firava, Fira Sans, Key Symbols, since Firava holds about 450 characters to Fira Sans's 1,700.
+  Checked first: the family name in its name table, and how Bevy's text picks a weight from a
+  variable font. A new asset, so proposed before code.
 
 ## Actors
 
@@ -463,13 +521,13 @@ components and every layer restartable from saved state (R104).
   m, the probe's reach), facing it. A door is clicked the same way. W or S on the way cancels it, as
   for a ground click. An actor is clicked the same way: the skirmisher's Attack (PAN111a), within
   its reach, facing it.
-- **PAN16h Routes in behaviors.** Its first customer is PAN111's henchmen, the first NPCs walking
-  somewhere at once, each asking for a route as PAN17a's click does; PAN134a's lone guardsman asks
-  as the click does, unqueued. A route is searched on the main thread, under a millisecond across
-  the lair and village fixtures (`tests/route.rs`), an unreachable goal included. NPCs' requests
-  wait in a queue, run each frame until a budget is spent, the player's click ahead of them; a
-  search paused across frames, which restarts when a precinct it touched gets a new mesh, only if
-  one search alone exceeds the budget; tasks off the main thread only if both fall short.
+- **PAN16h Route queue.** A queue for NPCs' route requests, for PAN111's henchmen, the first NPCs
+  walking somewhere at once. Goals already ask as PAN17a's click does (PAN134a), and `plan_routes`
+  searches every request the tick it is made, on the main thread, under a millisecond across the
+  lair and village fixtures (`tests/route.rs`), an unreachable goal included. Queued, NPCs' requests
+  run each frame until a budget is spent, the player's click ahead of them; a search paused across
+  frames, which restarts when a precinct it touched gets a new mesh, only if one search alone
+  exceeds the budget; tasks off the main thread only if both fall short.
 - **PAN16k Portals in routes.** *Needs:* PAN4c. The portal area is set per query, open to the
   player's click-to-move routes and closed to NPCs' (R31), as faery's portal areas were.
 - **PAN16i Routing around actors.** Exclusion zones where actors stand (R86): the generator does not
@@ -511,7 +569,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   precinct, named by its label, typed for now. Unlike a Sequence of Travels, the path is an asset
   the author edits, and following it is one body action, routed leg by leg, so the goal is evaluated
   when the action ends or fails, not at each point. Proved in `plans/actors.py`: the guardsman
-  completes two laps of his path, which the author draws with PAN102c beforehand.
+  completes two laps of his path, which the author draws with PAN102c beforehand. Its turns are
+  rounded, where Travel turns on a dime at each point: a turn radius in `travel_actors` at the
+  pace's speed, or the corner cut once within a distance of it, as `passed` allows past a point.
 - **PAN134d Trees in SAGA.** Trees declared as behavior.md's Format has them, in packages that are
   scripted aspects, in place of `instance_trees.rs`: the guardsman's tree moves into a package on
   his instance. `when` and `priority` parse, and PAN134b runs them.
@@ -578,7 +638,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   any depth, a reactive formula, skipped while false and restarted when it turns true (R50); and a
   higher goal pre-empting a lower one's body action. Proved by the guardsman turning to face the
   player within 2 m, a `FaceToward` leaf, and walking on once they leave: saga.md's first character
-  goal. The lab's first stage's guard, beside an open approach a plan walks the player along.
+  goal. The lab's first stage's guard, beside an open approach a plan walks the player along. How a
+  pre-empted Sequence resets decides where a resumed patrol (PAN134h) goes on: its first point, the
+  one it was heading for, or the path's nearest.
 - **PAN134e Pursue.** *Needs:* PAN134b. A moving target (R52): replanning as it moves 1 m, pace by
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
   the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16i's crowd
@@ -638,6 +700,14 @@ for charm in Tambry. faery's looped a Wander of `spooksy.explore` and a 2 s Wait
 for "some doggy thing". `canine.glb`'s clips are combat's and Sleep, so what he can do waits on the
 clips the author makes; the behaviors after the first chunk are X158's.
 
+- **PAN160 Canine clips by script.** Whether Claude can write a rich set of actions for
+  `canine.blend`'s rig, keyframed through bpy in Blender 5.2, headless where possible. Animation is
+  the hardest art for the author, and text-to-motion models do only humans, but a dog's uncanny
+  valley is shallower than a person's, so stylized motion may pass. First the rig read: its bones,
+  their rest poses and the existing clips' ranges. Then a few clips the dog needs: Sniff and Dig for
+  PAN144, a trot, a sit and a stretch, each a new action exported with `blend_export.py`, judged by
+  the author in the game. The finding goes to [notes.md](notes.md): which kinds of motion came out
+  well, which need the author's hand, and the recipe.
 - **PAN144 Spooksy explores.** *Needs:* PAN134e, PAN134i. Three behaviors on PAN134's goals, and one
   native body feature.
   - Explore: a Wander of `spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new clips in
@@ -777,6 +847,20 @@ D111.
   functions and component reads a formula may use, each with a short example. It describes the
   language as it is, not [saga.md](saga.md)'s plans, and later chunks that change the language
   update it.
+- **PAN154 Natives from their signatures.** A native declares its parameters twice, as a `HostParam`
+  list and in the order of its `ctx.arg()` calls, and a mismatch shows only when it runs
+  (`call_native` checks the result's slots, not the arguments). Natives registered from their Rust
+  signature, `|v: Vec3, k: f32| -> f32`, through a trait over function types as Bevy's systems are,
+  deriving both; Bevy's `IntoFunction` boxes each argument, the cost value slots removed. With it,
+  the emitter caches struct layouts in `HostState` by `TypeId`, where it now rebuilds one from
+  `TypeInfo` at every field access (`Emitter::field`, `emit.rs`).
+- **PAN155 SAGA's costs measured.** Two numbers for [notes.md](notes.md) before content depends on
+  them. Compiling: formulas compile as their asset loads, assumed cheap beside I/O; count the
+  formulas the game loads, time a realistic one's compile in a release-mode test, and compare with a
+  precinct's load. If it shows, compile on first evaluation, and a bytecode cache, keyed by the
+  source's hash and a fingerprint of the host, after. Reacting: a synthetic case in `plans/perf.py`,
+  thousands of cells polling and a `proximity` memo under moving actors, at the size
+  [goals.md](goals.md)'s Scale implies, since X90's gate trips only once the cost shows in play.
 
 ## Saves
 
@@ -800,6 +884,16 @@ Arms". faery's `Guardsman.Remarks`, `Guardsman.Dialogue` and `Guardsman.Lunch`
 (`los-data/meta/regional/tambry.json`) and its `Freelunch` quest (`regional/playground.json`) are
 converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
 
+- **PAN150 Items.** Whether inventory items are exemplars or catalog entries, proposed before code.
+  An item is always in a container, a pile if nothing else, which is the entity in the world; its
+  icon, its wielded model and its pile's look show it, and none is the item. Picking up a coin
+  merges it into the stack held: a slot is the item's handle, a count and any state of its own,
+  stacking only without state. The lean: exemplars, for aspects shared with scenery (a book read as
+  a sign is) and `extends` for families, each item type spawned once as an invisible, stateless
+  entity, its aspects resolved there as on any instance; a slot refers to it and is copied by value,
+  and an aspect's action runs on that entity as scenery's do. D90's test would then read "composes
+  aspects, or shares them with things that do".
+
 - **PAN120a Dialogue.** *Needs:* PAN134b. Dialogue sets, in the text format
   [Exemplars.md](Exemplars.md)'s Dialogue text leans toward (D143), checked as they load, and a
   native conversation controller on faery's rules ([behavior.md](behavior.md), Behavior packages),
@@ -812,10 +906,10 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   gestures while it is open, and ends its part however the conversation ends. Where the line between
   native and scripted steps falls is this chunk's to find. The guardsman, on PAN134h's patrol, stops
   for it, and walks on after. Option conditions are on-demand formulas (D116).
-- **PAN120b Quest and inventory.** *Needs:* PAN120a. The `Quest` catalog kind and quest state:
-  stages whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from dialogue
-  by `gostage`, and a stage's entry taking the lunch from the player. A native `Inventory` with
-  `has_item` and host commands to give and remove items, X42's items. The lunch in a stone
+- **PAN120b Quest and inventory.** *Needs:* PAN120a, PAN150. The `Quest` catalog kind and quest
+  state: stages whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from
+  dialogue by `gostage`, and a stage's entry taking the lunch from the player. A native `Inventory`
+  with `has_item` and host commands to give and remove items, X42's items. The lunch in a stone
   sarcophagus near the guardsman. Settled in the chunk: whether a quest is JSON with embedded
   formulas, as faery's were and as json-schema completion serves, or a SAGA module; whether taking
   the lunch uses PAN106's container screen or a plain Take; and X123, whose gate this quest meets.
@@ -865,6 +959,14 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   Mac logs "GPU preprocessing is fully supported"). Measure `AT=portal plans/ablate.py` with and
   without it, on the Mac and on Aerdra, and check that flora shadows and outlines still draw. If it
   pays, the instancing above may not be needed.
+- **PAN151 Retained physics gizmos.** F3's cost grows with everything the session has loaded: each
+  frame, rapier's `debug_render` turns every collider in the realm into immediate-mode lines, and
+  scenery colliders are drawn for every loaded precinct, shown or not (`debug_views.rs`). In
+  `plans/smoke.py` on battery, F3 frames ran 21 to 28 ms, and about 3 FPS after a visit to the stick
+  village. Retained gizmos (`GizmoAsset`, `Gizmo`) instead, built once per parcel or precinct from
+  rapier's lines grouped by owner, as the owner's child, so a hidden owner hides its lines and F3
+  and the group checkboxes only switch visibility; actors' capsules stay immediate. Checked first:
+  whether retained gizmos are frustum-culled or only follow `Visibility`.
 
 ## Plans
 
@@ -877,6 +979,10 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   `caffeinate -i` stops only idle system sleep, so the driver starts `caffeinate -d -w <game pid>`
   on macOS to keep the display awake for the game's life, and an equivalent (`systemd-inhibit`) on
   Aerdra.
+- **PAN158 Hitch log per plan.** `plans/scroll.py` turns on the hitch log by setting
+  `PANOPLY_HITCH_LOG` in `os.environ` when it is imported, and a directory run imports every plan
+  into one process, so each plan after it logs hitches too. Set it only for `scroll.py`'s own
+  launch, if the driver takes a per-plan environment, or for every plan.
 
 ## Technical debt
 
@@ -928,19 +1034,23 @@ sooner when it bites.
   together once the person, who knows when the checkout is done, says so; one with unsaved edits
   says so, and keeping the edits lets the next save overwrite the file. Assets another app makes
   (models from Blender, shaders, textures) stay reloaded as they change. It would end the save
-  barrier, I79's late reload and likely PAN91's second one, and two symptoms of the echo: in
-  `plans/smoke.py` a catalog written back by the plan reloaded 0.11 s after the next save, the
-  barrier took it for that save's reload, and the real one then overwrote the undo that followed
-  (`saved_diff`, PAN94's runs); and each catalog save respawns the models of every element of that
-  catalog (`rebuild_changed_se_aspects`, `spawn_se_models`), so the walls in view vanish for a few
-  frames. Propose before code, settling: whether a source's watcher can be wrapped; plans restoring
-  files, which then arrive as outside changes; and external ids written into memory at save rather
-  than arriving with the reload (D88). The alternative: a second source over `assets/` with no
-  watcher for the editor's assets, an outside change then needing a restart or a reload command,
-  whose cost is paths that cross sources (precincts name exemplars as plain paths, catalogs extend
-  relative to themselves). An upstream one: the asset server skipping the reload of a file it wrote
-  through its own `AssetWriter` ([bevy#26572](https://github.com/bevyengine/bevy/issues/26572));
-  check it first.
+  barrier, a late reload undoing edits made since the save, and likely PAN91's second one, and two
+  symptoms of the echo: in `plans/smoke.py` a catalog written back by the plan reloaded 0.11 s after
+  the next save, the barrier took it for that save's reload, and the real one then overwrote the
+  undo that followed (`saved_diff`, PAN94's runs); and each catalog save respawns the models of
+  every element of that catalog (`rebuild_changed_se_aspects`, `spawn_se_models`), so the walls in
+  view vanish for a few frames. Propose before code, settling: whether a source's watcher can be
+  wrapped; plans restoring files, which then arrive as outside changes; and external ids written
+  into memory at save rather than arriving with the reload (D88). The alternative: a second source
+  over `assets/` with no watcher for the editor's assets, an outside change then needing a restart
+  or a reload command, whose cost is paths that cross sources (precincts name exemplars as plain
+  paths, catalogs extend relative to themselves). An upstream one: the asset server skipping the
+  reload of a file it wrote through its own `AssetWriter`
+  ([bevy#26572](https://github.com/bevyengine/bevy/issues/26572)); check it first.
+- **PAN159 Unlit extension kept.** `pipeline.ts` sets `KHR_materials_unlit` on `black` and `unlit`
+  materials, but the extension is not registered on the `NodeIO`, so gltf-transform drops it on
+  writing, with a warning the error-only logger hides; those materials work only through their
+  extras at runtime. Register it, and let warnings through.
 
 ## Sweeps
 

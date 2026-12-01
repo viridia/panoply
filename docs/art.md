@@ -1,0 +1,33 @@
+# Art
+
+The author's own tasks: art, data only the author can judge, and fixes made in Blender. Moved here
+from [issues.md](issues.md) with their ids, so sessions do not read them at orient. An entry leaves
+when done; numbers come from issues.md's counter.
+
+- **I6** Two female gait clips in `humanoid-armature.glb` look broken in catwalk: `WalkFastFemale`
+  has stiff arms (perhaps a bad bone export), and `RunFemale` is broken. Female archetypes' `Run`
+  plays `RunMale` meanwhile; `WalkFast` still plays `WalkFastFemale`. After PAN48's re-export from
+  Blender 5.2, `RunFemale` looks odd but no longer broken, though its poses compare equal to the 3.5
+  export's.
+- **I18** `humanoid-armature.blend`'s `Face` and `Eyes` materials read `face-texture.png` from the
+  old `fta-tiles` repo, which is nowhere on this machine, so `HumanMaleForm` exports without that
+  texture. Find the image in faery's assets under another name, or drop the texture.
+- **I21** The chaparral biome has no ground texture: `GroundMaterialCache::get_material` leaves its
+  surface out of the layers, so the ground fades to bare dirt toward a chaparral corner. faery
+  painted it as moss is painted, with its own texture, between taiga and sand.
+- **I23** The marble palace's walls are smooth-shaded in many places that should be flat. Possibly
+  from PAN50's move to 5.2, which replaced Auto Smooth: comparing a wall's vertex count in the 3.5
+  and 5.2 exports would tell, and if so other scenery may share it. A batch repair leaves out the
+  stick walls, whose smooth shading looks good. Hard edges split the normals `outline.wesl` extrudes
+  along, so check the corners for cracks (PAN23).
+- **I55** Two floors differ from faery's `floor-tiles.json`: `RoughStone` uses `rough-stone.png`
+  with no raise where faery used `rough-stone-warm.png` raised 0.02, and `IceCavefloor` has
+  `sides: false` where faery drew its sides. Which is meant is the author's call; the catalog keeps
+  Panoply's.
+- **I72** Five portals have no target: in the playground, `sp1`, `mbep1` and `mbep2` (`p000-p000`)
+  and `kwbp0` (`p002-p000`) name no realm; in `holm-underground/p016-p013`, a portal with no
+  instance id targets `holm-overland` at `[0, 0, 0]`. Set them by hand once PAN4d's portal chooser
+  lands, or delete the test portals no one needs.
+- **I110** The guardsman's `Dance1` puts his arm through the lair's wall at his path's north-east
+  corner: the clip, AI-generated, wanders from the origin. A clip that stays in place, or a pose
+  corner further from the wall; the fix may not be art alone.
