@@ -13,7 +13,7 @@ use bevy::{
     prelude::*,
 };
 use panoply_core::metrics::PRECINCT_SIZE_F;
-use panoply_scenery::precinct::Precinct;
+use panoply_scenery::{precinct::Precinct, Door, DoorState, LockState, SceneryMarks};
 use thiserror::Error;
 
 use crate::{NavAreaKind, NavEdge, NavMesh, PrecinctNavMesh, PrecinctSide};
@@ -42,19 +42,59 @@ pub struct NavCosts {
     pub door: f32,
     pub path: f32,
     pub portal: f32,
+    /// What opening a shut door on the way costs, once, as meters walked.
+    pub shut_door: f32,
 }
 
 impl Default for NavCosts {
-    /// Footpaths at half price, as faery's routes preferred them; portals closed until crossing
-    /// them is built.
+    /// Footpaths at half price, as faery's routes preferred them, and a shut door a meter's walk,
+    /// as faery's; portals closed until crossing them is built.
     fn default() -> Self {
         Self {
             walkable: 1.,
             door: 1.,
             path: 0.5,
             portal: f32::INFINITY,
+            shut_door: 1.,
         }
     }
+}
+
+/// What a route may do at a door, as the door is when the route is asked for: a door does not
+/// change during one search.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DoorPassage {
+    /// Open: crossed as any floor.
+    Open,
+    /// Shut, and the route opens it, from the one of its use marks on the near side, and shuts
+    /// it behind from the one on the far side. Its marks are in world coordinates.
+    Openable { marks: Vec<Vec3> },
+    /// Shut, and the route may not open it: locked, or not for routes to open.
+    Shut,
+}
+
+/// A shut door a route opens: the waypoint it is opened from, and the one it is shut from behind,
+/// if the route goes on past it and the door has a mark there.
+#[derive(Debug, Clone, PartialEq, Reflect)]
+pub struct RouteDoor {
+    pub door: Entity,
+    pub near: usize,
+    pub far: Option<usize>,
+}
+
+/// What an actor does at the end of a leg of its route.
+#[derive(Debug, Clone, Copy, PartialEq, Reflect)]
+pub struct DoorStop {
+    pub door: Entity,
+    /// True to open the door, false to shut it.
+    pub open: bool,
+}
+
+/// A stretch of a route between door stops: its turns, then the stop at its end, if any.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RouteLeg {
+    pub turns: Vec<Vec3>,
+    pub then: Option<DoorStop>,
 }
 
 impl NavCosts {
@@ -99,27 +139,65 @@ pub struct Route {
     /// Whether the last waypoint is within reach of the goal, rather than only the nearest point
     /// a route could get to.
     pub reached: bool,
+    /// The shut doors it opens, in the order it comes to them.
+    pub doors: Vec<RouteDoor>,
 }
 
 impl Route {
     /// The points where the route's heading changes, seen from above, and its ends: all that
     /// following it needs.
     pub fn turns(&self) -> Vec<Vec3> {
-        let points = &self.waypoints;
-        let mut kept: Vec<Vec3> = points.first().copied().into_iter().collect();
-        for (i, &p) in points.iter().enumerate().skip(1) {
-            let from = *kept.last().unwrap();
-            let straight = points.get(i + 1).is_some_and(|&next| {
-                let (a, b) = ((p - from).xz(), (next - p).xz());
-                cross(a.normalize_or_zero(), b.normalize_or_zero()).abs() < TURN_EPSILON
-                    && a.dot(b) > 0.
-            });
-            if !straight {
-                kept.push(p);
-            }
-        }
-        kept
+        turns(&self.waypoints)
     }
+
+    /// The route split at its door stops, each leg's turns ending where the actor stops, and the
+    /// next starting there.
+    pub fn legs(&self) -> Vec<RouteLeg> {
+        let mut stops: Vec<(usize, DoorStop)> = self
+            .doors
+            .iter()
+            .flat_map(|door| {
+                let stop = |open| DoorStop {
+                    door: door.door,
+                    open,
+                };
+                std::iter::once((door.near, stop(true)))
+                    .chain(door.far.map(|far| (far, stop(false))))
+            })
+            .collect();
+        stops.sort_by_key(|(index, _)| *index);
+        let mut legs = Vec::with_capacity(stops.len() + 1);
+        let mut start = 0;
+        for (index, stop) in stops {
+            legs.push(RouteLeg {
+                turns: turns(&self.waypoints[start..=index]),
+                then: Some(stop),
+            });
+            start = index;
+        }
+        legs.push(RouteLeg {
+            turns: turns(&self.waypoints[start.min(self.waypoints.len())..]),
+            then: None,
+        });
+        legs
+    }
+}
+
+/// The points of `points` where the heading changes, seen from above, and its ends.
+fn turns(points: &[Vec3]) -> Vec<Vec3> {
+    let mut kept: Vec<Vec3> = points.first().copied().into_iter().collect();
+    for (i, &p) in points.iter().enumerate().skip(1) {
+        let from = *kept.last().unwrap();
+        let straight = points.get(i + 1).is_some_and(|&next| {
+            let (a, b) = ((p - from).xz(), (next - p).xz());
+            cross(a.normalize_or_zero(), b.normalize_or_zero()).abs() < TURN_EPSILON
+                && a.dot(b) > 0.
+        });
+        if !straight {
+            kept.push(p);
+        }
+    }
+    kept
 }
 
 /// The sine of the smallest angle [`Route::turns`] counts as a turn.
@@ -153,7 +231,21 @@ pub enum PrecinctMesh<'m> {
 #[derive(SystemParam)]
 pub struct NavRoutes<'w, 's> {
     precincts: Query<'w, 's, (&'static Precinct, Option<&'static PrecinctNavMesh>)>,
+    doors: Query<
+        'w,
+        's,
+        (
+            &'static Door,
+            &'static DoorState,
+            Option<&'static LockState>,
+            Option<&'static SceneryMarks>,
+            &'static GlobalTransform,
+        ),
+    >,
 }
+
+/// The name of the marks a door is opened from, one on each side.
+const USE_MARKS: &str = "use";
 
 impl NavRoutes<'_, '_> {
     pub fn route(&self, realm: Entity, query: &RouteQuery) -> Result<Route, RouteError> {
@@ -169,8 +261,27 @@ impl NavRoutes<'_, '_> {
                 Some(None) => PrecinctMesh::NotReady,
                 Some(Some(mesh)) => PrecinctMesh::Ready(mesh),
             },
+            |door| self.passage(door),
             query,
         )
+    }
+
+    /// What a route may do at `door`, `None` if it is gone.
+    fn passage(&self, door: Entity) -> Option<DoorPassage> {
+        let (config, state, lock, marks, transform) = self.doors.get(door).ok()?;
+        Some(if state.open {
+            DoorPassage::Open
+        } else if !config.routes_open || lock.is_some_and(|lock| lock.locked) {
+            DoorPassage::Shut
+        } else {
+            let marks = marks
+                .and_then(|marks| marks.0.get(USE_MARKS))
+                .into_iter()
+                .flatten()
+                .map(|&mark| transform.transform_point(mark))
+                .collect();
+            DoorPassage::Openable { marks }
+        })
     }
 }
 
@@ -385,9 +496,12 @@ impl Ord for Open {
     }
 }
 
-/// The route for `query` over the meshes `meshes` gives by precinct.
+/// The route for `query` over the meshes `meshes` gives by precinct, through the doors as `doors`
+/// gives what each allows, `None` for one gone, which is passed as no door. Each door is asked
+/// once. A door in a mesh without entities is no door.
 pub fn find_route<'m>(
     meshes: impl Fn(IVec2) -> PrecinctMesh<'m>,
+    doors: impl Fn(Entity) -> Option<DoorPassage>,
     query: &RouteQuery,
 ) -> Result<Route, RouteError> {
     let (start_coords, start_polygon, start) =
@@ -411,6 +525,13 @@ pub fn find_route<'m>(
         PrecinctMesh::Ready(mesh) => mesh,
         _ => unreachable!("a node in a precinct without a mesh"),
     };
+    // The door a polygon lies under, as its element.
+    let door_of = |coords: IVec2, polygon: u32| {
+        let mesh = mesh(coords);
+        let index = mesh.polygons[polygon as usize].door?;
+        mesh.doors.as_ref()?.get(index as usize).copied()
+    };
+    let mut passages: HashMap<Entity, Option<DoorPassage>> = HashMap::new();
 
     let mut nodes = vec![Node {
         coords: start_coords,
@@ -487,16 +608,26 @@ pub fn find_route<'m>(
             }
         }
 
+        let here_door = door_of(coords, polygon);
         for crossing in crossings.drain(..) {
             let area = mesh(crossing.coords).polygons[crossing.polygon as usize].area;
             if !query.costs.of(area).is_finite() {
                 continue;
             }
+            // Opening a shut door costs once, entering it, not from one of its leaves to the next.
+            let door = door_of(crossing.coords, crossing.polygon);
+            let passage =
+                door.and_then(|door| passages.entry(door).or_insert_with(|| doors(door)).as_ref());
+            let toll = match passage {
+                Some(DoorPassage::Shut) => continue,
+                Some(DoorPassage::Openable { .. }) if door != here_door => query.costs.shut_door,
+                _ => 0.,
+            };
             let entry = entry_point(crossing.right, crossing.left, nodes[here].entry, goal);
             if !in_bounds(entry) {
                 continue;
             }
-            let cost = nodes[here].cost + nodes[here].entry.distance(entry) * area_cost;
+            let cost = nodes[here].cost + nodes[here].entry.distance(entry) * area_cost + toll;
             let key = (crossing.coords, crossing.polygon);
             let node = Node {
                 coords: crossing.coords,
@@ -533,19 +664,128 @@ pub fn find_route<'m>(
         }
     }
     let (_, last, end) = nearest;
-    let mut portals = vec![(end, end)];
+    let mut path = Vec::new();
     let mut node = Some(last);
     while let Some(i) = node {
-        portals.push(nodes[i].crossing);
+        path.push(i);
         node = nodes[i].parent;
     }
-    // The start node's crossing is the start itself.
-    portals.reverse();
+    path.reverse();
+    // Portal `k` enters the polygon of `path[k]`, the start node's being the start itself; the
+    // last is the end.
+    let mut portals: Vec<_> = path.iter().map(|&i| nodes[i].crossing).collect();
+    portals.push((end, end));
+
+    // The shut doors on the way, each a run of its polygons, one per leaf. One the route starts
+    // in is walked out of, not opened. Each opened door cuts the route at its marks, as points on
+    // the route's polygons: `cuts` holds each cut's polygon, as an index into `path`, and point.
+    let polygon_door = |k: usize| door_of(nodes[path[k]].coords, nodes[path[k]].polygon);
+    let points_of = |k: usize| {
+        polygon_points(
+            mesh(nodes[path[k]].coords),
+            nodes[path[k]].coords,
+            nodes[path[k]].polygon,
+        )
+    };
+    // How far `point` is from polygon `k`, seen from above: 0 inside it.
+    let off = |k: usize, point: Vec3| {
+        closest_point(&points_of(k), point)
+            .xz()
+            .distance(point.xz())
+    };
+    let start_door = polygon_door(0);
+    let mut cuts = vec![(0, start)];
+    // Each door, with the indices into `cuts` of its marks.
+    let mut opened = Vec::new();
+    let mut k = 1;
+    while k < path.len() {
+        let Some(door) = polygon_door(k).filter(|&door| Some(door) != start_door) else {
+            k += 1;
+            continue;
+        };
+        let mut exit = k + 1;
+        while exit < path.len() && polygon_door(exit) == Some(door) {
+            exit += 1;
+        }
+        let Some(Some(DoorPassage::Openable { marks })) = passages.get(&door) else {
+            k = exit;
+            continue;
+        };
+        let after_cut = cuts.last().map_or(0, |&(at, _)| at);
+        // The mark on the near side is the one nearest the polygon before the door, found on the
+        // route's polygons back to the last cut; one on none of them is moved onto that polygon.
+        // A door without marks is opened from the middle of its threshold.
+        let nearest = |k: usize, marks: &mut dyn Iterator<Item = Vec3>| {
+            marks.min_by(|&m, &n| off(k, m).total_cmp(&off(k, n)))
+        };
+        let threshold = portals[k].0.lerp(portals[k].1, 0.5);
+        let near = nearest(k - 1, &mut marks.iter().copied()).unwrap_or(threshold);
+        let near_cut = (after_cut..k)
+            .rev()
+            .find(|&i| off(i, near) < ON_POLYGON)
+            .map_or((k - 1, closest_point(&points_of(k - 1), near)), |i| {
+                (i, near)
+            });
+        if near_cut.0 < after_cut {
+            // Before the last door's far mark: too close behind it to stop for this one.
+            k = exit;
+            continue;
+        }
+        // The far side's, likewise, on the polygons after the door, unless the route ends in it.
+        let far_cut = (exit < path.len())
+            .then(|| {
+                let others = &mut marks.iter().copied().filter(|&m| !same(m, near));
+                nearest(exit, others)
+            })
+            .flatten()
+            .map(|far| {
+                (exit..path.len())
+                    .find(|&j| off(j, far) < ON_POLYGON)
+                    .map_or((exit, closest_point(&points_of(exit), far)), |j| (j, far))
+            });
+        cuts.push(near_cut);
+        let near_index = cuts.len() - 1;
+        let far_index = far_cut.map(|cut| {
+            cuts.push(cut);
+            cuts.len() - 1
+        });
+        opened.push((door, near_index, far_index));
+        k = exit;
+    }
+    cuts.push((path.len() - 1, end));
+
+    // Each stretch between cuts pulled taut on its own, through the portals between: so a stop is
+    // walked to straight, not reached by a step aside from a line drawn past it.
+    let mut waypoints: Vec<Vec3> = Vec::new();
+    let mut cut_points = Vec::with_capacity(cuts.len());
+    cut_points.push(0);
+    for pair in cuts.windows(2) {
+        let ((from_at, from), (to_at, to)) = (pair[0], pair[1]);
+        let mut stretch = vec![(from, from)];
+        stretch.extend_from_slice(&portals[from_at + 1..=to_at]);
+        stretch.push((to, to));
+        let points = route_through(&stretch);
+        let skip = usize::from(waypoints.last().is_some_and(|&last| same(last, points[0])));
+        waypoints.extend_from_slice(&points[skip..]);
+        cut_points.push(waypoints.len() - 1);
+    }
+    let doors = opened
+        .into_iter()
+        .map(|(door, near, far)| RouteDoor {
+            door,
+            near: cut_points[near],
+            far: far.map(|far| cut_points[far]),
+        })
+        .collect();
     Ok(Route {
-        waypoints: route_through(&portals),
+        waypoints,
         reached,
+        doors,
     })
 }
+
+/// How far from a polygon, seen from above, a point is still on it, in meters.
+const ON_POLYGON: f32 = 1e-3;
 
 /// Where the search enters a polygon through the crossing from `right` to `left`: the point on it
 /// that makes the walk from `from` through it to `goal` shortest, seen from above. Where the line
@@ -764,7 +1004,7 @@ mod tests {
     #[test]
     fn within_one_polygon_the_route_is_straight() {
         let mesh = grid(&[(3, 3)], walkable);
-        let route = find_route(one(&mesh), &query((3.2, 3.2), (3.8, 3.7))).unwrap();
+        let route = route_of(one(&mesh), &query((3.2, 3.2), (3.8, 3.7))).unwrap();
         assert!(route.reached);
         assert_eq!(flat(&route.waypoints), [(3.2, 3.2), (3.8, 3.7)]);
     }
@@ -773,7 +1013,7 @@ mod tests {
     fn a_straight_corridor_needs_no_corners() {
         let cells: Vec<_> = (0..6).map(|x| (x + 2, 2)).collect();
         let mesh = grid(&cells, walkable);
-        let route = find_route(one(&mesh), &query((2.5, 2.5), (7.5, 2.8))).unwrap();
+        let route = route_of(one(&mesh), &query((2.5, 2.5), (7.5, 2.8))).unwrap();
         assert_eq!(turns(&route), [(2.5, 2.5), (7.5, 2.8)]);
         // A point on each of the five edges crossed.
         assert_eq!(route.waypoints.len(), 7, "{route:?}");
@@ -791,7 +1031,7 @@ mod tests {
         let mut asked = query((1.5, 2.5), (6.5, 2.5));
         asked.start.y = height(1.5);
         asked.goal.y = height(6.5);
-        let route = find_route(one(&mesh), &asked).unwrap();
+        let route = route_of(one(&mesh), &asked).unwrap();
         assert!(route.reached);
         for p in &route.waypoints {
             assert!(
@@ -815,7 +1055,7 @@ mod tests {
     fn the_route_turns_at_the_inside_corner() {
         let mesh = ell();
         for (start, goal) in [((2.5, 2.5), (6.5, 6.5)), ((6.5, 6.5), (2.5, 2.5))] {
-            let route = find_route(one(&mesh), &query(start, goal)).unwrap();
+            let route = route_of(one(&mesh), &query(start, goal)).unwrap();
             let points = turns(&route);
             assert_eq!(points.len(), 3, "{points:?}");
             assert!(near(points[1], (6., 3.)), "{points:?}");
@@ -838,12 +1078,12 @@ mod tests {
             }
         };
         let mesh = grid(&cells, path);
-        let route = find_route(one(&mesh), &query((2.5, 2.5), (2.5, 12.5))).unwrap();
+        let route = route_of(one(&mesh), &query((2.5, 2.5), (2.5, 12.5))).unwrap();
         assert!(route.waypoints.iter().any(|p| p.x > 3.), "{route:?}");
 
         // Without the footpath, the straight way.
         let mesh = grid(&cells, walkable);
-        let route = find_route(one(&mesh), &query((2.5, 2.5), (2.5, 12.5))).unwrap();
+        let route = route_of(one(&mesh), &query((2.5, 2.5), (2.5, 12.5))).unwrap();
         assert!(route.waypoints.iter().all(|p| p.x < 3.), "{route:?}");
     }
 
@@ -859,7 +1099,7 @@ mod tests {
             }
         };
         let mesh = grid(&cells, portal);
-        let route = find_route(one(&mesh), &query((2.5, 2.2), (4.5, 2.2))).unwrap();
+        let route = route_of(one(&mesh), &query((2.5, 2.2), (4.5, 2.2))).unwrap();
         assert!(route.reached);
         assert!(route.waypoints.iter().any(|p| p.z >= 3.), "{route:?}");
     }
@@ -867,7 +1107,7 @@ mod tests {
     #[test]
     fn an_unreachable_goal_ends_at_the_nearest_point() {
         let mesh = grid(&[(2, 2), (3, 2)], walkable);
-        let route = find_route(one(&mesh), &query((2.5, 2.5), (6., 2.5))).unwrap();
+        let route = route_of(one(&mesh), &query((2.5, 2.5), (6., 2.5))).unwrap();
         assert!(!route.reached);
         assert!(near(*flat(&route.waypoints).last().unwrap(), (4., 2.5)));
     }
@@ -877,7 +1117,7 @@ mod tests {
         let mesh = grid(&[(2, 2), (3, 2)], walkable);
         let mut asked = query((2.5, 2.5), (5., 2.5));
         asked.reach = 1.2;
-        let route = find_route(one(&mesh), &asked).unwrap();
+        let route = route_of(one(&mesh), &asked).unwrap();
         assert!(route.reached);
         assert!(near(*flat(&route.waypoints).last().unwrap(), (4., 2.5)));
     }
@@ -885,7 +1125,7 @@ mod tests {
     #[test]
     fn a_start_off_the_mesh_fails() {
         let mesh = grid(&[(2, 2)], walkable);
-        let result = find_route(one(&mesh), &query((10., 10.), (2.5, 2.5)));
+        let result = route_of(one(&mesh), &query((10., 10.), (2.5, 2.5)));
         assert_eq!(result, Err(RouteError::StartOffMesh));
     }
 
@@ -905,7 +1145,7 @@ mod tests {
             (1, 0) => PrecinctMesh::Ready(&east),
             _ => PrecinctMesh::Missing,
         };
-        let route = find_route(meshes, &query((63.5, 2.5), (64.5, 6.5))).unwrap();
+        let route = route_of(meshes, &query((63.5, 2.5), (64.5, 6.5))).unwrap();
         assert!(route.reached);
         let crossing = route
             .waypoints
@@ -929,7 +1169,7 @@ mod tests {
             (1, 0) => PrecinctMesh::NotReady,
             _ => PrecinctMesh::Missing,
         };
-        let result = find_route(meshes, &query((63.5, 2.5), (64.5, 6.5)));
+        let result = route_of(meshes, &query((63.5, 2.5), (64.5, 6.5)));
         assert_eq!(result, Err(RouteError::NotReady(IVec2::new(1, 0))));
     }
 
@@ -981,7 +1221,7 @@ mod tests {
             ((5, 3, 7, 5), [N(4), N(2), W, W]),
         ]);
         assert_eq!(mesh.check(), Ok(()));
-        let route = find_route(one(&mesh), &query((2., 6.), (6., 6.))).unwrap();
+        let route = route_of(one(&mesh), &query((2., 6.), (6., 6.))).unwrap();
         assert!(route.reached);
         assert_eq!(turns(&route), [(2., 6.), (6., 6.)], "{route:?}");
     }
@@ -1003,5 +1243,156 @@ mod tests {
         let corners: Vec<_> = funnel(&portals).into_iter().map(|(p, _)| p).collect();
         assert_eq!(flat(&corners), [(0., 0.), (4., 0.)]);
         assert_eq!(route_through(&portals).len(), 5);
+    }
+
+    /// A corridor along x from cell 2 to cell 8 on row 2, its cell 5 a doorway, the door
+    /// `door()` with a use mark either side of it.
+    fn doorway() -> NavMesh {
+        let cells: Vec<_> = (2..9).map(|x| (x, 2)).collect();
+        let mut mesh = grid(&cells, |x, _| {
+            if x == 5 {
+                NavAreaKind::Door
+            } else {
+                NavAreaKind::Walkable
+            }
+        });
+        mesh.doors = Some(vec![door()]);
+        mesh
+    }
+
+    fn door() -> Entity {
+        Entity::from_raw_u32(7).unwrap()
+    }
+
+    /// The door's marks, half a meter before it and after it along x.
+    fn marks() -> Vec<Vec3> {
+        vec![Vec3::new(6.5, 0., 2.5), Vec3::new(4.5, 0., 2.5)]
+    }
+
+    fn openable(_: Entity) -> Option<DoorPassage> {
+        Some(DoorPassage::Openable { marks: marks() })
+    }
+
+    #[test]
+    fn a_shut_door_is_opened_from_its_near_mark_and_shut_from_its_far() {
+        let mesh = doorway();
+        let route = find_route(one(&mesh), openable, &query((2.5, 2.5), (8.5, 2.5))).unwrap();
+        assert!(route.reached);
+        let [stop] = route.doors.as_slice() else {
+            panic!("{route:?}");
+        };
+        assert_eq!(stop.door, door());
+        let opened_at = route.waypoints[stop.near];
+        let shut_at = route.waypoints[stop.far.unwrap()];
+        assert!(near((opened_at.x, opened_at.z), (4.5, 2.5)), "{route:?}");
+        assert!(near((shut_at.x, shut_at.z), (6.5, 2.5)), "{route:?}");
+        // The legs: up to the near mark, on through the door to the far mark, then the rest.
+        let legs = route.legs();
+        let ends: Vec<_> = legs
+            .iter()
+            .map(|leg| leg.then.map(|stop| stop.open))
+            .collect();
+        assert_eq!(ends, [Some(true), Some(false), None]);
+        assert_eq!(flat(&legs[0].turns), [(2.5, 2.5), (4.5, 2.5)]);
+        assert_eq!(flat(&legs[1].turns), [(4.5, 2.5), (6.5, 2.5)]);
+        assert_eq!(flat(&legs[2].turns), [(6.5, 2.5), (8.5, 2.5)]);
+
+        // The other way, the marks change places.
+        let route = find_route(one(&mesh), openable, &query((8.5, 2.5), (2.5, 2.5))).unwrap();
+        let stop = &route.doors[0];
+        let at = |index: usize| flat(&route.waypoints[index..=index])[0];
+        assert!(near(at(stop.near), (6.5, 2.5)), "{route:?}");
+        assert!(near(at(stop.far.unwrap()), (4.5, 2.5)), "{route:?}");
+    }
+
+    #[test]
+    fn an_open_door_or_a_gone_one_has_no_stops() {
+        let mesh = doorway();
+        let open: fn(Entity) -> Option<DoorPassage> = |_| Some(DoorPassage::Open);
+        let gone: fn(Entity) -> Option<DoorPassage> = |_| None;
+        for doors in [open, gone] {
+            let route = find_route(one(&mesh), doors, &query((2.5, 2.5), (8.5, 2.5))).unwrap();
+            assert!(route.reached);
+            assert!(route.doors.is_empty(), "{route:?}");
+            assert_eq!(turns(&route), [(2.5, 2.5), (8.5, 2.5)]);
+        }
+    }
+
+    #[test]
+    fn a_shut_door_blocks_and_costs_less_than_a_long_way_round() {
+        // The corridor, and a way round the door through row 4, joined by columns 2 and 8.
+        let mut cells: Vec<_> = (2..9).map(|x| (x, 2)).collect();
+        cells.extend((2..9).map(|x| (x, 4)));
+        cells.extend([(2, 3), (8, 3)]);
+        let mut mesh = grid(&cells, |x, z| {
+            if (x, z) == (5, 2) {
+                NavAreaKind::Door
+            } else {
+                NavAreaKind::Walkable
+            }
+        });
+        mesh.doors = Some(vec![door()]);
+        let asked = query((2.5, 2.5), (8.5, 2.5));
+        let shut = find_route(one(&mesh), |_| Some(DoorPassage::Shut), &asked).unwrap();
+        assert!(shut.reached && shut.doors.is_empty());
+        assert!(shut.waypoints.iter().any(|p| p.z > 4. - 1e-3), "{shut:?}");
+        // The way round is about 2.5 m longer, more than opening the door's 1, less than 10.
+        let opened = find_route(one(&mesh), openable, &asked).unwrap();
+        assert_eq!(opened.doors.len(), 1, "{opened:?}");
+        let mut dear = asked.clone();
+        dear.costs.shut_door = 10.;
+        let round = find_route(one(&mesh), openable, &dear).unwrap();
+        assert!(round.doors.is_empty(), "{round:?}");
+    }
+
+    #[test]
+    fn a_door_approached_at_an_angle_is_walked_to_straight() {
+        // A room from x 0 to 5, z 0 to 5, the door at cell (5, 2) in its east wall, and a
+        // corridor beyond it to x 9. Its marks are off the threshold's middle, to one side. From
+        // the room's far corner, a line pulled taut through the doorway would bend at the door
+        // frame, at (5, 2), and the near mark would be a step aside from it.
+        let mut cells: Vec<_> = (0..5).flat_map(|x| (0..5).map(move |z| (x, z))).collect();
+        cells.extend((5..9).map(|x| (x, 2)));
+        let mut mesh = grid(&cells, |x, _| {
+            if x == 5 {
+                NavAreaKind::Door
+            } else {
+                NavAreaKind::Walkable
+            }
+        });
+        mesh.doors = Some(vec![door()]);
+        let marks = |_| {
+            Some(DoorPassage::Openable {
+                marks: vec![Vec3::new(4.4, 0., 2.3), Vec3::new(6.6, 0., 2.3)],
+            })
+        };
+        let route = find_route(one(&mesh), marks, &query((0.5, 0.5), (8.5, 2.5))).unwrap();
+        assert!(route.reached);
+        let legs = route.legs();
+        assert_eq!(legs.len(), 3, "{route:?}");
+        // The first leg reaches the mark without passing it: no corner at the door frame. (The
+        // grid's chain of squares bends it on the way, as a real mesh's larger polygons would not.)
+        let first = flat(&legs[0].turns);
+        assert_eq!(*first.last().unwrap(), (4.4, 2.3), "{route:?}");
+        assert!(first.iter().all(|&(x, _)| x <= 4.4), "{route:?}");
+        assert_eq!(flat(&legs[1].turns), [(4.4, 2.3), (6.6, 2.3)], "{route:?}");
+        assert_eq!(legs[2].turns.len(), 2, "{route:?}");
+    }
+
+    #[test]
+    fn a_route_ending_in_the_doorway_opens_and_does_not_shut() {
+        let mesh = doorway();
+        let route = find_route(one(&mesh), openable, &query((2.5, 2.5), (5.5, 2.5))).unwrap();
+        assert!(route.reached);
+        assert_eq!(route.doors.len(), 1, "{route:?}");
+        assert_eq!(route.doors[0].far, None);
+        assert_eq!(route.legs().len(), 2);
+    }
+
+    fn route_of<'m>(
+        meshes: impl Fn(IVec2) -> PrecinctMesh<'m>,
+        query: &RouteQuery,
+    ) -> Result<Route, RouteError> {
+        find_route(meshes, |_| None, query)
     }
 }

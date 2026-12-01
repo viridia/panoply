@@ -198,8 +198,7 @@ impl ColliderDesc {
     /// element's x and z, turned with its facing as the shape is: what the editor draws around a
     /// picked instance. `None` for the types not picked.
     pub fn footprint(&self) -> Option<Vec<Vec2>> {
-        if !matches!(self.kind, ColliderType::Solid | ColliderType::Marker)
-            || self.follow.is_some()
+        if !matches!(self.kind, ColliderType::Solid | ColliderType::Marker) || self.follow.is_some()
         {
             return None;
         }

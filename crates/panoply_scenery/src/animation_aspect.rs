@@ -1,7 +1,7 @@
 use bevy::{
     annotations::DisplayName,
     audio::{SpatialScale, Volume},
-    ecs::{lifecycle::HookContext, world::DeferredWorld},
+    ecs::{lifecycle::HookContext, system::SystemParam, world::DeferredWorld},
     gltf::Gltf,
     prelude::*,
     world_serialization::WorldInstanceReady,
@@ -176,6 +176,36 @@ fn remove_animation_cells(mut world: DeferredWorld, context: HookContext) {
         for cell in cells {
             reactions.remove(cell);
         }
+    }
+}
+
+/// Whether instances' animations that follow a `when` have come to rest, as a door's leaf once it
+/// has swung.
+#[derive(SystemParam)]
+pub struct AnimationsAtRest<'w, 's> {
+    bound: Query<'w, 's, &'static BoundAnimations>,
+    players: Query<'w, 's, &'static AnimationPlayer>,
+    reactions: Res<'w, Reactions>,
+}
+
+impl AnimationsAtRest<'_, '_> {
+    /// Whether `instance`'s animations are at rest: each `when` seen at its latest value, no
+    /// transition waiting out its delay, and every clip played has run its course. An instance
+    /// with none, or whose model has not spawned, is.
+    pub fn at_rest(&self, instance: Entity) -> bool {
+        let Ok(bound) = self.bound.get(instance) else {
+            return true;
+        };
+        let player = self.players.get(bound.player).ok();
+        bound.animations.iter().all(|animation| {
+            animation.wait.is_none()
+                && animation.value == self.reactions.value(animation.cell)
+                && animation.nodes.iter().all(|&(node, _)| {
+                    player
+                        .and_then(|player| player.animation(node))
+                        .is_none_or(|active| active.is_finished())
+                })
+        })
     }
 }
 

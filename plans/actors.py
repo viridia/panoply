@@ -20,8 +20,9 @@ state the interaction writes. Facing the skirmisher shows Attack, and four blows
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman walks round his path's
 corners in play, posing at two, as his goals say, holds still while editing, and is back where he
-was placed when play ends. The goal lab's path actor walks its square and, at the corner by the
-sign, faces the sign and waits. A click on the ground sends the player there by a route. In a house, in
+was placed when play ends. The goal lab's path actor opens the door of its pen on its route, goes
+through and shuts it behind, then walks its square and, at the corner by the sign, faces the sign
+and waits. A click on the ground sends the player there by a route. In a house, in
 play,
 the floor above is cut away (R15).
 The navigation input of precincts (0, 0) and (1, 0) is written to `panoply_nav`'s fixtures, which
@@ -116,14 +117,17 @@ GUARD = [7.86, 0.02, 4.6]
 GUARD_CORNERS = [[5.5, 0.02, 6.5], [10.5, 0.1, 6.5], [10.5, 0.1, 2.5], [5.5, 0.1, 2.5]]
 ROUTE_TO = "panoply_actors::actor_route::RouteTo"
 TURN_TO = "panoply_actors::actor_travel::TurnTo"
-# The goal lab's path stage, in precinct (0, 3): `lab.path.actor` where it is placed, the corner of
-# `lab.path.square` by `lab.path.signpost`, and the sign; the player in the square's middle, so the
-# camera, following it in play, has most of the actor's walk in view.
+# The goal lab's path stage, in precinct (0, 3): `lab.path.actor` where it is placed, in a fenced
+# pen, the door in the pen's west fence, the corner of `lab.path.square` by `lab.path.signpost`,
+# and the sign; the player in the pen's east side, clear of the actor's way to the door, so the
+# camera, following it in play, has the door and most of the actor's walk in view.
 LAB_ACTOR = "Actor:lab.path.actor"
-LAB_PATH_ACTOR = [13.31, 0.0, 212.45]
+LAB_PATH_ACTOR = [6.75, 0.0, 212.45]
+LAB_DOOR = [2.5, 0.0, 215.5]
 LAB_CORNER = [11.75, 0.0, 217.75]
 LAB_SIGN = [13.66, 0.0, 216.05]
-LAB_PLAYER = [6.75, 0.2, 212.5]
+LAB_PLAYER = [8.5, 0.2, 214.0]
+DOOR_WORK = "panoply_actors::actor_doors::DoorWork"
 LAB_PRECINCT = "Precinct:playground:0:3"
 # How far from a heading an actor faces it, `FACING_DISTANCE` in `panoply_actors`.
 FACING_DISTANCE = 0.05
@@ -965,12 +969,21 @@ def check_guard_travels(driver):
     assert flat_distance(back, GUARD) < 0.1, f"the guardsman is at {back}, not put back at {GUARD}"
 
 
+def door_open(driver, door):
+    return driver.call("world.get_components", {"entity": door, "components": [DOOR_STATE]})[
+        "components"
+    ][DOOR_STATE]["open"]
+
+
 def check_lab_path(driver):
-    """The goal lab's path actor, its tree in `panoply_goals`: in play it walks round the square's
-    corners, and at the one by the sign turns to face the sign (`LookAt`) and stands there with no
-    route or pose (`Wait`), woken by its wake rather than an action's end, then walks on. Its
-    goals' order and the wake are checked by `cargo test`. Checked by eye in `lab_path.png`: the
-    actor at the square's corner, facing the signpost."""
+    """The goal lab's path actor, its tree in `panoply_goals`: in play its route to the square's
+    first corner leaves its pen by the shut door, which it stops at, opens (`DoorWork`), goes
+    through and shuts behind it. Then it walks round the square's corners, and at the one by the
+    sign turns to face the sign (`LookAt`) and stands there with no route or pose (`Wait`), woken
+    by its wake rather than an action's end, then walks on. Its goals' order, the wake, the door's
+    stops and the work at them are checked by `cargo test`. Checked by eye in `lab_door.png`: the
+    actor at the door, reaching, the leaf swinging open; and in `lab_path.png`: the actor at the
+    square's corner, facing the signpost."""
 
     driver.mode("Edit")
     driver.goto(LAB_CORNER, 16.0, azimuth=math.pi)
@@ -1003,7 +1016,36 @@ def check_lab_path(driver):
         off = angle_between(now["facing"], sign)
         return abs(off) < FACING_DISTANCE, lambda: f"{off:.3f} rad off the sign"
 
+    rows = driver.call(
+        "world.query",
+        {
+            "data": {"components": [DOOR_STATE, GLOBAL_TRANSFORM]},
+            "filter": {"with": [DOOR_STATE]},
+        },
+    )
+    door = min(
+        rows, key=lambda row: flat_distance(row["components"][GLOBAL_TRANSFORM][9:], LAB_DOOR)
+    )["entity"]
+    assert not door_open(driver, door), "the pen's door starts open"
+
+    def opening():
+        work = component(driver, LAB_ACTOR, DOOR_WORK)
+        return work is not None and work["opened"] is not None, lambda: f"door work {work}"
+
     driver.mode("Play")
+    driver.wait(opening, "the path actor to open the pen's door", {"seconds": 30})
+    at = motion()["position"]
+    assert flat_distance(at, LAB_DOOR) < 1.5, f"opened the door from {at}"
+    assert door_open(driver, door), "the door is not open"
+    driver.seconds(1.0)
+    driver.screenshot("lab_door")
+
+    def through_and_shut():
+        at = motion()["position"]
+        shut = not door_open(driver, door)
+        return at[0] < LAB_DOOR[0] and shut, lambda: f"at {at}, door shut {shut}"
+
+    driver.wait(through_and_shut, "the path actor through the door, shut behind", {"seconds": 15})
     driver.wait(at_corner, "the path actor at the corner by the sign", {"seconds": 90})
     driver.wait(facing_sign, "the path actor to face the sign", {"seconds": 5})
     driver.seconds(2)

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D144.**
+**Next: D145.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1256,3 +1256,12 @@ never reused.
   dialogue's format is PAN120a's, and a quest's PAN120b's. Catalog files keep the small records
   (floors, terrain effects, spawn tables, particle effects), many to a file, where parsing the whole
   file to load one entry costs too little to matter. Reversing it means prose in JSON strings again.
+- **D144** Whether a route may open a shut door is native config on `Door` (`routes_open`, true by
+  default), with `LockState` making a locked door shut, not the `when` of its scripted aspect's
+  `open` interaction: matching an interaction by name is brittle, and what the player may open and
+  what an NPC may open differ. An actor on a route opens and shuts a door by writing `DoorState`,
+  the state the script writes, so the door's clips and sounds follow either way. Routes ask each
+  door once per query; at its mark the actor checks again, replanning at one locked meanwhile and
+  leaving one opened meanwhile open behind it. Shutting behind is a pull of the handle, so the actor
+  does not turn round, and plays no clip for it. Reversing it means routes evaluating SAGA
+  interactions, which `plan_routes` would read the world for. (PAN16j)

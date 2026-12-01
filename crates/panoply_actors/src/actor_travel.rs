@@ -3,7 +3,9 @@
 
 use bevy::prelude::*;
 
-use crate::{actor_control::angle_between, ActorIntent, ActorMotion, RouteTo};
+use crate::{
+    actor_control::angle_between, actor_doors::RouteSteps, ActorIntent, ActorMotion, RouteTo,
+};
 
 /// How near a waypoint, across the ground, counts as there, in m.
 const ARRIVAL_DISTANCE: f32 = 0.05;
@@ -113,11 +115,17 @@ pub struct ActionFailed {
 /// move.
 pub(crate) fn travel_actors(
     mut commands: Commands,
-    mut actors: Query<(Entity, &mut TravelTo, &ActorMotion, &mut ActorIntent)>,
+    mut actors: Query<(
+        Entity,
+        &mut TravelTo,
+        &ActorMotion,
+        &mut ActorIntent,
+        Has<RouteSteps>,
+    )>,
     time: Res<Time<Fixed>>,
 ) {
     let dt = time.timestep().as_secs_f32();
-    for (entity, mut travel, motion, mut intent) in &mut actors {
+    for (entity, mut travel, motion, mut intent, more) in &mut actors {
         let at = motion.position.xz();
         let near = |point: &Vec3| (*point - motion.position).xz().length() < ARRIVAL_DISTANCE;
         let mut from = *travel.from.get_or_insert(motion.position);
@@ -137,6 +145,11 @@ pub(crate) fn travel_actors(
                 heading: motion.facing,
                 speed: 0.0,
             };
+            // A leg of a route that goes on, past a door: `follow_route_steps` takes over.
+            if more {
+                commands.entity(entity).remove::<TravelTo>();
+                continue;
+            }
             // Travel's end is its route's too, if it has one.
             commands.entity(entity).remove::<(TravelTo, RouteTo)>();
             commands.trigger(ActionFinished { entity });

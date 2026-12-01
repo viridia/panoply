@@ -475,8 +475,8 @@ confirmed by running something or only by reading. Numbers are never reused.
     was planned; a fixture another actor holds; a target across water. They go in one of the goal
     lab's stages (roadmap, Goals), one actor per failure on a single Travel: a doorway one actor
     wide, a fenced pen with no way out (built: `lab.enclosed.actor` inside, bound for
-    `lab.enclosed.exterior`), a door (PAN16j adds one to the path stage), and a pond once PAN40
-    lands.
+    `lab.enclosed.exterior`), a door (the path stage's pen has one, since PAN16j), and a pond once
+    PAN40 lands.
   - Mechanisms, from prior art: try/catch, the tree's own children as the body and another relation
     as the fallbacks, which assumes one response per failure; a higher-priority goal whose `when`
     reads the failure, which needs the failure as data. Behavior trees handle failure in the parent

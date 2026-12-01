@@ -470,16 +470,6 @@ components and every layer restartable from saved state (R104).
   wait in a queue, run each frame until a budget is spent, the player's click ahead of them; a
   search paused across frames, which restarts when a precinct it touched gets a new mesh, only if
   one search alone exceeds the budget; tasks off the main thread only if both fall short.
-- **PAN16j Doors in routes.** faery read each door's `open` signal (here `DoorState`) inside its
-  search, but a door does not change during one query, so its cost is set before the query from
-  PAN16f's table (passable at a cost, or blocked if automatic, or locked) and the door-use waypoints
-  added after it, along the corridor (`findDoorUseLocation`). A door is its element's entity
-  (`NavMesh::doors`); one missing is a door despawned while its precinct's mesh is rebuilt (D100),
-  skipped. Following the route, an actor stops at the door's use mark, plays the opening, then goes
-  through (R52), and shuts it behind it from the far side's mark if it was shut when the actor came,
-  leaving it as found; so doors on NPCs' daily routes close without anyone sent to close them (X168
-  for the rest). Checked at a door added to the goal lab's path stage (`playground.lab`), in the
-  path actor's way.
 - **PAN16k Portals in routes.** *Needs:* PAN4c. The portal area is set per query, open to the
   player's click-to-move routes and closed to NPCs' (R31), as faery's portal areas were.
 - **PAN16i Routing around actors.** Exclusion zones where actors stand (R86): the generator does not

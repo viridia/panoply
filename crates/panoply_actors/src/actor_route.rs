@@ -5,7 +5,10 @@
 use bevy::prelude::*;
 use panoply_nav::{NavCosts, NavRoutes, PlannedRoute, RouteError, RouteQuery};
 
-use crate::{ActionFailed, ActionFinished, Actor, ActorIntent, ActorMotion, TravelTo};
+use crate::{
+    actor_doors::{DoorWork, RouteSteps},
+    ActionFailed, ActionFinished, Actor, ActorIntent, ActorMotion, TravelTo,
+};
 
 /// How long an actor stays blocked before it replans, in seconds (R22).
 const REPLAN_DELAY: f32 = 1.0;
@@ -44,18 +47,17 @@ impl RouteTo {
     }
 }
 
+/// What following a route adds to its actor: the route, its travel, and its work at doors.
+type RouteParts = (PlannedRoute, TravelTo, RouteSteps, DoorWork);
+
 /// A new request replaces the route and the travel of the one before.
 pub(crate) fn replace_route(insert: On<Insert<RouteTo>>, mut commands: Commands) {
-    commands
-        .entity(insert.entity)
-        .remove::<(PlannedRoute, TravelTo)>();
+    commands.entity(insert.entity).remove::<RouteParts>();
 }
 
 /// A request removed takes its route and travel with it.
 pub(crate) fn end_route(remove: On<Remove<RouteTo>>, mut commands: Commands) {
-    commands
-        .entity(remove.entity)
-        .try_remove::<(PlannedRoute, TravelTo)>();
+    commands.entity(remove.entity).try_remove::<RouteParts>();
 }
 
 /// Gives up `entity`'s request, for `reason`.
@@ -86,10 +88,14 @@ pub(crate) fn plan_routes(
                 });
             }
             Ok(route) => {
-                let travel = TravelTo::through(route.turns(), request.speed);
-                commands
-                    .entity(entity)
-                    .insert((travel, PlannedRoute(route)));
+                // A leg at a time, stopping at each shut door on the way.
+                let (first, steps) = RouteSteps::split(route.legs());
+                let travel = TravelTo::through(first, request.speed);
+                let mut actor = commands.entity(entity);
+                actor.insert((travel, PlannedRoute(route)));
+                if !steps.is_empty() {
+                    actor.insert(steps);
+                }
             }
             Err(RouteError::NotReady(_)) => {}
             Err(error) => {
@@ -123,7 +129,7 @@ pub(crate) fn replan_blocked(
             commands.trigger(ActionFinished { entity });
         } else if request.replans < MAX_REPLANS {
             request.replans += 1;
-            commands.entity(entity).remove::<(PlannedRoute, TravelTo)>();
+            commands.entity(entity).remove::<RouteParts>();
         } else {
             let goal = request.goal;
             give_up(&mut commands, entity, || {

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 /// an instance that does overrides its exemplar's with its own. A scripted aspect decides how it is
 /// worked (`ManualDoor`, by hand); a door with none opens only when something else writes its
 /// state, such as a mechanism.
-#[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
+#[derive(Component, Debug, Reflect, Clone, Serialize, Deserialize)]
 #[reflect(Aspect, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/door-closed.png"))]
 #[serde(default)]
@@ -14,6 +14,20 @@ pub struct Door {
     /// True if an instance starts open.
     #[reflect(@DisplayName("Open"))]
     pub open: bool,
+    /// True if actors' routes may open it when shut and unlocked, as an NPC does on its way,
+    /// shutting it behind; false for a door worked only by a mechanism, or by the player alone.
+    /// Its scripted aspect's interactions are the player's, and routes do not read them.
+    #[reflect(@DisplayName("Routes open"))]
+    pub routes_open: bool,
+}
+
+impl Default for Door {
+    fn default() -> Self {
+        Self {
+            open: false,
+            routes_open: true,
+        }
+    }
 }
 
 impl NativeAspect for Door {

@@ -18,7 +18,7 @@ use self::{
         gen_floor_meshes, insert_floor_meshes, rebuild_floor_materials, update_floor_aspects,
     },
     precinct::{mark_precinct_data, read_precinct_data},
-    scenery_aspect::{LightSource, ModelComponent, SceneryMarks, SceneryModels},
+    scenery_aspect::{LightSource, ModelComponent, SceneryModels},
     scenery_colliders::{build_se_colliders, follow_animated_colliders},
     scenery_element::{
         rebuild_changed_se_aspects, spawn_se_model_instances, spawn_se_models, update_se_aspects,
@@ -57,10 +57,11 @@ pub use terrain_effect::TerrainEffect;
 pub use terrain_fx_map::{RebuildTerrainFxVertexAttrs, TerrainFxMap};
 mod wall_aspect;
 
+pub use animation_aspect::AnimationsAtRest;
 pub use panoply_core::metrics::{PRECINCT_SIZE, PRECINCT_SIZE_F};
 pub use pending::{PrecinctStatus, SceneryPending};
 pub use precinct_cache::PrecinctCache;
-pub use scenery_aspect::{SceneryColliders, SceneryModel};
+pub use scenery_aspect::{SceneryColliders, SceneryMarks, SceneryModel};
 pub use scenery_colliders::{ColliderDesc, ColliderShape, ColliderType};
 pub use simulation::SimulatedPrecinct;
 

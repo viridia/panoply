@@ -15,6 +15,7 @@ mod actor_bump;
 mod actor_colors;
 mod actor_control;
 mod actor_cutaways;
+mod actor_doors;
 mod actor_features;
 mod actor_model;
 mod actor_physics;
@@ -36,6 +37,7 @@ pub use actor_control::{
     ActorIntent, Pace, PlayerActor, PlayerControl, PlayerFast, PlayerInteract, PlayerTurn,
     PlayerWalk,
 };
+pub use actor_doors::DoorWork;
 pub use actor_features::ActorFeature;
 pub use actor_model::*;
 pub use actor_physics::{capsule, ActorHeld, ActorMotion, ActorResting};
@@ -53,6 +55,7 @@ use self::actor_bump::bump_actors;
 use self::actor_colors::{color_actor_part, ActorMaterials};
 use self::actor_control::{drive_player, follow_player, goto_player};
 use self::actor_cutaways::{choose_player_cutaways, hide_cut_away_actors};
+use self::actor_doors::{follow_route_steps, work_doors};
 use self::actor_features::{bind_actor_feature, spawn_actor_features};
 use self::actor_physics::{
     interpolate_actors, move_actors, place_actor_colliders, start_actor_physics,
@@ -110,6 +113,7 @@ impl Plugin for ActorsPlugin {
             .register_type::<TravelTo>()
             .register_type::<RouteTo>()
             .register_type::<TurnTo>()
+            .register_type::<DoorWork>()
             .register_type::<Pace>()
             .register_type::<PlayClip>()
             .register_type::<ActorAnimationState>()
@@ -202,6 +206,8 @@ impl Plugin for ActorsPlugin {
                 (
                     replan_blocked,
                     plan_routes,
+                    follow_route_steps,
+                    work_doors,
                     travel_actors,
                     turn_actors,
                     bump_actors,

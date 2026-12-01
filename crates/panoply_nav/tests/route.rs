@@ -73,7 +73,9 @@ fn routes_cross_from_the_lair_into_the_village() {
         reach: 0.,
         costs: NavCosts::default(),
     };
-    let route = timed("lair to village", || find_route(meshes, &query).unwrap());
+    let route = timed("lair to village", || {
+        find_route(meshes, |_| None, &query).unwrap()
+    });
     assert!(route.reached, "{route:?}");
     assert!(
         route
@@ -90,6 +92,8 @@ fn routes_cross_from_the_lair_into_the_village() {
         goal: goal + Vec3::Y * 50.,
         ..query
     };
-    let route = timed("unreachable", || find_route(meshes, &query).unwrap());
+    let route = timed("unreachable", || {
+        find_route(meshes, |_| None, &query).unwrap()
+    });
     assert!(!route.reached, "{route:?}");
 }
