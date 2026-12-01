@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN149.**
+**Next: PAN150.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -347,12 +347,30 @@ were PNGs of the same size as these, so theirs likely carry over.
 - **PAN78 Signs and books.** *Needs:* PAN104, PAN126. Among the last chunks of all: things to read.
   A sign is a scenery aspect whose interaction shows its text; a document is an inventory item that
   links to text content and a page style (faery's book aspect opened its content in a frame, `codex`
-  by default). The text is a book: a catalog entry (D90), not an exemplar ([faery.md](faery.md),
-  Catalog entries). The styles are faery's five frames (`assets/modals/books/`; `frameStyles` in
-  `BookReader.tsx`): each sets where the text sits, its column width and count (the codex shows two
-  pages), whether pages turn sideways or scroll, the arrows' colour, and its open, page and close
-  sounds (faery's `book-page-turn.ogg` and `scroll-page-turn.ogg`, in `los-assets/src/sfx/`). Pages
-  turn by arrow widgets and by keyboard shortcuts.
+  by default). The text is a book, a Markdown file (D143), not an exemplar: `#` its title, `##` a
+  heading, paragraphs as written, `*` emphasis, and some mark of the chunk's own for the rare
+  centered line. A file may hold several volumes, as the author's Markdown originals of faery's
+  books do: each starts at its `#` title, which names its label (`# Volume II {#Founding}`), and is
+  referenced as `file#Label`, as D91's entries are. faery's book held a `quest` and `gostage`; here
+  the quest watches for the book being read, so the file holds only text. The parser is proposed in
+  the chunk: `pulldown-cmark`, ignoring what the subset leaves out, over a hand-written one, which
+  goes wrong on emphasis and escapes.
+
+  Emphasis is an italic Corath, a slanted copy that `font_corath.py` builds; there is no bold.
+  Titles and headings take a face of their own with real weight, chosen in a book frame at reading
+  size from Alegreya, Almendra and Fondamento (Google Fonts) or Auriol (Linotype, paid). Scrolls are
+  in a cursive face. faery's was Quill, Agfa's (© 1994 Miles Inc., all rights reserved, by its name
+  table), not the free Quill of the same name by Paul Lloyd. It reads most like natural handwriting
+  while staying legible, so a licence is bought if one can be (Agfa's fonts went to Monotype); else
+  Felipa (Google Fonts), the nearest of the free faces compared, the others reading as lettered
+  signs.
+
+  The styles are data, a catalog kind (D90) of small records, not faery's code: its five frames
+  (`assets/modals/books/`) were hard-coded in `frameStyles` (`BookReader.tsx`). Each sets its
+  background art, where the text sits, its column width and count (the codex shows two pages),
+  whether pages turn sideways or scroll, the arrows' colour, and its open, page and close sounds
+  (faery's `book-page-turn.ogg` and `scroll-page-turn.ogg`, in `los-assets/src/sfx/`). Pages turn by
+  arrow widgets and by keyboard shortcuts.
 
 ## Editor
 
@@ -778,12 +796,13 @@ Arms". faery's `Guardsman.Remarks`, `Guardsman.Dialogue` and `Guardsman.Lunch`
 (`los-data/meta/regional/tambry.json`) and its `Freelunch` quest (`regional/playground.json`) are
 converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
 
-- **PAN120a Dialogue.** *Needs:* PAN134b. The `DialogueSet` catalog kind (D90) and a native
-  conversation controller on faery's rules ([behavior.md](behavior.md), Behavior packages), with its
-  screen. The screen always offers a way out, which a set shadows by `id`, as `Guardsman.Lunch`
-  does: in faery the exit came from whichever set held a `goodbye` (one in `village.json`), so a
-  conversation could lose its exit with no error. A Talk interaction on an actor (D114), its effect
-  a host command that asks the actor to talk. The actor's `Converse` tree
+- **PAN120a Dialogue.** *Needs:* PAN134b. Dialogue sets, in the text format
+  [Exemplars.md](Exemplars.md)'s Dialogue text leans toward (D143), checked as they load, and a
+  native conversation controller on faery's rules ([behavior.md](behavior.md), Behavior packages),
+  with its screen. The screen always offers a way out, which a set shadows by `id`, as
+  `Guardsman.Lunch` does: in faery the exit came from whichever set held a `goodbye` (one in
+  `village.json`), so a conversation could lose its exit with no error. A Talk interaction on an
+  actor (D114), its effect a host command that asks the actor to talk. The actor's `Converse` tree
   ([behavior.md](behavior.md), Format), `when` asked, puts away what it holds, faces the player, and
   runs `Conversation`, a native scoped goal that makes it the one speaking, opens the screen,
   gestures while it is open, and ends its part however the conversation ends. Where the line between

@@ -465,6 +465,20 @@ a name. Yarn Spinner shows the transitions in a graph generated from the text, e
 its lines, so the graph shows flow alone. Stages, topics, flags and other sets would resolve as the
 text compiles, and lines need stable ids, mostly generated, so translations survive edits.
 
+Yarn's lesson is the text and the derived graph, not its syntax. A Yarn node is a run of lines with
+options inside it; faery's dialogue is a hub of menus (`dialogueset.schema.json`): conditional
+intros pick an entry state, and each state lists the player's options, each a caption, a reply, its
+conditions and effects, and a `go` (absent stays in the state, `null` ends the conversation). That
+fits the Markdown subset books use (D143): a state a `##` heading, an option a list item with its
+reply under it, a condition or effect a marked line holding a SAGA formula.
+
+Mistakes in the state machine are caught as the set loads, not by reading a diagram: a state no
+intro or option reaches, a `go` naming no state, and a group of states from which no option, taken
+with every condition true, reaches an end. The controller's own way out keeps such a group from
+trapping the player, so the last is a warning, not an error. The graph comes after, read-only: drawn
+by the editor with a jump to the source, as saga.md's quest diagram would be, or by a VS Code
+extension beside `tools/vscode-saga/`, which shows it where the text is written.
+
 ### Leaning
 
 Settled by D107: native and scripted aspects, packages among the scripted ones, with no package

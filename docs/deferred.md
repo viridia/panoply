@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X166.**
+**Next: X167.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -247,9 +247,8 @@ dropped, not deferred. Numbers are never reused.
   `bevy_ui_widgets`' `modal.rs`), so the Go To dialog's filter box shows a focus ring with no
   keyboard navigation, which closes up the gap between it and the list. The author is fixing it
   upstream (bevy#26445). *Gate:* a Bevy bump that includes the fix; then check it in the dialog.
-- **X58** The game UI's font in assets, not code: `panoply_core::fonts` loads Macondo Swash Caps and
-  names its family. *Gate:* BSN assets (X1); then a game UI scene names the font, and the module
-  goes.
+- **X58** The game UI's font in assets, not code: `panoply_core::fonts` loads Corath and names its
+  family. *Gate:* BSN assets (X1); then a game UI scene names the font, and the module goes.
 - **X59** Wide editors: data too unwieldy for the panel's narrow column gets an editor that replaces
   the 3D view while its entry is selected, as faery's dialogue state machine editor did
   ([faery.md](faery.md), Editor, `catalogs-dialogue.png`). *Gate:* the first catalog kind whose
@@ -292,11 +291,13 @@ dropped, not deferred. Numbers are never reused.
 - **X73** Undoing back to the saved state leaves the asset marked unsaved, so Save stays enabled.
   Harmless, since Save rewrites the same content, but PAN44's prompt would ask needlessly. The fix
   is a saved-at position per asset in the history. *Gate:* PAN44.
-- **X75** The look of the interaction prompt (PAN21): the decorative box around the key, and the
-  key's font, for now `KEY_PROMPT_FONT` (Rubik). The key should be somewhat hefty in weight, and in
-  a different-looking font from the caption, though non-swash Macondo has a far more readable
-  capital E; both fonts should be light-hearted, not serious or mechanical. *Gate:* the HUD's visual
-  pass.
+- **X75** The look of the interaction prompt (PAN21): the decorative box around the key, which
+  should read as art nouveau, not as a modern rounded rectangle or circle, at a size too small for
+  detail. At that size the silhouette carries the period more than ornament does: a cartouche or
+  shield outline rather than a rectangle, an inked border of uneven weight, or the key as an
+  illuminated initial in a small framed square; colour helps too, as gold or verdigris on dark.
+  Drawn at twice its size and judged at its own. The key and the caption are both Corath. *Gate:*
+  the HUD's visual pass.
 - **X76** A layout for the HUD, so its on-screen controls have a place each and do not stomp on one
   another; the interaction prompt is the first, centred at the bottom of the view. *Gate:* the
   second on-screen control in play.
@@ -458,12 +459,6 @@ dropped, not deferred. Numbers are never reused.
   the game's, and its own instance index. Loading reports a key that two mods, or a mod and the
   game, both hold, naming both owners ([instances.md](instances.md), Ids). *Gate:* the first quest
   stage that changes scenery, or the first mod that adds scenery.
-- **X110** The game UI's typeface (`GAME_UI_FONT`, Macondo Swash Caps). Plain Macondo reads better,
-  its capital E most of all (X75); the choice is to switch to it, or to make a font of the author's
-  own that combines the best of both. Neither has bold or italics, so emphasis in a book's text or a
-  line of dialogue needs another face, or another means: a colour, small caps. *Gate:* the first
-  player-facing text that needs emphasis (PAN78's books are likely), or the HUD's visual pass (X75),
-  whichever comes first.
 - **X107** Ladders. The `Ladder` wall tile (`wall-tiles.exem.json`) has a `ladder` collider and
   `top` and `bottom` marks, the climb's ends; nothing reads either. *Gate:* actors climb.
 - **X111** Reordering list items in the property editor. No list edited so far has an order that
@@ -762,3 +757,7 @@ dropped, not deferred. Numbers are never reused.
 - **X165** A browser build, against D141: first only compiling the game for `wasm32` on WebGPU and
   measuring its frame time in a busy spot, before any design for assets, saves or threads. *Gate:* a
   browser demo wanted, such as one on itch.io.
+- **X166** A read-only graph of a dialogue set's states, drawn from its text, in the editor or a VS
+  Code extension ([Exemplars.md](Exemplars.md), Dialogue text). PAN120a's load checks catch the
+  mistakes; the graph is for following the flow. *Gate:* a dialogue set whose flow is hard to follow
+  from its text.

@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use bevy_action_map::prelude::*;
 use panoply_core::{
     realm_physics::{collision_groups, group_filter},
-    OwnedColliders, RealmPhysics, ToRapier, ViewOverlay, GAME_UI_FONT, KEY_PROMPT_FONT,
+    OwnedColliders, RealmPhysics, ToRapier, ViewOverlay, GAME_UI_FONT,
 };
 use panoply_exemplar::{first_enabled, OwnedAspects, ScriptedInteraction};
 use panoply_saga::SagaHost;
@@ -153,8 +153,8 @@ pub(crate) fn update_interaction_key(world: &mut World) {
 }
 
 pub(crate) fn spawn_interaction_prompt(mut commands: Commands) {
-    let font = |family: &str| TextFont {
-        font: FontSource::Family(family.into()),
+    let font = TextFont {
+        font: FontSource::Family(GAME_UI_FONT.into()),
         font_size: FontSize::Px(20.),
         ..default()
     };
@@ -163,12 +163,12 @@ pub(crate) fn spawn_interaction_prompt(mut commands: Commands) {
         InteractionPrompt,
         ViewOverlay,
         Text::new(""),
-        font(KEY_PROMPT_FONT),
+        font.clone(),
         children![(
             Name::new("InteractionPromptCaption"),
             InteractionPromptCaption,
             TextSpan::default(),
-            font(GAME_UI_FONT),
+            font,
             TextColor(Color::WHITE),
         )],
         TextLayout::justify(Justify::Center),

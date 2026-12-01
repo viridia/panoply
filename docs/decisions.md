@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D143.**
+**Next: D144.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1250,3 +1250,9 @@ never reused.
   reference, written as its bare `file#Label`. The editor finds a field's kind through type data
   registered on `EntryRef<T>` with the kind (`ReflectEntryRef`), which lists that kind's entries, so
   the property editor names no kind. (PAN146)
+- **D143** A kind whose entries are prose is not a catalog kind (D90): each entry is a file of its
+  own, in a text format, written in a text editor, since the property editor's narrow column of
+  short inputs is a poor place to write prose. A book is Markdown, one file per book (PAN78);
+  dialogue's format is PAN120a's, and a quest's PAN120b's. Catalog files keep the small records
+  (floors, terrain effects, spawn tables, particle effects), many to a file, where parsing the whole
+  file to load one entry costs too little to matter. Reversing it means prose in JSON strings again.
