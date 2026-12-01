@@ -59,7 +59,7 @@ scholar Euphaneth (whom I had the privilege to study under.)
 
 The five Euphanetic elements are Stone, Wood, Metal, Crystal, and Acid.
 
-Again, the term *wood* does not literally mean wood from a tree, but rather an organizing principle in which matter or energy grows in an organic, cellular fashion. Similarly, "crystal" represents the structure which is characterized by a regular and symmetrical lattice structure, while "acid* is the process whereby the bonds that define structures are broken, causing the substance to reform at a lower energy state.
+Again, the term *wood* does not literally mean wood from a tree, but rather a metaphor: an organizing principle in which matter or energy grows in an organic, cellular fashion. Similarly, "crystal" represents the structure which is characterized by a regular and symmetrical lattice structure, while "acid* is the process whereby the bonds that define structures are broken, causing the substance to reform at a lower energy state.
 
 Because viridia is an organizing principle, it is requisite upon the practitioner to choose the form of organization that they wish to impose upon the subject when casting a spell.
 
