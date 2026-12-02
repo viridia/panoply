@@ -67,7 +67,6 @@ VIEW_READY = "panoply_editor::diagnostics::view_ready::ViewReady"
 LOCK_STATE = "panoply_scenery::lock_aspect::LockState"
 HEALTH_STATE = "panoply_actors::health::HealthState"
 TEXT = "bevy_ui::widget::text::Text"
-SPAN = "bevy_text::text::TextSpan"
 WINDOW = "bevy_window::window::Window"
 NAME = "bevy_ecs::name::Name"
 CURSOR_ICON = "bevy_window::cursor::CursorIcon"
@@ -544,7 +543,10 @@ def capture_nav_input(driver, x, z):
 
 
 def prompt(driver):
-    return driver.get("InteractionPrompt", TEXT) + driver.get("InteractionPromptCaption", SPAN)
+    """The prompt as one line, the keycap's key in brackets: `[E] Open`."""
+    key = driver.get("InteractionPromptKey", TEXT)
+    caption = driver.get("InteractionPromptCaption", TEXT)
+    return f"[{key}] {caption}" if key else caption
 
 
 def check_cursor(driver, chest):

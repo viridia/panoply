@@ -31,6 +31,12 @@ const PROBE_HALF_DEPTH: f32 = 0.02;
 /// Distance above the bottom of the screen of the prompt, in pixels.
 const PROMPT_BOTTOM: f32 = 24.;
 
+/// Height of the keycap behind the key's name, and its least width, in pixels.
+const KEYCAP_SIZE: f32 = 32.;
+
+/// Inset of the keycap image's nine-slice border, in its own pixels: the rim and the corner marks.
+const KEYCAP_BORDER: f32 = 28.;
+
 /// The interaction the player could perform now.
 #[derive(Clone, PartialEq)]
 pub(crate) struct Probed {
@@ -46,12 +52,20 @@ pub(crate) struct ProbedInteraction(Option<Probed>);
 #[derive(Resource, Default)]
 pub(crate) struct InteractionKey(Option<String>);
 
-/// The text showing the key that performs the probed interaction, empty when there is none. Its
-/// child, [`InteractionPromptCaption`], continues the line in another font.
+/// The row showing the probed interaction, hidden when there is none: a keycap, when the
+/// interaction's control is bound, then the caption.
 #[derive(Component)]
 pub(crate) struct InteractionPrompt;
 
-/// The span showing the probed interaction's caption.
+/// The keycap behind [`InteractionPromptKey`], not shown when the control is unbound.
+#[derive(Component)]
+pub(crate) struct InteractionPromptKeycap;
+
+/// The name of the key that performs the probed interaction, empty when there is none.
+#[derive(Component)]
+pub(crate) struct InteractionPromptKey;
+
+/// The probed interaction's caption, empty when there is none.
 #[derive(Component)]
 pub(crate) struct InteractionPromptCaption;
 
@@ -126,7 +140,8 @@ pub(crate) fn probe_interaction(
             interaction,
         }) = found.clone()
         {
-            if let (Some(gesture), Some((entity, _, motion, ..))) = (interaction.gesture(), player) {
+            if let (Some(gesture), Some((entity, _, motion, ..))) = (interaction.gesture(), player)
+            {
                 let mut actor = commands.entity(entity);
                 actor.insert(PlayClip {
                     clip: gesture.to_owned(),
@@ -169,7 +184,7 @@ pub(crate) fn update_interaction_key(world: &mut World) {
     world.resource_mut::<InteractionKey>().0 = key;
 }
 
-pub(crate) fn spawn_interaction_prompt(mut commands: Commands) {
+pub(crate) fn spawn_interaction_prompt(mut commands: Commands, asset_server: Res<AssetServer>) {
     let font = TextFont {
         font: FontSource::Family(GAME_UI_FONT.into()),
         font_size: FontSize::Px(20.),
@@ -179,39 +194,96 @@ pub(crate) fn spawn_interaction_prompt(mut commands: Commands) {
         Name::new("InteractionPrompt"),
         InteractionPrompt,
         ViewOverlay,
-        Text::new(""),
-        font.clone(),
-        children![(
-            Name::new("InteractionPromptCaption"),
-            InteractionPromptCaption,
-            TextSpan::default(),
-            font,
-            TextColor(Color::WHITE),
-        )],
-        TextLayout::justify(Justify::Center),
-        TextColor(Color::WHITE),
+        Visibility::Hidden,
         Node {
             position_type: PositionType::Absolute,
             bottom: Val::Px(PROMPT_BOTTOM),
             left: Val::Px(0.),
             right: Val::Px(0.),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            column_gap: Val::Px(4.),
             ..default()
         },
+        children![
+            (
+                Name::new("InteractionPromptKeycap"),
+                InteractionPromptKeycap,
+                // Drawn over the padding too, which sets the key's name in from the rim.
+                ImageNode::new(asset_server.load("widgets/key-prompt.png"))
+                    .with_mode(NodeImageMode::Sliced(TextureSlicer {
+                        border: BorderRect::all(KEYCAP_BORDER),
+                        ..default()
+                    }))
+                    .with_visual_box(VisualBox::BorderBox),
+                Node {
+                    min_width: Val::Px(KEYCAP_SIZE),
+                    height: Val::Px(KEYCAP_SIZE),
+                    padding: UiRect::horizontal(Val::Px(8.)),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    flex_shrink: 0.0,
+                    ..default()
+                },
+                children![(
+                    Name::new("InteractionPromptKey"),
+                    InteractionPromptKey,
+                    Text::default(),
+                    TextColor(Color::WHITE),
+                    TextFont {
+                        font: FontSource::Family(GAME_UI_FONT.into()),
+                        font_size: FontSize::Px(17.),
+                        ..default()
+                    },
+                    TextShadow {
+                        offset: Vec2::splat(1.),
+                        color: Color::srgba(0., 0., 0., 0.5),
+                    },
+                )],
+            ),
+            (
+                Name::new("InteractionPromptCaption"),
+                InteractionPromptCaption,
+                Text::default(),
+                font,
+                TextColor(Color::WHITE),
+                TextShadow {
+                    offset: Vec2::splat(2.),
+                    color: Color::srgba(0., 0., 0., 0.9),
+                },
+            ),
+        ],
     ));
 }
 
 pub(crate) fn update_interaction_prompt(
     probed: Res<ProbedInteraction>,
     key: Res<InteractionKey>,
-    mut key_text: Single<&mut Text, With<InteractionPrompt>>,
-    mut caption: Single<&mut TextSpan, With<InteractionPromptCaption>>,
+    mut prompt: Single<&mut Visibility, With<InteractionPrompt>>,
+    mut keycap: Single<&mut Node, With<InteractionPromptKeycap>>,
+    mut key_text: Single<&mut Text, With<InteractionPromptKey>>,
+    mut caption: Single<
+        &mut Text,
+        (
+            With<InteractionPromptCaption>,
+            Without<InteractionPromptKey>,
+        ),
+    >,
 ) {
     if !probed.is_changed() && !key.is_changed() {
         return;
     }
+    **prompt = match probed.0 {
+        Some(_) => Visibility::Inherited,
+        None => Visibility::Hidden,
+    };
     key_text.0 = match (&probed.0, &key.0) {
-        (Some(_), Some(key)) => format!("[{key}] "),
+        (Some(_), Some(key)) => key.clone(),
         _ => String::new(),
+    };
+    keycap.display = match key_text.0.is_empty() {
+        true => Display::None,
+        false => Display::Flex,
     };
     caption.0 = probed
         .0
