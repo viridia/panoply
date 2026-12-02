@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN163.**
+**Next: PAN168.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -205,32 +205,47 @@ were PNGs of the same size as these, so theirs likely carry over.
   inset borders (3 px and 0.3 px, a CSS `filter`), which Bevy's UI lacks; a `BoxShadow` may stand
   in. Its hover, focus and disabled looks are a style sheet, so it meets X103's gate and builds
   [widget-styles.md](widget-styles.md)'s first slice. Proved on PAN126's menu.
-- **PAN128 Dialog transitions.** A modal dialog fades and scales as it opens and closes, proved on
-  the editor's feathers dialogs. Fading each node looks wrong where parts overlap, so the frame is
-  drawn to an offscreen image, and the image fades and scales: a `CompositeLayer` component, on a
-  root only. The frame is offscreen only while it animates, taking no input then, and drawn directly
-  at rest. Bevy is unchanged.
+- **PAN128 Dialog transitions.** *Needs:* PAN126. A modal dialog fades and scales as it opens and
+  closes, proved on PAN126's system menu and confirmation, the game's dialogs on `bevy_ui_widgets`;
+  the editor's feathers dialogs keep opening and closing at once. Fading each node looks wrong where
+  parts overlap, so the frame is drawn to an offscreen image, and the image fades and scales: a
+  `CompositeLayer` component, on a root only. The frame is offscreen only while it animates, taking
+  no input then, and drawn directly at rest. Bevy is unchanged.
   - The frame is the dialog's root, and the barrier hangs off it by a relation of Panoply's own:
     Bevy honours a `UiTargetCamera` only on a root, and the barrier stays in the main UI, unscaled,
-    blocking clicks across the window while the frame shrinks. Panoply's copy of `FeathersDialog`'s
-    scene turns it around this way. Events in the dialog bubble to the frame, so the owner's
-    `RequestClose` observer and Escape (the barrier's, in `bevy_ui_widgets`) are handled there, and
-    a click on the barrier sends `RequestClose` to its frame. The frame's `GlobalZIndex` lies above
-    the barrier's and below the menus'.
+    blocking clicks across the window while the frame shrinks. Events in the dialog bubble to the
+    frame, so the owner's `RequestClose` observer and Escape (the barrier's, in `bevy_ui_widgets`,
+    which no longer reaches it) are handled there, and a click on the barrier sends `RequestClose`
+    to its frame. The frame's `GlobalZIndex` lies above the barrier's and below the menus'.
   - The frame sits in a root sized in `px` to the window's logical size, which centres it and lays
-    out the same against any target, so nothing in it uses `vw` or `vh` (feathers' padding becomes
-    `px`). Opening spends one frame hidden, laying out. The buffer is then the frame's size, padded
-    for its shadow and outline, and the root is offset by minus the frame's position, so the frame
-    lands at the buffer's origin; the image target's scale factor is the window's. The image is
-    drawn at the frame's measured position with premultiplied blending (`One, OneMinusSrcAlpha`):
-    the buffer holds premultiplied colour, and `ImageNode` would multiply by alpha again, darkening
-    the shadow and edges and popping where drawing turns direct. A `UiMaterial` if its pipeline can
-    set the blend state.
+    out the same against any target, so nothing in it uses `vw` or `vh`. Opening spends one frame
+    hidden, laying out. The buffer is then the frame's size, padded for its shadow and outline, and
+    the root is offset by minus the frame's position, so the frame lands at the buffer's origin; the
+    image target's scale factor is the window's. The image is drawn at the frame's measured position
+    with premultiplied blending (`One, OneMinusSrcAlpha`): the buffer holds premultiplied colour,
+    and `ImageNode` would multiply by alpha again, darkening the shadow and edges and popping where
+    drawing turns direct. A `UiMaterial` if its pipeline can set the blend state.
   - `RequestClose` starts the close, through a helper the dialogs call in place of despawning, which
     despawns at once a dialog with no transition. When the animation ends the dialog has exited, and
     the frame, barrier, camera and image despawn. The widgets' modal stack drops a dialog only when
     it despawns, so a closing dialog keeps focus until then.
   - `CompositeLayer` below a root is X161; the upstream tickets, X162.
+- **PAN167 Map generator.** A tool that draws a realm's map image offline from its precincts, as
+  faery's `genmap-cli` drew `holm-overland.map.png` from faery's map data, which Panoply no longer
+  has; the image's colours are then remapped for an antique look. Its language is proposed in the
+  chunk. Checked by eye against faery's image of `holm-overland`.
+- **PAN165 Map dialog.** *Needs:* PAN126, PAN167. The map, opened from play with M and closed by M
+  or Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
+  for the player, and each nav point with an `icon` drawn at its place (faery's village, town, keep,
+  cave, ruin and camp, in `game-ui/src/icons/map-icons/`). Each realm names its map, so realms can
+  differ; `holm-underground` names `holm-overland`'s, as faery's did, and a realm naming none has no
+  map. Travel from the map is X56.
+- **PAN163 Portrait cost.** What a character portrait costs, measured before dialogue or a party
+  panel depends on one: an actor's face drawn by a camera to an image (`RenderTarget::Image`, as the
+  portal views and D134's contour thumbnails are), from a copy of the actor in a hidden realm, as
+  D134 renders a contour. faery's `ActorCloseUp.tsx` drew once per showing, a 10° camera at head
+  height with its own sun; measured both once and every frame, so the portrait can animate if that
+  is cheap. The numbers go in [notes.md](notes.md), the choice in a decision.
 - **PAN132 Application icon.** The game's icon in the Dock and the taskbar, from faery's
   `artwork/icons/menus/magic.svg` (copied to `artwork/icons/`; 48 px, its glow a Gaussian blur, so
   rendered by `rsvg-convert`, which `lucide_icons.sh` already needs), with nothing installed. Bevy
@@ -485,6 +500,10 @@ PAN3, Actors, in lettered parts. Requirements, from faery's actor module, are in
 (existence, goals, planning, body, presentation) talk through components, with readiness as
 components and every layer restartable from saved state (R104).
 
+- **PAN164 Dabori to place.** The dabori have only abstract exemplars (`Proto.Dabori`,
+  `Proto.DaboriArmored` in `characters.exem.json`), so none can be placed. A few concrete ones
+  extending each, with display names as `Farmer1` has, and colors where the skin has slots. They
+  stand and idle until PAN161 gives them clips.
 - **PAN34 Incident log.** Unusual events, recorded for later analysis: what happened, to which
   actor, where and when. First PAN3m's put-backs, which log nothing today, and PAN3q's rescues; a
   rescue's record says what trapped the actor, so traps can be found and fixed in the content. Where
@@ -567,58 +586,59 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   - An actor's trees dump as text, each node's type, fields, state and source line, indented, from a
     debug key and the remote protocol, so a plan reads it: a first goal inspector (R55).
   - Tests stay split as behavior.md's Testing has it: the runtime's on trees built in Rust.
-- **PAN134i Sigrid's day.** *Needs:* PAN134d, PAN134h. `ryba.sigrid` sweeps her house in
+- **PAN134l Tambry's labels.** Before any `.saga` text names them, Tambry's scenery labels take the
+  town's prefix, since labels are unique across the game ([instances.md](instances.md), Ids) and
+  Marheim's inn will want `inn.bench.1` too: each of the 41 in `holm-overland/p010-p016` but
+  `tambry.music`, the person-named ones too (`ivy.bed` becomes `tambry.ivy.bed`, `bsmith.forge`
+  `tambry.bsmith.forge`), renamed in the editor, which rewrites the index. Actors keep their names
+  (`ryba.sigrid`), since a character is one person.
+- **PAN134m Wander.** *Needs:* PAN134h. `Wander { area }` (R52) travels to a random reachable point
+  within a `MarkerArea` fixture in the actor's precinct, named by its label as Patrol's path is: a
+  point sampled in the shape and snapped to the mesh, sampled again if no route reaches it or its
+  route gives up blocked, as a `Random` picks again (D135), up to a few times before it fails, so an
+  area with no reachable point cannot spin. Proved in the lab's wander stage, `lab.wander.actor` in
+  `lab.wander.region`, once the region has obstacles inside and a corner fenced off, which no route
+  reaches.
+- **PAN134n Wield.** *Needs:* PAN134d. `Wield { item }`, the first scoped goal
+  ([behavior.md](behavior.md), Format), holds an item while its child runs, through the bones the
+  `WieldedItems` aspect's items attach to, which today spawn only with the body, and puts it away
+  however it ends. Its `exit` is the reset hook `GoalEval` gains, so leaving play and pre-emption
+  put the item away too. `Unequip` puts away what an actor holds. Proved on a lab actor holding an
+  item through a `Wait`, and holding none once the tree moves on or the actor leaves play.
+- **PAN134i Sigrid's day.** *Needs:* PAN134l, PAN134m, PAN134n. `ryba.sigrid` sweeps her house in
   holm-overland, as faery's `sigrid` did by day (`behaviors/tambry.tsx`): a looping Sequence of a
   `UseBroom` subtree (`work.ts`) for her area, `tambry.sigrid.sweep` (a circle of 2.7 m round her).
   UseBroom wanders, wields the broom, sweeps, and puts it away.
-  - First, before any `.saga` text names them, Tambry's scenery labels take the town's prefix, since
-    labels are unique across the game ([instances.md](instances.md), Ids) and Marheim's inn will
-    want `inn.bench.1` too: each of the 41 in `holm-overland/p010-p016` but `tambry.music`, the
-    person-named ones too (`ivy.bed` becomes `tambry.ivy.bed`, `bsmith.forge`
-    `tambry.bsmith.forge`), renamed in the editor, which rewrites the index. Actors keep their names
-    (`ryba.sigrid`), since a character is one person.
-  - `Wander { area }` (R52) travels to a random reachable point within a `MarkerArea` fixture in the
-    actor's precinct, named by its label as Patrol's path is: a point sampled in the shape and
-    snapped to the mesh, sampled again if no route reaches it or its route gives up blocked, as a
-    `Random` picks again (D135), up to a few times before it fails, so an area with no reachable
-    point cannot spin.
-  - `Wield { item }`, the first scoped goal ([behavior.md](behavior.md), Format), holds an item
-    while its child runs, through the bones the `WieldedItems` aspect's items attach to, which today
-    spawn only with the body, and puts it away however it ends. Its `exit` is the reset hook
-    `GoalEval` gains, so leaving play and pre-emption put the item away too. `Unequip` puts away
-    what an actor holds.
   - The sweep is a `Pose` of `WorkBroom` held 3 s, then a 1 s `Wait`, as faery's was.
   - Her package is SAGA, and UseBroom a `task` taking the area, so philo and serela can take it in
     theirs.
   - By day only in faery; here all the time. Her night, sleeping in `tambry.sigrid.bed`, needs
-    PAN121's clock, PAN134b's conditions and parking (PAN143).
+    PAN121's clock, PAN134b's conditions and parking (PAN143a).
   - Proved in `plans/actors.py`: she wanders within her area, wields the broom while she sweeps, and
-    holds none between sweeps. Wander's resampling is proved in the lab's wander stage,
-    `lab.wander.actor` in `lab.wander.region`, once the region has obstacles inside and a corner
-    fenced off, which no route reaches.
-- **PAN134j Ivy's day.** *Needs:* PAN134i. `ivy` works the inn as faery's `ivy` did by day
+    holds none between sweeps.
+- **PAN134o Travel to a fixture.** *Needs:* PAN134h. `Travel`'s `to` takes the rest of `GoalTarget`
+  ([behavior.md](behavior.md), Format): a fixture by its label, and `Mark`, the nearest of a
+  fixture's marks of a name by route length, within `distance` (faery's `SceneryInteraction`, R79).
+  It is the first reader of `SceneryMarks`; PAN17b reads the same marks, and whichever lands first
+  adds the reading. Arrival is a value reactions track, a memo with slack as `proximity` is, not a
+  test made when an action ends, so a goal above sees the actor pushed off. The cook pot's mark is
+  its centre, inside its collider, so a `distance` that the collider leaves out of reach fails, as
+  PAN134a's Travel fails a route short of reach. Proved on a lab actor travelling to a fixture's
+  nearest `use` mark, and failing at one out of reach.
+- **PAN134p Use a fixture.** *Needs:* PAN134n, PAN134o. faery's UseCookPot and UseCuttingBoard
+  (`work.ts`) are one SAGA `task UseFixture`, taking only the fixture, whose `Workstation` (D131)
+  gives the tool, the clip and the distance: a Contingent of the Travel to its `use` mark, LookAt,
+  and a Wield of a Pose held 4 s (R80). `CookPot` and `CuttingBoard` in `furnishings.exem.json` get
+  theirs (`StirringSpoon` and `KitchenStir`, `KitchenKnife` and `KitchenWork`), and constants learn
+  to read config through an accessor, here of the fixture. Pushed off the mark, the actor puts the
+  tool away, walks back and starts again. Proved on a lab actor at a cutting board, pushed off once.
+- **PAN134j Ivy's day.** *Needs:* PAN134i, PAN134p. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
   (`tambry.ivy.sweep`, PAN134i's UseBroom) and standing at the counter (`tambry.ivy.counter`) for 10
-  s, then a 2 s wait.
-  - `Travel`'s `to` takes the rest of `GoalTarget` ([behavior.md](behavior.md), Format): a fixture
-    by its label, and `Mark`, the nearest of a fixture's marks of a name by route length, within
-    `distance` (faery's `SceneryInteraction`, R79). It is the first reader of `SceneryMarks`; PAN17b
-    reads the same marks, and whichever lands first adds the reading. The cook pot's mark is its
-    centre, inside its collider, so a `distance` that the collider leaves out of reach fails, as
-    PAN134a's Travel fails a route short of reach.
-  - faery's UseCookPot and UseCuttingBoard (`work.ts`) are one SAGA `task UseFixture`, taking only
-    the fixture, whose `Workstation` (D131) gives the tool, the clip and the distance: a Contingent
-    of the Travel to its `use` mark, LookAt, and a Wield of a Pose held 4 s (R80). `CookPot` and
-    `CuttingBoard` in `furnishings.exem.json` get theirs (`StirringSpoon` and `KitchenStir`,
-    `KitchenKnife` and `KitchenWork`), and constants learn to read config through an accessor, here
-    of the fixture. Pushed off her mark, she puts the tool away, walks back and starts again; the
-    Contingent sees the push only if Travel's arrival is a value reactions track, a memo with slack
-    as `proximity` is, not a test made when an action ends.
-  - The counter is a Travel to a fixture named by its label.
-  - Her night is X157's, and her conversation PAN120a's.
-  - Proved in `plans/actors.py`: within a few picks she works at two different stations, each time
-    standing at a use mark, facing the fixture, with its tool in hand.
+  s, then a 2 s wait. The counter is a Travel to a fixture named by its label. Her night is X157's,
+  and her conversation PAN120a's. Proved in `plans/actors.py`: within a few picks she works at two
+  different stations, each time standing at a use mark, facing the fixture, with its tool in hand.
 - **PAN134b Priorities and conditions.** *Needs:* PAN134d. Several trees on an actor, run in R47's
   priority bands, a `GoalPriority` component on a tree's root, since priority means nothing below it
   (one elsewhere is reported when the tree spawns, and in SAGA as it compiles); a goal's `when`, at
@@ -632,33 +652,34 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
   the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd
   and follower scenarios share.
-- **PAN138 Utility choice.** *Needs:* PAN134b, PAN134j. X104's mechanism, proved without combat:
-  Poul and Sigrid share the Ryba smithy in holm-overland by a division of labor, each choosing its
-  next work by utility. faery's Poul chose at random between the forge and the anvil
-  (`tambry.bsmith.forge`, `tambry.bsmith.anvil`, `UseForge` and `UseAnvil` in `work.ts`); here both
-  choose among the smithy's stations, the forge, the anvil and the grindstone, and Sigrid's
-  sweeping.
+- **PAN138a Choose.** *Needs:* PAN134b, PAN134p. X104's mechanism, proved without combat: `Choose`,
+  a composite picking one child by its `utility`, a node field and a reactive formula as `when` is,
+  at random among the children within a margin of the best, the roll native and seeded; the chosen
+  child is state on the node, which other actors' formulas read. A station scores higher the nearer
+  it is, and near nothing while someone else works it. Proved on a lab stage of contention alone:
+  two stations and three workers, so one always waits, never two at one station, and a rerun with
+  the same seed picks the same.
+- **PAN138b Workstation state and tools.** *Needs:* PAN138a. The time since a station was worked is
+  state on its `Workstation`, which `UseFixture` sets as its work ends: the first goal that writes
+  state (R52's mutate state), as an effect field, and a score's second term, the longer the higher.
+  `tool` becomes a list, possibly empty, which `Wield` holds together, since faery's smith held a
+  hammer and tongs at once and the grindstone holds nothing. Proved on PAN138a's stage: the station
+  left longest is picked first more often than not.
+- **PAN138 Utility choice.** *Needs:* PAN134j, PAN138b. Poul and Sigrid share the Ryba smithy in
+  holm-overland by a division of labor, each choosing its next work by utility. faery's Poul chose
+  at random between the forge and the anvil (`tambry.bsmith.forge`, `tambry.bsmith.anvil`,
+  `UseForge` and `UseAnvil` in `work.ts`); here both choose among the smithy's stations, the forge,
+  the anvil and the grindstone, and Sigrid's sweeping.
   - All are placed in `holm-overland/p010-p016`. The forge is a wall tile (`wall-tiles.exem.json`),
     so its `Workstation` is on a wall, as D131's `SceneryLabel` allows.
   - The grindstone (`tambry.bsmith.gs.wheel`) has use marks but no clip of its own yet, so its
     `Workstation` plays `Labor`, as faery's `UseGrindstone` did, with no tool. Its stool
-    (`tambry.bsmith.gs.stool`) waits for parking (PAN143), so it is worked standing.
-  - `Choose`, a composite picking one child by its `utility`, a node field and a reactive formula as
-    `when` is, at random among the children within a margin of the best, the roll native and seeded;
-    the chosen child is state on the node, which other actors' formulas read.
-  - The scores: a station scores higher the nearer it is and the longer since anyone worked it, and
-    near nothing while someone else works it. Each worker's leaning to its own trade, which stations
-    each favours, is config its formulas read, the author's to set.
-  - The time since a station was worked is state on its `Workstation`, which `UseFixture` sets as
-    its work ends: the first goal that writes state (R52's mutate state), as an effect field.
-  - The anvil does not fit `Workstation` as D131 has it: faery's smith held a hammer and tongs at
-    once, and the grindstone holds nothing, so `tool` becomes a list, possibly empty, which `Wield`
-    holds together. faery's anvil also struck a sound in time with the clip, which waits.
-  - Proved in `plans/actors.py`: the two are never at one station at once, each works more than one
-    station over a dozen picks, the station left longest is picked first more often than not, and a
-    rerun with the same seed picks the same.
-  - A lab stage stages contention alone: two stations and three workers, so one always waits.
-- **PAN143 Parking.** *Needs:* PAN120a. `Park { fixture }`, sitting in a chair or sleeping in a bed
+    (`tambry.bsmith.gs.stool`) waits for parking (PAN143a), so it is worked standing.
+  - Each worker's leaning to its own trade, which stations each favours, is config its formulas
+    read, the author's to set. faery's anvil also struck a sound in time with the clip, which waits.
+  - Proved in `plans/actors.py`: the two are never at one station at once, and each works more than
+    one station over a dozen picks.
+- **PAN143a Parking.** *Needs:* PAN134n. `Park { fixture }`, sitting in a chair or sleeping in a bed
   (R56): the actor travels to the fixture's nearest `enter` mark, gets in by R82's steps onto its
   `sit` or `sleep` mark, and stays parked until the goal ends; however it ends, its exit runs the
   steps back out, as Wield's puts the item away. The clips are in `humanoid-armature.glb`
@@ -668,16 +689,18 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     character controller and furniture would stop it.
   - Getting out picks where to stand: the nearest `enter` mark the actor would not collide at, so a
     player standing at one side of the bed sends it out the other; with none free, the nearest point
-    on the mesh beside the fixture that is free.
-  - A parked actor unparks before any other body action or speech (R57). Talked to, PAN120a's
-    `Converse` pre-empts `Park`, whose exit stands the actor up, and the conversation is held
-    standing; there are no seated conversations.
+    on the mesh beside the fixture that is free. A parked actor unparks before any other body action
+    or speech (R57).
   - Not yet: saving parking state (R58), with goal state's saves (X17); snoring, PAN86b's.
-  - It serves Ivy's night (X157), Sergeant Stone seated as "Up in Arms" begins (PAN6), and the
-    grindstone's stool (PAN138).
+  - It serves Ivy's night (X157) and the grindstone's stool (PAN138).
   - Proved on the lab's park stage, a bed and a table with chairs: `lab.park.actor` alternates
-    between a chair and the bed. Talked to while parked, it gets out at a free `enter` mark and the
-    conversation opens; with the player on that mark, it gets out at another.
+    between a chair and the bed; with the player on the `enter` mark it would use, it gets out at
+    another.
+- **PAN143 Talking to the parked.** *Needs:* PAN120a, PAN143a. Talked to, PAN120a's `Converse`
+  pre-empts `Park`, whose exit stands the actor up, and the conversation is held standing; there are
+  no seated conversations. It serves Sergeant Stone seated as "Up in Arms" begins (PAN6). Proved on
+  the park stage: talked to while parked, the actor gets out at a free `enter` mark and the
+  conversation opens.
 
 ## Spooksy
 
@@ -695,7 +718,7 @@ clips the author makes; the behaviors after the first chunk are X158's.
   PAN144, a trot, a sit and a stretch, each a new action exported with `blend_export.py`, judged by
   the author in the game. The finding goes to [notes.md](notes.md): which kinds of motion came out
   well, which need the author's hand, and the recipe.
-- **PAN144 Spooksy explores.** *Needs:* PAN134e, PAN134i. Three behaviors on PAN134's goals, and one
+- **PAN144 Spooksy explores.** *Needs:* PAN134e, PAN134m. Three behaviors on PAN134's goals, and one
   native body feature.
   - Explore: a Wander of `spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new clips in
     `canine.glb`.
@@ -737,7 +760,7 @@ D111.
 - **PAN86b Particles: faery's test fixtures.** The `Test.Particles.1`–`4` exemplars faery kept for
   trying effects (`los-data/meta/archetypes/camping.json`), with the effects they use: `GreenSmoke`,
   `Snoring` and `Sparkles`, and the additive pipeline variant most of them need. Snoring on an actor
-  waits for a sleep state (PAN143).
+  waits for a sleep state (PAN143a).
 - **PAN87 Missiles.** *Needs:* PAN86b. Entities without automatic instancing that collide, light,
   sound and emit particles, as faery's particles did and GPU particles cannot
   ([particles.md](particles.md), Two layers). The first are the fireball traps: `FireballEmitter`
@@ -909,6 +932,10 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
 
 ## First playable
 
+- **PAN166 Health bars.** A bar over each living actor whose health is below its max (PAN111a), as
+  faery's nameplates showed one (`ActorNameplates.tsx`): a fill for the current value, pulsing when
+  it drops, above the head in screen space. The name on hover is X78. Proved in `plans/actors.py`,
+  striking the skirmisher.
 - **PAN111 Combat arena.** *Needs:* PAN16h, PAN134e, X53. The first test of combat's fun, the
   biggest fun risk ([goals.md](goals.md)), before PAN6 wraps it in a quest: the hero against a few
   henchmen in the playground (`p002-p001`), with health, the action bar's plain actions, and

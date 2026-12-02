@@ -275,4 +275,5 @@ calls for work becomes an issue in [issues.md](issues.md).
   GPU: NVIDIA's Kimodo (open, with heel and toe contacts) and HY-Motion itself (24 GB or more).
 - `InteractionDisabled` derives no `PartialEq`, so `Propagate<InteractionDisabled>` does not
   compile, and a subtree is disabled by inserting it on each descendant, as `disable_inherited_rows`
-  does (2026-11). An upstream derive would let `Propagate` carry it.
+  does (2026-11). An upstream derive would let `Propagate` carry it
+  ([bevy#26759](https://github.com/bevyengine/bevy/issues/26759)).

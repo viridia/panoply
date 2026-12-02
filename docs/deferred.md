@@ -240,10 +240,10 @@ dropped, not deferred. Numbers are never reused.
   would not help a GPU bottleneck: `plans/ablate.py`'s GPU figures and vendor tools cover that, and
   samply already covers CPU cost. *Gate:* a hitch that the hitch log (`PANOPLY_HITCH_LOG=1`) cannot
   explain.
-- **X56** The in-game map: nav points with an `icon` mark it. faery's `INavPoint` also had `center`,
-  the icon's position on the map where it differs from the point's, and `viewAngle`, the heading on
-  arrival; add each to `NavPoint` when something reads it. *Gate:* the map is planned, or travel
-  needs a heading.
+- **X56** Travel from the map (PAN165): faery asked to confirm, then moved the player to the nav
+  point and turned them to its `viewAngle`, the heading on arrival. faery's `INavPoint` also had
+  `center`, the icon's position on the map where it differs from the point's; add each to `NavPoint`
+  when something reads it. *Gate:* play that wants fast travel, after PAN165.
 - **X57** A modal makes focus visible as it opens (`modal_dialog_barrier_on_spawn` in
   `bevy_ui_widgets`' `modal.rs`), so the Go To dialog's filter box shows a focus ring with no
   keyboard navigation, which closes up the gap between it and the list. The author is fixing it
@@ -433,8 +433,8 @@ dropped, not deferred. Numbers are never reused.
     *F.E.A.R.*'s squads did, so the chosen tactic is state on its node that other actors' formulas
     read.
 
-  PAN138 builds the mechanism on the smithy's work; what is left is combat's scores. *Gate:* X17's
-  goals run, and an NPC fights back.
+  PAN138a builds the mechanism, and PAN138 proves it on the smithy's work; what is left is combat's
+  scores. *Gate:* X17's goals run, and an NPC fights back.
 - **X105** Sweep the game's per-frame systems for workarounds that satisfy the borrow checker at a
   cost: a query collected into a `Vec` before mutating, a cloned handle or asset, `mem::take` or
   `resource_scope` around a resource. Each is fine alone; many in a hot path stand in for a split of
@@ -721,12 +721,12 @@ dropped, not deferred. Numbers are never reused.
   desert. *Gate:* PAN142, when groups become editable and can carry the setting.
 - **X157** Ivy's full day and night: PAN134j's day by daylight, and by night asleep in
   `tambry.ivy.bed`, as faery's `ivy` was (`behaviors/tambry.tsx`), the switch a condition on the
-  clock. *Gate:* PAN121, PAN134b and PAN143.
+  clock. *Gate:* PAN121, PAN134b and PAN143a.
 - **X158** Spooksy's later behaviors, after PAN144's, each taken up when its clips are drawn and its
   goals have landed: tagging along at the player's heel round town, and drifting home past the walls
   (followers, R86); making the rounds, sitting by a townsperson at work and leaving Sigrid be while
-  she sweeps (PAN138's reading of another actor's state; a Sit clip); begging by the cook pot while
-  Ivy uses it (PAN134j); napping by the inn's hearth at night (PAN121's clock, PAN143 if he gets a
+  she sweeps (PAN138a's reading of another actor's state; a Sit clip); begging by the cook pot while
+  Ivy uses it (PAN134j); napping by the inn's hearth at night (PAN121's clock, PAN143a if he gets a
   bed); barking at guards and the Watch passing through (disposition, X146; a Bark clip and sound).
   *Gate:* PAN144, then each behavior's clip and goals.
 - **X159** A `Ranked` composite (R51), an if / else-if chain: the first of its children whose `when`
@@ -742,7 +742,7 @@ dropped, not deferred. Numbers are never reused.
   when the clip ended. Open: whether the clip is named by the item or by the slot it is carried in
   (a sword at the hip, a staff on the back), and whether the item appears at the clip's end or at a
   marked moment, when the hand reaches it, which needs clip events. *Gate:* the first draw clips,
-  made by the author, and PAN134i's `Wield`.
+  made by the author, and PAN134n's `Wield`.
 - **X161** `CompositeLayer` on any UI node, sending its subtree offscreen, as CSS's `will-change`
   hints at an animation without naming it, for effects (fade, scale, blur) on a layer below a root.
   Bevy honours `UiTargetCamera` only on a root and strips a nested one each frame
@@ -750,10 +750,16 @@ dropped, not deferred. Numbers are never reused.
   subtree to an image of its size, and one composite item takes its place in the stacking order.
   PAN128's premultiplied composite and lifecycle carry over. A proof of concept upstream at most.
   *Gate:* a layer wanted below a root (a HUD panel), after PAN128.
-- **X162** Upstream tickets from PAN128: a modal dialog whose frame is its root and whose barrier
-  hangs off it by a relation, Escape handled on the `ModalDialog`, closing kept apart from exited in
-  `bevy_ui_widgets`, and premultiplied blending for an `ImageNode`. Bevy's review queue is the
-  constraint, short of reviewers. *Gate:* PAN128 lands, and the author judges the queue has room.
+- **X162** Upstream tickets from PAN128, for `bevy_ui_widgets`, whose game UIs want transitions;
+  feathers keeps its scene and despawns at once. Escape handled on the `ModalDialog`, which helps
+  any structure ([bevy#26762](https://github.com/bevyengine/bevy/issues/26762)); the modal's click
+  and Escape handling not assuming the barrier is the dialog's ancestor (`modal.rs`), so a frame can
+  be its own root; and a closing state apart from exited, which an owner that despawns on
+  `RequestClose` never sees ([bevy#26761](https://github.com/bevyengine/bevy/issues/26761)). Then
+  premultiplied blending for an `ImageNode`, though a `UiMaterial` can set its own
+  ([bevy#26760](https://github.com/bevyengine/bevy/issues/26760)). With X161 upstream, the frame
+  could stay the barrier's child. Bevy's review queue is the constraint, short of reviewers. *Gate:*
+  PAN128 lands, and the author judges the queue has room.
 - **X163** GPU particles, as [particles.md](particles.md) designs them beyond PAN86a's CPU path:
   spawn and update dispatches in the lower layer, with both consumers that test its boundary, the
   curated uber-shader and WGSL compiled per effect. *Gate:* an effect whose particle count the CPU
@@ -785,7 +791,8 @@ dropped, not deferred. Numbers are never reused.
   - `Selected` (`bevy_ui::interaction_states`) does not derive `Reflect`, so a plan cannot read
     which list row is highlighted ([bevy#26499](https://github.com/bevyengine/bevy/issues/26499)).
   - List view: `Overflow::scroll_y()` leaves x visible, so a row's text wider than the row draws
-    past the list's edge. The chooser clips each row itself (`chooser.rs`). Not filed.
+    past the list's edge. The chooser clips each row itself (`chooser.rs`)
+    ([bevy#26754](https://github.com/bevyengine/bevy/issues/26754)).
   - Number input: no Up and Down keys to nudge by the step, a hundred steps with Cmd, as faery's had
     ([bevy#26535](https://github.com/bevyengine/bevy/issues/26535)).
   - Number input: at `SurfaceLevel::Higher` the field fill is raised to `GRAY_3`, the label's fill,
@@ -799,30 +806,33 @@ dropped, not deferred. Numbers are never reused.
     ([bevy#26536](https://github.com/bevyengine/bevy/issues/26536)); `shown_f32`.
   - Tree view: `FeathersTreeView` puts rows under an inner scrolling node, but the headless tree
     looks for rows only among the `TreeView` entity's children, so nested rows would not indent and
-    the arrow keys do nothing. The model picker puts `TreeView` on its scrolling node. Not filed.
+    the arrow keys do nothing. The model picker puts `TreeView` on its scrolling node. Fixed on Bevy
+    main by [bevy#26549](https://github.com/bevyengine/bevy/pull/26549).
   - Popups stretch a scroll area, open or closed, since taffy counts every absolutely positioned box
     in its containing block's overflow. `Popover` should require `FixedNode`
     ([bevy#26541](https://github.com/bevyengine/bevy/issues/26541)); `FixedPopoversPlugin`.
   - Color input: the swatch stays white, the color going to a `#swatch` in a nested `bsn!` that is a
-    separate entity since bevy#26314. Awaiting cart's ruling on whether a name reaches into a nested
-    macro; `ColorSwatchesPlugin`.
+    separate entity since bevy#26314. Fix in review,
+    [bevy#26741](https://github.com/bevyengine/bevy/pull/26741); `ColorSwatchesPlugin`.
   - Color swatch: `update_swatch_color` sets its children's `BackgroundColor` by a command `insert`,
     so a swatch whose value changes in the frame something despawns it panics, as it depends on
     which command applies first. It should write through a query, or `try_insert`. Panoply avoids
-    the case it hit, a mode switch showing the old mode's rows for a frame (`forget_inspected`). Not
-    filed.
+    the case it hit, a mode switch showing the old mode's rows for a frame (`forget_inspected`)
+    ([bevy#26755](https://github.com/bevyengine/bevy/issues/26755)).
   - A mesh whose `Mesh3d` was removed and inserted again draws nothing: its material instance is
     swept and taken back only on a change of `ViewVisibility` or `MeshMaterial3d<M>` (`bevy_pbr`'s
-    `material.rs`). `panoply_overlays` hides the entity instead. Not filed.
+    `material.rs`). `panoply_overlays` hides the entity instead
+    ([bevy#26756](https://github.com/bevyengine/bevy/issues/26756)).
   - A click inside a modal dialog that its target does not consume escapes it: the barrier stops
     `PointerPress` only (`modal_dialog_barrier_on_click`), and the text input handles no
-    `PointerClick`. Not filed.
+    `PointerClick` ([bevy#26757](https://github.com/bevyengine/bevy/issues/26757)).
   - Checkbox: the outline keeps the default `flex_shrink`, so a wide caption squeezes the box
     ([bevy#26630](https://github.com/bevyengine/bevy/issues/26630)). Panoply cannot set it, the
     marker being private.
   - A camera's `is_active` turned on from a plan panics in `prepare_lights`, which unwraps cascades
     built only for cameras already active. `plans/ablate.py`'s `camera inactive` hits it, and once
-    ended the app silently at (23, 23) in the lair. Not filed.
+    ended the app silently at (23, 23) in the lair
+    ([bevy#26758](https://github.com/bevyengine/bevy/issues/26758)).
 - **X170** Holding Up or Down in the Go To list steps once: `chooser` binds them as `Button`
   actions, which see no OS key repeats. *Gate:* `bevy_action_map`'s chunk 208; then bump the lock
   and add `.key_repeat()` to the two bindings.

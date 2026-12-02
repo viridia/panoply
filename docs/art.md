@@ -33,3 +33,6 @@ when done; numbers come from issues.md's counter.
   corner further from the wall; the fix may not be art alone.
 - **I120** Better sounds for the palisade's stick wall door (`StickWallDoor`), which borrows the
   cottage door's `door-open` and `door-close-heavy`, as faery's did.
+- **I121** Chimney smoke, subtler than the campfire's: a particle effect made in Catalogs mode, and
+  `ParticleEmitters` on `Chimney` and `ChimneyHalf` (`wall-tiles.exem.json`), which a wall may
+  carry.
