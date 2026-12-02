@@ -16,7 +16,11 @@ use panoply_core::metrics::PRECINCT_SIZE_F;
 use panoply_scenery::{precinct::Precinct, Door, DoorState, LockState, SceneryMarks};
 use thiserror::Error;
 
-use crate::{NavAreaKind, NavEdge, NavMesh, PrecinctNavMesh, PrecinctSide};
+use crate::{
+    bend::{bend_stretch, groups, lay},
+    blockers::{barriers, tolls, RouteActor},
+    NavAreaKind, NavEdge, NavMesh, PrecinctNavMesh, PrecinctSide,
+};
 
 /// How far the start may be from the mesh, in meters: an actor stands on it, give or take its
 /// footing on a slope or a ledge.
@@ -33,7 +37,7 @@ const SEARCH_MARGIN: f32 = 16.;
 const MAX_EXPANDED: usize = 4096;
 
 /// Lengths and areas below this are none.
-const EPSILON: f32 = 1e-4;
+pub(crate) const EPSILON: f32 = 1e-4;
 
 /// What crossing each kind of area costs per meter, [`f32::INFINITY`] where a route may not go.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -44,6 +48,12 @@ pub struct NavCosts {
     pub portal: f32,
     /// What opening a shut door on the way costs, once, as meters walked.
     pub shut_door: f32,
+    /// What squeezing past a standing actor costs, once, as meters walked: the longest detour a
+    /// route takes to keep out of its way, as manners, not strength.
+    pub squeeze_past: f32,
+    /// How far, in meters, a route keeps from standing actors beyond touching, where it has room
+    /// to (R23).
+    pub personal_space: f32,
 }
 
 impl Default for NavCosts {
@@ -56,6 +66,8 @@ impl Default for NavCosts {
             path: 0.5,
             portal: f32::INFINITY,
             shut_door: 1.,
+            squeeze_past: 4.,
+            personal_space: 0.3,
         }
     }
 }
@@ -127,6 +139,10 @@ pub struct RouteQuery {
     /// the ground.
     pub reach: f32,
     pub costs: NavCosts,
+    /// The radius of the actor the route is for.
+    pub agent_radius: f32,
+    /// The actors standing still nearby, which a route goes around or squeezes past.
+    pub actors: Vec<RouteActor>,
 }
 
 /// A route, as the points to walk through in world coordinates, the start first: where it turns,
@@ -184,7 +200,7 @@ impl Route {
 }
 
 /// The points of `points` where the heading changes, seen from above, and its ends.
-fn turns(points: &[Vec3]) -> Vec<Vec3> {
+pub(crate) fn turns(points: &[Vec3]) -> Vec<Vec3> {
     let mut kept: Vec<Vec3> = points.first().copied().into_iter().collect();
     for (i, &p) in points.iter().enumerate().skip(1) {
         let from = *kept.last().unwrap();
@@ -290,19 +306,19 @@ fn origin(coords: IVec2) -> Vec3 {
     Vec3::new(coords.x as f32, 0., coords.y as f32) * PRECINCT_SIZE_F
 }
 
-fn precinct_at(point: Vec2) -> IVec2 {
+pub(crate) fn precinct_at(point: Vec2) -> IVec2 {
     (point / PRECINCT_SIZE_F).floor().as_ivec2()
 }
 
 /// Which side of the line from `o` through `a` the point `b` lies, seen from above: positive on
 /// the side a polygon's inside is on, walking its edges in order.
-fn side(o: Vec2, a: Vec2, b: Vec2) -> f32 {
+pub(crate) fn side(o: Vec2, a: Vec2, b: Vec2) -> f32 {
     let (u, v) = (a - o, b - o);
     u.y * v.x - u.x * v.y
 }
 
 /// A polygon's points in world coordinates.
-fn polygon_points(mesh: &NavMesh, coords: IVec2, polygon: u32) -> Vec<Vec3> {
+pub(crate) fn polygon_points(mesh: &NavMesh, coords: IVec2, polygon: u32) -> Vec<Vec3> {
     let origin = origin(coords);
     mesh.polygons[polygon as usize]
         .vertices
@@ -313,7 +329,7 @@ fn polygon_points(mesh: &NavMesh, coords: IVec2, polygon: u32) -> Vec<Vec3> {
 
 /// The point of a convex polygon nearest `point`, judged from above, at the polygon's height
 /// there.
-fn closest_point(points: &[Vec3], point: Vec3) -> Vec3 {
+pub(crate) fn closest_point(points: &[Vec3], point: Vec3) -> Vec3 {
     let p = point.xz();
     let n = points.len();
     let inside = (0..n).all(|i| side(points[i].xz(), points[(i + 1) % n].xz(), p) >= -EPSILON);
@@ -336,7 +352,7 @@ fn closest_point(points: &[Vec3], point: Vec3) -> Vec3 {
 }
 
 /// A convex polygon's height at `p`, inside it, from the fan of triangles about its first point.
-fn height_at(points: &[Vec3], p: Vec2) -> f32 {
+pub(crate) fn height_at(points: &[Vec3], p: Vec2) -> f32 {
     let a = points[0];
     for pair in points[1..].windows(2) {
         let (b, c) = (pair[0], pair[1]);
@@ -355,7 +371,7 @@ fn height_at(points: &[Vec3], p: Vec2) -> f32 {
 }
 
 /// The neighbour across a side, and the side of it that faces back.
-fn across(side: PrecinctSide) -> (IVec2, PrecinctSide) {
+pub(crate) fn across(side: PrecinctSide) -> (IVec2, PrecinctSide) {
     match side {
         PrecinctSide::NegX => (IVec2::NEG_X, PrecinctSide::PosX),
         PrecinctSide::PosX => (IVec2::X, PrecinctSide::NegX),
@@ -365,7 +381,7 @@ fn across(side: PrecinctSide) -> (IVec2, PrecinctSide) {
 }
 
 /// The coordinate that varies along a side's line.
-fn along(side: PrecinctSide, point: Vec3) -> f32 {
+pub(crate) fn along(side: PrecinctSide, point: Vec3) -> f32 {
     match side {
         PrecinctSide::NegX | PrecinctSide::PosX => point.z,
         PrecinctSide::NegZ | PrecinctSide::PosZ => point.x,
@@ -374,17 +390,17 @@ fn along(side: PrecinctSide, point: Vec3) -> f32 {
 
 /// One way out of a polygon: into `polygon` of the precinct at `coords`, through the edge from
 /// `right` to `left`, named as a walker leaving sees them.
-struct Crossing {
-    coords: IVec2,
-    polygon: u32,
-    right: Vec3,
-    left: Vec3,
+pub(crate) struct Crossing {
+    pub(crate) coords: IVec2,
+    pub(crate) polygon: u32,
+    pub(crate) right: Vec3,
+    pub(crate) left: Vec3,
 }
 
 /// The crossings from the edge `a` to `b` on a precinct's `side` into the neighbour's polygons:
 /// each only over the stretch where the two sides' boundary edges overlap, since each side's
 /// edges are cut short by its own obstacles.
-fn seam_crossings(
+pub(crate) fn seam_crossings(
     neighbour: &NavMesh,
     coords: IVec2,
     facing: PrecinctSide,
@@ -521,6 +537,13 @@ pub fn find_route<'m>(
         let p = p.xz();
         p.cmpge(bounds.0).all() && p.cmple(bounds.1).all()
     };
+    let barriers = barriers(
+        &meshes,
+        &query.actors,
+        query.agent_radius,
+        &query.costs,
+        bounds,
+    );
     let mesh = |coords| match meshes(coords) {
         PrecinctMesh::Ready(mesh) => mesh,
         _ => unreachable!("a node in a precinct without a mesh"),
@@ -570,10 +593,12 @@ pub fn find_route<'m>(
         let points = polygon_points(here_mesh, coords, polygon);
         let end = closest_point(&points, goal);
         let distance = end.distance(goal);
-        if distance < nearest.0 {
+        // An end behind an actor that holds its ground is not reached from this polygon.
+        let held = tolls(&barriers, nodes[here].entry, end).is_infinite();
+        if !held && distance < nearest.0 {
             nearest = (distance, here, end);
         }
-        if distance <= near_enough {
+        if !held && distance <= near_enough {
             reached = true;
             break;
         }
@@ -627,7 +652,12 @@ pub fn find_route<'m>(
             if !in_bounds(entry) {
                 continue;
             }
-            let cost = nodes[here].cost + nodes[here].entry.distance(entry) * area_cost + toll;
+            let squeeze = tolls(&barriers, nodes[here].entry, entry);
+            if squeeze.is_infinite() {
+                continue;
+            }
+            let cost =
+                nodes[here].cost + nodes[here].entry.distance(entry) * area_cost + toll + squeeze;
             let key = (crossing.coords, crossing.polygon);
             let node = Node {
                 coords: crossing.coords,
@@ -755,7 +785,18 @@ pub fn find_route<'m>(
     cuts.push((path.len() - 1, end));
 
     // Each stretch between cuts pulled taut on its own, through the portals between: so a stop is
-    // walked to straight, not reached by a step aside from a line drawn past it.
+    // walked to straight, not reached by a step aside from a line drawn past it. Then bent around
+    // the actors standing by it, through no door it did not already cross, unless one standing
+    // open.
+    let standing = groups(
+        &query.actors,
+        query.agent_radius,
+        query.costs.personal_space,
+    );
+    let open = |door: Entity| {
+        let passage = passages.get(&door).cloned().unwrap_or_else(|| doors(door));
+        matches!(passage, Some(DoorPassage::Open))
+    };
     let mut waypoints: Vec<Vec3> = Vec::new();
     let mut cut_points = Vec::with_capacity(cuts.len());
     cut_points.push(0);
@@ -764,7 +805,19 @@ pub fn find_route<'m>(
         let mut stretch = vec![(from, from)];
         stretch.extend_from_slice(&portals[from_at + 1..=to_at]);
         stretch.push((to, to));
-        let points = route_through(&stretch);
+        let crossed: Vec<Entity> = (from_at..=to_at).filter_map(polygon_door).collect();
+        let enterable = |coords: IVec2, polygon: u32| {
+            let area = mesh(coords).polygons[polygon as usize].area;
+            query.costs.of(area).is_finite()
+                && door_of(coords, polygon).is_none_or(|door| crossed.contains(&door) || open(door))
+        };
+        let start = (nodes[path[from_at]].coords, nodes[path[from_at]].polygon);
+        let points = bend_stretch(
+            route_through(&stretch),
+            &standing,
+            query.agent_radius,
+            |turns| lay(&meshes, &enterable, start, turns),
+        );
         let skip = usize::from(waypoints.last().is_some_and(|&last| same(last, points[0])));
         waypoints.extend_from_slice(&points[skip..]);
         cut_points.push(waypoints.len() - 1);
@@ -818,7 +871,7 @@ fn entry_point(right: Vec3, left: Vec3, from: Vec3, goal: Vec3) -> Vec3 {
 }
 
 /// Whether two points are one, seen from above.
-fn same(a: Vec3, b: Vec3) -> bool {
+pub(crate) fn same(a: Vec3, b: Vec3) -> bool {
     a.xz().distance_squared(b.xz()) < EPSILON * EPSILON
 }
 
@@ -847,7 +900,7 @@ fn route_through(portals: &[(Vec3, Vec3)]) -> Vec<Vec3> {
     points
 }
 
-fn cross(a: Vec2, b: Vec2) -> f32 {
+pub(crate) fn cross(a: Vec2, b: Vec2) -> f32 {
     a.x * b.y - a.y * b.x
 }
 
@@ -969,6 +1022,8 @@ mod tests {
             goal: Vec3::new(goal.0, 0., goal.1),
             reach: 0.,
             costs: NavCosts::default(),
+            agent_radius: 0.3,
+            actors: Vec::new(),
         }
     }
 
@@ -1387,6 +1442,176 @@ mod tests {
         assert_eq!(route.doors.len(), 1, "{route:?}");
         assert_eq!(route.doors[0].far, None);
         assert_eq!(route.legs().len(), 2);
+    }
+
+    /// Two corridors along x, rows 2 and 4 from x 2 to 8, joined at their ends by x 2 and 8.
+    fn two_corridors() -> NavMesh {
+        let mut cells: Vec<_> = (2..9).flat_map(|x| [(x, 2), (x, 4)]).collect();
+        cells.extend([(2, 3), (8, 3)]);
+        grid(&cells, walkable)
+    }
+
+    fn standing(x: f32, z: f32, immovable: bool) -> RouteActor {
+        RouteActor {
+            position: Vec3::new(x, 0., z),
+            radius: 0.3,
+            immovable,
+        }
+    }
+
+    #[test]
+    fn an_actor_in_a_corridor_is_gone_around_unless_the_way_round_is_too_long() {
+        let mesh = two_corridors();
+        let mut asked = query((3.5, 2.5), (7.5, 2.5));
+        asked.actors = vec![standing(5.5, 2.5, false)];
+        asked.costs.squeeze_past = 20.;
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert!(route.reached);
+        assert!(route.waypoints.iter().any(|p| p.z >= 4.), "{route:?}");
+
+        asked.costs.squeeze_past = 0.5;
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert!(route.reached);
+        assert_eq!(turns(&route), [(3.5, 2.5), (7.5, 2.5)], "{route:?}");
+    }
+
+    #[test]
+    fn an_actor_with_room_beside_it_costs_nothing() {
+        // A footpath along row 2 between rows of grass: the path's edges are no walls.
+        let cells: Vec<_> = (2..9).flat_map(|x| [(x, 1), (x, 2), (x, 3)]).collect();
+        let sidewalk = |_: u32, z: u32| {
+            if z == 2 {
+                NavAreaKind::Path
+            } else {
+                NavAreaKind::Walkable
+            }
+        };
+        let mesh = grid(&cells, sidewalk);
+        let actors = [standing(5.5, 2.5, true)];
+        let bounds = (Vec2::ZERO, Vec2::splat(16.));
+        let costs = NavCosts::default();
+        assert!(barriers(&one(&mesh), &actors, 0.3, &costs, bounds).is_empty());
+    }
+
+    #[test]
+    fn an_immovable_actor_blocks_the_way() {
+        let mesh = grid(&(2..9).map(|x| (x, 2)).collect::<Vec<_>>(), walkable);
+        let mut asked = query((3.5, 2.5), (7.5, 2.5));
+        asked.actors = vec![standing(5.5, 2.5, true)];
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert!(!route.reached, "{route:?}");
+        assert!(route.waypoints.iter().all(|p| p.x < 5.5), "{route:?}");
+
+        // Walking up to it is not passing it.
+        let mut asked = query((3.5, 2.5), (5.5, 2.5));
+        asked.actors = vec![standing(5.5, 2.5, true)];
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert!(route.reached, "{route:?}");
+    }
+
+    /// Cells from `x0` to `x1` and `z0` to `z1`, ends exclusive.
+    fn field(x0: u32, x1: u32, z0: u32, z1: u32) -> Vec<(u32, u32)> {
+        (x0..x1).flat_map(|x| (z0..z1).map(move |z| (x, z))).collect()
+    }
+
+    /// How near the route's segments come to `at`, seen from above.
+    fn clearance(route: &Route, at: (f32, f32)) -> f32 {
+        let c = Vec2::new(at.0, at.1);
+        route
+            .waypoints
+            .windows(2)
+            .map(|w| {
+                let (s, e) = (w[0].xz(), w[1].xz());
+                let d = e - s;
+                let t = ((c - s).dot(d) / d.length_squared().max(1e-8)).clamp(0., 1.);
+                (s + d * t).distance(c)
+            })
+            .fold(f32::INFINITY, f32::min)
+    }
+
+    /// An actor's ring with the full margin: its radius, the agent's and personal space.
+    const RING: f32 = 0.9;
+
+    #[test]
+    fn a_route_in_the_open_bends_away_from_an_actor_beside_it() {
+        let mesh = grid(&field(1, 11, 1, 6), walkable);
+        let mut asked = query((2., 3.5), (10., 3.5));
+        asked.actors = vec![standing(6., 3.75, false)];
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert!(route.reached);
+        assert!(clearance(&route, (6., 3.75)) > RING - 0.03, "{route:?}");
+        assert!(route.waypoints.iter().all(|p| p.z <= 3.5 + 1e-3), "{route:?}");
+    }
+
+    #[test]
+    fn a_route_goes_the_long_way_round_where_the_short_one_has_no_room() {
+        // The wall is along z 4; the shorter way, between the actor and the wall, is too narrow.
+        let mesh = grid(&field(1, 11, 1, 4), walkable);
+        let mut asked = query((2., 3.7), (10., 3.7));
+        asked.actors = vec![standing(6., 3.35, false)];
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert!(route.reached);
+        assert!(clearance(&route, (6., 3.35)) > RING - 0.03, "{route:?}");
+        assert!(route.waypoints.iter().any(|p| p.z < 2.5), "{route:?}");
+    }
+
+    #[test]
+    fn a_route_squeezing_past_is_left_straight() {
+        let mesh = grid(&(2..9).map(|x| (x, 2)).collect::<Vec<_>>(), walkable);
+        let mut asked = query((3.5, 2.5), (7.5, 2.5));
+        asked.actors = vec![standing(5.5, 2.5, false)];
+        asked.costs.squeeze_past = 0.5;
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert!(route.reached);
+        assert_eq!(turns(&route), [(3.5, 2.5), (7.5, 2.5)], "{route:?}");
+    }
+
+    #[test]
+    fn a_route_walking_up_to_an_actor_is_not_bent() {
+        let mesh = grid(&field(1, 11, 1, 6), walkable);
+        let mut asked = query((2., 3.5), (5.5, 3.5));
+        asked.actors = vec![standing(6., 3.5, false)];
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert_eq!(turns(&route), [(2., 3.5), (5.5, 3.5)], "{route:?}");
+    }
+
+    #[test]
+    fn an_actor_at_a_corner_is_gone_round_wide() {
+        // An L: along x from 1 to 7 over z 1 to 3, then up z to 7 over x 5 to 7; its inside
+        // corner, (5, 3), is in the actor's ring.
+        let mut cells = field(1, 7, 1, 3);
+        cells.extend(field(5, 7, 3, 7));
+        let mesh = grid(&cells, walkable);
+        let mut asked = query((1.5, 2.5), (6., 6.5));
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert!(turns(&route).iter().any(|&p| near(p, (5., 3.))), "{route:?}");
+
+        asked.actors = vec![standing(5.4, 2.6, false)];
+        let route = route_of(one(&mesh), &asked).unwrap();
+        assert!(route.reached);
+        assert!(clearance(&route, (5.4, 2.6)) > RING - 0.03, "{route:?}");
+        assert!(!turns(&route).iter().any(|&p| near(p, (5., 3.))), "{route:?}");
+    }
+
+    #[test]
+    fn a_bend_crosses_a_seam() {
+        // Open ground either side of the seam at x 64, an actor standing on it.
+        let west = grid(&field(60, 64, 1, 6), walkable);
+        let east = grid(&field(0, 4, 1, 6), walkable);
+        let meshes = |coords: IVec2| match (coords.x, coords.y) {
+            (0, 0) => PrecinctMesh::Ready(&west),
+            (1, 0) => PrecinctMesh::Ready(&east),
+            _ => PrecinctMesh::Missing,
+        };
+        let mut asked = query((61., 3.5), (67., 3.5));
+        asked.actors = vec![standing(64., 3.75, false)];
+        let route = route_of(meshes, &asked).unwrap();
+        assert!(route.reached);
+        assert!(clearance(&route, (64., 3.75)) > RING - 0.03, "{route:?}");
+        assert!(
+            route.waypoints.iter().any(|p| (p.x - 64.).abs() < 1e-3),
+            "no point where it crosses the seam: {route:?}"
+        );
     }
 
     fn route_of<'m>(

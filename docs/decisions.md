@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D145.**
+**Next: D146.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -851,9 +851,8 @@ never reused.
   aside, and a player walking up to talk does not shove. Who yields is decided by weight, computed
   from the capsule's volume, not set in an aspect, since size is already authored; an `ActorFooting`
   of immovable makes it infinite, a state a goal sets, as for a guard blocking a door. The player
-  weighs what its size does; a heavier player made NPCs give way unnaturally. PAN16i's route costs
-  read the same `actor_weight`. Reversing it means rapier bodies for actors, or an authored weight.
-  (PAN90)
+  weighs what its size does; a heavier player made NPCs give way unnaturally. Routes do not read
+  weights (D145). Reversing it means rapier bodies for actors, or an authored weight. (PAN90)
 - **D103** An override replaces a whole aspect, and fields set at different stages go in different
   aspects, as `Portal` and `PortalTarget` do: a chest's container type in `Container`, its key in
   `Lock` ([Exemplars.md](Exemplars.md), Config and state). No field inherits alone; X99 keeps its
@@ -1265,3 +1264,16 @@ never reused.
   leaving one opened meanwhile open behind it. Shutting behind is a pull of the handle, so the actor
   does not turn round, and plays no clip for it. Reversing it means routes evaluating SAGA
   interactions, which `plan_routes` would read the world for. (PAN16j)
+- **D145** Actors standing still are routed around per query, not cut out of the navigation mesh
+  (R86). The search charges a step that passes between a standing actor and the mesh's edge, too
+  close for the agent to get by, a flat `squeeze_past`, as meters walked; an immovable one blocks.
+  Then each stretch of the funnel's route is bent around the standing actors near it, on the
+  tangents of a ring of their radius, the agent's and `personal_space`, the margin shrinking where
+  there is no room, and never more than halfway round. Actors whose rings overlap are one circle
+  enclosing them, grouped until no two such circles overlap, or the route weaves into the gap
+  between a circle and a neighbour it swells over. Where nothing fits, the route stays straight and
+  the push parts them (D102), since replanning finds the same route. Standing aside is manners, not
+  strength, so routes read no weights, and no rule is exact: organic movement need not be
+  consistent. Actors in a field cost nothing, so polygons need no cap, which faery's cut-in actors
+  needed (`REGION_QUANTA`). Reversing it means cutting actors into the mesh, faery's way, whose cost
+  is changing the mesh as actors stand and leave. (PAN16i)

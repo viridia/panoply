@@ -182,7 +182,8 @@ dropped, not deferred. Numbers are never reused.
   arbor_day's instead, so each grows without satisfying the other. *Gate:* both have settled, or the
   same fix has to be made in both.
 - **X50** NPCs steering apart while they travel (R23, R86), on PAN90's repulsion: a small sideways
-  bias, so two actors meeting head-on do not stall, and allies' wider spacing (0.5 m). *Gate:* NPCs
+  bias, so two actors meeting head-on do not stall, and allies' wider spacing (0.5 m). A wider berth
+  still for an actor on a collision course or seen as a threat, as people give one. *Gate:* NPCs
   travel among each other (PAN16h, X17).
 - **X51** Wake only the resting actors near a collider change. Today any insertion or removal of a
   collider actors stand on wakes every resting actor in the realm for a tick (PAN3p), so while
@@ -539,7 +540,9 @@ dropped, not deferred. Numbers are never reused.
 - **X124** Area costs by haste, faery's `hurry`: an actor rushing an enemy cuts across a lawn rather
   than keeping to the footpaths, but not through a bog. Whether some enemies are stupid enough to be
   lured across one is a tactic to weigh. Costs are per query (`NavCosts`), so it is a table the
-  asker chooses. No marsh or bog exists yet. *Gate:* the first combat chunk that moves actors.
+  asker chooses. Haste also weighs manners less: a lower `squeeze_past` and `personal_space` (D145),
+  so an urgent actor presses past where a calm one goes round. No marsh or bog exists yet. *Gate:*
+  the first combat chunk that moves actors.
 - **X125** Seams beside obstacles: each precinct's mesh is built from its own geometry alone, so an
   obstacle just across a seam does not narrow this side's mesh, and a route along the seam may pass
   within the agent's radius of it. *Gate:* a route seen clipping an obstacle across a seam.
@@ -560,13 +563,13 @@ dropped, not deferred. Numbers are never reused.
   `plans/` leaves out unless asked for. *Gate:* PAN6, the first quest with combat end to end.
 - **X129** Route smoothing: a pass over a route's turns (`Route::turns`) that mitres corners sharper
   than some angle and merges runs of small turns, as around a round trunk, keeping each change only
-  where it stays on the mesh, by PAN16i's raycast along it. Either cuts inside a corner, toward what
-  the route bends around, so the mesh's agent radius (`AGENT_RADIUS`) goes a little above the
-  capsule's first; today they are equal (D110). Along a footpath in walkable ground the funnel's
-  corners are the inside edge of each bend, not obstacles: cutting them is safe, a winding path is
-  where small turns pile up, and the taut line hugs the path's edge where a walker keeps to its
-  middle, so there the route may follow the path's middle, or the funnel run through crossings
-  narrowed by a margin, rather than be smoothed after. *Gate:* PAN16i, or corners that look stiff in
+  where it stays on the mesh, by the walk that lays a bend on it (`bend::lay`). Either cuts inside a
+  corner, toward what the route bends around, so the mesh's agent radius (`AGENT_RADIUS`) goes a
+  little above the capsule's first; today they are equal (D110). Along a footpath in walkable ground
+  the funnel's corners are the inside edge of each bend, not obstacles: cutting them is safe, a
+  winding path is where small turns pile up, and the taut line hugs the path's edge where a walker
+  keeps to its middle, so there the route may follow the path's middle, or the funnel run through
+  crossings narrowed by a margin, rather than be smoothed after. *Gate:* corners that look stiff in
   play.
 - **X130** Cheaper portal views: about 1.6 ms a frame each on an M1 Pro ([notes.md](notes.md), a
   portal's cost), beyond what fewer entities (PAN112) saves; four on screen in the playground's lair
@@ -607,19 +610,19 @@ dropped, not deferred. Numbers are never reused.
 - **X139** The accessor index, as D117 decides it and [saga.md](saga.md)'s Aspects has it, so that a
   formula reads a scripted aspect its catalog file does not name, as a derived exemplar in another
   catalog, a quest or a dialogue would. *Gate:* the first such formula.
-- **X140** Movable weights: something the player pushes or carries onto a pressure plate, as
-  faery's sliding blocks and stones pushed in front of a fireball emitter would also have been
-  ([faery.md](faery.md), How far faery got). A movable is a fixture marked movable, not an actor
-  or a new instance kind: an actor's goals, aspects and weighted push (D102) would all need
+- **X140** Movable weights: something the player pushes or carries onto a pressure plate, as faery's
+  sliding blocks and stones pushed in front of a fireball emitter would also have been
+  ([faery.md](faery.md), How far faery got). A movable is a fixture marked movable, not an actor or
+  a new instance kind: an actor's goals, aspects and weighted push (D102) would all need
   suppressing, and its drift suits no puzzle. The fixture's placement is its home; its pose at run
   time is not saved, and it returns home when its precinct unloads or it crosses a boundary the
-  fixture names, which keeps it in its dungeon. What persists is the plate's latch, not the
-  weight's place. It moves by mode: sliding a cell per push, held against, or carried and set
-  down; physics only for a puzzle that needs it. A plate's sensor senses movables beside actors
-  (PAN79a). Open: routing around a resting movable. Either a cost per query, as PAN16i treats a
-  far heavier actor, with box footprints; or rebuilding the precinct's mesh off the main thread
-  when it settles (16 to 28 ms, D99); or faery's capped polygons patched locally, last, since the
-  cap changes every mesh. *Gate:* the first puzzle that needs a weight.
+  fixture names, which keeps it in its dungeon. What persists is the plate's latch, not the weight's
+  place. It moves by mode: sliding a cell per push, held against, or carried and set down; physics
+  only for a puzzle that needs it. A plate's sensor senses movables beside actors (PAN79a). Open:
+  routing around a resting movable. Either a cost per query, as an immovable actor blocks (D145),
+  with box footprints; or rebuilding the precinct's mesh off the main thread when it settles (16 to
+  28 ms, D99); or faery's capped polygons patched locally, last, since the cap changes every mesh.
+  *Gate:* the first puzzle that needs a weight.
 - **X141** The loaders that compile formulas (exemplars, catalog entries, precincts) on
   `bevy_reflect2`, which has no deserializer yet (bevy#26356). They need two things of it: a
   processor that sees each field of a given type as nested values deserialize, as `FormulaQueue`

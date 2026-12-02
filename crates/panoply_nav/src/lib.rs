@@ -1,6 +1,8 @@
 //! Navigation: each precinct's mesh, and what it is built from.
 
 mod agent;
+mod bend;
+mod blockers;
 mod build;
 pub mod clipping;
 mod input;
@@ -10,6 +12,7 @@ mod route;
 
 use bevy::app::{App, Plugin, Startup};
 
+pub use blockers::RouteActor;
 pub use build::{MarkNavMeshStale, NavMeshWanted};
 pub use input::{CaptureError, NavCollider, NavInput, NavInputCapture, NavSurface, SurfaceKind};
 pub use mesh::{

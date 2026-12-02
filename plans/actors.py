@@ -479,13 +479,16 @@ def run(driver):
         driver.screenshot(name)
     check_bumping(driver)
 
-    # The navigation generator's tests read these two precincts' input: the lair and the village.
-    # A parcel without terrain, as under the lair, has no ground.
+    # The navigation generator's tests read these precincts' input: the lair and the village, and
+    # the goal lab, whose path stage's routes pass its bystanders. A parcel without terrain, as
+    # under the lair, has no ground.
     lair = capture_nav_input(driver, 0, 0)
     assert lair["ground"] > 0 and lair["doors"] > 0, f"lair: {lair}"
     village = capture_nav_input(driver, 1, 0)
     assert village["ground"] > 0 and village["doors"] > 0, f"village: {village}"
     assert village["floors"] > 0, f"village: {village}"
+    lab = capture_nav_input(driver, 0, 3)
+    assert lab["ground"] > 0 and lab["doors"] > 0, f"lab: {lab}"
 
     # A reloaded character file rebuilds the actors made from it, hair and sword included, rather
     # than Bevy respawning its scenes in place, which panicked on the sword's.

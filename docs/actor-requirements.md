@@ -141,16 +141,19 @@ what counts as a valid route) or behavior. Which part handles each is not yet de
   targeted, so their inventory is never reachable (R74). *Open:* whether the instances share an
   identity (instance variables, a reference (R72) resolving to the present one).
 - **R86** Followers keep out of the player's personal space and out of each other's way. Both the
-  pathfinder and the controller contribute. The pathfinder cuts exclusion zones where other actors
-  stand out of the navigation mesh (boolean operations), so routes and destinations avoid them.
-  Actors move at the same time, though, so a plan can still cross another actor's path. Between
-  actors, a repulsion aura (R23) makes the near miss look natural; with the aura alone and no hard
-  collisions between actors, NPCs do not logjam; actors do not collide with each other. *Open:* what
-  a crowd converging on one target (eight skeletons rushing the player) needs beyond the aura.
-  Candidates, to try in test scenarios: attack slots (places around the target handed out to
-  attackers, so only a few close in while the rest wait or circle) and reciprocal velocity obstacles
-  (RVO, or its refinement ORCA: each actor picks a velocity that avoids predicted collisions,
-  assuming the others do the same).
+  pathfinder and the controller contribute. Routes go around actors standing still, or squeeze past
+  one where the way round is long (D145). Actors move at the same time, though, so a plan can still
+  cross another actor's path. Between actors, a repulsion aura (R23) makes the near miss look
+  natural; with the aura alone and no hard collisions between actors, NPCs do not logjam; actors do
+  not collide with each other. *Open:* what a crowd converging on one target (eight skeletons
+  rushing the player) needs beyond the aura. Candidates, to try in test scenarios: attack slots
+  (places around the target handed out to attackers, so only a few close in while the rest wait or
+  circle) and reciprocal velocity obstacles (RVO, or its refinement ORCA: each actor picks a
+  velocity that avoids predicted collisions, assuming the others do the same). Followers trailing a
+  leader, and pursuers closing on a target, converge, each drawn after the same actor; they should
+  spread out instead, for room to fight and to work what is around them, and keep apart from the
+  leader too. That is where each aims, a place of its own apart from the others', not how its route
+  gets there.
 - **R87** A party has few followers, typically two. *Open:* temporary quest followers (escort
   missions) depend on how many followers fit without crowding; if one must leave the party for
   a while, the game needs a fiction for it.

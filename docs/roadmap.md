@@ -530,24 +530,10 @@ components and every layer restartable from saved state (R104).
   exceeds the budget; tasks off the main thread only if both fall short.
 - **PAN16k Portals in routes.** *Needs:* PAN4c. The portal area is set per query, open to the
   player's click-to-move routes and closed to NPCs' (R31), as faery's portal areas were.
-- **PAN16i Routing around actors.** Exclusion zones where actors stand (R86): the generator does not
-  cut them in at run time, having left out faery's patching (D99). Likely relaxed to two parts. A
-  cost per query, as faery's `actor` surface already was in its search, but only on a polygon the
-  actor leaves no way past: one too narrow at the actor for the agent to go around it, judged by
-  width, not area, since a corridor is large but narrow. The cost follows the two actors' weights
-  (D102): one the agent outweighs costs the time to shove it, and one far heavier blocks the polygon
-  for this query. An actor in a field costs nothing, so polygon size need not be capped; faery
-  capped its regions at 4 m cells (`REGION_QUANTA`) to bound the cost of cutting actors in, which
-  Panoply does not do. Then the smoothed path bends around the actors near it: where a segment
-  passes within an actor's radius plus the agent's plus a margin, waypoints on the tangents of that
-  circle, on the side whose segments stay on the mesh (a raycast along it). The margin keeps a path
-  out of personal space where there is room, though the push lets capsules overlap (D102): an actor
-  enters another's space only when forced to. Bending suits standing actors, who are where the plan
-  saw them; moving ones are the aura's (R23). Where neither side stays on the mesh, the route
-  replans. Before bending is built, an artifact for the author: its test cases, illustrated, to find
-  the edge cases. Crowd and follower behavior (R86, R87) needs test scenarios: driver plans that
-  stage, for example, eight skeletons rushing the player, or two followers through a doorway, in the
-  goal lab's arena, with a doorway added.
+- **PAN16l Crowd and follower scenarios.** Crowd and follower behavior (R86, R87) staged in driver
+  plans, in the goal lab's arena with a doorway added: eight skeletons rushing the player, two
+  followers through a doorway. They judge whether the actors spread out, for room to fight and apart
+  from their leader (R86's open question), not only whether they get through.
 
 ## Goals
 
@@ -643,7 +629,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   one it was heading for, or the path's nearest.
 - **PAN134e Pursue.** *Needs:* PAN134b. A moving target (R52): replanning as it moves 1 m, pace by
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
-  the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16i's crowd
+  the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd
   and follower scenarios share.
 - **PAN138 Utility choice.** *Needs:* PAN134b, PAN134j. X104's mechanism, proved without combat:
   Poul and Sigrid share the Ryba smithy in holm-overland by a division of labor, each choosing its

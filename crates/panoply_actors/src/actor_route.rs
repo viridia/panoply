@@ -3,11 +3,12 @@
 //! actor that cannot advance replans (R22).
 
 use bevy::prelude::*;
-use panoply_nav::{NavCosts, NavRoutes, PlannedRoute, RouteError, RouteQuery};
+use panoply_nav::{NavCosts, NavRoutes, PlannedRoute, RouteActor, RouteError, RouteQuery};
 
 use crate::{
     actor_doors::{DoorWork, RouteSteps},
-    ActionFailed, ActionFinished, Actor, ActorIntent, ActorMotion, TravelTo,
+    capsule, ActionFailed, ActionFinished, Actor, ActorFooting, ActorHeld, ActorIntent,
+    ActorMotion, ActorScale, CollisionSize, TravelTo,
 };
 
 /// How long an actor stays blocked before it replans, in seconds (R22).
@@ -67,19 +68,37 @@ fn give_up(commands: &mut Commands, entity: Entity, reason: impl FnOnce() -> Str
     commands.trigger(ActionFailed { entity });
 }
 
-/// Asks a route for each request without one. A request waits while a mesh it needs is not
-/// built; one whose actor stands off the mesh, or that must reach its goal and cannot, gives up.
+/// An actor's size, as its capsule has it.
+type ActorSize = (Option<&'static CollisionSize>, Option<&'static ActorScale>);
+
+/// Asks a route for each request without one, around the actors standing in its realm: those not
+/// travelling a route of their own (R86). A request waits while a mesh it needs is not built; one
+/// whose actor stands off the mesh, or that must reach its goal and cannot, gives up.
 pub(crate) fn plan_routes(
     mut commands: Commands,
-    actors: Query<(Entity, &Actor, &ActorMotion, &RouteTo), Without<PlannedRoute>>,
+    actors: Query<(Entity, &Actor, &ActorMotion, &RouteTo, ActorSize), Without<PlannedRoute>>,
+    standing: Query<
+        (&Actor, &ActorMotion, ActorSize, Option<&ActorFooting>),
+        (Without<RouteTo>, Without<ActorHeld>),
+    >,
     routes: NavRoutes,
 ) {
-    for (entity, actor, motion, request) in &actors {
+    for (entity, actor, motion, request, (size, scale)) in &actors {
         let query = RouteQuery {
             start: motion.position,
             goal: request.goal,
             reach: request.reach,
             costs: NavCosts::default(),
+            agent_radius: capsule(size, scale).radius,
+            actors: standing
+                .iter()
+                .filter(|(other, ..)| other.realm == actor.realm)
+                .map(|(_, other, (size, scale), footing)| RouteActor {
+                    position: other.position,
+                    radius: capsule(size, scale).radius,
+                    immovable: footing == Some(&ActorFooting::Immovable),
+                })
+                .collect(),
         };
         match routes.route(actor.realm, &query) {
             Ok(route) if request.must_reach && !route.reached => {

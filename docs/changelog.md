@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN16i** Routes go around people standing in the way, or squeeze past if going round is far.
 - **PAN16j** Actors' routes go through shut doors: they stop, open the door, and shut it behind.
 - **PAN59** Cottage, dungeon and keep doors and gates open and shut with E; shut, they block.
 - **PAN149** The game UI's font, key prompts too, is Corath: Macondo Swash Caps with a plain E.
