@@ -361,8 +361,10 @@ dropped, not deferred. Numbers are never reused.
   *Gate:* the first effect.
 - **X90** Scans in place of polling, for SAGA's reactions ([saga.md](saga.md), When reactions run):
   a reverse index from `(Entity, ComponentId)` to cells, a `Changed<C>` system per watched type,
-  `summary_tick` on rarely changing components, and observers for removals. *Gate:* the reaction
-  pass's polling shows in `plans/perf.py`, or reactive cells number in the hundreds.
+  `summary_tick` on rarely changing components, and observers for removals. Only a component's own
+  crate can give it `summary_tick`, so Bevy's built-ins (`GlobalTransform`, `Visibility`) get it
+  only from upstream, as bevyengine/bevy#26739 proposes. *Gate:* the reaction pass's polling shows
+  in `plans/perf.py`, or reactive cells number in the hundreds.
 - **X91** Module-level `let` and `const` in SAGA: constants a helper module shares among its
   functions. They parse, and compile to an unsupported-feature error. *Gate:* a helper module needs
   one.
