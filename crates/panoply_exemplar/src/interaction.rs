@@ -29,6 +29,8 @@ pub fn add_interaction_fields(host: &mut HostState) {
     host.add_interaction_field("cursor", FieldKind::Constant(ExprType::String), false);
     // How close the interaction can be performed from, in meters.
     host.add_interaction_field("distance", FieldKind::Constant(ExprType::F32), false);
+    // The clip the actor plays as it performs the interaction, such as a reach.
+    host.add_interaction_field("gesture", FieldKind::Constant(ExprType::String), false);
     // Whether the interaction is offered now; without one, it always is.
     host.add_interaction_field("when", FieldKind::Formula(ExprType::Boolean), false);
     // What performing it does.
@@ -76,6 +78,11 @@ impl ScriptedInteraction {
     /// The name of the cursor to show over the instance, if the interaction names one.
     pub fn cursor(&self) -> Option<&str> {
         self.decl().constant::<String>("cursor").map(String::as_str)
+    }
+
+    /// The clip the actor plays as it performs the interaction, if the interaction names one.
+    pub fn gesture(&self) -> Option<&str> {
+        self.decl().constant::<String>("gesture").map(String::as_str)
     }
 
     /// How close the interaction can be performed from, in meters.
@@ -251,7 +258,7 @@ pub(crate) mod tests {
         aspect Chest for Fixture {
             state open: bool = false,
             interaction open {
-                caption: "Open", cursor: "open-chest", distance: 1.0,
+                caption: "Open", cursor: "open-chest", distance: 1.0, gesture: "StandPoint",
                 when: !open && !self.lid.open,
                 perform: { open = true },
             }
@@ -280,6 +287,7 @@ pub(crate) mod tests {
         let open = first(&world, 0.5).unwrap();
         assert_eq!(open.name(), "open");
         assert_eq!(open.caption(), "Open");
+        assert_eq!(open.gesture(), Some("StandPoint"));
         // Beyond the open's reach, the close is not offered while the chest is shut.
         assert!(first(&world, 1.2).is_none());
 
@@ -287,6 +295,7 @@ pub(crate) mod tests {
         let close = first(&world, 1.2).unwrap();
         assert_eq!(close.name(), "close");
         assert_eq!(close.reach(), DEFAULT_INTERACTION_DISTANCE);
+        assert_eq!(close.gesture(), None);
         close.perform(&mut world, &host, chest);
         assert_eq!(first(&world, 0.5).unwrap().name(), "open");
 

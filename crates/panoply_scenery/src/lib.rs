@@ -109,7 +109,8 @@ impl Plugin for PanoplySceneryPlugin {
             .register_type::<Vec<Vec3>>()
             .register_type::<SceneryAnimations>()
             .add_observer(bind_scenery_animations)
-            .add_systems(Update, (drive_scenery_animations, start_pending_sounds))
+            // Chained, so that a sound with no delay of its own starts in the frame its clips do.
+            .add_systems(Update, (drive_scenery_animations, start_pending_sounds).chain())
             .register_type::<WallSize>()
             .register_type::<SceneryModel>()
             .register_type::<ModelComponent>()

@@ -8,7 +8,7 @@ use bevy_action_map::prelude::*;
 use panoply_core::{GotoLocation, Realm, Viewpoint};
 use std::f32::consts::PI;
 
-use crate::{Actor, ActorMotion, RouteTo, TravelTo};
+use crate::{Actor, ActorMotion, PlayClip, RouteTo, TravelTo, TurnTo};
 
 /// Walk away from the camera (+) or back toward it (-).
 #[derive(InputAction)]
@@ -73,7 +73,8 @@ pub struct ActorIntent {
 }
 
 /// Turns the player's keys into their actor's intent. Pressing W or S has the camera follow the
-/// actor again after the free camera left it, and pre-empts travel, a route's included (R45).
+/// actor again after the free camera left it, and pre-empts travel, a route's included, and a
+/// gesture and the turn toward what it acts on (R45).
 pub(crate) fn drive_player(
     mut commands: Commands,
     input: ContextActions<PlayerControl>,
@@ -85,21 +86,29 @@ pub(crate) fn drive_player(
             &mut ActorIntent,
             Has<TravelTo>,
             Has<RouteTo>,
+            Has<PlayClip>,
+            Has<TurnTo>,
         ),
         With<PlayerActor>,
     >,
 ) {
-    let Ok((entity, motion, mut intent, travelling, routed)) = players.single_mut() else {
+    let Ok((entity, motion, mut intent, travelling, routed, playing, turning)) =
+        players.single_mut()
+    else {
         return;
     };
     let walk = input.value::<PlayerWalk>();
     let forward = walk > 0.0;
     let back = walk < 0.0;
-    if travelling || routed {
-        if !(forward || back) {
-            return;
+    if forward || back {
+        if travelling || routed || playing || turning {
+            commands
+                .entity(entity)
+                .remove::<(TravelTo, RouteTo, PlayClip, TurnTo)>();
         }
-        commands.entity(entity).remove::<(TravelTo, RouteTo)>();
+    } else if travelling || routed || turning {
+        // They steer it.
+        return;
     }
     let fast = input.value::<PlayerFast>();
     let away = viewpoint.azimuth;

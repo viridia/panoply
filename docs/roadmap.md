@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN161.**
+**Next: PAN163.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -122,6 +122,12 @@ reference (`REFERENCE(PAN95)`): each chunk that replaces a part of it deletes th
   faery, while their models span 2.5 m both ways. A valley is the union of two ramps, so two
   descriptors fit it; a hip is their intersection, which no descriptor shape makes, so it needs a
   shape of its own or a hull. PAN3j fixed the same copied ramp on the 2- and 3-wide tiles.
+- **PAN162 Marble palace doors.** `MarbleWallDoor`, `MarbleWallUpperDoor` and
+  `MarbleWallDoubleDoors` get a door collider per leaf, following its node, `ManualDoor`, and
+  `SceneryAnimations` from `marble-palace.glb`'s `DoorCmpAction`, `DoorCmpUpperAction` and
+  `DoorCmpDoubleLeftAction`/`...RightAction` (0.833 s each), as the cottage door has them. faery may
+  never have made them work, so the leaves' sizes, hinges and node names come from the model.
+  Checked by eye, then in `plans/actors.py` if the palace is in reach of its checks.
 
 ## Review
 
@@ -502,25 +508,20 @@ components and every layer restartable from saved state (R104).
   as `color_actor_part` does on spawn, for an instance's edit and an exemplar's alike; any other
   change rebuilds as now. Checked in `plans/properties.py`: a color edit leaves the actor's entity,
   its body's and its wielded items' entities as they were, and the mesh takes the color.
-- **PAN3t Reach to open.** An actor opening or shutting a container plays a reach, `StandPoint` (an
-  arm raised, 1.5 s), as faery played it for an actor opening a door, a one-second gesture faded in
-  over 0.1 s (`createRoutePlanner.ts`). The gesture is a `PlayClip` of `StandPoint`, played once
-  over the idle; a pose fades in over 300 ms, so a fade of its own if faery's 0.1 s matters. An
-  interaction's effect runs on the element alone, so what performs it, the probe, which knows the
-  actor, plays the gesture. The actor faces the container as it reaches. A door's `ManualDoor` uses
-  the same gesture, and an opener standing in the leaf's swing first steps back out of it, so the
-  leaf never shoves it aside (push-out, R26, stays for others in the way). The swing's extent comes
-  from the clip, the leaf's rest and end poses about its node; the step is a short move, as
-  `TravelTo` makes, within the transition's 0.5 s delay. Checked in `plans/actors.py`, at the chest
-  check: E plays the gesture, then the idle; and at the door, the player in its swing steps clear
-  before the leaf moves.
-- **PAN17b Click to interact.** *Needs:* PAN3t. A click on a fixture that offers an interaction,
-  which the cursor over it already shows (`pick_world`), walks the player into position to use it,
-  then performs it with its pose, as E does at the probe (R92). The position is its nearest use mark
-  where it has them (R79), which this chunk introduces, or else within the interaction distance (1.5
-  m, the probe's reach), facing it. A door is clicked the same way. W or S on the way cancels it, as
-  for a ground click. An actor is clicked the same way: the skirmisher's Attack (PAN111a), within
-  its reach, facing it.
+- **PAN17b Click to interact.** A click on a fixture that offers an interaction, which the cursor
+  over it already shows (`pick_world`), walks the player into position to use it, then performs it
+  with its pose, as E does at the probe (R92). The position is its nearest use mark where it has
+  them (R79), which this chunk introduces, or else within the interaction distance (1.5 m, the
+  probe's reach), facing it. A door is clicked the same way. W or S on the way cancels it, as for a
+  ground click. An actor is clicked the same way: the skirmisher's Attack (PAN111a), within its
+  reach, facing it.
+- **PAN161 Sentient species' clips.** The reshari and the dabori, on rigs of their own, have the
+  minimal set of clips a sentient actor plays, whatever the humanoids have that they lack: the reach
+  to open a door or a chest (`StandPoint`), the poses goals play, and so on. First an inventory of
+  the clips each file has against the humanoid set and the clips the engine names, then the gaps
+  mapped through each species' `clip_names` where a clip of theirs serves, and the rest listed for
+  the author to make in Blender. Checked in `plans/actors.py`: an actor of each species reaching, as
+  the player does at the chest.
 - **PAN16h Route queue.** A queue for NPCs' route requests, for PAN111's henchmen, the first NPCs
   walking somewhere at once. Goals already ask as PAN17a's click does (PAN134a), and `plan_routes`
   searches every request the tick it is made, on the main thread, under a millisecond across the

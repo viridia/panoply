@@ -7,6 +7,7 @@ aspect ManualDoor for Wall, Fixture {
     interaction open {
         caption: "Open",
         cursor: "open-door",
+        gesture: "StandPoint",
         when: !self.door.open,
         perform: { self.door.open = true },
     }
@@ -14,6 +15,7 @@ aspect ManualDoor for Wall, Fixture {
     interaction close {
         caption: "Close",
         cursor: "open-door",
+        gesture: "StandPoint",
         when: self.door.open,
         perform: { self.door.open = false },
     }

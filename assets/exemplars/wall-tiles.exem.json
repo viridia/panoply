@@ -4290,6 +4290,32 @@
   "StickWallDoor": {
     "kind": "Wall",
     "aspects": {
+      "scripts::door::ManualDoor": {},
+      "SceneryAnimations": [
+        {
+          "clips": [
+            "OpenAction"
+          ],
+          "when": "self.door.open",
+          "transitions": [
+            {
+              "to": true,
+              "delay": 0.5,
+              "sound": {
+                "asset": "sfx/door-open.ogg",
+                "volume": 0.5
+              }
+            },
+            {
+              "to": false,
+              "sound": {
+                "asset": "sfx/door-close-heavy.ogg",
+                "delay": 1.04
+              }
+            }
+          ]
+        }
+      ],
       "SceneryModels": [
         {
           "asset": "scenery/models/palisade.glb#StickWallDoor",

@@ -617,9 +617,15 @@ def check_cursor(driver, chest):
     return lambda: hover(*found)
 
 
+def expect_reach(driver):
+    """The player plays the reach of opening or shutting something, `StandPoint`."""
+    play = component(driver, "Actor", PLAY_CLIP)
+    assert play and play["clip"] == "StandPoint", f"no reach: {play}"
+
+
 def check_chest(driver):
-    """Facing the chest nearest `SPOT`, the prompt offers Open, E opens it, the prompt offers Close,
-    and E shuts it. Locked, it offers nothing: no prompt, E leaves it shut, and the pointer is not
+    """Facing the chest nearest `SPOT`, the prompt offers Open, E opens it, reaching for it, and
+    goes back to its idle once the reach has played; the prompt offers Close, and E shuts it. Locked, it offers nothing: no prompt, E leaves it shut, and the pointer is not
     over it. Walking away clears the prompt. Whether it is open is scripted state, which the
     remote protocol cannot read, so the prompts tell it, and the containers are found by their
     `Lock`. Checked by eye in `chest_shut.png` and `chest_open.png`: the lid raised."""
@@ -663,9 +669,17 @@ def check_chest(driver):
     driver.key("KeyE")
     driver.frames(5)
     assert prompt(driver) == "[E] Close", f"E did not open it: prompt {prompt(driver)!r}"
+    expect_reach(driver)
     # The sarcophagus's lid clip, `OpenLid2`, runs 1.25 s.
     driver.seconds(1.25)
     driver.screenshot("chest_open")
+
+    def reached():
+        play = component(driver, "Actor", PLAY_CLIP)
+        return play is None, lambda: f"still playing {play}"
+
+    # The reach is held 1 s (`GESTURE_HOLD`).
+    driver.wait(reached, "the reach to end", {"seconds": 3})
     driver.key("KeyE")
     driver.frames(5)
     assert prompt(driver) == "[E] Open", f"E did not shut it: prompt {prompt(driver)!r}"
@@ -700,7 +714,7 @@ def stand_facing(driver, position, facing):
 
 def check_door(driver):
     """The cottage door's leaf is solid: W into it does not pass. Facing it, the prompt
-    offers Open, E writes its native `DoorState` and offers Close. The actor rests in the leaf's
+    offers Open, E writes its native `DoorState`, reaching, and offers Close. The actor rests in the leaf's
     swing and is woken and pushed clear as it opens, by under a metre and still on its feet, not
     thrown as faery's unsticking threw it. E shuts it. The iron gate opens the same way, and the
     player walks through. Checked by eye in `door_shut.png`, `door_open.png` and `gate_open.png`."""
@@ -739,6 +753,7 @@ def check_door(driver):
     driver.key("KeyE")
     driver.frames(5)
     assert is_open(), "E did not open the door"
+    expect_reach(driver)
     assert prompt(driver) == "[E] Close", f"prompt {prompt(driver)!r} on the open door"
     # The transition waits 0.5 s; `OpenDoor` runs 1.25 s.
     driver.seconds(2.0)

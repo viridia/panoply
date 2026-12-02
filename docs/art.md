@@ -31,3 +31,5 @@ when done; numbers come from issues.md's counter.
 - **I110** The guardsman's `Dance1` puts his arm through the lair's wall at his path's north-east
   corner: the clip, AI-generated, wanders from the origin. A clip that stays in place, or a pose
   corner further from the wall; the fix may not be art alone.
+- **I120** Better sounds for the palisade's stick wall door (`StickWallDoor`), which borrows the
+  cottage door's `door-open` and `door-close-heavy`, as faery's did.

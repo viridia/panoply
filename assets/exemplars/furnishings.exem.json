@@ -1728,6 +1728,7 @@
             },
             {
               "to": true,
+              "delay": 0.3,
               "sound": {
                 "asset": "sfx/chest-open.ogg"
               }
@@ -1769,6 +1770,7 @@
             },
             {
               "to": true,
+              "delay": 0.3,
               "sound": {
                 "asset": "sfx/chest-open.ogg"
               }
@@ -1809,6 +1811,7 @@
             },
             {
               "to": true,
+              "delay": 0.3,
               "sound": {
                 "asset": "sfx/chest-open.ogg"
               }
@@ -1852,6 +1855,7 @@
             },
             {
               "to": true,
+              "delay": 0.3,
               "sound": {
                 "asset": "sfx/chest-open.ogg"
               }

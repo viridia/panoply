@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D146.**
+**Next: D147.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1277,3 +1277,8 @@ never reused.
   consistent. Actors in a field cost nothing, so polygons need no cap, which faery's cut-in actors
   needed (`REGION_QUANTA`). Reversing it means cutting actors into the mesh, faery's way, whose cost
   is changing the mesh as actors stand and leave. (PAN16i)
+- **D146** What an actor plays as it performs an interaction is the interaction's `gesture`, a
+  constant clip name declared beside its caption (D114), and the probe, which knows the actor, plays
+  it, since an interaction's effect runs on the instance alone. A list of interactions the probe
+  gestures for would keep a script's behavior out of the script, and a mod could not add to it.
+  Reversing it means the probe choosing clips itself. (PAN3t)

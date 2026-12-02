@@ -15,9 +15,10 @@ use rapier3d::{
 };
 
 use crate::{
+    actor_animation::GESTURE_HOLD,
     actor_control::{PlayerControl, PlayerInteract},
     actor_physics::capsule,
-    Actor, ActorMotion, ActorScale, CollisionSize, PlayerActor,
+    heading_toward, Actor, ActorMotion, ActorScale, CollisionSize, PlayClip, PlayerActor, TurnTo,
 };
 
 /// How far the probe reaches from the actor's axis: the default interaction distance (R92).
@@ -58,11 +59,13 @@ pub(crate) struct InteractionPromptCaption;
 /// finds a chest on the ground and a sign at eye level alike, and offers the first enabled
 /// interaction of what it hits first. Ground and floors would stop a box that reaches the feet, and
 /// the canopy is passed through (D39). Other actors stop it, and the player's own capsule, which
-/// the box starts inside, is passed through.
+/// the box starts inside, is passed through. Performing an interaction that names a gesture plays
+/// it, the actor turning to face what it acts on.
 pub(crate) fn probe_interaction(
     input: ContextActions<PlayerControl>,
     players: Query<
         (
+            Entity,
             &Actor,
             &ActorMotion,
             Option<&CollisionSize>,
@@ -73,6 +76,7 @@ pub(crate) fn probe_interaction(
     >,
     realms: Query<&RealmPhysics>,
     aspects: Query<&OwnedAspects>,
+    targets: Query<&GlobalTransform>,
     probed: Res<ProbedInteraction>,
     host: Res<SagaHost>,
     // Read for the interactions' `when`, so what is probed is written through commands.
@@ -80,8 +84,9 @@ pub(crate) fn probe_interaction(
     mut commands: Commands,
 ) {
     let host = host.get();
-    let found = players.single().ok().and_then(|player| {
-        let (actor, motion, size, scale, own) = player;
+    let player = players.single().ok();
+    let found = player.and_then(|player| {
+        let (_, actor, motion, size, scale, own) = player;
         let world = realms.get(actor.realm).ok()?.world();
         let shape = capsule(size, scale);
         let half_height = shape.half_height() + shape.radius;
@@ -121,6 +126,18 @@ pub(crate) fn probe_interaction(
             interaction,
         }) = found.clone()
         {
+            if let (Some(gesture), Some((entity, _, motion, ..))) = (interaction.gesture(), player) {
+                let mut actor = commands.entity(entity);
+                actor.insert(PlayClip {
+                    clip: gesture.to_owned(),
+                    hold: Some(GESTURE_HOLD),
+                });
+                if let Ok(transform) = targets.get(target) {
+                    actor.insert(TurnTo {
+                        heading: heading_toward(motion.position, transform.translation()),
+                    });
+                }
+            }
             commands.queue(move |world: &mut World| {
                 let host = world.resource::<SagaHost>().clone();
                 interaction.perform(world, host.get(), target);

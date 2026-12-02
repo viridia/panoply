@@ -9,7 +9,10 @@ use bevy::prelude::*;
 use panoply_nav::{DoorStop, PlannedRoute, RouteLeg};
 use panoply_scenery::{AnimationsAtRest, DoorState, LockState};
 
-use crate::{faces, heading_toward, ActorIntent, ActorMotion, PlayClip, RouteTo, TravelTo};
+use crate::{
+    actor_animation::GESTURE_HOLD, faces, heading_toward, ActorIntent, ActorMotion, PlayClip,
+    RouteTo, TravelTo,
+};
 
 /// The clip an actor plays as it opens a door, reaching for it.
 const OPEN_CLIP: &str = "StandPoint";
@@ -145,7 +148,7 @@ pub(crate) fn work_doors(
                     work.opened = Some(0.0);
                     commands.entity(entity).insert(PlayClip {
                         clip: OPEN_CLIP.to_owned(),
-                        hold: None,
+                        hold: Some(GESTURE_HOLD),
                     });
                 } else {
                     intent.heading = heading;

@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X176.**
+**Next: X177.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -843,3 +843,12 @@ dropped, not deferred. Numbers are never reused.
   declarations, as TypeScript's `.d.ts` files are, so a script compiles or validates without the
   game. It needs the language to declare intrinsics, and every host type to be expressible in SAGA.
   *Gate:* a need to compile or validate scripts offline.
+- **X176** A player opening a door from within its leaf's swing first steps back out of it, so the
+  leaf never shoves them aside (push-out, R26, stays for others in the way). Split from PAN3t. The
+  trigger is a probe perform that turned the door's `DoorState` from shut to open, so only the
+  opener steps. The author prefers not to compute the leaf's swept area from the clip. Instead the
+  actor backs up and strafes to the door's use mark on its side, facing the door all the way, within
+  the transition's 0.5 s delay. `TravelTo` cannot do that: it turns the actor toward its target, and
+  an actor moves only along its facing (`ActorIntent`), so strafing is a new movement. Checked in
+  `plans/actors.py`'s `check_door`, from `IN_SWING`. *Gate:* PAN17b landed, if a player who opens a
+  door with E from within its swing is still shoved, rather than walked to a use mark by the click.

@@ -193,6 +193,10 @@ pub(crate) struct ActorClips {
     clips: HashMap<String, StateClip>,
 }
 
+/// How long an actor plays a gesture as it opens or shuts something, in seconds: the reach's arm
+/// raised, cut short of its clip so that the idle is back before what it opened comes to rest.
+pub(crate) const GESTURE_HOLD: f32 = 1.0;
+
 /// Play the clip named `clip` (the engine's name, which `ClipNames` maps to the species'), once,
 /// or looped for `hold` seconds. Removed when it ends, which triggers `ActionFinished`, or when
 /// something pre-empts it, which does not (R45). A species without the clip stands instead, for
