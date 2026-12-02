@@ -22,6 +22,7 @@
       "Bash(/Users/talin/Projects/games/panoply/scripts/xref.py)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/xref.py *)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/show.py *)",
+      "Bash(/Users/talin/Projects/games/panoply/scripts/chunk_deps.py *)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/asset_xref.py)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/asset_xref.py *)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/precinct.py *)",

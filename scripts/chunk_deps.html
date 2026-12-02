@@ -1,0 +1,97 @@
+<title>Panoply Chunk Dependencies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one column of reading text, the graph full width in its own scroller, lists below. */
+:root {
+  --bg: #f6f7f5;
+  --fg: #1d2420;
+  --muted: #5c6862;
+  --rule: #d5dbd6;
+  --accent: #2f6f4f;
+  --crit: #b4532a;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161b18; --fg: #e3e8e4; --muted: #9aa69f; --rule: #2e3832;
+    --accent: #7cc39b; --crit: #e08a62; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #161b18; --fg: #e3e8e4; --muted: #9aa69f; --rule: #2e3832;
+  --accent: #7cc39b; --crit: #e08a62; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px;
+  line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 48px;
+}
+main { max-width: 1100px; margin: 0 auto; display: grid; gap: 28px; }
+h1 { font-size: 26px; font-weight: 600; margin: 0; text-wrap: balance; }
+h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted); margin: 0 0 10px; }
+p { margin: 0; max-width: 68ch; }
+.lede { display: grid; gap: 8px; }
+.meta { color: var(--muted); font-size: 13px; }
+code, .id { font-family: var(--font-mono); font-size: 0.92em; }
+.graph { overflow-x: auto; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  padding-block: 16px; }
+.graph pre.mermaid { margin: 0; min-width: 900px; background: transparent; }
+.key { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: var(--muted); }
+.key span::before { content: ""; display: inline-block; width: 22px; height: 0; margin-right: 8px;
+  vertical-align: middle; border-top: 3px solid var(--crit); }
+.key span.start::before { border-top: 2px dashed var(--accent); }
+.key span.gate::before { border-top: 2px dotted var(--muted); }
+.chains { display: grid; gap: 4px; }
+.chain { font-family: var(--font-mono); font-size: 14px; overflow-wrap: anywhere; }
+.chain b { color: var(--crit); font-weight: 600; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+.cols section { min-width: 0; }
+ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+li { color: var(--fg); }
+li .id { color: var(--accent); }
+</style>
+
+<main>
+  <div class="lede">
+    <h1>Panoply chunk dependencies</h1>
+    <p>Every <code>*Needs:*</code> field in <code>docs/roadmap.md</code>, drawn as a graph and
+      grouped by the roadmap's threads. An arrow runs from a chunk to the one that waits for it. A
+      need on a lettered chunk as a whole is drawn from each of its open parts. A deferral or issue
+      is drawn dotted. Chunks with no dependency either way are listed underneath, in roadmap
+      order.</p>
+    <p class="meta">Snapshot of the roadmap on {{DATE}} (next id {{NEXT}}). {{NOTE}} Not kept up to
+      date: ask for a fresh one when the roadmap has moved on.</p>
+  </div>
+
+  <section>
+    <h2>Longest chains, {{STEPS}} steps ({{NCHAINS}})</h2>
+    <div class="chains">
+{{CHAINS}}
+    </div>
+    <p class="meta">Can start now, with something waiting on it: {{STARTS}}.</p>
+  </section>
+
+  <div class="graph">
+    <pre class="mermaid">
+{{MERMAID}}
+    </pre>
+  </div>
+
+  <div class="key">
+    <span>Longest chain</span>
+    <span class="start">Can start now (nothing it needs is open)</span>
+    <span class="gate">Deferral or issue, waiting on its gate (dotted)</span>
+  </div>
+
+  <section>
+    <h2>Standalone chunks</h2>
+    <div class="cols">
+{{STANDALONE}}
+    </div>
+  </section>
+</main>

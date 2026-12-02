@@ -37,6 +37,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 - `msgpack_dump.py`: prints any MessagePack asset as JSON (terrain contours and maps, precincts), in
   place of a throwaway decoder: one key path (`--select`), byte strings whole (`--bytes`).
 - `show.py`: prints ledger entries by id.
+- `chunk_deps.py OUT.html`: draws the roadmap's `*Needs:*` as a page of the dependency graph, its
+  longest chains and the chunks that can start now, for publishing as an artifact.
 - `outlines.py`: lists the meshes in `assets/` drawn without an outline, and whether faery outlined
   them (`--none` for those nothing outlines).
 - `blend_inventory.py`: what is wrong with `.blend` files' clips, materials and export settings
