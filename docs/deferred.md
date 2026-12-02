@@ -801,6 +801,11 @@ dropped, not deferred. Numbers are never reused.
   - Color input: the swatch stays white, the color going to a `#swatch` in a nested `bsn!` that is a
     separate entity since bevy#26314. Awaiting cart's ruling on whether a name reaches into a nested
     macro; `ColorSwatchesPlugin`.
+  - Color swatch: `update_swatch_color` sets its children's `BackgroundColor` by a command `insert`,
+    so a swatch whose value changes in the frame something despawns it panics, as it depends on
+    which command applies first. It should write through a query, or `try_insert`. Panoply avoids
+    the case it hit, a mode switch showing the old mode's rows for a frame (`forget_inspected`). Not
+    filed.
   - A mesh whose `Mesh3d` was removed and inserted again draws nothing: its material instance is
     swept and taken back only on a change of `ViewVisibility` or `MeshMaterial3d<M>` (`bevy_pbr`'s
     `material.rs`). `panoply_overlays` hides the entity instead. Not filed.

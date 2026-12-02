@@ -93,6 +93,8 @@ impl Plugin for SceneryPropertiesPlugin {
             .register_type::<NumericValue>()
             .register_type_data::<NumericValue, ReflectComponent>()
             .add_systems(PreUpdate, count_edit_gestures)
+            .add_systems(OnExit(EditorMode::Catalogs), forget_inspected)
+            .add_systems(OnExit(EditorMode::Scenery), forget_inspected)
             // After the panel has run in `Update`: its edits are made, then its values copied
             // for the next frame.
             .add_systems(
@@ -764,6 +766,14 @@ impl InspectParams<'_, '_> {
         ));
         Some(roots)
     }
+}
+
+/// Leaving a mode that inspects forgets what it inspected: the next mode's panel is built in
+/// `Update` from the values the last `PostUpdate` copied, so without this it shows the old mode's
+/// rows for a frame, and a color row's swatch, set and dropped in one frame, panics in feathers.
+fn forget_inspected(mut roots: ResMut<InspectedRoots>, mut values: ResMut<InspectedValues>) {
+    roots.roots.clear();
+    values.values.clear();
 }
 
 /// Inspects the exemplar chosen in the current tool's list, or in selection mode the selected
