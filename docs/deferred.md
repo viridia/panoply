@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X179.**
+**Next: X180.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -877,3 +877,9 @@ dropped, not deferred. Numbers are never reused.
   on dark above all; a stroke with width stays triangles, and a sized dot is a billboard. Terrain's
   overlays move from retained gizmos to lines, gaining the underlay, and D66 is amended. *Gate:* an
   overlay that a triangle stroke draws badly, or terrain wanting the underlay.
+- **X179** Upward-facing particles: a `facing` field on `ParticleEffect`, camera or world up, the
+  quad lying flat and spun by its rotation. A whirlwind is a column of swirl rings, each spinning at
+  its own rate (`rotation_speed_variance`), widening as they rise, with puffs of dust at the base;
+  the effect drifts so the column trails behind it. Shockwaves, ripples and magic circles take the
+  same facing. The camera never shows the horizon, so a ring is never seen edge-on. *Gate:* a swirl
+  ring texture that reads as a whirlwind when stacked.
