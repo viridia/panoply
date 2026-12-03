@@ -962,6 +962,20 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   Mac logs "GPU preprocessing is fully supported"). Measure `AT=portal plans/ablate.py` with and
   without it, on the Mac and on Aerdra, and check that flora shadows and outlines still draw. If it
   pays, the instancing above may not be needed.
+
+  A second experiment: flora shadows cast by simpler stand-ins. First an ablation giving flora
+  `NotShadowCaster`, which bounds the win, since the shadow pass's GPU cost is unmeasured
+  (`per_view_shadow_pass` reads 0.01 ms). The stand-ins keep a canopy's dappled, crisp-edged shadow,
+  not a blob, and drop the alpha test: arbor_day generates each leaf card from its sprig's layout
+  (`generator/leaf.rs`), so it can also emit, per card, the leaves' outlines without serration,
+  flattened to opaque polygons on the card's plane, with the bark decimated. That trades the card's
+  two triangles for a few dozen, against a shadow pass with no texture reads or discards, which
+  keeps early depth testing; measured, not assumed. Render layers make a stand-in cast without being
+  drawn, since a directional light takes as casters the meshes sharing its layers, not the camera's
+  (`check_dir_light_mesh_visibility`): the sun on layers 0 and 1, the camera on 0, the stand-in on
+  1, the model `NotShadowCaster`. Checked first: whether a light's layers also limit which meshes it
+  lights. A stand-in per tree adds back the entities it saves, so it pays merged per parcel, with
+  the instancing above.
 - **PAN151 Retained physics gizmos.** F3's cost grows with everything the session has loaded: each
   frame, rapier's `debug_render` turns every collider in the realm into immediate-mode lines, and
   scenery colliders are drawn for every loaded precinct, shown or not (`debug_views.rs`). In
