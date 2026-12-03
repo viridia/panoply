@@ -4943,6 +4943,7 @@ dependencies = [
  "panoply_exemplar",
  "panoply_saga",
  "rand",
+ "serde",
  "serde_json",
 ]
 

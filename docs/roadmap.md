@@ -691,7 +691,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     player standing at one side of the bed sends it out the other; with none free, the nearest point
     on the mesh beside the fixture that is free. A parked actor unparks before any other body action
     or speech (R57).
-  - Not yet: saving parking state (R58), with goal state's saves (X17); snoring, PAN86b's.
+  - Not yet: saving parking state (R58), with goal state's saves (X17); snoring (X177).
   - It serves Ivy's night (X157) and the grindstone's stool (PAN138).
   - Proved on the lab's park stage, a bed and a table with chairs: `lab.park.actor` alternates
     between a chair and the bed; with the player on the `enter` mark it would use, it gets out at
@@ -757,21 +757,17 @@ D111.
   shadowed point light renders the depth around it six times a frame, a cube map, which is the cost
   that stays. Later: `enabled`, which needs instance properties, and missiles, which `can_attach`
   does not yet allow.
-- **PAN86b Particles: faery's test fixtures.** The `Test.Particles.1`–`4` exemplars faery kept for
-  trying effects (`los-data/meta/archetypes/camping.json`), with the effects they use: `GreenSmoke`,
-  `Snoring` and `Sparkles`, and the additive pipeline variant most of them need. Snoring on an actor
-  waits for a sleep state (PAN143a).
-- **PAN87 Missiles.** *Needs:* PAN86b. Entities without automatic instancing that collide, light,
-  sound and emit particles, as faery's particles did and GPU particles cannot
-  ([particles.md](particles.md), Two layers). The first are the fireball traps: `FireballEmitter`
-  and `FireballEmitterRapid` (`furnishings.exem.json`), placed in the playground (`p002-p001`) and
-  the necropolis (`holm-underground/p017-p013`). faery's `particles` aspect on them fired
-  `particles:Fireball` and `particles:FireballTrapRapid` (`los-data/meta/particles.json`): a
-  fireball that collides (`collisionMask`), lights within 4 m, sounds on spawn and on hitting, and
-  bursts into particles, additive as PAN86b draws them. faery timed a trap's shots by the effect's
-  emission rate (`emissionRate` 0.5 with `maxParticles` 1, a shot every 2 s); here launching is the
-  trap's own, not a particle setting: a fixed period on its aspect for now, scripted in PAN79. Its
-  fire damage waits for actors to have health, in PAN6's combat.
+- **PAN87 Missiles.** Entities without automatic instancing that collide, light, sound and emit
+  particles, as faery's particles did and GPU particles cannot ([particles.md](particles.md), Two
+  layers). The first are the fireball traps: `FireballEmitter` and `FireballEmitterRapid`
+  (`furnishings.exem.json`), placed in the playground (`p002-p001`) and the necropolis
+  (`holm-underground/p017-p013`). faery's `particles` aspect on them fired `particles:Fireball` and
+  `particles:FireballTrapRapid` (`los-data/meta/particles.json`): a fireball that collides
+  (`collisionMask`), lights within 4 m, sounds on spawn and on hitting, and bursts into additive
+  particles. faery timed a trap's shots by the effect's emission rate (`emissionRate` 0.5 with
+  `maxParticles` 1, a shot every 2 s); here launching is the trap's own, not a particle setting: a
+  fixed period on its aspect for now, scripted in PAN79. Its fire damage waits for actors to have
+  health, in PAN6's combat.
 - **PAN20 Outline width by distance.** An experiment: flatten the curve by which outlines thin with
   distance, without making them constant. `outline.wesl` extrudes in mesh-local units, so on screen
   the width falls as 1 / depth. Scale the extrusion by `(depth / reference)^k`: `k = 0` is today,

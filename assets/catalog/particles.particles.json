@@ -45,5 +45,150 @@
       }
     ],
     "rotation_speed_variance": 1
+  },
+  "GreenSmoke": {
+    "texture": "textures/puff1.png",
+    "max_particles": 60,
+    "max_age": 6,
+    "rate": 6,
+    "speed": 1,
+    "divergence": 0.2,
+    "size": [
+      {
+        "time": 0,
+        "value": 0.2
+      },
+      {
+        "time": 6,
+        "value": 1
+      }
+    ],
+    "color": [
+      {
+        "time": 0,
+        "value": "#f8ff89"
+      },
+      {
+        "time": 1.1,
+        "value": "#4ab950"
+      },
+      {
+        "time": 3.5,
+        "value": "#0016bd"
+      }
+    ],
+    "alpha": [
+      {
+        "time": 0,
+        "value": 0.01
+      },
+      {
+        "time": 0.2,
+        "value": 0.25
+      },
+      {
+        "time": 3,
+        "value": 0.6
+      },
+      {
+        "time": 6,
+        "value": 0
+      }
+    ],
+    "rotation_speed_variance": 1
+  },
+  "Snoring": {
+    "texture": "textures/zed.png",
+    "max_particles": 60,
+    "rate": 1.2,
+    "speed": 0.4,
+    "divergence": 0.03,
+    "size": [
+      {
+        "time": 0,
+        "value": 0.01
+      },
+      {
+        "time": 6,
+        "value": 0.2
+      }
+    ],
+    "color": [
+      {
+        "time": 0,
+        "value": "#00c183"
+      },
+      {
+        "time": 3,
+        "value": "#00646c"
+      }
+    ],
+    "alpha": [
+      {
+        "time": 0,
+        "value": 0.01
+      },
+      {
+        "time": 0.1,
+        "value": 1
+      },
+      {
+        "time": 2,
+        "value": 1
+      },
+      {
+        "time": 4,
+        "value": 0
+      }
+    ],
+    "blend": "additive"
+  },
+  "Sparkles": {
+    "texture": "textures/star.png",
+    "max_particles": 232,
+    "rate": 29.4,
+    "emitter_radius": 0.2,
+    "speed": 1,
+    "divergence": 0.2,
+    "size": [
+      {
+        "time": 0,
+        "value": 0.09
+      },
+      {
+        "time": 6,
+        "value": 0.25
+      }
+    ],
+    "color": [
+      {
+        "time": 0,
+        "value": "#221100"
+      },
+      {
+        "time": 3,
+        "value": "#cccccc"
+      }
+    ],
+    "alpha": [
+      {
+        "time": 0,
+        "value": 0.01
+      },
+      {
+        "time": 0.2,
+        "value": 0.6
+      },
+      {
+        "time": 1.6,
+        "value": 0.6
+      },
+      {
+        "time": 2.6,
+        "value": 0
+      }
+    ],
+    "rotation_speed": 2.1,
+    "blend": "additive"
   }
 }

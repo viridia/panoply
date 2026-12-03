@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X177.**
+**Next: X178.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -864,3 +864,7 @@ dropped, not deferred. Numbers are never reused.
   an actor moves only along its facing (`ActorIntent`), so strafing is a new movement. Checked in
   `plans/actors.py`'s `check_door`, from `IN_SWING`. *Gate:* PAN17b landed, if a player who opens a
   door with E from within its swing is still shoved, rather than walked to a use mark by the click.
+- **X177** Snoring over a sleeping actor: the `Snoring` effect, which a test fixture shows today,
+  started while an actor is parked on a `sleep` mark and stopped as it gets out. `ParticleEmitters`
+  attaches only to walls and fixtures, so this is an emitter an actor's state starts, at its head.
+  *Gate:* PAN143a landed.

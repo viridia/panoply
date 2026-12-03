@@ -8,9 +8,10 @@ use bevy::{
 };
 use panoply_core::HexColor;
 use panoply_exemplar::CatalogEntry;
+use serde::{Deserialize, Serialize};
 
 /// A particle effect: textured billboards spawned at a steady rate from a disc, rising and
-/// spreading, their size, colour and alpha curves over their age.
+/// spreading, their size, colour and alpha curves over their age, blended or added.
 #[derive(Asset, Reflect, Clone, Debug)]
 #[reflect(Default, @DisplayName("Particle effect"))]
 pub struct ParticleEffect {
@@ -56,6 +57,22 @@ pub struct ParticleEffect {
     /// How far each particle's spin varies either way from `rotation_speed`, at random.
     #[reflect(@DisplayName("Rotation speed variance"))]
     pub rotation_speed_variance: f32,
+    /// How the particles combine with what is behind them.
+    #[reflect(@DisplayName("Blend"))]
+    pub blend: ParticleBlend,
+}
+
+/// How an effect's particles combine with what is behind them.
+#[derive(Reflect, Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[reflect(Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ParticleBlend {
+    /// Over the scene by their alpha, as smoke hides what is behind it.
+    #[default]
+    Alpha,
+    /// Added to the scene, scaled by their alpha, as light is: sparks and glows, which brighten
+    /// what is behind them and never darken it.
+    Additive,
 }
 
 impl Default for ParticleEffect {
@@ -74,6 +91,7 @@ impl Default for ParticleEffect {
             alpha: Vec::new(),
             rotation_speed: 0.,
             rotation_speed_variance: 0.,
+            blend: ParticleBlend::Alpha,
         }
     }
 }
@@ -209,9 +227,8 @@ mod tests {
         assert_eq!(ParticleEffect::default().max_age(), DEFAULT_MAX_AGE);
     }
 
-    /// The authored catalog loads as the loader reads it, onto the defaults.
-    #[test]
-    fn white_smoke_reads_from_the_catalog() {
+    /// The authored catalog's entry `label`, read as the loader reads it, onto the defaults.
+    fn catalog_entry(label: &str) -> ParticleEffect {
         let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../assets/catalog/particles.particles.json");
         let mut registry = TypeRegistry::new();
@@ -222,10 +239,17 @@ mod tests {
             &mut FormulaQueue::default(),
         )
         .unwrap();
-        let (_, smoke) = entries
-            .iter()
-            .find(|(label, _)| label == "WhiteSmoke")
-            .unwrap();
+        entries
+            .into_iter()
+            .find(|(name, _)| name == label)
+            .unwrap()
+            .1
+    }
+
+    #[test]
+    fn white_smoke_reads_from_the_catalog() {
+        let smoke = catalog_entry("WhiteSmoke");
+        assert_eq!(smoke.blend, ParticleBlend::Alpha);
         assert_eq!(smoke.texture, "textures/puff1.png");
         assert_eq!(smoke.max_particles, 60);
         assert_eq!(smoke.max_age(), 6.);
@@ -240,5 +264,14 @@ mod tests {
             "#221100",
             "{start:?}"
         );
+    }
+
+    /// A blend is written in snake case, as faery wrote it.
+    #[test]
+    fn sparkles_read_as_additive() {
+        let sparkles = catalog_entry("Sparkles");
+        assert_eq!(sparkles.blend, ParticleBlend::Additive);
+        assert_eq!(sparkles.emitter_radius, 0.2);
+        assert_eq!(sparkles.max_age(), 2.6);
     }
 }

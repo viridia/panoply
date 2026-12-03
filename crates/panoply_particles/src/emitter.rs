@@ -15,7 +15,7 @@ use panoply_core::PrimaryCamera;
 use panoply_exemplar::{annotations::AspectIcon, *};
 use rand::{rngs::SmallRng, RngExt, SeedableRng};
 
-use crate::effect::ParticleEffect;
+use crate::effect::{ParticleBlend, ParticleEffect};
 
 /// Particle effects on a fixture or wall, each spawning at an offset from it.
 #[derive(Component, Debug, Reflect, Clone, Default)]
@@ -87,6 +87,7 @@ pub(crate) struct ParticleInstances {
     pub(crate) instances: Vec<ParticleInstance>,
     /// Where the transparent pass sorts the emitter among other transparent things.
     pub(crate) center: Vec3,
+    pub(crate) blend: ParticleBlend,
 }
 
 /// A particle as the shader reads it.
@@ -235,6 +236,7 @@ pub(crate) fn simulate_emitters(
         if let Some(eye) = eye {
             emitter.sort_back_to_front(eye);
         }
+        drawn.blend = effect.blend;
         drawn.instances.clear();
         drawn
             .instances

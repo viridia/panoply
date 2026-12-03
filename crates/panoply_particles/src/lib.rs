@@ -11,7 +11,7 @@ mod effect;
 mod emitter;
 mod render;
 
-pub use effect::{CurveKey, ParticleEffect};
+pub use effect::{CurveKey, ParticleBlend, ParticleEffect};
 pub use emitter::{ParticleEmitter, ParticleEmitterDesc, ParticleEmitters};
 
 pub struct PanoplyParticlesPlugin;

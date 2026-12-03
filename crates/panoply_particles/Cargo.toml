@@ -8,6 +8,7 @@ bevy = { workspace = true }
 panoply_core = { workspace = true }
 panoply_exemplar = { workspace = true }
 rand = { workspace = true }
+serde = { workspace = true }
 
 [dev-dependencies]
 panoply_saga = { workspace = true }

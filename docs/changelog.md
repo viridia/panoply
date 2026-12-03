@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN86b** Particle effects can be additive; faery's four particle test fixtures work again.
 - **PAN3t** The player reaches as E opens a chest, door or gate; palisade stick doors open too.
 - **PAN16i** Routes go around people standing in the way, or squeeze past if going round is far.
 - **PAN16j** Actors' routes go through shut doors: they stop, open the door, and shut it behind.

@@ -26,7 +26,7 @@ use bevy::{
         render_resource::{
             binding_types::{sampler, storage_buffer_read_only, texture_2d, uniform_buffer},
             BindGroup, BindGroupEntries, BindGroupLayoutDescriptor, BindGroupLayoutEntries,
-            BlendState, ColorTargetState, ColorWrites, CompareFunction, DepthStencilState,
+            BlendComponent, BlendFactor, BlendOperation, BlendState, ColorTargetState, ColorWrites, CompareFunction, DepthStencilState,
             FragmentState, MultisampleState, PipelineCache, PrimitiveState,
             RenderPipelineDescriptor, SamplerBindingType, ShaderStages, SpecializedRenderPipeline,
             SpecializedRenderPipelines, StorageBuffer, TextureFormat, TextureSampleType,
@@ -42,7 +42,10 @@ use bevy::{
     },
 };
 
-use crate::emitter::{ParticleEmitter, ParticleInstance, ParticleInstances};
+use crate::{
+    effect::ParticleBlend,
+    emitter::{ParticleEmitter, ParticleInstance, ParticleInstances},
+};
 
 pub(crate) struct ParticleRenderPlugin;
 
@@ -76,6 +79,7 @@ struct ExtractedParticles {
     instances: Vec<ParticleInstance>,
     texture: AssetId<Image>,
     center: Vec3,
+    blend: ParticleBlend,
 }
 
 /// An emitter's range of the instances in [`ParticleBuffer`].
@@ -107,6 +111,7 @@ fn extract_particles(
                     instances: drawn.instances.clone(),
                     texture: emitter.texture.id(),
                     center: drawn.center,
+                    blend: drawn.blend,
                 },
             )
         })
@@ -198,16 +203,21 @@ fn queue_particles(
         let Some(phase) = phases.get_mut(&view.retained_view_entity) else {
             continue;
         };
-        // Specialized for every view, emitters in it or not, so that the pipeline is compiled when
-        // the view first renders, not mid-play when the first emitter comes into it.
-        let pipeline_id = pipelines.specialize(
-            &pipeline_cache,
-            &pipeline,
-            ParticlePipelineKey {
-                target_format: view.target_format,
-                samples: msaa.samples(),
-            },
-        );
+        // Specialized for every view and blend, emitters in it or not, so that the pipelines are
+        // compiled when the view first renders, not mid-play when the first emitter comes into it.
+        let mut specialize = |blend| {
+            pipelines.specialize(
+                &pipeline_cache,
+                &pipeline,
+                ParticlePipelineKey {
+                    target_format: view.target_format,
+                    samples: msaa.samples(),
+                    blend,
+                },
+            )
+        };
+        let alpha = specialize(ParticleBlend::Alpha);
+        let additive = specialize(ParticleBlend::Additive);
         let Some(visible) = visible.get::<ParticleEmitter>() else {
             continue;
         };
@@ -224,7 +234,10 @@ fn queue_particles(
                     depth_bias: 0.,
                 },
                 distance: 0.,
-                pipeline: pipeline_id,
+                pipeline: match extracted.blend {
+                    ParticleBlend::Alpha => alpha,
+                    ParticleBlend::Additive => additive,
+                },
                 entity: (*render_entity, *main_entity),
                 draw_function,
                 batch_range: 0..1,
@@ -307,7 +320,22 @@ impl FromWorld for ParticlePipeline {
 struct ParticlePipelineKey {
     target_format: TextureFormat,
     samples: u32,
+    blend: ParticleBlend,
 }
+
+/// Additive as faery drew it: the colour scaled by its alpha and added, the target's alpha kept.
+const ADDITIVE: BlendState = BlendState {
+    color: BlendComponent {
+        src_factor: BlendFactor::SrcAlpha,
+        dst_factor: BlendFactor::One,
+        operation: BlendOperation::Add,
+    },
+    alpha: BlendComponent {
+        src_factor: BlendFactor::Zero,
+        dst_factor: BlendFactor::One,
+        operation: BlendOperation::Add,
+    },
+};
 
 impl SpecializedRenderPipeline for ParticlePipeline {
     type Key = ParticlePipelineKey;
@@ -340,7 +368,10 @@ impl SpecializedRenderPipeline for ParticlePipeline {
                 shader: self.shader.clone(),
                 targets: vec![Some(ColorTargetState {
                     format: key.target_format,
-                    blend: Some(BlendState::ALPHA_BLENDING),
+                    blend: Some(match key.blend {
+                        ParticleBlend::Alpha => BlendState::ALPHA_BLENDING,
+                        ParticleBlend::Additive => ADDITIVE,
+                    }),
                     write_mask: ColorWrites::ALL,
                 })],
                 ..default()
