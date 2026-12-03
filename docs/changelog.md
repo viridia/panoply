@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN134l** Tambry's fixtures and Sergeant Stone take the town's prefix, as `tambry.ivy.bed`.
 - **PAN134h** Actors patrol a path fixture by its label, rounding its corners rather than pivoting.
 - **PAN86b** Particles can be additive and hide with a cut-away fixture; faery's test fixtures work.
 - **PAN3t** The player reaches as E opens a chest, door or gate; palisade stick doors open too.

@@ -579,12 +579,6 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   - An actor's trees dump as text, each node's type, fields, state and source line, indented, from a
     debug key and the remote protocol, so a plan reads it: a first goal inspector (R55).
   - Tests stay split as behavior.md's Testing has it: the runtime's on trees built in Rust.
-- **PAN134l Tambry's labels.** Before any `.saga` text names them, Tambry's scenery labels take the
-  town's prefix, since labels are unique across the game ([instances.md](instances.md), Ids) and
-  Marheim's inn will want `inn.bench.1` too: each of the 41 in `holm-overland/p010-p016` but
-  `tambry.music`, the person-named ones too (`ivy.bed` becomes `tambry.ivy.bed`, `bsmith.forge`
-  `tambry.bsmith.forge`), renamed in the editor, which rewrites the index. Actors keep their names
-  (`ryba.sigrid`), since a character is one person.
 - **PAN134m Wander.** `Wander { area }` (R52) travels to a random reachable point within a
   `MarkerArea` fixture in the actor's precinct, named by its label as Patrol's path is: a point
   sampled in the shape and snapped to the mesh, sampled again if no route reaches it or its route
@@ -598,7 +592,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   however it ends. Its `exit` is the reset hook `GoalEval` gains, so leaving play and pre-emption
   put the item away too. `Unequip` puts away what an actor holds. Proved on a lab actor holding an
   item through a `Wait`, and holding none once the tree moves on or the actor leaves play.
-- **PAN134i Sigrid's day.** *Needs:* PAN134l, PAN134m, PAN134n. `ryba.sigrid` sweeps her house in
+- **PAN134i Sigrid's day.** *Needs:* PAN134m, PAN134n. `ryba.sigrid` sweeps her house in
   holm-overland, as faery's `sigrid` did by day (`behaviors/tambry.tsx`): a looping Sequence of a
   `UseBroom` subtree (`work.ts`) for her area, `tambry.sigrid.sweep` (a circle of 2.7 m round her).
   UseBroom wanders, wields the broom, sweeps, and puts it away.
@@ -713,8 +707,8 @@ clips the author makes; the behaviors after the first chunk are X158's.
   well, which need the author's hand, and the recipe.
 - **PAN144 Spooksy explores.** *Needs:* PAN134e, PAN134m. Three behaviors on PAN134's goals, and one
   native body feature.
-  - Explore: a Wander of `spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new clips in
-    `canine.glb`.
+  - Explore: a Wander of `tambry.spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new
+    clips in `canine.glb`.
   - Greet: within about 8 m of the player he runs up (Pursue), wags and circles once, then a
     cooldown of a few minutes before he greets again.
   - Nap: now and then he lies down where he is, the Sleep clip, for a Wait.

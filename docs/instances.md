@@ -50,7 +50,10 @@ instance list shows the label, or, for an instance without one, its exemplar and
 - **Labels.** The author gives them, in the instance pane, and clears them there. A label is for an
   instance found from outside its precinct, or by name, as a quest names Sergeant Stone. It is also
   how an instance that is hard to pick is found: a music region covering a wide area cannot be
-  picked across its middle, which would block picking what is inside it, but its label lists it.
+  picked across its middle, which would block picking what is inside it, but its label lists it. A
+  fixture's label begins with its town's name (`tambry.inn.bench.1`), since another town's inn has
+  benches too. So does an actor's when its character is placed in several places, by quest stage, an
+  instance in each (`tambry.sgt.stone`); a character placed once keeps a plain name (`ryba.sigrid`).
 - **The index.** One file for the game, `assets/scenery/precincts/instances.json`, with a line for
   each instance that is labelled or referenced from another precinct, sorted by key: key, label,
   realm, precinct coordinates and kind. It is a register of what is found from outside, not of
