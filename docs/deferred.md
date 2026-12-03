@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X178.**
+**Next: X179.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -868,3 +868,12 @@ dropped, not deferred. Numbers are never reused.
   started while an actor is parked on a `sleep` mark and stopped as it gets out. `ParticleEmitters`
   attaches only to walls and fixtures, so this is an emitter an actor's state starts, at its head.
   *Gate:* PAN143a landed.
+- **X178** `panoply_overlays` in four variants, triangles, lines, points and billboards, each its
+  own builder, its primitive topology an associated constant; today's `ShapeBuilder` is the
+  triangles one. The lines builder draws Bevy's geometric primitives as wireframes from the gizmos'
+  outlines (`GizmoPrimitive3d`, which `GizmoAsset` also takes), since a `Meshable` mesh's triangle
+  edges would cross each face. Lines and points are a pixel wide on most backends. A line suits a
+  subtle overlay, where a quad that thin would alias, and reads well in a contrasting color, light
+  on dark above all; a stroke with width stays triangles, and a sized dot is a billboard. Terrain's
+  overlays move from retained gizmos to lines, gaining the underlay, and D66 is amended. *Gate:* an
+  overlay that a triangle stroke draws badly, or terrain wanting the underlay.
