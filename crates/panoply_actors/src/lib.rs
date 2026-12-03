@@ -43,7 +43,7 @@ pub use actor_model::*;
 pub use actor_physics::{capsule, ActorHeld, ActorMotion, ActorResting};
 pub use actor_route::RouteTo;
 pub use actor_travel::{
-    faces, heading_toward, ActionFailed, ActionFinished, TravelTo, TurnTo, FACING_DISTANCE,
+    faces, heading_toward, rounded, ActionFailed, ActionFinished, TravelTo, TurnTo, FACING_DISTANCE,
 };
 pub use actor_wield::WieldedItem;
 pub use health::{Health, HealthMax, HealthState};

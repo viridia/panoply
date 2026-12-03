@@ -11,6 +11,9 @@ panoply_precinct = { workspace = true }
 panoply_scenery = { workspace = true }
 rand = { workspace = true }
 
+[dev-dependencies]
+rapier3d = { workspace = true }
+
 [lints.clippy]
 type_complexity = "allow"
 too_many_arguments = "allow"

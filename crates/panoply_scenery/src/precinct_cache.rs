@@ -5,7 +5,7 @@ use panoply_precinct::{precinct_index_path, precinct_path, PrecinctAsset, Precin
 use rapier3d::prelude::RigidBodyBuilder;
 
 use super::{
-    precinct::{Precinct, PrecinctKey},
+    precinct::{origin as precinct_origin, Precinct, PrecinctKey},
     PRECINCT_SIZE_F,
 };
 
@@ -132,8 +132,7 @@ pub fn spawn_precincts(
                         let asset = server
                             .get_handle::<PrecinctAsset>(&path)
                             .or_else(|| index.contains(coords).then(|| server.load(&path)));
-                        let origin =
-                            Vec3::new(x as f32 * PRECINCT_SIZE_F, 0., z as f32 * PRECINCT_SIZE_F);
+                        let origin = precinct_origin(coords);
                         let physics = realm_physics.insert_body(
                             RigidBodyBuilder::fixed()
                                 .translation(origin.to_rapier())

@@ -212,6 +212,15 @@ fn evaluate_goals(world: &mut World, actor: Entity) {
             GoalOutcome::Satisfied | GoalOutcome::Waiting | GoalOutcome::Skipped => {}
         }
     }
+    // An actor walks on from a corner it rounded (`RouteTo::then`) until its next route comes; if
+    // its trees asked for none, it stops.
+    if let Ok(mut actor) = world.get_entity_mut(actor) {
+        if !actor.contains::<RouteTo>() {
+            if let Some(mut intent) = actor.get_mut::<ActorIntent>() {
+                intent.speed = 0.0;
+            }
+        }
+    }
 }
 
 /// A tree's first evaluation, once it is rooted at its actor, after reporting what is wrong with

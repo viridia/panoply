@@ -6,6 +6,7 @@ use bevy::{
     transform::TransformSystems,
 };
 use panoply_exemplar::CatalogEntryAppExt;
+use panoply_scenery::CutawaySystems;
 
 mod effect;
 mod emitter;
@@ -27,6 +28,12 @@ impl Plugin for PanoplyParticlesPlugin {
             .add_systems(
                 Update,
                 (emitter::start_emitters, emitter::resolve_effects).chain(),
+            )
+            .add_systems(
+                PostUpdate,
+                emitter::hide_with_source
+                    .after(CutawaySystems)
+                    .before(VisibilitySystems::VisibilityPropagate),
             )
             .add_systems(
                 PostUpdate,

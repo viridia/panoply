@@ -14,6 +14,17 @@ const ARRIVAL_DISTANCE: f32 = 0.05;
 /// go on from where it is rather than turn back, in m.
 const LEG_TOLERANCE: f32 = 0.2;
 
+/// How far ahead an actor steers as it rounds a corner its route's `then` asks it to, in m: about
+/// the radius of the arc it walks.
+const ROUNDING_DISTANCE: f32 = 1.0;
+
+/// How far from the next leg's heading an actor may face, in radians, and have rounded a corner.
+const ROUNDED_FACING: f32 = 0.2;
+
+/// How near a corner an actor must be to have rounded it, in m: well beyond where its arc meets
+/// the next leg, but not somewhere else entirely.
+const ROUNDED_NEAR: f32 = 3.0 * ROUNDING_DISTANCE;
+
 /// Travel through `waypoints` in turn at `speed`, in m/s. Removed when the actor arrives at the
 /// last, which triggers `ActionFinished`, or when something pre-empts it, which does not (R45).
 /// Height is ignored: the actor stays on the ground.
@@ -55,6 +66,37 @@ fn passed(at: Vec2, from: Vec2, waypoint: Vec2, next: Vec2) -> bool {
     let leg = next - waypoint;
     let t = ((at - waypoint).dot(leg) / leg.length_squared().max(f32::EPSILON)).clamp(0.0, 1.0);
     past && at.distance(waypoint + leg * t) <= LEG_TOLERANCE
+}
+
+/// Where an actor at `position`, nearing `corner` on its way on to `then`, steers: within
+/// [`ROUNDING_DISTANCE`] of the corner or beyond it, the point on the next leg that far from the
+/// actor, so its heading turns as it goes and it walks an arc; short of that, the corner. Seen from
+/// above.
+fn rounding_target(position: Vec3, corner: Vec3, then: Vec3) -> Vec3 {
+    let offset = (position - corner).xz();
+    let leg = (then - corner).xz();
+    let length = leg.length();
+    if length < f32::EPSILON {
+        return corner;
+    }
+    let along = offset.dot(leg / length);
+    if along <= 0.0 && offset.length() >= ROUNDING_DISTANCE {
+        return corner;
+    }
+    // Where a circle of the distance round the actor crosses the next leg, the further way; or,
+    // further from the leg than that, the point on it abreast of the actor.
+    let across = offset.length_squared() - along * along;
+    let reach = along + (ROUNDING_DISTANCE.powi(2) - across).max(0.0).sqrt();
+    corner.lerp(then, (reach / length).clamp(0.0, 1.0))
+}
+
+/// Whether an actor at `position` facing `facing` has rounded `corner` on its way on to `then`:
+/// near it, beyond it along the next leg, and facing along that leg. Seen from above.
+pub fn rounded(position: Vec3, facing: f32, corner: Vec3, then: Vec3) -> bool {
+    let offset = (position - corner).xz();
+    let near = offset.length() < ROUNDED_NEAR;
+    let beyond = offset.dot((then - corner).xz()) > 0.0;
+    near && beyond && angle_between(facing, heading_toward(corner, then)).abs() < ROUNDED_FACING
 }
 
 /// How far from a heading an actor may face and count as facing it, in radians.
@@ -121,11 +163,12 @@ pub(crate) fn travel_actors(
         &ActorMotion,
         &mut ActorIntent,
         Has<RouteSteps>,
+        Option<&RouteTo>,
     )>,
     time: Res<Time<Fixed>>,
 ) {
     let dt = time.timestep().as_secs_f32();
-    for (entity, mut travel, motion, mut intent, more) in &mut actors {
+    for (entity, mut travel, motion, mut intent, more, route) in &mut actors {
         let at = motion.position.xz();
         let near = |point: &Vec3| (*point - motion.position).xz().length() < ARRIVAL_DISTANCE;
         let mut from = *travel.from.get_or_insert(motion.position);
@@ -139,6 +182,18 @@ pub(crate) fn travel_actors(
         {
             from = travel.waypoints.remove(0);
             travel.from = Some(from);
+        }
+        // The route's last turn, a corner to round on the way on to another request's goal.
+        let rounding = route
+            .and_then(|route| route.then)
+            .filter(|_| !more && travel.waypoints.len() == 1);
+        if let (Some(then), Some(&corner)) = (rounding, travel.waypoints.first()) {
+            if rounded(motion.position, motion.facing, corner, then) {
+                // Walking on as it was until the next request's route comes.
+                commands.entity(entity).remove::<(TravelTo, RouteTo)>();
+                commands.trigger(ActionFinished { entity });
+                continue;
+            }
         }
         let Some(&target) = travel.waypoints.first().filter(|point| !near(point)) else {
             *intent = ActorIntent {
@@ -155,6 +210,9 @@ pub(crate) fn travel_actors(
             commands.trigger(ActionFinished { entity });
             continue;
         };
+        let target = rounding.map_or(target, |then| {
+            rounding_target(motion.position, target, then)
+        });
         let offset = (target - motion.position).xz();
         let distance = offset.length();
         let heading = offset.x.atan2(offset.y);
@@ -199,6 +257,68 @@ mod tests {
     fn beside_the_next_leg_but_short_of_the_waypoint_is_not() {
         // Within the tolerance of the next leg's start, but not yet past the corner.
         assert!(!passed(Vec2::new(1.85, 0.1), FROM, CORNER, NEXT));
+    }
+
+    // The same corner in the world: east to (2, 0, 0), then on to (2, 0, 2).
+    const CORNER_3D: Vec3 = Vec3::new(2.0, 0.0, 0.0);
+    const THEN_3D: Vec3 = Vec3::new(2.0, 0.0, 2.0);
+
+    #[test]
+    fn short_of_rounding_steers_at_the_corner() {
+        let target = rounding_target(Vec3::new(0.5, 0.0, 0.0), CORNER_3D, THEN_3D);
+        assert_eq!(target, CORNER_3D);
+    }
+
+    #[test]
+    fn rounding_steers_along_the_next_leg() {
+        // Half its distance short of the corner: the point on the next leg that far away.
+        let at = Vec3::new(2.0 - ROUNDING_DISTANCE / 2.0, 0.0, 0.0);
+        let target = rounding_target(at, CORNER_3D, THEN_3D);
+        assert!((target.x - 2.0).abs() < 1e-5, "{target}");
+        assert!(
+            ((target - at).length() - ROUNDING_DISTANCE).abs() < 1e-5,
+            "{target}"
+        );
+    }
+
+    #[test]
+    fn rounding_starts_at_the_corner() {
+        // Just inside the distance, the target has hardly left the corner, so the heading does not
+        // jump.
+        let at = Vec3::new(2.0 - ROUNDING_DISTANCE + 0.001, 0.0, 0.0);
+        let target = rounding_target(at, CORNER_3D, THEN_3D);
+        assert!((target - CORNER_3D).length() < 0.05, "{target}");
+    }
+
+    #[test]
+    fn beyond_the_corner_steers_ahead_on_the_leg() {
+        // Off the leg and further from the corner than the distance: still on along the leg.
+        let at = Vec3::new(2.3, 0.0, 1.2);
+        let target = rounding_target(at, CORNER_3D, THEN_3D);
+        assert!(target.z > at.z, "{target}");
+    }
+
+    #[test]
+    fn rounded_once_beyond_and_facing_the_next_leg() {
+        let north = heading_toward(CORNER_3D, THEN_3D);
+        assert!(rounded(Vec3::new(2.1, 0.0, 0.3), north, CORNER_3D, THEN_3D));
+        // Facing east still, across the next leg.
+        let east = heading_toward(Vec3::ZERO, CORNER_3D);
+        assert!(!rounded(Vec3::new(2.1, 0.0, 0.3), east, CORNER_3D, THEN_3D));
+        // Facing north, but short of the corner.
+        assert!(!rounded(
+            Vec3::new(1.5, 0.0, -0.3),
+            north,
+            CORNER_3D,
+            THEN_3D
+        ));
+        // Beyond it and facing north, but far off.
+        assert!(!rounded(
+            Vec3::new(8.0, 0.0, 1.0),
+            north,
+            CORNER_3D,
+            THEN_3D
+        ));
     }
 
     #[test]

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D147.**
+**Next: D148.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1282,3 +1282,12 @@ never reused.
   it, since an interaction's effect runs on the instance alone. A list of interactions the probe
   gestures for would keep a script's behavior out of the script, and a mod could not add to it.
   Reversing it means the probe choosing clips itself. (PAN3t)
+- **D147** A patrol is a route per leg, not one body action for the whole path: the point it is
+  heading for is the goal's state, so whatever ends a route, a pre-emption included, the patrol goes
+  on from that point, while an action holding every leg would lose its place when removed (R45). The
+  cost is evaluating the tree at each corner. A corner is rounded by the route asking for it
+  (`RouteTo::then`): within a distance of the corner the actor steers at a point that far ahead on
+  the next leg, and the route ends once it faces along that leg, the actor walking on as it was
+  until the next route comes, so it neither pivots nor stops. The actor's turn rate stays as it is:
+  a turn radius would slow every actor's turns, and rounding is the patrol's. Reversing it means an
+  action that walks the whole path and reports its leg back. (PAN134h)

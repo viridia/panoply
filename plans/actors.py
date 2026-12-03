@@ -117,13 +117,15 @@ GUARD_CORNERS = [[5.5, 0.02, 6.5], [10.5, 0.1, 6.5], [10.5, 0.1, 2.5], [5.5, 0.1
 ROUTE_TO = "panoply_actors::actor_route::RouteTo"
 TURN_TO = "panoply_actors::actor_travel::TurnTo"
 # The goal lab's path stage, in precinct (0, 3): `lab.path.actor` where it is placed, in a fenced
-# pen, the door in the pen's west fence, the corner of `lab.path.square` by `lab.path.signpost`,
-# and the sign; the player in the pen's east side, clear of the actor's way to the door, so the
-# camera, following it in play, has the door and most of the actor's walk in view.
+# pen, the door in the pen's west fence, the last point of `lab.path.square`, by
+# `lab.path.signpost`, its second, and the sign; the player in the pen's east side, clear of the
+# actor's way to the door, so the camera, following it in play, has the door and most of the
+# actor's walk in view.
 LAB_ACTOR = "Actor:lab.path.actor"
-LAB_PATH_ACTOR = [6.75, 0.0, 212.45]
+LAB_PATH_ACTOR = [6.0, 0.0, 212.5]
 LAB_DOOR = [2.5, 0.0, 215.5]
-LAB_CORNER = [11.75, 0.0, 217.75]
+LAB_CORNER = [11.5, 0.0, 217.5]
+LAB_SECOND = [1.5, 0.0, 207.5]
 LAB_SIGN = [13.66, 0.0, 216.05]
 LAB_PLAYER = [8.5, 0.2, 214.0]
 DOOR_WORK = "panoply_actors::actor_doors::DoorWork"
@@ -996,14 +998,15 @@ def door_open(driver, door):
 
 
 def check_lab_path(driver):
-    """The goal lab's path actor, its tree in `panoply_goals`: in play its route to the square's
-    first corner leaves its pen by the shut door, which it stops at, opens (`DoorWork`), goes
-    through and shuts behind it. Then it walks round the square's corners, and at the one by the
-    sign turns to face the sign (`LookAt`) and stands there with no route or pose (`Wait`), woken
-    by its wake rather than an action's end, then walks on. Its goals' order, the wake, the door's
-    stops and the work at them are checked by `cargo test`. Checked by eye in `lab_door.png`: the
-    actor at the door, reaching, the leaf swinging open; and in `lab_path.png`: the actor at the
-    square's corner, facing the signpost."""
+    """The goal lab's path actor, its tree in `panoply_goals`: in play it patrols
+    `lab.path.square`, its route to the path's first point leaving its pen by the shut door, which
+    it stops at, opens (`DoorWork`), goes through and shuts behind it. It rounds the path's corners
+    without stopping, and at its last point, by the sign, turns to face the sign (`LookAt`) and
+    stands there with no route or pose (`Wait`), woken by its wake rather than an action's end,
+    then goes round again. Its goals' order, the wake, the door's stops and the work at them are
+    checked by `cargo test`. Checked by eye in `lab_door.png`: the actor at the door, reaching, the
+    leaf swinging open; in `lab_path.png`: the actor at the square's corner, facing the signpost;
+    and in `lab_patrol.png`: the actor beginning to round a corner, on an arc inside it."""
 
     driver.mode("Edit")
     driver.goto(LAB_CORNER, 16.0, azimuth=math.pi)
@@ -1080,6 +1083,24 @@ def check_lab_path(driver):
         "the path actor to walk on",
         {"seconds": 5},
     )
+
+    # Round the square's next corner, the path's second point, never stopping to turn.
+    speeds = []
+
+    def round_corner():
+        at = motion()["position"]
+        near = flat_distance(at, LAB_SECOND) < 1.2
+        if near:
+            if not speeds:
+                driver.screenshot("lab_patrol")
+            speeds.append(component(driver, LAB_ACTOR, INTENT)["speed"])
+        return bool(speeds) and not near, lambda: f"at {at}, {len(speeds)} samples"
+
+    driver.wait(round_corner, "the path actor round the square's corner", {"seconds": 30})
+    assert min(speeds) > 0, f"the path actor stopped at the corner: speeds {speeds}"
+    # A second lap, to the sign again.
+    driver.wait(at_corner, "the path actor at the corner by the sign again", {"seconds": 60})
+    driver.wait(facing_sign, "the path actor to face the sign again", {"seconds": 5})
     driver.mode("Edit")
 
 

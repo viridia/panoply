@@ -31,6 +31,10 @@ pub struct RouteTo {
     /// Give up if no route comes within `reach`, rather than going to the nearest point one can.
     #[reflect(default)]
     pub must_reach: bool,
+    /// Where the actor goes after `goal`, by another request. The corner at `goal` is rounded
+    /// toward it rather than walked to, and the request ends once it is rounded (`rounded`).
+    #[reflect(default)]
+    pub then: Option<Vec3>,
     /// How many times it has replanned, blocked.
     #[reflect(default)]
     pub replans: u32,
@@ -43,6 +47,7 @@ impl RouteTo {
             reach,
             speed,
             must_reach: false,
+            then: None,
             replans: 0,
         }
     }

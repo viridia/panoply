@@ -4907,6 +4907,7 @@ dependencies = [
  "panoply_precinct",
  "panoply_scenery",
  "rand",
+ "rapier3d",
 ]
 
 [[package]]
@@ -4942,6 +4943,7 @@ dependencies = [
  "panoply_core",
  "panoply_exemplar",
  "panoply_saga",
+ "panoply_scenery",
  "rand",
  "serde",
  "serde_json",

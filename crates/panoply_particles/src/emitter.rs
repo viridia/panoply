@@ -184,6 +184,20 @@ pub(crate) fn resolve_effects(
     }
 }
 
+/// Shows or hides each emitter as its source is, so that a cut-away fixture's particles go with
+/// it. A hidden emitter still simulates, so its effect is under way when it shows again. The two
+/// share a parent, so the source's `Inherited` means the same for its emitter.
+pub(crate) fn hide_with_source(
+    sources: Query<&Visibility, Without<ParticleEmitter>>,
+    mut emitters: Query<(&ParticleEmitter, &mut Visibility)>,
+) {
+    for (emitter, mut visibility) in &mut emitters {
+        if let Ok(source) = sources.get(emitter.source) {
+            visibility.set_if_neq(*source);
+        }
+    }
+}
+
 /// Spawns, ages and moves each emitter's particles, then writes what the renderer draws and the
 /// bounds visibility culls by. Runs once transforms are propagated, so it spawns where the
 /// source is this frame.
@@ -456,6 +470,24 @@ mod tests {
             assert_eq!(p.velocity.y, 1.);
             assert!(p.velocity.xz().length() <= 0.2 + 1e-6);
         }
+    }
+
+    /// A cut-away source hides its emitter, and shown again, shows it.
+    #[test]
+    fn an_emitter_is_hidden_with_its_source() {
+        let mut world = World::new();
+        let source = world.spawn(Visibility::Hidden).id();
+        let emitter = world
+            .spawn((
+                ParticleEmitter { source, ..emitter() },
+                Visibility::Inherited,
+            ))
+            .id();
+        world.run_system_cached(hide_with_source).unwrap();
+        assert_eq!(world.get::<Visibility>(emitter), Some(&Visibility::Hidden));
+        *world.get_mut::<Visibility>(source).unwrap() = Visibility::Inherited;
+        world.run_system_cached(hide_with_source).unwrap();
+        assert_eq!(world.get::<Visibility>(emitter), Some(&Visibility::Inherited));
     }
 
     #[test]

@@ -571,13 +571,6 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134h Patrol.** `Patrol { path, looping, pace }` follows a `MarkerPath` fixture in the actor's
-  precinct, named by its label, typed for now. Unlike a Sequence of Travels, the path is an asset
-  the author edits, and following it is one body action, routed leg by leg, so the goal is evaluated
-  when the action ends or fails, not at each point. Proved in `plans/actors.py`: the guardsman
-  completes two laps of his path, which the author draws with PAN102c beforehand. Its turns are
-  rounded, where Travel turns on a dime at each point: a turn radius in `travel_actors` at the
-  pace's speed, or the corner cut once within a distance of it, as `passed` allows past a point.
 - **PAN134d Trees in SAGA.** Trees declared as behavior.md's Format has them, in packages that are
   scripted aspects, in place of `instance_trees.rs`: the guardsman's tree moves into a package on
   his instance. `when` and `priority` parse, and PAN134b runs them.
@@ -592,11 +585,11 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   `tambry.music`, the person-named ones too (`ivy.bed` becomes `tambry.ivy.bed`, `bsmith.forge`
   `tambry.bsmith.forge`), renamed in the editor, which rewrites the index. Actors keep their names
   (`ryba.sigrid`), since a character is one person.
-- **PAN134m Wander.** *Needs:* PAN134h. `Wander { area }` (R52) travels to a random reachable point
-  within a `MarkerArea` fixture in the actor's precinct, named by its label as Patrol's path is: a
-  point sampled in the shape and snapped to the mesh, sampled again if no route reaches it or its
-  route gives up blocked, as a `Random` picks again (D135), up to a few times before it fails, so an
-  area with no reachable point cannot spin. Proved in the lab's wander stage, `lab.wander.actor` in
+- **PAN134m Wander.** `Wander { area }` (R52) travels to a random reachable point within a
+  `MarkerArea` fixture in the actor's precinct, named by its label as Patrol's path is: a point
+  sampled in the shape and snapped to the mesh, sampled again if no route reaches it or its route
+  gives up blocked, as a `Random` picks again (D135), up to a few times before it fails, so an area
+  with no reachable point cannot spin. Proved in the lab's wander stage, `lab.wander.actor` in
   `lab.wander.region`, once the region has obstacles inside and a corner fenced off, which no route
   reaches.
 - **PAN134n Wield.** *Needs:* PAN134d. `Wield { item }`, the first scoped goal
@@ -616,7 +609,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     PAN121's clock, PAN134b's conditions and parking (PAN143a).
   - Proved in `plans/actors.py`: she wanders within her area, wields the broom while she sweeps, and
     holds none between sweeps.
-- **PAN134o Travel to a fixture.** *Needs:* PAN134h. `Travel`'s `to` takes the rest of `GoalTarget`
+- **PAN134o Travel to a fixture.** `Travel`'s `to` takes the rest of `GoalTarget`
   ([behavior.md](behavior.md), Format): a fixture by its label, and `Mark`, the nearest of a
   fixture's marks of a name by route length, within `distance` (faery's `SceneryInteraction`, R79).
   It is the first reader of `SceneryMarks`; PAN17b reads the same marks, and whichever lands first
@@ -645,9 +638,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   any depth, a reactive formula, skipped while false and restarted when it turns true (R50); and a
   higher goal pre-empting a lower one's body action. Proved by the guardsman turning to face the
   player within 2 m, a `FaceToward` leaf, and walking on once they leave: saga.md's first character
-  goal. The lab's first stage's guard, beside an open approach a plan walks the player along. How a
-  pre-empted Sequence resets decides where a resumed patrol (PAN134h) goes on: its first point, the
-  one it was heading for, or the path's nearest.
+  goal. The lab's first stage's guard, beside an open approach a plan walks the player along. A
+  pre-empted tree is suspended, its state kept, never reset, so a resumed patrol goes on to the
+  point it was heading for (D147); the guardsman's own tree moves onto a Patrol of his path here.
 - **PAN134e Pursue.** *Needs:* PAN134b. A moving target (R52): replanning as it moves 1 m, pace by
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
   the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd
@@ -910,8 +903,8 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   ([behavior.md](behavior.md), Format), `when` asked, puts away what it holds, faces the player, and
   runs `Conversation`, a native scoped goal that makes it the one speaking, opens the screen,
   gestures while it is open, and ends its part however the conversation ends. Where the line between
-  native and scripted steps falls is this chunk's to find. The guardsman, on PAN134h's patrol, stops
-  for it, and walks on after. Option conditions are on-demand formulas (D116).
+  native and scripted steps falls is this chunk's to find. The guardsman, on his patrol, stops for
+  it, and walks on after. Option conditions are on-demand formulas (D116).
 - **PAN120b Quest and inventory.** *Needs:* PAN120a, PAN150. The `Quest` catalog kind and quest
   state: stages whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from
   dialogue by `gostage`, and a stage's entry taking the lunch from the player. A native `Inventory`

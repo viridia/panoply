@@ -5,15 +5,20 @@ use bevy::{
     state::{app::StatesPlugin, state::StateTransition},
 };
 use panoply_actors::{
-    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, Pace, PlayClip,
-    RouteTo, TurnTo,
+    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, HomePrecinct, Pace,
+    PlayClip, RouteTo, TurnTo,
 };
 use panoply_core::GameMode;
+use panoply_scenery::{
+    precinct::Precinct, scenery_element::SceneryElement, MarkerPath, PRECINCT_SIZE_F,
+};
+use rapier3d::prelude::RigidBodyHandle;
 
 use crate::{
     goal::wake_goals, random::weight_problems, Contingent, Goal, GoalContext, GoalCooldown,
     GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalRng, GoalTarget, GoalTimeout, GoalWake,
-    GoalWeight, LookAt, PanoplyGoalsPlugin, Pose, Random, Repeat, Sequence, Subgoals, Travel, Wait,
+    GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState, Pose, Random, Repeat, Sequence,
+    Subgoals, Travel, Wait,
 };
 
 /// An app in `mode`, with an actor.
@@ -736,4 +741,215 @@ fn leaving_play_forgets_wakes() {
     assert!(app.world().get::<GoalWake>(actor).is_some(), "no wake");
     set_mode(&mut app, GameMode::Edit);
     assert!(app.world().get::<GoalWake>(actor).is_none(), "a wake left");
+}
+
+/// The test path's precinct, where its fixture stands in it, and its points: east, then north.
+const PATH_PRECINCT: IVec2 = IVec2::new(1, 0);
+const PATH_AT: Vec3 = Vec3::new(10.0, 0.0, 0.0);
+const PATH_POINTS: [Vec3; 3] = [
+    Vec3::ZERO,
+    Vec3::new(4.0, 0.0, 0.0),
+    Vec3::new(4.0, 0.0, 4.0),
+];
+
+/// The test path's points in the world.
+fn path_point(index: usize) -> Vec3 {
+    Vec3::new(PRECINCT_SIZE_F, 0.0, 0.0) + PATH_AT + PATH_POINTS[index]
+}
+
+/// A precinct at `coords`, with no realm, file or physics.
+fn precinct_at(coords: IVec2) -> Precinct {
+    Precinct {
+        realm: Entity::PLACEHOLDER,
+        render_layer: default(),
+        coords,
+        visible: true,
+        asset: None,
+        physics: RigidBodyHandle::invalid(),
+    }
+}
+
+/// Spawns a precinct holding a path fixture labelled `label`, and makes it the actor's home. The
+/// fixture's transform is not propagated, as in the frame it spawns.
+fn spawn_path(app: &mut App, actor: Entity, label: &str) {
+    let world = app.world_mut();
+    let precinct = world.spawn(precinct_at(PATH_PRECINCT)).id();
+    world.entity_mut(actor).insert(HomePrecinct(precinct));
+    world.spawn((
+        SceneryElement {
+            label: Some(label.into()),
+            position: PATH_AT,
+            ..default()
+        },
+        MarkerPath {
+            points: PATH_POINTS.to_vec(),
+        },
+        GlobalTransform::IDENTITY,
+        ChildOf(precinct),
+    ));
+}
+
+/// A patrol of `square`, then a wave.
+fn patrol_tree() -> impl Scene {
+    bsn! {
+        Sequence
+        Subgoals [
+            Patrol { path: "square" }
+            --
+            Pose { clip: "Wave" }
+        ]
+    }
+}
+
+/// The goal and the point after it of the actor's route.
+fn route_leg(app: &App, actor: Entity) -> Option<(Vec3, Option<Vec3>)> {
+    app.world()
+        .get::<RouteTo>(actor)
+        .map(|route| (route.goal, route.then))
+}
+
+/// Stands the actor at `position`, facing `facing`, and ends its route, as the body does.
+fn finish_leg_at(app: &mut App, actor: Entity, position: Vec3, facing: f32) {
+    app.world_mut()
+        .entity_mut(actor)
+        .insert(ActorMotion::standing_at(position, facing));
+    end_route(app, actor, |entity, world| {
+        world.trigger(ActionFinished { entity })
+    });
+}
+
+#[test]
+fn patrol_rounds_each_corner_and_ends_at_the_last_point() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    spawn_path(&mut app, actor, "square");
+    root(&mut app, actor, patrol_tree());
+    assert_eq!(
+        route_leg(&app, actor),
+        Some((path_point(0), Some(path_point(1))))
+    );
+    // Rounded the first point: beyond it, facing along the next leg.
+    let east = heading_toward(path_point(0), path_point(1));
+    finish_leg_at(&mut app, actor, path_point(0) + Vec3::X * 0.5, east);
+    assert_eq!(
+        route_leg(&app, actor),
+        Some((path_point(1), Some(path_point(2))))
+    );
+    let north = heading_toward(path_point(1), path_point(2));
+    finish_leg_at(&mut app, actor, path_point(1) + Vec3::Z * 0.5, north);
+    // The last point is walked to, not rounded.
+    assert_eq!(route_leg(&app, actor), Some((path_point(2), None)));
+    finish_leg_at(&mut app, actor, path_point(2), north);
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn patrol_routes_before_its_actor_stands() {
+    // A tree spawned with its actor, before the actor's physics starts: its route waits for it.
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_path(&mut app, actor, "square");
+    root(&mut app, actor, patrol_tree());
+    assert_eq!(
+        route_leg(&app, actor),
+        Some((path_point(0), Some(path_point(1))))
+    );
+}
+
+#[test]
+fn patrol_at_its_pace() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    spawn_path(&mut app, actor, "square");
+    root(
+        &mut app,
+        actor,
+        bsn! { Patrol { path: "square", pace: Pace::Trot } },
+    );
+    let speed = app.world().get::<RouteTo>(actor).map(|route| route.speed);
+    assert_eq!(speed, Some(Pace::Trot.speed()));
+}
+
+#[test]
+fn patrol_short_of_a_corner_fails() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    spawn_path(&mut app, actor, "square");
+    root(&mut app, actor, patrol_tree());
+    let east = heading_toward(Vec3::ZERO, path_point(0));
+    finish_leg_at(&mut app, actor, path_point(0) - Vec3::X, east);
+    assert_eq!(route_leg(&app, actor), None, "routed on");
+    assert_eq!(playing(&app, actor), None, "went on past the failure");
+}
+
+#[test]
+fn patrol_keeps_its_point_and_a_reset_starts_over() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    spawn_path(&mut app, actor, "square");
+    root(&mut app, actor, patrol_tree());
+    let east = heading_toward(path_point(0), path_point(1));
+    finish_leg_at(&mut app, actor, path_point(0) + Vec3::X * 0.5, east);
+    let state = |app: &App| {
+        let mut states = app
+            .world()
+            .iter_entities()
+            .filter_map(|e| e.get::<PatrolState>());
+        states.next().map(|state| state.next)
+    };
+    assert_eq!(state(&app), Some(1));
+    // Evaluated again on the way, it keeps to its leg.
+    app.world_mut().entity_mut(actor).insert(GoalWake(0.0));
+    advance(&mut app, 0.0);
+    assert_eq!(state(&app), Some(1));
+    assert_eq!(route_leg(&app, actor).map(|leg| leg.0), Some(path_point(1)));
+    // Out of play and back, from the first point, from where it started.
+    set_mode(&mut app, GameMode::Edit);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    set_mode(&mut app, GameMode::Play);
+    assert_eq!(route_leg(&app, actor).map(|leg| leg.0), Some(path_point(0)));
+}
+
+#[test]
+fn patrol_waits_for_its_path() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    root(&mut app, actor, patrol_tree());
+    assert_eq!(route_leg(&app, actor), None, "routed with no path");
+    spawn_path(&mut app, actor, "square");
+    advance(&mut app, 1.0);
+    assert_eq!(route_leg(&app, actor).map(|leg| leg.0), Some(path_point(0)));
+}
+
+#[test]
+fn patrol_ignores_other_precincts_paths() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    spawn_path(&mut app, actor, "square");
+    // Its home now another precinct, without the path.
+    let elsewhere = app.world_mut().spawn(precinct_at(IVec2::ZERO)).id();
+    app.world_mut()
+        .entity_mut(actor)
+        .insert(HomePrecinct(elsewhere));
+    root(&mut app, actor, patrol_tree());
+    assert_eq!(
+        route_leg(&app, actor),
+        None,
+        "routed on another precinct's path"
+    );
+}
+
+#[test]
+fn a_tree_that_routes_nowhere_stops_its_actor() {
+    // As an actor walking on from a corner it rounded, whose tree then asks for no route.
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    app.world_mut().entity_mut(actor).insert(ActorIntent {
+        heading: 0.0,
+        speed: 1.5,
+    });
+    root(&mut app, actor, bsn! { Pose { clip: "Wave" } });
+    let speed = app
+        .world()
+        .get::<ActorIntent>(actor)
+        .map(|intent| intent.speed);
+    assert_eq!(speed, Some(0.0));
 }

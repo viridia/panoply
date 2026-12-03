@@ -48,6 +48,15 @@ pub struct Precinct {
     pub physics: RigidBodyHandle,
 }
 
+/// The corner in the world of the precinct at `coords`.
+pub(crate) fn origin(coords: IVec2) -> Vec3 {
+    Vec3::new(
+        coords.x as f32 * PRECINCT_SIZE_F,
+        0.,
+        coords.y as f32 * PRECINCT_SIZE_F,
+    )
+}
+
 fn remove_precinct_body(mut world: DeferredWorld, context: HookContext) {
     let precinct = world.get::<Precinct>(context.entity).unwrap();
     let (realm, body) = (precinct.realm, precinct.physics);
@@ -76,6 +85,11 @@ impl Precinct {
     /// Whether the precinct's asset is `id`.
     pub fn has_asset(&self, id: AssetId<PrecinctAsset>) -> bool {
         self.asset.as_ref().is_some_and(|asset| asset.id() == id)
+    }
+
+    /// The precinct's corner in the world, its translation, which its scenery's positions are from.
+    pub fn origin(&self) -> Vec3 {
+        origin(self.coords)
     }
 
     pub fn contains_pt(&self, v: Vec3) -> bool {

@@ -11,6 +11,7 @@ mod goal;
 mod instance_trees;
 mod look_at;
 mod node_fields;
+mod patrol;
 mod pose;
 mod random;
 mod repeat;
@@ -27,6 +28,7 @@ pub use look_at::{LookAt, LookAtState};
 pub use node_fields::{
     GoalCooldown, GoalCooldownEnded, GoalCooldownState, GoalTimeout, GoalTimeoutState,
 };
+pub use patrol::{Patrol, PatrolState};
 pub use pose::{Pose, PoseState};
 pub use random::{GoalRng, GoalWeight, Random, RandomLastPick, RandomState};
 pub use repeat::{Repeat, RepeatState};
@@ -52,6 +54,8 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<ContingentState>()
             .register_type::<LookAt>()
             .register_type::<LookAtState>()
+            .register_type::<Patrol>()
+            .register_type::<PatrolState>()
             .register_type::<Pose>()
             .register_type::<PoseState>()
             .register_type::<Random>()
