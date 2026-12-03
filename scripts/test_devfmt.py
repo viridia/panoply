@@ -220,6 +220,15 @@ class Reflow(unittest.TestCase):
         text = "> one two three four five six seven\n> eight nine ten\n"
         self.assertEqual(reflow_paragraphs(text, 30, "", 1, None), text)
 
+    def test_a_shorter_fence_inside_a_longer_one_does_not_close_it(self):
+        # An example of Markdown holding its own fences is fenced with four backticks.
+        text = "````markdown\n```\nintro\nnext: start\n```\n````\n"
+        self.assertEqual(reflow_paragraphs(text, 100, "", 1, None), text)
+
+    def test_a_tilde_fence_is_untouched(self):
+        text = "~~~\none\ntwo\n~~~\n"
+        self.assertEqual(reflow_paragraphs(text, 100, "", 1, None), text)
+
     def test_markdown_headings_and_blank_lines_pass_through(self):
         text = "# Title\n\nSome text.\n"
         self.assertEqual(reflow_paragraphs(text, 100, "", 1, None), text)

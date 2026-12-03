@@ -307,15 +307,22 @@ dropped, not deferred. Numbers are never reused.
   into gettext `.po` catalogs, one per language, from a list of the fields that hold such text (an
   exemplar's `display_name`, `InteractionDesc::caption`, later a dialogue line and a book's
   content), which grows in the chunk that adds a field. Each string is keyed by where it lives
-  (asset, object, field path; a dialogue's node and line), so nothing is written back into the
-  assets, and renaming an exemplar follows its aliases (PAN28e). Each entry keeps the English it was
-  translated from, so a changed line is marked stale, not lost; the extractor attaches what its
-  place knows (speaker, quest, asset) for the translator. Lines are fixed, with no variables,
-  plurals or gender, so every line can be voiced: a voice file is named by its line's key and goes
-  stale with it, and a line that would need a variable is written as variants, a branch per form, as
-  voiced RPGs do. Interface text avoids sentences ("Coins: 3"). The English game reads its assets
-  directly; another language looks each key up and falls back to English. *Gate:* before captions
-  and other player-facing text are authored in quantity.
+  (asset, object, field path; a dialogue's state, option and line, as [dialogue.md](dialogue.md)'s
+  Translation gives them), so nothing is written back into the assets, and renaming an exemplar
+  follows its aliases (PAN28e). Each entry keeps the English it was translated from, so a changed
+  line is marked stale, not lost; the extractor attaches what its place knows (speaker and the
+  speaker's gender, quest, asset) for the translator, with the author's own notes
+  ([dialogue.md](dialogue.md), Translation), as gettext's extracted comments (`#.`). Lines are
+  fixed, with no variables or plurals, so every line can be voiced: a voice file is named by its
+  line's key and goes stale with it, and a line that would need a variable is written as variants, a
+  branch per form, as voiced RPGs do. Gender is the exception a translator may add, since a language
+  can need a split English does not (French *fatigué* or *fatiguée*): a translation may split any
+  line on a fixed set of selectors, the player's gender first, as a `msgctxt` suffix
+  (`key|player=female`). The game looks for the suffixed key, then the bare one, and each variant is
+  voiced on its own. A follower as a line's subject would be a second selector. Interface text
+  avoids sentences ("Coins: 3"). The English game reads its assets directly; another language looks
+  each key up and falls back to English. *Gate:* before captions and other player-facing text are
+  authored in quantity.
 - **X78** The rest of faery's hover feedback (PAN60, `SceneView.tsx`): the disabled cursor over an
   instance offering nothing, and an actor's nameplate on hover, placed as PAN133's labels are. Its
   other cursors are in `../faery`, to copy as entries name them. *Gate:* content or play that misses
@@ -499,8 +506,8 @@ dropped, not deferred. Numbers are never reused.
   grouped its catalogs ([faery.md](faery.md), Catalog entries), holding the same typed entries, so
   `file#Label` references and entry types stay as D91 has them. Open: whether a bundle marks each
   entry's kind by a section per kind or a `type` field per entry. The need may go: a text format for
-  dialogues and remarks ([Exemplars.md](Exemplars.md), Dialogue text), and spawn and loot tables as
-  SAGA functions over imported exemplars (X118). *Gate:* the first regional kind.
+  dialogues and remarks ([dialogue.md](dialogue.md)), and spawn and loot tables as SAGA functions
+  over imported exemplars (X118). *Gate:* the first regional kind.
 - **X118** Assets imported into SAGA by name (`use exemplars::items::{WolfPelt}`), each a typed
   constant of a host type: an exemplar's handle as `Exemplar`, an entry's as its own type. The host
   resolves an import as the script compiles, the handle held as a loader dependency, and it is
@@ -770,7 +777,7 @@ dropped, not deferred. Numbers are never reused.
   measuring its frame time in a busy spot, before any design for assets, saves or threads. *Gate:* a
   browser demo wanted, such as one on itch.io.
 - **X166** A read-only graph of a dialogue set's states, drawn from its text, in the editor or a VS
-  Code extension ([Exemplars.md](Exemplars.md), Dialogue text). PAN120a's load checks catch the
+  Code extension beside `tools/vscode-saga/` ([dialogue.md](dialogue.md)). Its load checks catch the
   mistakes; the graph is for following the flow. *Gate:* a dialogue set whose flow is hard to follow
   from its text.
 - **X167** Durable scripted state: a scripted aspect's state field marked `#[durable]`

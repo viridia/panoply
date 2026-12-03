@@ -1,0 +1,329 @@
+# Dialogue
+
+A dialogue set's text format and the checks run as it loads. Which sets an actor draws on is
+[Exemplars.md](Exemplars.md)'s (Dialogue and remarks, D86); the controller and its screen are
+PAN120a's.
+
+## Model
+
+faery's dialogue is a hub of menus (`dialogueset.schema.json`), and Panoply keeps it:
+
+- **States** each list the player's options.
+- **An option** has a caption, a reply of one or more lines shown in turn, its conditions and
+  effects, and a `next` state: absent, the conversation stays in the state; `@end`, it ends.
+- **Intros** are the options of the reserved state `@intro`, the answers to the unstated question
+  that starts a conversation. They have no caption, and the game chooses rather than the player: the
+  first whose conditions hold, a later set's before an earlier's, so a quest's greeting comes before
+  the actor's own. An intro's `next` defaults to `@start`.
+
+Ink and Yarn write dialogue as text made for prose, and Yarn draws the flow as a graph generated
+from the text. That graph is the lesson to take, not the syntax: a Yarn node is a run of lines with
+options inside it, which does not fit a hub of menus. faery wrote its sets first as JSON, a large
+form of quotes and commas, then in the property editor, which was better but no help in following
+transitions.
+
+## Format
+
+A dialogue file is Markdown, in the subset books use (PAN78), as `*.dialogue.md` in
+`assets/dialogue/` (D148). As in a book, a heading carrying a label starts an entry, referenced as
+`file#Label`; here each entry is a set. It reads as an email reply does: what the player says is
+quoted, and the actor answers in plain paragraphs.
+
+- A `##` heading is a state, named by its text. A heading may repeat: sections with the same name
+  are one state, in order, as states with the same name pool across sets.
+- A blockquote is an option, its text the caption. The option's span runs to the next blockquote or
+  heading.
+- The paragraphs in an option's span are its reply, shown a line at a time, a line to a paragraph. A
+  paragraph holding only a code span is a variant's control line (Variants, below), not a line. An
+  option with no reply leaves the actor's last line on screen while the options change.
+- A fenced code block in an option's span holds its properties, wherever it falls: between caption
+  and reply, or after the reply, where `next:` reads in the order of the flow. A property set twice
+  is an error.
+- In `@intro`, an option has no caption, so each `## @intro` section is one intro: its properties,
+  if any, and its greeting.
+- A property is a key, a colon and a value, one to a line: `when:` and a formula, `effect:` and an
+  effect, `next:` and a state, `icon:` (`ask`; `say` if none), `topic:`, `note:` (for the
+  translator), `id:` (Translation, below). A flag is a bare word: `once`, `repeat`.
+- Properties declare facts about their option; they are not steps run in the order written, so where
+  one stands in the span changes nothing. The format says when each takes effect: `when:` as the
+  menu opens, `effect:` as the option is chosen, before its reply, and `next:` after the reply's
+  last line. `next: @end` ends the conversation.
+- A name beginning `@` is the engine's: `@intro`, `@start` and `@end`. Any other such name is an
+  error, and every bare name is the author's.
+
+faery's `Guardsman.Dialogue` (`los-data/meta/regional/village.json`), its greeting varied by the
+player's gender, with the lunch quest's greeting before it:
+
+````markdown
+# Guardsman {#Guardsman}
+
+## @intro
+
+```
+when: FreeLunch.stage == Accepted
+next: lunch
+```
+
+Did you find my lunch?
+
+## @intro
+
+`if player().gender == Gender::Male`
+
+Hey, mister, something I can do for you?
+
+`else`
+
+Hey, lady, something I can do for you?
+
+`endif`
+
+## @start
+
+> What do you mean by "expeditioners"?
+
+```
+icon: ask
+when: knows(Topic::Expeditioners)
+next: expeditioners
+```
+
+No better than grave robbers, that's what!
+
+Always pokin' around in old tombs, takin' stuff what don't belong to them, never think that they
+might unleash some plague of undead horrors on us poor townsfolk!
+
+I'd sooner deal with drunks and vagrants.
+
+## expeditioners
+
+> Do you have a lot of problems with expeditioners?
+
+(TBW)
+
+> Let's talk about something else.
+
+```
+repeat
+next: @start
+```
+````
+
+The way out is the screen's, not the set's (PAN120a), so neither state lists a "Goodbye.". "Let's
+talk about something else" has no reply: the guardsman's last line stays while `@start`'s options
+replace the others.
+
+## Conditions
+
+A condition holds an on-demand formula (D116), and it does one of two things:
+
+- **Whether an option is offered.** An option's `when:` is checked as the menu opens; an option
+  whose formula is false is not shown. It is an interaction's `when` (PAN21), the option being an
+  interaction offered in a menu. In `@intro`, the same `when` decides whether the game may take that
+  intro.
+- **Which phrasing is spoken.** An `if` picks among a reply's variants, below.
+
+## Variants
+
+Part of a reply whose wording depends on the game is written as variants. Each branch is opened by a
+control line, a paragraph holding only a code span: `if` and a formula, any number of `else if` and
+a formula, and an optional `else`; `endif` closes the group. The first branch whose formula holds is
+spoken, evaluated as it is reached, and a branch holds one line or several. Control lines are
+paragraphs of their own, so rewrapping never joins them to a line.
+
+````markdown
+`if knows(Topic::Undead)`
+
+And you know what they dig up.
+
+`endif`
+````
+
+- A group with no `else` is optional, skipped when no formula holds: a remark only a player who
+  knows a topic hears.
+- Each variant is a whole line, with its own key, so each can be voiced and translated as written
+  (X77). Inline alternation (`Hey, {mister|lady}`) is ruled out: it is a variable in all but name,
+  and a voice actor cannot record it.
+- The player's gender is a `Gender` aspect (`actor::Gender`, Exemplars.md's planned aspects) on
+  `Proto.HumanMale` and `Proto.HumanFemale`, read as `player().gender`. The four protagonists are
+  two of each, so for the player one `if` and an `else` cover it.
+- The same form works for anything else a line varies by: a quest's stage, a reputation, the time of
+  day.
+
+## Translation
+
+A language may need a gender split that English does not, on the speaker, the listener or the
+subject. Most are fixed when the line is written, but the translator does not know them:
+
+- **The speaker's gender** is the set's actor's, which the extractor attaches (X77).
+- **The subject's** is often known only to the author, who writes it in the option's `note:`
+  property (`note: "her" is the guardsman's wife`).
+- **The player's** is not fixed: the player speaks a caption and hears a reply. A translation splits
+  on it where the language needs to, as X77's translator variants.
+
+Each caption and line has a key, which names it in X77's catalogs (Appendix: a translator's view),
+in a save, and as a voice file's name. Replies are short, so keys come from place, and the extractor
+recovers what a shifted place loses by matching text, as gettext's `msgmerge` does:
+
+- **An option** is keyed by its set, state and caption
+  (`village.dialogue#Guardsman/@start/What do you mean by "expeditioners"?`), as faery keyed chosen
+  options by set and caption. A reworded caption is a new key: its translation carries over as
+  fuzzy, and in a save the option shows as not yet chosen.
+- **An intro** is keyed by its ordinal among the `@intro` sections (`…/@intro/2`), having no
+  caption.
+- **A line** is keyed by its option's or intro's key and its ordinal in the reply, counting every
+  spoken paragraph in order, branches included (`…/2`). When a line is inserted or the lines
+  reordered, the extractor matches entries by their English within the option and keys them again,
+  renaming voice files with them.
+- **`id:`** pins an option's or intro's key where the derived one is not stable enough. A `once`
+  intro must have one: a shifted ordinal only clears the dimming of a chosen option, but would play
+  a `once` greeting again.
+
+## Screen
+
+The screen is faery's ([faery.md](faery.md), Dialogue screen): portraits, the actor's line, and the
+player's options, each with its icon, dimmed once chosen. A reply's lines are shown one at a time,
+the options only with the last.
+
+- **Advancing.** A line stays for a reading time, `max(2, characters / 20)` seconds as in faery,
+  scaled by a reading speed setting; a line with a voice file stays for the file's length instead.
+  Space or a click on the line skips it.
+- **Choosing.** Enter or a click on an option chooses it; Esc is the screen's way out. The options
+  take no input until their fade-in ends, and a key already down then is ignored, so a player
+  skipping lines quickly cannot choose an option by accident.
+- **Waiting.** With the options shown, the screen waits for the player: faery's 60-second timeout is
+  dropped. Anything that interrupts the actor ends the conversation, through its scoped goal.
+- **Teaching the keys** without a line of prompts. A line other than the last carries a small
+  continue mark at the corner of its box, a ring around it filling as its reading time runs, which
+  is clicked to skip. Once the player has used the keyboard, it shows the skip key's glyph; the
+  options' focus highlight likewise appears at the first navigation key. Skipping and choosing are
+  actions of PAN33's mapper, so a glyph follows the player's binding, and the controls settings list
+  them all.
+
+## Checks
+
+Mistakes in the state machine are caught as the set loads, not by reading a diagram:
+
+- Errors:
+  - a state other than `@intro` that no option reaches
+  - a name beginning `@` that the engine does not define
+  - a `next:` that names no state
+  - an intro's greeting or a reply that could speak no line: every line is in a group without
+    `else`, or in an empty branch. One line outside a group, or one group whose every branch, `else`
+    among them, holds a line, is enough. A reply with no lines at all is not this; it keeps the last
+    line on screen.
+  - a group left open, or an `else`, `else if` or `endif` outside one
+  - a `once` intro without an `id:`
+  - two options in one state with the same key
+  - a formula that fails to compile, reported at its line and column in the file
+- Warnings:
+  - a group of states from which no option reaches an end, even with every condition true. The
+    screen's own way out keeps it from trapping the player, so it is not an error.
+  - an intro after one with no `when:`, which is always taken first.
+
+The graph comes after, read-only (X166).
+
+## Alternatives
+
+Ruled out (D148):
+
+- **A SAGA construct,** as a quest is in [saga.md](saga.md) (Sketch: a quest as a module): harder to
+  type, with prose in quotes; harder to teach the language models that will write some of the
+  dialogue; and it widens SAGA.
+- **Properties as code spans in the caption's blockquote, variants as lists:** the markers crowd the
+  caption, and a list item holds a branch of only one line.
+- **Properties before the caption,** in fences or `{{…}}`: the block then opens the option, so one
+  placed after a reply opens the next option instead, and it reads as the previous option's.
+- **`{{…}}` delimiters:** plain text to CommonMark, lexed by hand, and shown raw in a preview.
+- **Indented code blocks** for properties: the 4-space rule shifts inside lists, and a stray indent
+  turns prose into properties.
+- **A prose-first language,** as Ink and Yarn are: a second language, with its own parser and
+  highlighter, to build and keep.
+- **Structured data,** as KDL or YAML: formulas become strings within strings, losing SAGA's typing.
+
+## Open
+
+- **A translator's own variants.** X77 lets a translation split a line on the player's gender by an
+  entry with a suffixed key, but Poedit and Weblate edit only the entries a catalog already holds.
+  Either the translator adds such entries in a text editor, or the extractor writes a suffixed
+  entry, empty, for keys a language lists as needing one.
+- **Imports.** Typed stages (`UpInArms.stage in Accepted..Investigating`) need the set to import its
+  quest's module (saga.md, Sketch: a quest as a module; X139). An `imports` list in YAML frontmatter
+  is the likely form.
+- **Order across sets.** faery's `order` sorted options merged from several sets. Within one file,
+  the order written serves. Whether merged sets need `order` waits on a second set's options landing
+  in the same state.
+- **Intros' `once`.**
+
+## Appendix: a translator's view
+
+Part of the French catalog, `fr.po`, as the extractor would write it from the worked example in
+`assets/dialogue/village.dialogue.md`, with one line from the lunch quest's set. Each entry's
+`msgctxt` is its key without the caption, which is its `msgid`; `#.` lines are what the extractor
+knows (X77) and the author's `note:`; `#:` is where the English lives.
+
+```po
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#. Guardsman (male) to the player.
+#: assets/dialogue/village.dialogue.md:10
+msgctxt "village.dialogue#Guardsman/@intro/1/1"
+msgid "Did you find my lunch?"
+msgstr "Vous avez trouvé mon déjeuner ?"
+
+#. Guardsman (male) to the player.
+#. Variant: if player().gender == Gender::Male
+#: assets/dialogue/village.dialogue.md:16
+msgctxt "village.dialogue#Guardsman/@intro/2/1"
+msgid "Hey, mister, something I can do for you?"
+msgstr "Hé, monsieur, je peux faire quelque chose pour vous ?"
+
+#. Guardsman (male) to the player.
+#. Variant: else
+#: assets/dialogue/village.dialogue.md:20
+msgctxt "village.dialogue#Guardsman/@intro/2/2"
+msgid "Hey, lady, something I can do for you?"
+msgstr "Hé, madame, je peux faire quelque chose pour vous ?"
+
+#. The player to Guardsman (male): a caption.
+#: assets/dialogue/village.dialogue.md:26
+msgctxt "village.dialogue#Guardsman/@start"
+msgid "What do you mean by \"expeditioners\"?"
+msgstr "Qu'entendez-vous par « expéditionnaires » ?"
+
+#. Guardsman (male) to the player.
+#: assets/dialogue/village.dialogue.md:34
+msgctxt "village.dialogue#Guardsman/@start/What do you mean by \"expeditioners\"?/1"
+msgid "No better than grave robbers, that's what!"
+msgstr "Pas mieux que des pilleurs de tombes, voilà ce que c'est !"
+
+#. Guardsman (male) to the player.
+#: assets/dialogue/village.dialogue.md:39
+#, fuzzy
+#| msgid "I'd rather deal with drunks."
+msgctxt "village.dialogue#Guardsman/@start/What do you mean by \"expeditioners\"?/3"
+msgid "I'd sooner deal with drunks and vagrants."
+msgstr "Je préfère avoir affaire aux ivrognes."
+
+#. The player to Guardsman (male): a caption.
+#: assets/dialogue/tambry.dialogue.md:31
+msgctxt "tambry.dialogue#GuardsmanLunch/lunch2"
+msgid "Sorry, I don't have the time."
+msgstr "Désolé, je n'ai pas le temps."
+
+#  Added by the translator: the player's gender shows in French.
+msgctxt "tambry.dialogue#GuardsmanLunch/lunch2|player=female"
+msgid "Sorry, I don't have the time."
+msgstr "Désolée, je n'ai pas le temps."
+```
+
+- The gender variants of the greeting are two entries, each a whole line with its own key, voiced
+  apart.
+- The fuzzy entry is a line reworded since it was translated: `#|` shows the English the translation
+  was made from. As gettext does, the game skips a fuzzy entry and shows the English until the
+  translator clears the mark.
+- The last entry is X77's translator variant, which the English does not have (Open, A translator's
+  own variants).

@@ -433,16 +433,15 @@ pub fn holds(item: ItemKey) -> bool {
   imports the quest writes `UpInArms.stage in Accepted..Investigating` and
   `set_stage(UpInArms, Done)`, a host command, since an effect writes only its own aspect's state
   bare; a misspelt stage is a compile error. It needs formulas in dialogue assets to import, which
-  they cannot yet (X139), or dialogue written as text too ([Exemplars.md](Exemplars.md), Dialogue
-  text).
+  they cannot yet (X139), or dialogue written as text too ([dialogue.md](dialogue.md)).
 - **A static declaration can be checked.** faery's `confront` stage is unreachable, since no stage
   or line leads to it, and its `next` repeats `investigate`'s; a compiler warns of both. The quest
   log and the editor read stages, hints and markers without running anything.
 - **Roles live with the stages.** Exemplars.md's leaning already declares roles in SAGA, so as JSON
   a quest would be split across two formats.
 - **Hints have stable ids by their place:** `UpInArms.Accepted` is the key of that stage's hint in a
-  translation's JSON (X77), or `{"UpInArms": {"Accepted": ...}}` nested, so the text stays in the
-  module, and a translation loses a hint only when its quest or stage is renamed.
+  translation's `.po` catalog (X77), so the text stays in the module, and a translation loses a hint
+  only when its quest or stage is renamed.
 - **A renamed stage or quest keeps its old names** in `#[alias("Killed")]`, as a renamed aspect and
   an exemplar do ([save-games.md](save-games.md)). Aliases are read only by deserialization: a save
   holding the old stage name and a translation keyed by it both still find it, and formulas use only

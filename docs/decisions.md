@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D148.**
+**Next: D149.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1252,9 +1252,10 @@ never reused.
 - **D143** A kind whose entries are prose is not a catalog kind (D90): each entry is a file of its
   own, in a text format, written in a text editor, since the property editor's narrow column of
   short inputs is a poor place to write prose. A book is Markdown, one file per book (PAN78);
-  dialogue's format is PAN120a's, and a quest's PAN120b's. Catalog files keep the small records
-  (floors, terrain effects, spawn tables, particle effects), many to a file, where parsing the whole
-  file to load one entry costs too little to matter. Reversing it means prose in JSON strings again.
+  dialogue's format is [dialogue.md](dialogue.md)'s, and a quest's PAN120b's. Catalog files keep the
+  small records (floors, terrain effects, spawn tables, particle effects), many to a file, where
+  parsing the whole file to load one entry costs too little to matter. Reversing it means prose in
+  JSON strings again.
 - **D144** Whether a route may open a shut door is native config on `Door` (`routes_open`, true by
   default), with `LockState` making a locked door shut, not the `when` of its scripted aspect's
   `open` interaction: matching an interaction by name is brittle, and what the player may open and
@@ -1291,3 +1292,9 @@ never reused.
   until the next route comes, so it neither pivots nor stops. The actor's turn rate stays as it is:
   a turn radius would slow every actor's turns, and rounding is the patrol's. Reversing it means an
   action that walks the whole path and reports its leg back. (PAN134h)
+- **D148** A dialogue set is Markdown read as an email reply: `##` states, the player's options
+  quoted, the actor's lines as paragraphs, and an option's properties in a fenced block anywhere in
+  its span ([dialogue.md](dialogue.md), Format). Not a SAGA construct, though it would type-check
+  state names and own its imports: it is harder to type, with prose in quotes, harder to teach the
+  language models that will write some dialogue, and it widens SAGA. Reversing it means rewriting
+  every set. (PAN120a)

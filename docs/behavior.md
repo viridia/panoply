@@ -58,9 +58,9 @@ role in the quest is X123. Dialogue and remark sets are listed apart, by the `Di
 its remarks counterpart (D86). Each actor has one conversation and one remark goal, drawing on the
 union of those sets in order, farthest ancestor first. faery's rules carry over
 (`engine/src/dialogue/DialogueController.ts`): the greeting is the first intro whose conditions
-hold; each state's options are pooled by state name across sets, sorted stably by `order`, and the
-first option with a given `id` hides the rest. Remarks choose among the sets whose conditions hold
-(R53).
+hold, a later set's before an earlier's ([dialogue.md](dialogue.md), Model); each state's options
+are pooled by state name across sets, sorted stably by `order`, and the first option with a given
+`id` hides the rest. Remarks choose among the sets whose conditions hold (R53).
 
 ## Format
 

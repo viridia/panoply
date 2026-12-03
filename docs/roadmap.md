@@ -887,18 +887,19 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   and an aspect's action runs on that entity as scenery's do. D90's test would then read "composes
   aspects, or shares them with things that do".
 
-- **PAN120a Dialogue.** *Needs:* PAN134b. Dialogue sets, in the text format
-  [Exemplars.md](Exemplars.md)'s Dialogue text leans toward (D143), checked as they load, and a
-  native conversation controller on faery's rules ([behavior.md](behavior.md), Behavior packages),
-  with its screen. The screen always offers a way out, which a set shadows by `id`, as
-  `Guardsman.Lunch` does: in faery the exit came from whichever set held a `goodbye` (one in
-  `village.json`), so a conversation could lose its exit with no error. A Talk interaction on an
-  actor (D114), its effect a host command that asks the actor to talk. The actor's `Converse` tree
-  ([behavior.md](behavior.md), Format), `when` asked, puts away what it holds, faces the player, and
-  runs `Conversation`, a native scoped goal that makes it the one speaking, opens the screen,
-  gestures while it is open, and ends its part however the conversation ends. Where the line between
-  native and scripted steps falls is this chunk's to find. The guardsman, on his patrol, stops for
-  it, and walks on after. Option conditions are on-demand formulas (D116).
+- **PAN120a Dialogue.** *Needs:* PAN134b. Dialogue sets, in [dialogue.md](dialogue.md)'s text format
+  (D143), checked as they load, and a native conversation controller on faery's rules
+  ([behavior.md](behavior.md), Behavior packages), with its screen. The screen always offers a way
+  out, which a set shadows by `id`, as `Guardsman.Lunch` does: in faery the exit came from whichever
+  set held a `goodbye` (one in `village.json`), so a conversation could lose its exit with no error.
+  A Talk interaction on an actor (D114), its effect a host command that asks the actor to talk. The
+  actor's `Converse` tree ([behavior.md](behavior.md), Format), `when` asked, puts away what it
+  holds, faces the player, and runs `Conversation`, a native scoped goal that makes it the one
+  speaking, opens the screen, gestures while it is open, and ends its part however the conversation
+  ends. Where the line between native and scripted steps falls is this chunk's to find. The
+  guardsman, on his patrol, stops for it, and walks on after, greeting the player by gender: a
+  native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale`, the first line variants
+  ([dialogue.md](dialogue.md), Variants). Option conditions are on-demand formulas (D116).
 - **PAN120b Quest and inventory.** *Needs:* PAN120a, PAN150. The `Quest` catalog kind and quest
   state: stages whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from
   dialogue by `gostage`, and a stage's entry taking the lunch from the player. A native `Inventory`

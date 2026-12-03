@@ -523,9 +523,30 @@ class Paragraph:
     lines: list = field(default_factory=list)
 
 
+def fence_run(trimmed):
+    """The run of three or more backticks or tildes opening `trimmed`, or None."""
+    char = trimmed[:1]
+    if char not in ("`", "~"):
+        return None
+    run = len(trimmed) - len(trimmed.lstrip(char))
+    return trimmed[:run] if run >= 3 else None
+
+
+def closes_fence(trimmed, fence):
+    # CommonMark: the same character, at least as many, and nothing after it. A four-backtick fence
+    # around an example holding three-backtick fences is not closed by them.
+    run = fence_run(trimmed)
+    return (
+        run is not None
+        and run[0] == fence[0]
+        and len(run) >= len(fence)
+        and not trimmed[len(run) :].strip()
+    )
+
+
 def reflow_paragraphs(text, width, base_indent, start_line, touched):
     out = []
-    in_fence = False
+    fence = None
     para = None
 
     # `text` arrives with `base_indent` already removed. Stripping it again would eat a doc comment
@@ -534,19 +555,19 @@ def reflow_paragraphs(text, width, base_indent, start_line, touched):
         trimmed = content.lstrip()
         indent = content[: len(content) - len(trimmed)]
 
-        if in_fence:
+        if fence is not None:
             flush_paragraph(para, width, base_indent, touched, out)
             para = None
             out.append(base_indent + content + "\n")
-            if trimmed.startswith("```"):
-                in_fence = False
+            if closes_fence(trimmed, fence):
+                fence = None
             continue
 
-        opens_fence = trimmed.startswith("```")
+        opens_fence = fence_run(trimmed)
         # A line with no letter or digit is a divider or a thematic break rather than prose, and a
         # rewrap would pull the following sentence's first word up onto the end of it.
         atomic = (
-            opens_fence
+            opens_fence is not None
             or not trimmed
             or not any(c.isalnum() for c in trimmed)
             or trimmed.startswith("|")
@@ -560,7 +581,7 @@ def reflow_paragraphs(text, width, base_indent, start_line, touched):
             flush_paragraph(para, width, base_indent, touched, out)
             para = None
             out.append(base_indent + content + "\n")
-            in_fence = opens_fence
+            fence = opens_fence
         elif (marker := list_marker(trimmed)) is not None:
             flush_paragraph(para, width, base_indent, touched, out)
             para = Paragraph(marker, indent, [ParaLine(content, trimmed[len(marker) :], line_no)])

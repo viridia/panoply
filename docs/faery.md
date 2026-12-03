@@ -213,6 +213,28 @@ adjusted max less every wound's strength (`updateActorHealth`).
   actor below full health, and gives the name on hover; not every actor has one, which would
   clutter. The player's portrait carries a health bar and the statuses on it.
 
+## Dialogue screen (from the author)
+
+Screenshots in [faery-screenshots/](faery-screenshots/); the controller is
+`engine/src/dialogue/DialogueController.ts`.
+
+- `dialogue-intro.png`: talking to an actor opens the screen. Both portraits stand in the top
+  corners, the player's left and the actor's right. The actor's line is in a box at the bottom left,
+  prefixed by its name; the player's options are a column to its right.
+- Each option has an icon: most often a question (`ask`) or a statement (`say`, the default), with
+  one for each of the four virtues besides. The icon takes the keyboard focus highlight, so the
+  options can be chosen from the keyboard. Hovering an option scales it up, animated.
+- An option already chosen is dimmed, unless it is `repeat`; a `once` option is hidden after it is
+  chosen. The chosen options and intros are kept in the save, by a hash of each.
+- `dialogue-first-line.png`: a reply of several lines shows them one at a time, with no options
+  while a line other than the last is shown. `dialogue-second-line.png`: the last line is shown with
+  the options of the state the reply leads to.
+- Every change of line or options is a cross-fade.
+- A line stays for `max(2, characters / 20)` seconds; the last, with the options, for 60, after
+  which the conversation ends. While no options are shown, a click on the line or Esc skips it
+  (`game-ui/src/speech/SpeechDisplay.tsx`). Once they are shown, Esc chooses the last option, by
+  convention Goodbye, so Esc pressed repeatedly through a long reply ends the conversation.
+
 ## Aspects (*read*, *counted* 2026-11-20)
 
 The mechanism is `engine/src/archetypes/Aspect.ts` and `Instance.ts`; the aspects are in
