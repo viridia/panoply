@@ -83,13 +83,18 @@ pub trait Goal: Component + std::fmt::Debug {
 
     /// Evaluates the goal on entity `node`.
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome;
+
+    /// Undoes what a scoped goal did as it started, if it has started and not ended: it is reset,
+    /// or cut short by a timeout or its tree's removal.
+    fn exit(_world: &mut World, _node: Entity) {}
 }
 
-/// How to evaluate, reset and describe a goal, whatever its type: function pointers monomorphized
-/// for it, so the walk calls a node's goal without knowing its type.
+/// How to evaluate, exit, reset and describe a goal, whatever its type: function pointers
+/// monomorphized for it, so the walk calls a node's goal without knowing its type.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct GoalEval {
     evaluate: fn(&mut GoalContext, Entity) -> GoalOutcome,
+    exit: fn(&mut World, Entity),
     reset: fn(&mut World, Entity),
     /// The goal and its state, as they print: `Wait { delay: 1.0 } WaitState { started: None }`.
     pub describe: fn(&World, Entity) -> Option<String>,
@@ -99,7 +104,9 @@ impl GoalEval {
     pub fn of<T: Goal>() -> Self {
         Self {
             evaluate: T::evaluate,
+            exit: T::exit,
             reset: |world, node| {
+                T::exit(world, node);
                 world.entity_mut(node).insert(T::State::default());
             },
             describe: |world, node| {
@@ -133,7 +140,8 @@ impl GoalContext<'_> {
         outcome
     }
 
-    /// Puts the goal on `node`, and every goal under it, back in its starting state.
+    /// Puts the goal on `node`, and every goal under it, back in its starting state, each scoped
+    /// goal among them exited.
     pub fn reset(&mut self, node: Entity) {
         if let Some(eval) = self.world.get::<GoalEval>(node).copied() {
             (eval.reset)(self.world, node);
@@ -175,6 +183,17 @@ impl GoalContext<'_> {
 #[derive(Component, Reflect, Debug, Clone, Copy, PartialEq)]
 #[reflect(Component)]
 pub struct GoalWake(pub f64);
+
+/// Exits the goal on `node` and every goal under it, without resetting them: their tree is cut
+/// short.
+pub(crate) fn exit_tree(world: &mut World, node: Entity) {
+    if let Some(eval) = world.get::<GoalEval>(node).copied() {
+        (eval.exit)(world, node);
+    }
+    for child in subgoals(world, node) {
+        exit_tree(world, child);
+    }
+}
 
 /// The children of `node`, in order.
 pub(crate) fn subgoals(world: &World, node: Entity) -> Vec<Entity> {

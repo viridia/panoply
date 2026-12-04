@@ -15,12 +15,12 @@ Each actor spawns its own copy of each goal tree its packages hold: an entity pe
 `SubgoalOf` / `Subgoals` (ordered, despawned with the parent, outside transform propagation) and
 rooted at the actor by `GoalOf` / `Goals`, so a tree despawns with its actor.
 
-Each goal type is its own component of immutable parameters (`Pose { clip, hold }`), so BSN
-writes a tree as components and `Subgoals [ ... ]`. It requires its state, a separate reflected
-component whose default is the reset state, and a `GoalEval::of::<Self>()`: function pointers,
-monomorphized for the type, that evaluate it and reset it. The walk goes from each root through
-those pointers, because a combinator evaluates its active child and acts on the result in the
-same pass. The Rust goal types are a closed set per build; mods compose them.
+Each goal type is its own component of immutable parameters (`Pose { clip, hold }`), so BSN writes a
+tree as components and `Subgoals [ ... ]`. It requires its state, a separate reflected component
+whose default is the reset state, and a `GoalEval::of::<Self>()`: function pointers, monomorphized
+for the type, that evaluate it, exit it (Format, Scoped goals) and reset it. The walk goes from each
+root through those pointers, because a combinator evaluates its active child and acts on the result
+in the same pass. The Rust goal types are a closed set per build; mods compose them.
 
 Evaluating a goal gives `Satisfied`, `Failed`, `Waiting`, `Act`, with the body action to take (R48),
 or `Skipped`, unavailable for now, which is no error: its parent passes over it, as it will a node
@@ -47,6 +47,8 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `Wander { area, pace }` | Goes to a random point within `area`, a `MarkerArea` fixture in the actor's precinct by its label, at a `Pace`, by a `RouteTo`. The point is sampled uniformly in the shape at the fixture's height and put on the navigation mesh beneath it, on the polygon nearest in height. A point off the mesh, or whose route does not reach it or gives up blocked, is put aside and another sampled, as a `Random` picks again; the fifth fails it. Satisfied on arrival, as `Travel`. Waits while the area is missing or its mesh unbuilt. |
 | `LookAt { target }` | Turns in place to face `target`, a `Point` so far, through `TurnTo`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
+| `Wield { item }` | Holds `item`, an item exemplar's path, on the bone its `EquipSlot` names, while its child runs, and puts it away as the child ends, or as the Wield is reset, timed out or its tree removed. Its outcome is its child's. |
+| `Unequip` | Puts away whatever the actor holds, the `WieldedItems` aspect's items too, at once; satisfied then. |
 
 ## Behavior packages
 

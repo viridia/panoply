@@ -12,14 +12,40 @@ use super::{
 };
 
 /// An item the actor holds: its model's scene, a child of the bone its `EquipSlot` names (R14).
-/// Starts as a child of the actor, and moves to the bone once its exemplar and model have loaded.
+/// Starts as a child of the actor, and moves to the bone once its exemplar and model have loaded,
+/// and the actor's body has spawned.
 #[derive(Debug, Component)]
+#[require(Name = Name::new("WieldedItem"))]
 pub struct WieldedItem {
     /// The item's exemplar path.
     item: String,
     /// The item's model and slot, once its exemplar has loaded.
     model: Option<WieldedModel>,
 }
+
+impl WieldedItem {
+    /// `item`, an item exemplar's path, held by `actor`.
+    pub fn held_by(actor: Entity, item: impl Into<String>) -> impl Bundle {
+        (
+            Self {
+                item: item.into(),
+                model: None,
+            },
+            WieldedBy(actor),
+            ChildOf(actor),
+        )
+    }
+}
+
+/// The actor holding a `WieldedItem`, which stays its descendant, under one of its bones.
+#[derive(Component, Debug)]
+#[relationship(relationship_target = Wielding)]
+pub struct WieldedBy(pub Entity);
+
+/// The items an actor holds.
+#[derive(Component, Debug, Default)]
+#[relationship_target(relationship = WieldedBy)]
+pub struct Wielding(Vec<Entity>);
 
 #[derive(Debug)]
 struct WieldedModel {
@@ -42,22 +68,16 @@ pub fn spawn_wielded_items(
         return;
     };
     for item in wielded.0.iter() {
-        commands.spawn((
-            Name::new("WieldedItem"),
-            WieldedItem {
-                item: item.clone(),
-                model: None,
-            },
-            ChildOf(actor.parent()),
-        ));
+        commands.spawn(WieldedItem::held_by(actor.parent(), item.clone()));
     }
 }
 
 /// Attaches each wielded item's model to its slot's bone, once the item's exemplar and the
-/// model's file have loaded. The root `Gltf` is loaded, not the scene by label (D28).
+/// model's file have loaded, and the actor's body has spawned. The root `Gltf` is loaded, not the
+/// scene by label (D28).
 pub fn attach_wielded_items(
     mut commands: Commands,
-    mut query: Query<(Entity, &mut WieldedItem, &ChildOf), Without<WorldAssetRoot>>,
+    mut query: Query<(Entity, &mut WieldedItem, &WieldedBy), Without<WorldAssetRoot>>,
     mut exemplar_server: CatalogServer,
     exemplars: Res<Assets<Exemplar>>,
     server: Res<AssetServer>,
@@ -97,11 +117,20 @@ pub fn attach_wielded_items(
             commands.entity(entity).despawn();
             continue;
         };
-        let bone = actors
-            .get(actor.parent())
+        // A body whose scene has not spawned has no children yet; an item a goal took up as the
+        // actor appeared waits for it.
+        let body: Vec<Entity> = actors
+            .get(actor.0)
             .into_iter()
             .flatten()
-            .filter(|child| bodies.contains(**child))
+            .filter(|child| bodies.contains(**child) && actors.contains(**child))
+            .copied()
+            .collect();
+        if body.is_empty() {
+            continue;
+        }
+        let bone = body
+            .iter()
             .flat_map(|body| actors.iter_descendants(*body))
             .find(|entity| {
                 names

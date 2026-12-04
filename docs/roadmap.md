@@ -573,19 +573,14 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134n Wield.** `Wield { item }`, the first scoped goal ([behavior.md](behavior.md), Format),
-  holds an item while its child runs, through the bones the `WieldedItems` aspect's items attach to,
-  which today spawn only with the body, and puts it away however it ends. Its `exit` is the reset
-  hook `GoalEval` gains, so leaving play and pre-emption put the item away too. `Unequip` puts away
-  what an actor holds. Proved on a lab actor holding an item through a `Wait`, and holding none once
-  the tree moves on or the actor leaves play.
-- **PAN134i Sigrid's day.** *Needs:* PAN134n. `ryba.sigrid` sweeps her house in holm-overland, as
-  faery's `sigrid` did by day (`behaviors/tambry.tsx`): a looping Sequence of a `UseBroom` subtree
-  (`work.ts`) for her area, `tambry.sigrid.sweep` (a circle of 2.7 m round her). UseBroom wanders,
-  wields the broom, sweeps, and puts it away.
+- **PAN134i Sigrid's day.** `ryba.sigrid` sweeps her house in holm-overland, as faery's `sigrid` did
+  by day (`behaviors/tambry.tsx`): a looping Sequence of a `UseBroom` subtree (`work.ts`) for her
+  area, `tambry.sigrid.sweep` (a circle of 2.7 m round her). UseBroom wanders, wields the broom,
+  sweeps, and puts it away.
   - The sweep is a `Pose` of `WorkBroom` held 3 s, then a 1 s `Wait`, as faery's was.
   - Her package is SAGA, and UseBroom a `task` taking the area, so philo and serela can take it in
-    theirs.
+    theirs. Until PAN71's imports, UseBroom and the Tambry packages that use it share one module,
+    `behaviors/tambry.saga`.
   - By day only in faery; here all the time. Her night, sleeping in `tambry.sigrid.bed`, needs
     PAN121's clock, PAN134b's conditions and parking (PAN143a).
   - Proved in `plans/actors.py`: she wanders within her area, wields the broom while she sweeps, and
@@ -599,13 +594,13 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   its centre, inside its collider, so a `distance` that the collider leaves out of reach fails, as
   PAN134a's Travel fails a route short of reach. Proved on a lab actor travelling to a fixture's
   nearest `use` mark, and failing at one out of reach.
-- **PAN134p Use a fixture.** *Needs:* PAN134n, PAN134o. faery's UseCookPot and UseCuttingBoard
-  (`work.ts`) are one SAGA `task UseFixture`, taking only the fixture, whose `Workstation` (D131)
-  gives the tool, the clip and the distance: a Contingent of the Travel to its `use` mark, LookAt,
-  and a Wield of a Pose held 4 s (R80). `CookPot` and `CuttingBoard` in `furnishings.exem.json` get
-  theirs (`StirringSpoon` and `KitchenStir`, `KitchenKnife` and `KitchenWork`), and constants learn
-  to read config through an accessor, here of the fixture. Pushed off the mark, the actor puts the
-  tool away, walks back and starts again. Proved on a lab actor at a cutting board, pushed off once.
+- **PAN134p Use a fixture.** *Needs:* PAN134o. faery's UseCookPot and UseCuttingBoard (`work.ts`)
+  are one SAGA `task UseFixture`, taking only the fixture, whose `Workstation` (D131) gives the
+  tool, the clip and the distance: a Contingent of the Travel to its `use` mark, LookAt, and a Wield
+  of a Pose held 4 s (R80). `CookPot` and `CuttingBoard` in `furnishings.exem.json` get theirs
+  (`StirringSpoon` and `KitchenStir`, `KitchenKnife` and `KitchenWork`), and constants learn to read
+  config through an accessor, here of the fixture. Pushed off the mark, the actor puts the tool
+  away, walks back and starts again. Proved on a lab actor at a cutting board, pushed off once.
 - **PAN134j Ivy's day.** *Needs:* PAN134i, PAN134p. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
@@ -655,11 +650,11 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     read, the author's to set. faery's anvil also struck a sound in time with the clip, which waits.
   - Proved in `plans/actors.py`: the two are never at one station at once, and each works more than
     one station over a dozen picks.
-- **PAN143a Parking.** *Needs:* PAN134n. `Park { fixture }`, sitting in a chair or sleeping in a bed
-  (R56): the actor travels to the fixture's nearest `enter` mark, gets in by R82's steps onto its
-  `sit` or `sleep` mark, and stays parked until the goal ends; however it ends, its exit runs the
-  steps back out, as Wield's puts the item away. The clips are in `humanoid-armature.glb`
-  (`SitPrep`, `Sit`, `SleepPrep`, `SleepBed`).
+- **PAN143a Parking.** `Park { fixture }`, sitting in a chair or sleeping in a bed (R56): the actor
+  travels to the fixture's nearest `enter` mark, gets in by R82's steps onto its `sit` or `sleep`
+  mark, and stays parked until the goal ends; however it ends, its exit runs the steps back out, as
+  Wield's puts the item away. The clips are in `humanoid-armature.glb` (`SitPrep`, `Sit`,
+  `SleepPrep`, `SleepBed`).
   - Each step's motion is a precise move (R32): a straight line to an exact point, height included,
     with physics off while parking, parked and unparking (R78), since `TravelTo` goes through the
     character controller and furniture would stop it.
@@ -796,7 +791,8 @@ D111.
   its structs on X87, and imported exemplars on X118. `ModuleResolver`, implemented on Bevy's
   `LoadContext`: check how Bevy main loads a dependency from within a loader. A module recompiles
   when one it imports reloads, and an import cycle is a compile error. The parser also takes a bare
-  `import a::b;`, which becomes a namespace (`b::f`) or an error.
+  `import a::b;`, which becomes a namespace (`b::f`) or an error. UseBroom (PAN134i) moves out of
+  `behaviors/tambry.saga` into `behaviors/work.saga`, and the Tambry packages import it.
 - **PAN115 Equality, integer fields and literal types** in SAGA. `target == self`,
   `name == "chest"`, and `!=`: today `==` takes only numbers and booleans (`binary_op_accepts`,
   `check.rs`). Entities compare as values; strings by content, through the evaluation's `SlotStore`.

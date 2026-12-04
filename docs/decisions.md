@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D152.**
+**Next: D153.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1318,3 +1318,10 @@ never reused.
   them by utility (PAN171). A primitive is proved with an NPC able to use it. Virtues group talents
   in the tree and are not read by combat's rules. Given up: abilities for monsters apart from the
   hero's. Reversing it means two vocabularies, and two sets of rules to balance. (PAN111)
+- **D152** What an NPC or monster wields and what it drops are separate: its wielded items are
+  config on its exemplar (the `WieldedItems` aspect), naming its model and its attacks, and its loot
+  is authored apart, so a weapon is loot only where its author lists it. Only the player and
+  followers wield from an inventory (X42). The loot dialog shows only what is worth collecting, as
+  the genre does, and a creature can fight with what could never be loot (a branch, claws). Given
+  up: dropping what a defeated enemy held, and its bags of rusty swords. Reversing it means every
+  NPC's wielded items drawn from an inventory, and loot derived from it. (PAN134n)

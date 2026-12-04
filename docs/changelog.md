@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN134n** Actors hold an item while a goal runs (`Wield`), and put it away (`Unequip`).
 - **PAN134m** Actors wander an area fixture by its label, to random spots their routes can reach.
 - **PAN134d** Goal trees are written in SAGA, as behavior packages on an actor; F4 logs them.
 - **PAN134l** Tambry's fixtures and Sergeant Stone take the town's prefix, as `tambry.ivy.bed`.

@@ -159,11 +159,11 @@ dropped, not deferred. Numbers are never reused.
   bone and a draw clip of its own, played in step with the archer's, which the shared humanoid clips
   also lack (draw, aim, release). An arrow model too, held on the string while drawn, then a missile
   (PAN87). Until then the bow is wielded as a static prop (PAN3o). *Gate:* ranged combat.
-- **X42** Inventory and equipment: an actor's items (R5), and the ones it has equipped, shown on
-  their slots' bones (R14) in place of the `WieldedItems` aspect. Item exemplars keep only their
-  model and slot; the rest of faery's item fields (stats, price, weight, icon) are dropped
-  ([faery.md](faery.md), Migration scripts). *Gate:* the first feature that moves items: loot,
-  trade, or a quest item.
+- **X42** Inventory and equipment: the player's and followers' items (R5), and the ones each has
+  equipped, shown on their slots' bones (R14) in place of the `WieldedItems` aspect, which other
+  NPCs keep (D152). Item exemplars keep only their model and slot; the rest of faery's item fields
+  (stats, price, weight, icon) are dropped ([faery.md](faery.md), Migration scripts). *Gate:* the
+  first feature that moves items: loot, trade, a quest item, or equipping a follower.
 - **X43** Choosing among interactions (PAN21): a radial menu on click, or a key hint per enabled
   interaction for E's probe. In faery no object ever had two enabled at once (an unlocked door could
   offer both close and lock, but nothing in the game calls for locking one), so E performs the one
@@ -729,7 +729,7 @@ dropped, not deferred. Numbers are never reused.
   when the clip ended. Open: whether the clip is named by the item or by the slot it is carried in
   (a sword at the hip, a staff on the back), and whether the item appears at the clip's end or at a
   marked moment, when the hand reaches it, which needs clip events. *Gate:* the first draw clips,
-  made by the author, and PAN134n's `Wield`.
+  made by the author.
 - **X161** `CompositeLayer` on any UI node, sending its subtree offscreen, as CSS's `will-change`
   hints at an animation without naming it, for effects (fade, scale, blur) on a layer below a root.
   Bevy honours `UiTargetCamera` only on a root and strips a nested one each frame
@@ -870,10 +870,15 @@ dropped, not deferred. Numbers are never reused.
   the effect drifts so the column trails behind it. Shockwaves, ripples and magic circles take the
   same facing. The camera never shows the horizon, so a ring is never seen edge-on. *Gate:* a swirl
   ring texture that reads as a whirlwind when stacked.
-- **X180** The player's weapon state: attacking draws the weapon if it is put away, a key toggles
-  it, and nothing else changes it, so opening a door or a chest leaves it as it was. Instant until
-  X160's clips, then played with them. Open: whether talking puts it away, as NPCs' `Converse` does.
-  *Gate:* PAN111a's Attack.
+- **X180** Every actor's weapon state, kept on the actor rather than scoped by a goal, as `Wield`
+  scopes a work tool: each attack names its weapon, or none (a claw, a bite), and one whose weapon
+  is not in hand starts with drawing it, or switching to it, which takes time. So a creature with
+  one weapon draws it at its first attack and keeps it through every attack after; one with several
+  switches only for an ability that needs the other, the switch's time counted against that ability
+  in PAN171's choice. Putting it away is an act too: a goal that stands down after the fight, or
+  `Converse`'s `Unequip`. The player's key toggles it, and opening a door or a chest leaves it as it
+  was. Instant until X160's clips, then played with them. Open: whether talking puts the player's
+  away, as NPCs' `Converse` does. *Gate:* PAN111a's Attack.
 - **X181** Support roles: henchmen outside the circle who act on the fight rather than on the hero
   (grappler, weapon passer, blocker, and the rest of [combat.md](combat.md)'s Support roles), each a
   chunk of its own, with the tactics that choose it (PAN171). *Gate:* the author judges basic combat

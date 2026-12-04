@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use crate::{BodyAction, GoalContext, GoalOutcome};
+use crate::{goal::exit_tree, BodyAction, GoalContext, GoalOutcome};
 
 /// The bands a tree's `priority` names (R47), lowest first.
 // TODO(PAN134b): a component on a tree's root, by which an actor's trees run.
@@ -98,6 +98,7 @@ pub(crate) fn before_node(cx: &mut GoalContext, node: Entity) -> BeforeNode {
             state.expired = true;
             debug!("Goal {node} timed out after {seconds} s");
             BodyAction::stop(&mut cx.world.entity_mut(cx.actor));
+            exit_tree(cx.world, node);
             return BeforeNode::Outcome(GoalOutcome::Failed);
         }
     }

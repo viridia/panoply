@@ -6,8 +6,9 @@ use panoply_exemplar::{PackageAttached, PackageDetached};
 use panoply_saga::{scripted::GoalNodeDecl, scripted::SourceLine, HostState};
 
 use crate::{
-    BodyAction, Contingent, GoalCooldown, GoalOf, GoalPriority, GoalTimeout, GoalWeight, Goals,
-    LookAt, Patrol, Pose, Random, Repeat, Sequence, SubgoalOf, Travel, Wait, Wander,
+    goal::exit_tree, BodyAction, Contingent, GoalCooldown, GoalOf, GoalPriority, GoalTimeout,
+    GoalWeight, Goals, LookAt, Patrol, Pose, Random, Repeat, Sequence, SubgoalOf, Travel, Unequip,
+    Wait, Wander, Wield,
 };
 
 /// Registers the goal types, which a package's trees name, and their priorities on `host`.
@@ -20,8 +21,10 @@ pub fn add_goals(host: &mut HostState) {
     host.add_goal::<Repeat>("Repeat");
     host.add_goal::<Sequence>("Sequence");
     host.add_goal::<Travel>("Travel");
+    host.add_goal::<Unequip>("Unequip");
     host.add_goal::<Wait>("Wait");
     host.add_goal::<Wander>("Wander");
+    host.add_goal::<Wield>("Wield");
     host.set_goal_priority::<GoalPriority>();
 }
 
@@ -91,7 +94,7 @@ pub(crate) fn detach_package(detached: On<PackageDetached>, mut commands: Comman
 }
 
 /// Despawns the trees `actor` has from the package `key`, stopping the body action they may have
-/// asked for.
+/// asked for and exiting their scoped goals.
 fn despawn_package(world: &mut World, actor: Entity, key: &str) {
     let roots: Vec<Entity> = world
         .get::<Goals>(actor)
@@ -100,6 +103,7 @@ fn despawn_package(world: &mut World, actor: Entity, key: &str) {
     let mut despawned = false;
     for root in roots {
         if world.get::<GoalPackage>(root).is_some_and(|p| p.0 == key) {
+            exit_tree(world, root);
             world.despawn(root);
             despawned = true;
         }

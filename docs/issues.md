@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I122.**
+**Next: I124.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -132,3 +132,13 @@ confirmed by running something or only by reading. Numbers are never reused.
   navigation does not need one and it would get in the way, but the editor's pick meets only
   colliders. Candidate: a collider in a group only the pick meets, as the canopy is a group of its
   own. Raised by the author.
+- **I122** An item a `Wield` holds is lost when its actor's body is rebuilt in play (its exemplar
+  edited, or its character file reloaded): the item, under a bone, despawns with the old body, and
+  only the `WieldedItems` aspect's items are spawned again. The Wield takes it up again only at the
+  tree's next evaluation, if its child still runs then. Read, not run.
+- **I123** `Wield` takes up its item whatever the actor already holds: an item already in hand is
+  spawned a second time, and another item in the same slot's hand is held with it, two in one hand.
+  Candidate: a Wield of an item already in hand does nothing, and puts nothing away as it ends, so a
+  Wield undoes only what it did. Open: a Wield into a hand holding something else, which could put
+  that away and give it back as it exits, or wait. Nothing hits it yet; the lab's actor holds
+  nothing else. Read, not run.

@@ -45,7 +45,7 @@ pub use actor_route::RouteTo;
 pub use actor_travel::{
     faces, heading_toward, rounded, ActionFailed, ActionFinished, TravelTo, TurnTo, FACING_DISTANCE,
 };
-pub use actor_wield::WieldedItem;
+pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
 pub use health::{Health, HealthMax, HealthState};
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;

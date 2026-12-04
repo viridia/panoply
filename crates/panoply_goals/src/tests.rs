@@ -6,7 +6,7 @@ use bevy::{
 };
 use panoply_actors::{
     heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, HomePrecinct, Pace,
-    PlayClip, RouteTo, TurnTo,
+    PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
 };
 use panoply_core::GameMode;
 use panoply_exemplar::{Aspect, ScriptedAspect};
@@ -22,7 +22,7 @@ use crate::{
     goal::wake_goals, random::weight_problems, Contingent, Goal, GoalContext, GoalCooldown,
     GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalRng, GoalTarget, GoalTimeout, GoalWake,
     GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState, Pose, Random, Repeat, Sequence,
-    Subgoals, Travel, Wait, Wander, WanderState,
+    Subgoals, Travel, Unequip, Wait, Wander, WanderState, Wield,
 };
 
 /// An app in `mode`, with an actor.
@@ -633,6 +633,92 @@ fn timeout_fails_a_goal_that_runs_too_long() {
     assert_eq!(playing(&app, actor), Some(("Labor".to_owned(), Some(10.0))));
     advance(&mut app, 1.0);
     assert_eq!(playing(&app, actor), wave(), "the long pose not cut short");
+}
+
+/// How many items the actor holds.
+fn held(app: &App, actor: Entity) -> usize {
+    app.world()
+        .get::<Wielding>(actor)
+        .map_or(0, |wielding| wielding.len())
+}
+
+#[test]
+fn wield_holds_its_item_while_its_child_runs() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Sequence
+            Subgoals [
+                Wield { item: "exemplars/weapons.exem.json#Broom" }
+                Subgoals [ Wait { delay: 2.0 } ]
+                --
+                Pose { clip: "Wave" }
+            ]
+        },
+    );
+    assert_eq!(held(&app, actor), 1);
+    advance(&mut app, 2.5);
+    assert_eq!(playing(&app, actor), wave());
+    assert_eq!(held(&app, actor), 0, "still holding once its child ended");
+}
+
+#[test]
+fn wield_puts_its_item_away_leaving_play() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(
+        &mut app,
+        actor,
+        bsn! { Wield { item: "exemplars/weapons.exem.json#Broom" } Subgoals [ Wait { delay: 2.0 } ] },
+    );
+    assert_eq!(held(&app, actor), 1);
+    set_mode(&mut app, GameMode::Edit);
+    assert_eq!(held(&app, actor), 0);
+    set_mode(&mut app, GameMode::Play);
+    assert_eq!(held(&app, actor), 1, "not taken up again in play");
+}
+
+#[test]
+fn wield_puts_its_item_away_when_cut_short() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Sequence
+            Subgoals [
+                Wield { item: "exemplars/weapons.exem.json#Broom" } GoalTimeout(2.0)
+                Subgoals [ Pose { clip: "Labor", hold: {Some(10.0)} } ]
+                --
+                Pose { clip: "Wave" }
+            ]
+        },
+    );
+    assert_eq!(held(&app, actor), 1);
+    advance(&mut app, 2.0);
+    assert_eq!(held(&app, actor), 0, "still holding once timed out");
+}
+
+#[test]
+fn wield_of_a_failing_goal_holds_nothing() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(
+        &mut app,
+        actor,
+        bsn! { Wield { item: "exemplars/weapons.exem.json#Broom" } Subgoals [ Fails ] },
+    );
+    assert_eq!(held(&app, actor), 0);
+}
+
+#[test]
+fn unequip_puts_away_what_the_actor_holds() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    app.world_mut()
+        .spawn(WieldedItem::held_by(actor, "exemplars/weapons.exem.json#Broadsword"));
+    assert_eq!(held(&app, actor), 1);
+    root(&mut app, actor, bsn! { Unequip });
+    assert_eq!(held(&app, actor), 0);
 }
 
 #[test]

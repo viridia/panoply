@@ -1120,9 +1120,11 @@ def check_lab_path(driver):
 def check_lab_wander(driver):
     """The goal lab's wander actor, its tree in `panoply_goals`: in play it walks to a random spot
     in `lab.wander.region` and stands there, again and again, each spot in the region and none in
-    its fenced corner, which no route reaches. Sampling, the mesh under a spot and the tries after
-    a failed route are checked by `cargo test`. Checked by eye in `lab_wander.png`: the actor
-    standing at a spot among the obstacles."""
+    its fenced corner, which no route reaches. Standing, it holds a broom in its left hand (`Wield`),
+    which it puts away as it walks on, and on leaving play. Sampling, the mesh under a spot, the
+    tries after a failed route, and the other ways a `Wield` ends are checked by `cargo test`.
+    Checked by eye in `lab_wander.png`: the actor standing at a spot among the obstacles, broom in
+    hand."""
 
     driver.mode("Edit")
     driver.goto(LAB_REGION, 24.0, azimuth=math.pi)
@@ -1160,15 +1162,30 @@ def check_lab_wander(driver):
             walked[0] = False
             assert in_region(at), f"the wander actor stopped outside its region, at {at}"
             spots.append(at)
-            if len(spots) == 1:
-                driver.screenshot("lab_wander")
         return len(spots) >= 3, lambda: f"at {at}, spots {spots}"
 
+    broom = f"{LAB_WANDERER}/weapon.L/WieldedItem"
     driver.mode("Play")
     driver.wait(three_spots, "the wander actor to stand at three spots", {"seconds": 90})
     apart = min(flat_distance(a, b) for a, b in zip(spots, spots[1:]))
     assert apart > 0.5, f"the wander actor stood at one spot twice running: {spots}"
+    # It stands for 2 s at a spot, holding the broom.
+    driver.present(broom, timeout={"seconds": 1.5})
+    driver.screenshot("lab_wander")
+    driver.wait(
+        lambda: (component(driver, LAB_WANDERER, ROUTE_TO) is not None, "standing"),
+        "the wander actor to walk on",
+        WAIT,
+    )
+    driver.absent(f"{LAB_WANDERER}/WieldedItem", timeout={"frames": 0})
+    driver.wait(
+        lambda: (component(driver, LAB_WANDERER, ROUTE_TO) is None, "walking"),
+        "the wander actor to stand at a fourth spot",
+        {"seconds": 30},
+    )
+    driver.present(broom, timeout={"seconds": 1.5})
     driver.mode("Edit")
+    driver.absent(f"{LAB_WANDERER}/WieldedItem")
 
 
 def check_route(driver):
