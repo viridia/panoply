@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D150.**
+**Next: D152.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1305,3 +1305,16 @@ never reused.
   nothing of goals. Every application of an actor's aspects attaches its packages again, which
   respawns their trees at their starting state; saves (PAN82) carry state across. Reversing it means
   SAGA reading goal types through the registry, and the exemplar crate depending on goals. (PAN134d)
+- **D150** The action bar is never dealt at random. It holds constant actions, from the weapon or
+  stance, and loadout slots chosen before an encounter; an opportunity action in a slot lights up in
+  place while its trigger holds, or for a window after it, so its hotkey never moves
+  ([combat.md](combat.md), The action bar). No action is taken out of turn: a reaction is a window
+  after an event (a riposte), a window during a wind-up (an interrupt), or automatic, with no
+  button. Given up: a hand drawn from a deck, which rewards thinning the deck until it is a fixed
+  bar again, and prompts during an enemy's action. Reversing it means a deck, a draw, and a bar
+  whose slots move. (PAN111)
+- **D151** The hero, followers and enemies use the same ability assets, built from one vocabulary of
+  triggers and effects: an actor's abilities are config on its exemplar, and an NPC chooses among
+  them by utility (PAN171). A primitive is proved with an NPC able to use it. Virtues group talents
+  in the tree and are not read by combat's rules. Given up: abilities for monsters apart from the
+  hero's. Reversing it means two vocabularies, and two sets of rules to balance. (PAN111)

@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN168.**
+**Next: PAN174.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -628,13 +628,13 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
   the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd
   and follower scenarios share.
-- **PAN138a Choose.** *Needs:* PAN134b, PAN134p. X104's mechanism, proved without combat: `Choose`,
-  a composite picking one child by its `utility`, a node field and a reactive formula as `when` is,
-  at random among the children within a margin of the best, the roll native and seeded; the chosen
-  child is state on the node, which other actors' formulas read. A station scores higher the nearer
-  it is, and near nothing while someone else works it. Proved on a lab stage of contention alone:
-  two stations and three workers, so one always waits, never two at one station, and a rerun with
-  the same seed picks the same.
+- **PAN138a Choose.** *Needs:* PAN134b, PAN134p. PAN171's mechanism, proved without combat:
+  `Choose`, a composite picking one child by its `utility`, a node field and a reactive formula as
+  `when` is, at random among the children within a margin of the best, the roll native and seeded;
+  the chosen child is state on the node, which other actors' formulas read. A station scores higher
+  the nearer it is, and near nothing while someone else works it. Proved on a lab stage of
+  contention alone: two stations and three workers, so one always waits, never two at one station,
+  and a rerun with the same seed picks the same.
 - **PAN138b Workstation state and tools.** *Needs:* PAN138a. The time since a station was worked is
   state on its `Workstation`, which `UseFixture` sets as its work ends: the first goal that writes
   state (R52's mutate state), as an effect field, and a score's second term, the longer the higher.
@@ -906,22 +906,105 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   (X77), each with the topic it teaches; the topics the player knows unlock dialogue options ("You
   mentioned a festival?"). Revises behavior.md's remark sets and D86's remarks aspect.
 
+## Combat
+
+PAN111, Combat arena, in lettered parts: the first test of combat's fun, the biggest fun risk
+([goals.md](goals.md)), before PAN6 wraps it in a quest: the hero against a few henchmen in the
+playground (`p002-p001`). Basic combat comes first, with no talents, since it is what a player
+starts with and has to be fun alone; then the opportunity mechanism, then the primitives talents are
+built from (PAN170). Numbers and timings are assets that reload while the game runs, their formulas
+waiting on X53 (I81). Placeholder clips are enough to judge the decisions; whether players accept
+enemies waiting as a convention depends on presentation, and is judged here only roughly. Each part
+ends with the author playing the arena. The arena's plan is `plans/combat.py`, made by PAN111b.
+
+- **PAN111b Tempo.** *Needs:* PAN16h, PAN134e. Each player action hands tempo points to the enemies,
+  who act once they have banked enough ([combat.md](combat.md), Tempo). The plain actions are
+  attack, guard and step. Guard is the first interceptor, so this part chooses X149's mechanism.
+  combat.md's open questions on tempo are settings in the arena's asset, decided by playing: one
+  pool for the enemies or one each, a floor on an action's price, what the hero recovers by, and
+  whether followers hand over points. Proved in `plans/combat.py`: two henchmen act only after the
+  hero does.
+- **PAN111c The circle.** *Needs:* PAN111b. At most about two enemies engage one character; the rest
+  hold back and idle, and the next steps in when an engaged one falls ([combat.md](combat.md), The
+  circle). Where the waiting stand is R86's open question. Proved with four henchmen, two engaged at
+  a time.
+- **PAN111d Wind-ups.** *Needs:* PAN111b. An enemy banking for a heavy blow shows it by posture and
+  outline ([combat.md](combat.md), Signals), and guard or step answers it: basic combat's first
+  decision, to strike now or deal with the threat. Proved by a wind-up, guarded.
+- **PAN111e The bar.** *Needs:* PAN111b. The action bar's constant actions on hotkeys, hovering one
+  previewing its tempo price ([combat.md](combat.md), Signals). Its look is plain until the author
+  redesigns it: faery's (`docs/faery-screenshots/combat.png`) falls short of its other UI, and
+  resized with its background pattern unstretched, which its SVG did; Bevy's nine-slice can tile its
+  edges and center (`SliceScaleMode::Tile`) rather than stretch them.
+- **PAN168 Combat simulator.** *Needs:* PAN111d. Combat resolved headless, without presentation, an
+  encounter run thousands of times by two bots, one greedy and one searching a few beats ahead,
+  reporting win rates and how often each action is chosen and used ([combat.md](combat.md), The
+  action bar). It comes before the opportunity mechanism, since tuning basic combat needs it, and
+  its measure of depth holds with no talents.
+- **PAN169 Opportunity actions.** *Needs:* PAN111e, PAN168. D150's bar: triggers, windows, loadout
+  slots that light up in place, and a loadout chosen before the fight from a plain list. Proved by a
+  riposte that comes with the weapon, not a talent, lit after guarding a wind-up.
+- **PAN171 Henchman tactics.** *Needs:* PAN111d, PAN138. Combat strategy in goals, faery's weakest
+  area: rush the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band
+  still wins over the bands below it; within a band a utility score decides, a formula computed from
+  the situation (threat, range, health, what is ready), as dual utility (Kevin Dill, *Game AI Pro*)
+  has it, priority the rank and utility the weight. `utility` is a node field as `when` is
+  ([behavior.md](behavior.md), Format), read by whichever parent chooses: the root, among goals of
+  one band, or `Choose`, a composite picking one child, as "kill the player" picks its tactic.
+  `Random`'s constant `weight` is the same choice without the formulas. PAN138a builds the
+  mechanism, and PAN138 proves it on the smithy's work; what is left is combat's scores. A
+  henchman's abilities are the hero's assets (D151), so the tactics choose among attack, wait and
+  wind up.
+  - The score is a memo, so it wakes goals only when it changes (R49), and a rival tactic takes over
+    only when it leads by a margin, so close scores do not flap.
+  - Henchmen differ: the choice is weighted at random among the options near the best, the roll made
+    natively as the actor chooses, from the seeded generator, since a reactive formula may not roll
+    ([saga.md](saga.md), Formulas and effects). Temperament (prefers the bow, reckless) is config
+    the formulas read, variety the author sets.
+  - Coordination: a tactic scores lower when allies already hold it (two in melee, one healing), as
+    *F.E.A.R.*'s squads did, so the chosen tactic is state on its node that other actors' formulas
+    read.
+- **PAN172 Followers fight.** *Needs:* PAN171. One follower, placed in the arena, fights by the same
+  utility choice, as Dragon Age's party did: AI unless the player steps in. It commits to its next
+  move a beat ahead and chooses again only when the move stops making sense (its target falls or
+  leaves reach), as an enemy's wind-up commits. It is the first combatant not hostile, so
+  disposition (X146) comes with it. A follower who travels with the party is X131's.
+- **PAN173 Follower intent.** *Needs:* PAN172. A follower's committed move shows, so the player can
+  plan around it ([combat.md](combat.md), Followers): a decal under its target with a symbol for the
+  kind of move, an area move's whole footprint before it lands, and the follower turned to face its
+  target, all quieter than an enemy's signals.
+
+PAN170, Combat primitives, in lettered parts: the mechanisms talents are built from, each proved by
+one talent asset and by an NPC able to choose it (D151), roughly in the order of what each opens and
+how cheaply it can be tested. Each needs PAN169's opportunity actions, and talents need X53's skill
+assets. A talent's name comes from the author's pool (faery's `design/talents.md`), matched to the
+mechanism, not taken with the mechanic the brainstorm gave it.
+
+- **PAN170a Resolve.** *Needs:* PAN169, X53. A pool: a value, the triggers that fill and drain it,
+  and what overflow and empty do. The hero's is Resolve, filled by taking hits, driving the comeback
+  ([combat.md](combat.md), The comeback). Followers' pools are X182.
+- **PAN170b Morale.** *Needs:* PAN170a. The morale of the enemies waiting outside the circle: a
+  henchman felled hard, or stared down, makes the rest hesitate or flee.
+- **PAN170c Deferred damage.** *Needs:* PAN170a. Damage paid later, over beats or at once, as a debt
+  on the target: an ally's spike spread out, or marks that land together. An interceptor (X149).
+- **PAN170d Area states.** *Needs:* PAN170a. A shape (ring, cone, line, burst), a duration in beats,
+  rule modifiers for whoever is inside, and a tell ([combat.md](combat.md), Areas). Proved by a ring
+  that admits no third fighter; a mage's fire is the same primitive.
+- **PAN170e Displacement and props.** *Needs:* PAN170a. Pushing, pulling and swapping places, and
+  attacking with an adjacent prop ([combat.md](combat.md), Props).
+- **PAN170f Wounds after combat.** *Needs:* PAN170a. A status that outlasts the fight: a blow
+  dismissed now lands as an injury once combat ends, needing rest or a healer.
+- **PAN170g Rate.** *Needs:* PAN170a. An actor's own rate of earning and spending tempo, slowed or
+  hastened.
+- **PAN170h Copied techniques.** *Needs:* PAN170a. A technique seen used becomes one the copier can
+  use, for the rest of the fight.
+
 ## First playable
 
 - **PAN166 Health bars.** A bar over each living actor whose health is below its max (PAN111a), as
   faery's nameplates showed one (`ActorNameplates.tsx`): a fill for the current value, pulsing when
   it drops, above the head in screen space. The name on hover is X78. Proved in `plans/actors.py`,
   striking the skirmisher.
-- **PAN111 Combat arena.** *Needs:* PAN16h, PAN134e, X53. The first test of combat's fun, the
-  biggest fun risk ([goals.md](goals.md)), before PAN6 wraps it in a quest: the hero against a few
-  henchmen in the playground (`p002-p001`), with health, the action bar's plain actions, and
-  Justice's signature skills as opportunity actions ([combat.md](combat.md), The action bar;
-  [virtues.md](virtues.md), Combat skills). Skills and timings are assets that reload while the game
-  runs. Placeholder clips are enough to judge the decisions; whether players accept enemies waiting
-  as a convention depends on presentation, and is judged here only roughly. The bar's look is plain
-  until the author redesigns it: faery's (`docs/faery-screenshots/combat.png`) falls short of its
-  other UI, and resized with its background pattern unstretched, which its SVG did; Bevy's
-  nine-slice can tile its edges and center (`SliceScaleMode::Tile`) rather than stretch them.
 - **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN106, PAN111, PAN120, PAN125, PAN143. The first
   playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
   [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on

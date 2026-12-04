@@ -205,7 +205,7 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
     when it turns true (R50).
   - `priority`, a `GoalPriority`, one of R47's bands, written bare (`Social`), on a root only. A
     root without one is `Idle`. Priorities are fixed; goals in one band are ordered by a utility
-    score, a formula, when X104 brings it.
+    score, a formula, when PAN171 brings it.
   - `weight`, a `GoalWeight`, the relative chance of a child of a `Random`, 1 without one, on a
     `Random`'s child only.
   - `timeout`, a `GoalTimeout` in seconds, at any depth: the node fails if it runs longer, its

@@ -4,9 +4,10 @@ Panoply's combat borrows its conventions from Bollywood and Hong Kong martial ar
 fight is staged for the audience, not for realism ([goals.md](goals.md)). Each convention below could
 also be a mechanic.
 
-This is a brainstorm, not requirements: none of these ideas is adopted. Many are film camera work
-(slow motion, replays from several angles, entrance shots) and may not survive Panoply's overhead
-camera, which looks down on the action from a fixed distance as Ultima's did.
+This is a brainstorm, not requirements: an idea is adopted only where a decision says so (D150,
+D151) or a chunk builds it (PAN111, PAN170). Many are film camera work (slow motion, replays from
+several angles, entrance shots) and may not survive Panoply's overhead camera, which looks down on
+the action from a fixed distance as Ultima's did.
 
 ## Conventions that are mechanics
 
@@ -76,15 +77,25 @@ camera, which looks down on the action from a fixed distance as Ultima's did.
 
 ## The action bar
 
-A deck-building game's hand, without the cards. The bar has two parts: on the left, plain actions
-always available (stab, block); on the right, stronger actions that are not always available.
+A deck-building game's hand, without the cards (D150). The bar has two parts: on the left, constant
+actions from the weapon or stance (attack, guard, step); on the right, loadout slots.
 
 - **Available by situation, not by chance.** A random draw from a curated deck rewards thinning it
   to the best few cards, until the deck is a fixed bar again. Opportunity actions instead appear
   when their condition holds, as a riposte after a parried thrust: thinning gains nothing, and the
   power lies in waiting for the moment.
-- **A loadout budget**, chosen before an encounter, limits what can appear: slots or points, as
-  Guild Wars' eight-skill bar with one elite.
+- **A loadout**, chosen before an encounter, at the stand-off, limits what can appear: slots, as
+  Guild Wars' eight-skill bar with one elite. A slot holds an active, always usable at its tempo
+  price, or an opportunity action, dark until its trigger holds.
+- **Slots light up in place.** An opportunity action keeps its slot and hotkey, lit while its
+  trigger holds or for a window of beats after it, and dims where it sits; a slot can show that its
+  trigger is near. A talent's higher tiers widen its trigger or lengthen its window.
+- **Nothing out of turn.** A reaction is a window after an event (a riposte), a window during an
+  enemy's wind-up (an interrupt, spending the action before the bank fills), or automatic, a
+  modifier with no button and no slot.
+- **Option escalation** grows the loadout from two or three slots to about eight, and no further.
+  Past that, complexity grows through wider triggers, enemies with more kinds of telegraph, and
+  stances, each a bar of its own, unlocked late.
 - **Against a single best path:**
   - Encounters vary and can be read beforehand (at the stand-off), so no loadout suits every mix of
     enemies: archers want gap closers, a healer behind the line wants interrupts, a crowd wants area
@@ -129,6 +140,39 @@ blows as for spells, so the vocabulary is one players know.
   If the picture answers, the channels work.
 
 How effects are built is [particles.md](particles.md)'s.
+
+## Areas
+
+An area state is ground that changes the rules for whoever stands in it, as Divinity: Original Sin's
+surfaces do: a shape (ring, cone, line, burst), a duration in beats, rule modifiers, and a tell.
+Elemental areas, fire and ice, are the mages'. The hero is no mage, so the hero's areas are
+psychological ground, the drama of the fight made visible as anime's auras make it: a ring drawn
+around two duellists that no third may enter, a cone of fear from a stare, a line foes may not cross
+while the hero stands, a burst of lost heart where a henchman fell. In the world the effect is real
+(the foe hesitates); the aura is the camera's way of saying so, which no one in the world sees.
+Areas combining, oil and fire, come later, as a table of interactions in data.
+
+## Followers
+
+A follower chooses its next move a beat ahead and keeps it, choosing again only when the move stops
+making sense, so the player can plan around it. Its move shows: a decal under its target with a
+symbol for the kind of move (strike, shoot, heal, area), an area move's whole footprint before it
+lands, and the follower turned to face its target. Its signals are quieter than an enemy's.
+
+Each character has a pool of its own; the hero's is Resolve. What a pool rewards pulls the party's
+preferences apart, so which followers come is part of the build. First ideas, not settled:
+
+| Follower  | Fills when                                        | Drains when                       |
+| --------- | ------------------------------------------------- | --------------------------------- |
+| Lydia     | she casts: heat builds, and overflow burns        | she holds back                    |
+| Teliander | life ends nearby: foes fall, corpses, decay       | the hero spares them (Mercy)      |
+| Javier    | he sees a technique he has seen before            | the fight brings something new    |
+| Darvi     | he is outside the circle, unnoticed               | he is engaged                     |
+| Shekku    | he watches one quarry, beat after beat            | the quarry changes, or he moves   |
+| Gria      | she fights more foes than the circle allows       | the fight goes quiet              |
+
+Gria's assumes the circle's cap is a convention foes keep, which she can invite them to break, not a
+limit in the engine.
 
 ## Thematic skills
 

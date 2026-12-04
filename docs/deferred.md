@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X181.**
+**Next: X183.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -422,26 +422,6 @@ dropped, not deferred. Numbers are never reused.
 - **X103** Style sheets for the game UI's widgets, as designed in
   [widget-styles.md](widget-styles.md). *Gate:* the first game-UI widget beyond the interaction
   prompt.
-- **X104** Combat strategy in goals, faery's weakest area: rush the player, shoot from a distance,
-  or heal a comrade. Priorities stay fixed, so a band still wins over the bands below it; within a
-  band a utility score decides, a formula computed from the situation (threat, range, health, what
-  is ready), as dual utility (Kevin Dill, *Game AI Pro*) has it, priority the rank and utility the
-  weight. `utility` is a node field as `when` is ([behavior.md](behavior.md), Format), read by
-  whichever parent chooses: the root, among goals of one band, or `Choose`, a composite picking one
-  child, as "kill the player" picks its tactic. `Random`'s constant `weight` is the same choice
-  without the formulas.
-  - The score is a memo, so it wakes goals only when it changes (R49), and a rival tactic takes over
-    only when it leads by a margin, so close scores do not flap.
-  - Henchmen differ: the choice is weighted at random among the options near the best, the roll made
-    natively as the actor chooses, from the seeded generator, since a reactive formula may not roll
-    ([saga.md](saga.md), Formulas and effects). Temperament (prefers the bow, reckless) is config
-    the formulas read, variety the author sets.
-  - Coordination: a tactic scores lower when allies already hold it (two in melee, one healing), as
-    *F.E.A.R.*'s squads did, so the chosen tactic is state on its node that other actors' formulas
-    read.
-
-  PAN138a builds the mechanism, and PAN138 proves it on the smithy's work; what is left is combat's
-  scores. *Gate:* X17's goals run, and an NPC fights back.
 - **X105** Sweep the game's per-frame systems for workarounds that satisfy the borrow checker at a
   cost: a query collected into a `Vec` before mutating, a cloned handle or asset, `mem::take` or
   `resource_scope` around a resource. Each is fine alone; many in a hot path stand in for a split of
@@ -666,9 +646,9 @@ dropped, not deferred. Numbers are never reused.
   aspects they have. *Gate:* a combatant that is not hostile: PAN6's Sergeant Stone or a follower
   (X131).
 - **X147** Regeneration in ticks: current health (PAN111a) rises in steps, about once a second, not
-  every frame, so the formulas reading it (`badly_hurt`, X104's utility scores) wake once a tick per
-  healing actor rather than every frame. Storing a value, its time and a rate, so that only a hit or
-  a heal changes the component, wakes nothing between events, but every reader would need to
+  every frame, so the formulas reading it (`badly_hurt`, PAN171's utility scores) wake once a tick
+  per healing actor rather than every frame. Storing a value, its time and a rate, so that only a
+  hit or a heal changes the component, wakes nothing between events, but every reader would need to
   evaluate it at the current time. *Gate:* the first thing that heals: rest between PAN111's fights,
   or a potion.
 - **X148** Adjectives, so that monsters of one kind are not clones whose fixed aggro radius players
@@ -680,8 +660,8 @@ dropped, not deferred. Numbers are never reused.
   Angry one in war paint) as a tell. Both are rolled at spawn with a seed the save keeps, so the
   combinations are never enumerated; an exemplar stays one per kit (an Orc Shaman), not one per
   adjective. The name joins adjective and exemplar through a localized pattern (X77). Camping's
-  other half, pulling one at a time, is answered by allies that join a neighbor's fight (X104), not
-  by adjectives. *Gate:* the first enemies spawned from a spawn table rather than placed.
+  other half, pulling one at a time, is answered by allies that join a neighbor's fight (PAN171),
+  not by adjectives. *Gate:* the first enemies spawned from a spawn table rather than placed.
 - **X149** The combat pipeline: interceptors that read and rewrite a host command before it applies.
   Combat's skills, offensive and defensive, are mostly interceptors: armor and a protective aura
   absorb damage, poison resistance weakens each poison tick, an area spell's buff slows every skill
@@ -894,3 +874,9 @@ dropped, not deferred. Numbers are never reused.
   it, and nothing else changes it, so opening a door or a chest leaves it as it was. Instant until
   X160's clips, then played with them. Open: whether talking puts it away, as NPCs' `Converse` does.
   *Gate:* PAN111a's Attack.
+- **X181** Support roles: henchmen outside the circle who act on the fight rather than on the hero
+  (grappler, weapon passer, blocker, and the rest of [combat.md](combat.md)'s Support roles), each a
+  chunk of its own, with the tactics that choose it (PAN171). *Gate:* the author judges basic combat
+  fun, playing PAN111d's arena.
+- **X182** Followers' pools, each follower's own ([combat.md](combat.md), Followers), on PAN170a's
+  pool. *Gate:* the party model is decided ([goals.md](goals.md), Party).
