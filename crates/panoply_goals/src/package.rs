@@ -7,7 +7,7 @@ use panoply_saga::{scripted::GoalNodeDecl, scripted::SourceLine, HostState};
 
 use crate::{
     BodyAction, Contingent, GoalCooldown, GoalOf, GoalPriority, GoalTimeout, GoalWeight, Goals,
-    LookAt, Patrol, Pose, Random, Repeat, Sequence, SubgoalOf, Travel, Wait,
+    LookAt, Patrol, Pose, Random, Repeat, Sequence, SubgoalOf, Travel, Wait, Wander,
 };
 
 /// Registers the goal types, which a package's trees name, and their priorities on `host`.
@@ -21,6 +21,7 @@ pub fn add_goals(host: &mut HostState) {
     host.add_goal::<Sequence>("Sequence");
     host.add_goal::<Travel>("Travel");
     host.add_goal::<Wait>("Wait");
+    host.add_goal::<Wander>("Wander");
     host.set_goal_priority::<GoalPriority>();
 }
 

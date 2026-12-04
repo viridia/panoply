@@ -10,9 +10,11 @@ use panoply_actors::{
 };
 use panoply_core::GameMode;
 use panoply_exemplar::{Aspect, ScriptedAspect};
+use panoply_nav::{NavAreaKind, NavEdge, NavMesh, NavPolygon, PrecinctNavMesh};
 use panoply_saga::{compile_module, HostState, NoImports, SagaHostBuilder, ScriptModule};
 use panoply_scenery::{
-    precinct::Precinct, scenery_element::SceneryElement, MarkerPath, PRECINCT_SIZE_F,
+    precinct::Precinct, scenery_element::SceneryElement, MarkerArea, MarkerAreaShape, MarkerPath,
+    PRECINCT_SIZE_F,
 };
 use rapier3d::prelude::RigidBodyHandle;
 
@@ -20,7 +22,7 @@ use crate::{
     goal::wake_goals, random::weight_problems, Contingent, Goal, GoalContext, GoalCooldown,
     GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalRng, GoalTarget, GoalTimeout, GoalWake,
     GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState, Pose, Random, Repeat, Sequence,
-    Subgoals, Travel, Wait,
+    Subgoals, Travel, Wait, Wander, WanderState,
 };
 
 /// An app in `mode`, with an actor.
@@ -939,6 +941,162 @@ fn patrol_ignores_other_precincts_paths() {
         None,
         "routed on another precinct's path"
     );
+}
+
+/// The test area's fixture, in precinct `PATH_PRECINCT`: a 4 m square.
+const AREA_AT: Vec3 = Vec3::new(10.0, 0.0, 10.0);
+const AREA: MarkerArea = MarkerArea {
+    shape: MarkerAreaShape::Rect {
+        half_x: 2.0,
+        half_z: 2.0,
+    },
+};
+
+/// A mesh of one rect, from `min` to `max` in the precinct, at height 0.
+fn rect_mesh(min: Vec2, max: Vec2) -> NavMesh {
+    let corner = |x: f32, z: f32| Vec3::new(x, 0.0, z);
+    NavMesh {
+        // Counter-clockwise from above.
+        vertices: vec![
+            corner(min.x, min.y),
+            corner(min.x, max.y),
+            corner(max.x, max.y),
+            corner(max.x, min.y),
+        ],
+        polygons: vec![NavPolygon {
+            vertices: vec![0, 1, 2, 3],
+            edges: vec![NavEdge::Wall; 4],
+            area: NavAreaKind::Walkable,
+            door: None,
+        }],
+        doors: None,
+    }
+}
+
+/// The southern half of the test area, as a mesh: the north is an obstacle.
+fn south_half() -> NavMesh {
+    rect_mesh(Vec2::new(8.0, 8.0), Vec2::new(12.0, 10.0))
+}
+
+/// Spawns a precinct with `mesh`, if it is built, holding an area fixture labelled `yard`, and
+/// makes it the actor's home.
+fn spawn_area(app: &mut App, actor: Entity, mesh: Option<NavMesh>) -> Entity {
+    let world = app.world_mut();
+    let precinct = world.spawn(precinct_at(PATH_PRECINCT)).id();
+    if let Some(mesh) = mesh {
+        world.entity_mut(precinct).insert(PrecinctNavMesh(mesh));
+    }
+    world.entity_mut(actor).insert(HomePrecinct(precinct));
+    world.spawn((
+        SceneryElement {
+            label: Some("yard".into()),
+            position: AREA_AT,
+            ..default()
+        },
+        AREA,
+        GlobalTransform::IDENTITY,
+        ChildOf(precinct),
+    ));
+    precinct
+}
+
+/// A wander in `yard`, then a wave.
+fn wander_tree() -> impl Scene {
+    bsn! {
+        Sequence
+        Subgoals [
+            Wander { area: "yard", pace: Pace::Trot }
+            --
+            Pose { clip: "Wave" }
+        ]
+    }
+}
+
+fn wander_state(app: &App) -> Option<WanderState> {
+    app.world()
+        .iter_entities()
+        .find_map(|e| e.get::<WanderState>().cloned())
+}
+
+/// Whether `point` is in the walkable half of the test area, in the world.
+fn in_south_half(point: Vec3) -> bool {
+    let local = point - Vec3::new(PRECINCT_SIZE_F, 0.0, 0.0);
+    (8.0..=12.0).contains(&local.x) && (8.0..=10.0).contains(&local.z) && local.y == 0.0
+}
+
+#[test]
+fn wander_routes_to_a_point_on_the_mesh_in_its_area() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    spawn_area(&mut app, actor, Some(south_half()));
+    root(&mut app, actor, wander_tree());
+    let route = app.world().get::<RouteTo>(actor).cloned().expect("no route");
+    assert!(in_south_half(route.goal), "{}", route.goal);
+    assert!(route.must_reach);
+    assert_eq!(route.speed, Pace::Trot.speed());
+}
+
+#[test]
+fn wander_arrives() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    spawn_area(&mut app, actor, Some(south_half()));
+    root(&mut app, actor, wander_tree());
+    let goal = app.world().get::<RouteTo>(actor).unwrap().goal;
+    finish_leg_at(&mut app, actor, goal, 0.0);
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn wander_samples_again_when_its_route_gives_up() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    spawn_area(&mut app, actor, Some(south_half()));
+    root(&mut app, actor, wander_tree());
+    let first = wander_state(&app).unwrap();
+    end_route(&mut app, actor, |entity, world| {
+        world.trigger(ActionFailed { entity })
+    });
+    let route = app.world().get::<RouteTo>(actor).cloned().expect("gave up");
+    assert!(in_south_half(route.goal), "{}", route.goal);
+    let second = wander_state(&app).unwrap();
+    assert_ne!(second.point, first.point);
+    assert!(second.tries > first.tries);
+    // Gives up for good once its tries are spent.
+    for _ in 0..5 {
+        end_route(&mut app, actor, |entity, world| {
+            world.trigger(ActionFailed { entity })
+        });
+    }
+    assert_eq!(app.world().get::<RouteTo>(actor), None, "routed on");
+    assert_eq!(playing(&app, actor), None, "went on past the failure");
+}
+
+#[test]
+fn wander_in_an_area_off_the_mesh_fails() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    let elsewhere = rect_mesh(Vec2::new(30.0, 30.0), Vec2::new(40.0, 40.0));
+    spawn_area(&mut app, actor, Some(elsewhere));
+    root(&mut app, actor, wander_tree());
+    assert_eq!(app.world().get::<RouteTo>(actor), None, "routed off the mesh");
+    assert_eq!(playing(&app, actor), None, "went on past the failure");
+    assert_eq!(wander_state(&app).map(|state| state.tries), Some(5));
+}
+
+#[test]
+fn wander_waits_for_its_mesh() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    let precinct = spawn_area(&mut app, actor, None);
+    root(&mut app, actor, wander_tree());
+    assert_eq!(app.world().get::<RouteTo>(actor), None, "routed with no mesh");
+    assert_eq!(wander_state(&app).map(|state| state.tries), Some(0));
+    app.world_mut()
+        .entity_mut(precinct)
+        .insert(PrecinctNavMesh(south_half()));
+    advance(&mut app, 0.5);
+    assert!(app.world().get::<RouteTo>(actor).is_some(), "no route");
 }
 
 #[test]

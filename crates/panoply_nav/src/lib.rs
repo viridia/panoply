@@ -19,7 +19,7 @@ pub use mesh::{
     NavAreaKind, NavEdge, NavMesh, NavMeshError, NavPolygon, PrecinctNavMesh, PrecinctSide,
 };
 pub use route::{
-    find_route, DoorPassage, DoorStop, NavCosts, NavRoutes, PlannedRoute, PrecinctMesh, Route,
+    find_route, ground_at, DoorPassage, DoorStop, NavCosts, NavRoutes, PlannedRoute, PrecinctMesh, Route,
     RouteDoor, RouteError, RouteLeg, RouteQuery,
 };
 

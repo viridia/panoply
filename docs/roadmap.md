@@ -571,23 +571,16 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134m Wander.** `Wander { area }` (R52) travels to a random reachable point within a
-  `MarkerArea` fixture in the actor's precinct, named by its label as Patrol's path is: a point
-  sampled in the shape and snapped to the mesh, sampled again if no route reaches it or its route
-  gives up blocked, as a `Random` picks again (D135), up to a few times before it fails, so an area
-  with no reachable point cannot spin. Proved in the lab's wander stage, `lab.wander.actor` in
-  `lab.wander.region`, once the region has obstacles inside and a corner fenced off, which no route
-  reaches.
 - **PAN134n Wield.** `Wield { item }`, the first scoped goal ([behavior.md](behavior.md), Format),
   holds an item while its child runs, through the bones the `WieldedItems` aspect's items attach to,
   which today spawn only with the body, and puts it away however it ends. Its `exit` is the reset
   hook `GoalEval` gains, so leaving play and pre-emption put the item away too. `Unequip` puts away
   what an actor holds. Proved on a lab actor holding an item through a `Wait`, and holding none once
   the tree moves on or the actor leaves play.
-- **PAN134i Sigrid's day.** *Needs:* PAN134m, PAN134n. `ryba.sigrid` sweeps her house in
-  holm-overland, as faery's `sigrid` did by day (`behaviors/tambry.tsx`): a looping Sequence of a
-  `UseBroom` subtree (`work.ts`) for her area, `tambry.sigrid.sweep` (a circle of 2.7 m round her).
-  UseBroom wanders, wields the broom, sweeps, and puts it away.
+- **PAN134i Sigrid's day.** *Needs:* PAN134n. `ryba.sigrid` sweeps her house in holm-overland, as
+  faery's `sigrid` did by day (`behaviors/tambry.tsx`): a looping Sequence of a `UseBroom` subtree
+  (`work.ts`) for her area, `tambry.sigrid.sweep` (a circle of 2.7 m round her). UseBroom wanders,
+  wields the broom, sweeps, and puts it away.
   - The sweep is a `Pose` of `WorkBroom` held 3 s, then a 1 s `Wait`, as faery's was.
   - Her package is SAGA, and UseBroom a `task` taking the area, so philo and serela can take it in
     theirs.
@@ -699,8 +692,8 @@ clips the author makes; the behaviors after the first chunk are X158's.
   PAN144, a trot, a sit and a stretch, each a new action exported with `blend_export.py`, judged by
   the author in the game. The finding goes to [notes.md](notes.md): which kinds of motion came out
   well, which need the author's hand, and the recipe.
-- **PAN144 Spooksy explores.** *Needs:* PAN134e, PAN134m. Three behaviors on PAN134's goals, and one
-  native body feature.
+- **PAN144 Spooksy explores.** *Needs:* PAN134e. Three behaviors on PAN134's goals, and one native
+  body feature.
   - Explore: a Wander of `tambry.spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new
     clips in `canine.glb`.
   - Greet: within about 8 m of the player he runs up (Pursue), wags and circles once, then a
@@ -708,8 +701,11 @@ clips the author makes; the behaviors after the first chunk are X158's.
   - Nap: now and then he lies down where he is, the Sleep clip, for a Wait.
   - The wag is procedural, an oscillation of the tail bones over whatever clip plays, so it needs no
     clip, and any later behavior can turn it on.
-  - Proved in `plans/actors.py`: he stops at several points in his region, and runs to the player
-    placed near him, then not again within the cooldown.
+  - He cannot open doors (R52): his routes close the door area (`NavCosts`' `door`, infinite), set
+    per actor as PAN16k sets the portal area per query. So the buildings his circle overlaps are
+    unreachable to him, shut or opened by another, and Wander samples again where it picks one.
+  - Proved in `plans/actors.py`: he stops at several points in his region, none indoors, and runs to
+    the player placed near him, then not again within the cooldown.
 
 ## Portals
 

@@ -265,21 +265,23 @@ const USE_MARKS: &str = "use";
 
 impl NavRoutes<'_, '_> {
     pub fn route(&self, realm: Entity, query: &RouteQuery) -> Result<Route, RouteError> {
-        let meshes: HashMap<IVec2, Option<&NavMesh>> = self
-            .precincts
+        let meshes = self.meshes(realm);
+        find_route(|coords| mesh_at(&meshes, coords), |door| self.passage(door), query)
+    }
+
+    /// [`ground_at`] over `realm`'s loaded precincts.
+    pub fn ground_at(&self, realm: Entity, point: Vec3) -> Result<Option<Vec3>, RouteError> {
+        let meshes = self.meshes(realm);
+        ground_at(|coords| mesh_at(&meshes, coords), point)
+    }
+
+    /// The meshes of `realm`'s loaded precincts by their coordinates, `None` for one not built.
+    fn meshes(&self, realm: Entity) -> HashMap<IVec2, Option<&NavMesh>> {
+        self.precincts
             .iter()
             .filter(|(precinct, _)| precinct.realm == realm)
             .map(|(precinct, mesh)| (precinct.coords, mesh.map(|m| &m.0)))
-            .collect();
-        find_route(
-            |coords| match meshes.get(&coords) {
-                None => PrecinctMesh::Missing,
-                Some(None) => PrecinctMesh::NotReady,
-                Some(Some(mesh)) => PrecinctMesh::Ready(mesh),
-            },
-            |door| self.passage(door),
-            query,
-        )
+            .collect()
     }
 
     /// What a route may do at `door`, `None` if it is gone.
@@ -299,6 +301,36 @@ impl NavRoutes<'_, '_> {
             DoorPassage::Openable { marks }
         })
     }
+}
+
+/// The mesh at `coords` among `meshes`, as [`NavRoutes::meshes`] gives them.
+fn mesh_at<'m>(meshes: &HashMap<IVec2, Option<&'m NavMesh>>, coords: IVec2) -> PrecinctMesh<'m> {
+    match meshes.get(&coords) {
+        None => PrecinctMesh::Missing,
+        Some(None) => PrecinctMesh::NotReady,
+        Some(Some(mesh)) => PrecinctMesh::Ready(mesh),
+    }
+}
+
+/// The point of the mesh straight above or below `point`, on the polygon there nearest it in
+/// height: `None` where no polygon is, as inside an obstacle or where no precinct is loaded. An
+/// unbuilt precinct under the point is an error.
+pub fn ground_at<'m>(
+    meshes: impl Fn(IVec2) -> PrecinctMesh<'m>,
+    point: Vec3,
+) -> Result<Option<Vec3>, RouteError> {
+    let coords = precinct_at(point.xz());
+    let mesh = match meshes(coords) {
+        PrecinctMesh::Ready(mesh) => mesh,
+        PrecinctMesh::NotReady => return Err(RouteError::NotReady(coords)),
+        PrecinctMesh::Missing => return Ok(None),
+    };
+    let p = point.xz();
+    Ok((0..mesh.polygons.len() as u32)
+        .map(|polygon| polygon_points(mesh, coords, polygon))
+        .filter(|points| contains(points, p))
+        .map(|points| Vec3::new(point.x, height_at(&points, p), point.z))
+        .min_by(|a, b| (a.y - point.y).abs().total_cmp(&(b.y - point.y).abs())))
 }
 
 /// The corner of the precinct at `coords`, where its mesh's origin lies.
@@ -331,11 +363,10 @@ pub(crate) fn polygon_points(mesh: &NavMesh, coords: IVec2, polygon: u32) -> Vec
 /// there.
 pub(crate) fn closest_point(points: &[Vec3], point: Vec3) -> Vec3 {
     let p = point.xz();
-    let n = points.len();
-    let inside = (0..n).all(|i| side(points[i].xz(), points[(i + 1) % n].xz(), p) >= -EPSILON);
-    if inside {
+    if contains(points, p) {
         return Vec3::new(point.x, height_at(points, p), point.z);
     }
+    let n = points.len();
     (0..n)
         .map(|i| {
             let (a, b) = (points[i], points[(i + 1) % n]);
@@ -349,6 +380,12 @@ pub(crate) fn closest_point(points: &[Vec3], point: Vec3) -> Vec3 {
                 .total_cmp(&b.xz().distance_squared(p))
         })
         .unwrap_or(point)
+}
+
+/// Whether a convex polygon holds `p`, seen from above, its edges included.
+fn contains(points: &[Vec3], p: Vec2) -> bool {
+    let n = points.len();
+    (0..n).all(|i| side(points[i].xz(), points[(i + 1) % n].xz(), p) >= -EPSILON)
 }
 
 /// A convex polygon's height at `p`, inside it, from the fan of triangles about its first point.
@@ -1096,6 +1133,37 @@ mod tests {
         }
         assert!(route.waypoints.iter().any(|p| (p.x - 3.).abs() < 1e-3));
         assert!(route.waypoints.iter().any(|p| (p.x - 5.).abs() < 1e-3));
+    }
+
+    #[test]
+    fn the_ground_is_found_on_the_polygon_nearest_in_height() {
+        // A ramp's foot at x 2, and a floor at 3 m over the cell beside it.
+        let mut mesh = grid(&[(2, 2), (3, 2)], walkable);
+        for v in &mut mesh.vertices {
+            v.y = v.x - 2.;
+        }
+        let mut upper = grid(&[(3, 2)], walkable);
+        for v in &mut upper.vertices {
+            v.y = 3.;
+        }
+        let offset = mesh.vertices.len() as u32;
+        mesh.vertices.extend(upper.vertices);
+        mesh.polygons.extend(upper.polygons.into_iter().map(|mut polygon| {
+            polygon.vertices.iter_mut().for_each(|v| *v += offset);
+            polygon
+        }));
+        let ground = |x: f32, y: f32| ground_at(one(&mesh), Vec3::new(x, y, 2.5));
+        assert_eq!(ground(2.5, 2.), Ok(Some(Vec3::new(2.5, 0.5, 2.5))));
+        assert_eq!(ground(3.5, 0.), Ok(Some(Vec3::new(3.5, 1.5, 2.5))));
+        assert_eq!(ground(3.5, 2.5), Ok(Some(Vec3::new(3.5, 3., 2.5))));
+        // Off the mesh, and outside the loaded precincts.
+        assert_eq!(ground(5.5, 0.), Ok(None));
+        assert_eq!(ground(-0.5, 0.), Ok(None));
+        let unbuilt = |_| PrecinctMesh::NotReady;
+        assert_eq!(
+            ground_at(unbuilt, Vec3::new(2.5, 0., 2.5)),
+            Err(RouteError::NotReady(IVec2::ZERO))
+        );
     }
 
     /// An L: along x from (2, 2) to (6, 2), then up z to (6, 6). The route turns at the inside

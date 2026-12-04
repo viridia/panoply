@@ -12,6 +12,7 @@ mod destination;
 mod goal;
 mod inspect;
 mod look_at;
+mod marker;
 mod node_fields;
 mod package;
 mod patrol;
@@ -21,6 +22,7 @@ mod repeat;
 mod sequence;
 mod travel;
 mod wait;
+mod wander;
 
 pub use contingent::{Contingent, ContingentState};
 pub use goal::{
@@ -40,6 +42,7 @@ pub use repeat::{Repeat, RepeatState};
 pub use sequence::{Sequence, SequenceState};
 pub use travel::{GoalTarget, Travel, TravelState};
 pub use wait::{Wait, WaitState};
+pub use wander::{Wander, WanderState};
 
 pub struct PanoplyGoalsPlugin;
 
@@ -82,6 +85,8 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<GoalTarget>()
             .register_type::<Wait>()
             .register_type::<WaitState>()
+            .register_type::<Wander>()
+            .register_type::<WanderState>()
             .init_resource::<GoalRng>()
             .add_systems(OnEnter(GameMode::Play), goal::start_goals)
             .add_systems(OnExit(GameMode::Play), goal::stop_goals)

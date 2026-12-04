@@ -128,6 +128,14 @@ LAB_CORNER = [11.5, 0.0, 217.5]
 LAB_SECOND = [1.5, 0.0, 207.5]
 LAB_SIGN = [13.66, 0.0, 216.05]
 LAB_PLAYER = [8.5, 0.2, 214.0]
+# The goal lab's wander stage, in precinct (0, 3): `lab.wander.region`, a 16 m square about its
+# center, with obstacles inside and its +x +z corner, a 4 m square, fenced off; and the player south
+# of it, so the camera, following it in play, has the region in view.
+LAB_WANDERER = "Actor:lab.wander.actor"
+LAB_REGION = [8.62, 0.0, 238.25]
+LAB_REGION_HALF = 8.0
+LAB_FENCED = ([12.62, 242.25], [16.62, 246.25])
+LAB_WANDER_PLAYER = [8.6, 0.2, 228.5]
 DOOR_WORK = "panoply_actors::actor_doors::DoorWork"
 LAB_PRECINCT = "Precinct:playground:0:3"
 # How far from a heading an actor faces it, `FACING_DISTANCE` in `panoply_actors`.
@@ -472,6 +480,7 @@ def run(driver):
     check_spears(driver)
     check_guard_travels(driver)
     check_lab_path(driver)
+    check_lab_wander(driver)
     check_route(driver)
     check_cutaways(driver)
 
@@ -1105,6 +1114,60 @@ def check_lab_path(driver):
     # A second lap, to the sign again.
     driver.wait(at_corner, "the path actor at the corner by the sign again", {"seconds": 60})
     driver.wait(facing_sign, "the path actor to face the sign again", {"seconds": 5})
+    driver.mode("Edit")
+
+
+def check_lab_wander(driver):
+    """The goal lab's wander actor, its tree in `panoply_goals`: in play it walks to a random spot
+    in `lab.wander.region` and stands there, again and again, each spot in the region and none in
+    its fenced corner, which no route reaches. Sampling, the mesh under a spot and the tries after
+    a failed route are checked by `cargo test`. Checked by eye in `lab_wander.png`: the actor
+    standing at a spot among the obstacles."""
+
+    driver.mode("Edit")
+    driver.goto(LAB_REGION, 24.0, azimuth=math.pi)
+    place(driver, LAB_WANDER_PLAYER)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    driver.present(LAB_WANDERER, timeout=WAIT)
+    driver.wait(
+        lambda: (component(driver, LAB_WANDERER, MOTION) is not None, "no motion"),
+        "the lab's wander actor",
+        WAIT,
+    )
+    driver.wait(
+        lambda: (component(driver, LAB_PRECINCT, NAV_MESH) is not None, "no mesh"),
+        "the navigation mesh under the lab",
+        {"seconds": 30},
+    )
+
+    def in_region(at):
+        return all(abs(at[i] - LAB_REGION[i]) <= LAB_REGION_HALF + 0.3 for i in (0, 2))
+
+    def in_fenced(at):
+        (x0, z0), (x1, z1) = LAB_FENCED
+        return x0 < at[0] < x1 and z0 < at[2] < z1
+
+    # Each spot it stands at, without a route, after the first: where it starts is not one.
+    spots = []
+    walked = [False]
+
+    def three_spots():
+        at = component(driver, LAB_WANDERER, MOTION)["position"]
+        assert not in_fenced(at), f"the wander actor is in the fenced corner, at {at}"
+        if component(driver, LAB_WANDERER, ROUTE_TO) is not None:
+            walked[0] = True
+        elif walked[0]:
+            walked[0] = False
+            assert in_region(at), f"the wander actor stopped outside its region, at {at}"
+            spots.append(at)
+            if len(spots) == 1:
+                driver.screenshot("lab_wander")
+        return len(spots) >= 3, lambda: f"at {at}, spots {spots}"
+
+    driver.mode("Play")
+    driver.wait(three_spots, "the wander actor to stand at three spots", {"seconds": 90})
+    apart = min(flat_distance(a, b) for a, b in zip(spots, spots[1:]))
+    assert apart > 0.5, f"the wander actor stood at one spot twice running: {spots}"
     driver.mode("Edit")
 
 

@@ -1,15 +1,13 @@
 use bevy::prelude::*;
-use panoply_actors::{rounded, ActorMotion, HomePrecinct, Pace, RouteTo};
+use panoply_actors::{rounded, ActorMotion, Pace, RouteTo};
 use panoply_saga::Required;
-use panoply_scenery::{precinct::Precinct, scenery_element::SceneryElement, MarkerPath};
+use panoply_scenery::MarkerPath;
 
 use crate::{
-    destination::Destination, package::node_label, BodyAction, Goal, GoalContext, GoalEval,
-    GoalOutcome,
+    destination::Destination,
+    marker::{await_marker, find_marker},
+    BodyAction, Goal, GoalContext, GoalEval, GoalOutcome,
 };
-
-/// How long a patrol whose path is not there yet waits before it looks again, in seconds.
-const PATH_RETRY: f64 = 1.0;
 
 /// Go round the points of `path`, a `MarkerPath` fixture in the actor's precinct by its label, in
 /// order, at `pace`: a route to each in turn, rounding the corners between. Satisfied at the last
@@ -36,24 +34,6 @@ pub struct PatrolState {
     pub reported: bool,
 }
 
-/// The points, in the world, of the path labelled `label` among `actor`'s precinct's scenery.
-/// From the precinct and the fixture's place in it, not the fixture's `GlobalTransform`, which is
-/// not propagated until the frame after both spawn, as they do together with the actor.
-fn path_points(world: &mut World, actor: Entity, label: &str) -> Option<Vec<Vec3>> {
-    let home = world.get::<HomePrecinct>(actor)?.0;
-    let precinct = world.get::<Precinct>(home)?.origin();
-    world
-        .query::<(&SceneryElement, &MarkerPath, &ChildOf)>()
-        .iter(world)
-        .find(|(element, _, parent)| {
-            parent.parent() == home && element.label.as_deref() == Some(label)
-        })
-        .map(|(element, path, _)| {
-            let origin = precinct + element.position;
-            path.points.iter().map(|&point| origin + point).collect()
-        })
-}
-
 impl Goal for Patrol {
     type State = PatrolState;
 
@@ -61,33 +41,25 @@ impl Goal for Patrol {
         let Some(patrol) = cx.world.get::<Patrol>(node).cloned() else {
             return GoalOutcome::Failed;
         };
-        let Some(points) = path_points(cx.world, cx.actor, &patrol.path) else {
-            // A precinct's scenery takes its aspects a little after it spawns.
-            let Some(mut state) = cx.world.get_mut::<PatrolState>(node) else {
-                return GoalOutcome::Failed;
-            };
-            if !state.reported {
-                state.reported = true;
-                warn!(
-                    "No path labelled {:?} in actor {}'s precinct, for patrol {}",
-                    patrol.path,
-                    cx.actor,
-                    node_label(cx.world, node)
-                );
-            }
-            let wake = cx.now() + PATH_RETRY;
-            cx.wake_at(wake);
-            return GoalOutcome::Waiting;
+        let Some(state) = cx.world.get::<PatrolState>(node).cloned() else {
+            return GoalOutcome::Failed;
         };
+        let Some((origin, path)) = find_marker::<MarkerPath>(cx.world, cx.actor, &patrol.path)
+        else {
+            let mut reported = state.reported;
+            let outcome = await_marker(cx, node, "path", &patrol.path, &mut reported);
+            if let Some(mut state) = cx.world.get_mut::<PatrolState>(node) {
+                state.reported = reported;
+            }
+            return outcome;
+        };
+        let points: Vec<Vec3> = path.points.iter().map(|&point| origin + point).collect();
         // Without its motion the actor's physics has not started, and it is nowhere yet: it has
         // reached no point, and its route waits for it.
         let motion = cx
             .world
             .get::<ActorMotion>(cx.actor)
             .map(|motion| (motion.position, motion.facing));
-        let Some(state) = cx.world.get::<PatrolState>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
         let mut next = state.next;
         let mut started = state.started;
         // Past each point reached, or each corner rounded on the way on.
