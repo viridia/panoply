@@ -536,11 +536,13 @@ components and every layer restartable from saved state (R104).
   reach, facing it.
 - **PAN161 Sentient species' clips.** The reshari and the dabori, on rigs of their own, have the
   minimal set of clips a sentient actor plays, whatever the humanoids have that they lack: the reach
-  to open a door or a chest (`StandPoint`), the poses goals play, and so on. First an inventory of
-  the clips each file has against the humanoid set and the clips the engine names, then the gaps
-  mapped through each species' `clip_names` where a clip of theirs serves, and the rest listed for
-  the author to make in Blender. Checked in `plans/actors.py`: an actor of each species reaching, as
-  the player does at the chest.
+  to open a door or a chest (`StandPoint`), the poses goals play, and so on. The humanoids gain a
+  reach with the left hand, so an actor holding a weapon in the right reaches without it passing
+  through the door (a mirror of `StandPoint`, if the rig mirrors cleanly). First an inventory of the
+  clips each file has against the humanoid set and the clips the engine names, then the gaps mapped
+  through each species' `clip_names` where a clip of theirs serves, and the rest listed for the
+  author to make in Blender. Checked in `plans/actors.py`: an actor of each species reaching, as the
+  player does at the chest.
 - **PAN16h Route queue.** A queue for NPCs' route requests, for PAN111's henchmen, the first NPCs
   walking somewhere at once. Goals already ask as PAN17a's click does (PAN134a), and `plan_routes`
   searches every request the tick it is made, on the main thread, under a millisecond across the

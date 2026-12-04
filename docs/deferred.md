@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X180.**
+**Next: X181.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -890,3 +890,7 @@ dropped, not deferred. Numbers are never reused.
   the effect drifts so the column trails behind it. Shockwaves, ripples and magic circles take the
   same facing. The camera never shows the horizon, so a ring is never seen edge-on. *Gate:* a swirl
   ring texture that reads as a whirlwind when stacked.
+- **X180** The player's weapon state: attacking draws the weapon if it is put away, a key toggles
+  it, and nothing else changes it, so opening a door or a chest leaves it as it was. Instant until
+  X160's clips, then played with them. Open: whether talking puts it away, as NPCs' `Converse` does.
+  *Gate:* PAN111a's Attack.
