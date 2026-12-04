@@ -1,6 +1,6 @@
 use super::ast::{
-    ASTAspectField, ASTAttribute, ASTDecl, ASTFunctionParam, ASTInteraction, ASTInteractionField,
-    ASTNode, FloatSuffix, IntegerSuffix, NodeKind,
+    ASTAspectField, ASTAttribute, ASTDecl, ASTFunctionParam, ASTGoalNode, ASTInteraction,
+    ASTInteractionField, ASTNode, ASTTaskParam, FloatSuffix, IntegerSuffix, NodeKind,
 };
 use super::location::TokenLocation;
 use super::oper::{BinaryOp, UnaryOp};
@@ -11,6 +11,7 @@ use bumpalo::Bump;
 enum AspectItem<'a> {
     Field(&'a ASTAspectField<'a>),
     Interaction(&'a ASTInteraction<'a>),
+    Goals(&'a [&'a ASTGoalNode<'a>]),
 }
 
 fn binary<'a>(
@@ -448,9 +449,50 @@ peg::parser! {
             })
         }
 
-        /// A field, which a comma ends unless it is last, or an interaction, which may take one.
+        /// A goal node's field: `name: value`, the value an expression.
+        rule goal_field() -> &'a ASTInteractionField<'a> =
+            start:position!()
+            n:name() _ ":" _ value:expr()
+            end:position!()
+        {
+            arena.alloc(ASTInteractionField {
+                location: TokenLocation::new(start, end),
+                name: n,
+                value,
+            })
+        }
+
+        /// `Type { field: value, ... } [ child, ... ]`, the braces and brackets optional.
+        pub(crate) rule goal_node() -> &'a ASTGoalNode<'a> =
+            start:position!()
+            n:name()
+            fields:(_ "{" _ f:(goal_field() ** (_ "," _)) _ ("," _)? "}" { f })?
+            children:(_ "[" _ c:goal_nodes() "]" { c })?
+            end:position!()
+        {
+            arena.alloc(ASTGoalNode {
+                location: TokenLocation::new(start, end),
+                type_name: n,
+                fields: arena.alloc_slice_copy(fields.unwrap_or_default().as_slice()),
+                children: children.unwrap_or_default(),
+            })
+        }
+
+        /// Nodes separated by commas, a trailing one allowed.
+        rule goal_nodes() -> &'a [&'a ASTGoalNode<'a>] =
+            nodes:(goal_node() ** (_ "," _)) _ ("," _)?
+        {
+            arena.alloc_slice_copy(nodes.as_slice())
+        }
+
+        rule goals_block() -> &'a [&'a ASTGoalNode<'a>] =
+            "goals" kw_end() _ "{" _ nodes:goal_nodes() "}" { nodes }
+
+        /// A field, which a comma ends unless it is last, or an interaction or a goals block,
+        /// which may take one.
         rule aspect_item() -> AspectItem<'a> =
             i:interaction_defn() _ ("," _)? { AspectItem::Interaction(i) }
+            / g:goals_block() _ ("," _)? { AspectItem::Goals(g) }
             / f:aspect_field() _ ("," _ / &"}") { AspectItem::Field(f) }
 
         rule aspect_defn() -> &'a ASTNode<'a> =
@@ -460,13 +502,16 @@ peg::parser! {
             "for" kw_end() _ kinds:(name() ++ (_ "," _)) _
             "{" _ items:(aspect_item()*) "}"
             end:position!()
-        {
+        {?
             let mut fields = Vec::new();
             let mut interactions = Vec::new();
+            let mut goals = None;
             for item in items {
                 match item {
                     AspectItem::Field(f) => fields.push(f),
                     AspectItem::Interaction(i) => interactions.push(i),
+                    AspectItem::Goals(g) if goals.is_none() => goals = Some(g),
+                    AspectItem::Goals(..) => return Err("one goals block"),
                 }
             }
             let decl = arena.alloc(ASTDecl::Aspect {
@@ -475,6 +520,36 @@ peg::parser! {
                 kinds: arena.alloc_slice_copy(kinds.as_slice()),
                 fields: arena.alloc_slice_copy(fields.as_slice()),
                 interactions: arena.alloc_slice_copy(interactions.as_slice()),
+                goals,
+            });
+            Ok(arena.alloc(ASTNode::new((start, end), NodeKind::Decl(decl))))
+        }
+
+        rule task_param() -> &'a ASTTaskParam<'a> =
+            start:position!()
+            n:name() _ ":" _ ty:type_expr()
+            default:(_ "=" _ e:expr() { e })?
+            end:position!()
+        {
+            arena.alloc(ASTTaskParam {
+                location: TokenLocation::new(start, end),
+                name: n,
+                typ: ty,
+                default,
+            })
+        }
+
+        rule task_defn() -> &'a ASTNode<'a> =
+            start:position!()
+            "task" kw_end() _ n:name() _
+            params:("(" _ p:(task_param() ** (_ "," _)) _ ("," _)? ")" _ { p })?
+            "{" _ root:goal_node() _ ("," _)? "}"
+            end:position!()
+        {
+            let decl = arena.alloc(ASTDecl::Task {
+                name: n,
+                params: arena.alloc_slice_copy(params.unwrap_or_default().as_slice()),
+                root,
             });
             arena.alloc(ASTNode::new((start, end), NodeKind::Decl(decl)))
         }
@@ -498,6 +573,7 @@ peg::parser! {
             / f:func_defn() { f }
             / s:struct_defn() { s }
             / a:aspect_defn() { a }
+            / t:task_defn() { t }
             / v:var_decl() { v }
             / expected!("declaration")
 
@@ -806,11 +882,13 @@ mod tests {
             kinds,
             fields,
             interactions,
+            goals,
         }) = ast.kind
         else {
             panic!("{ast:?}")
         };
         assert!(interactions.is_empty());
+        assert!(goals.is_none());
         assert_eq!(*name, "ToggleSwitch");
         assert_eq!(*kinds, ["Wall", "Fixture"]);
         assert_eq!(attrs.len(), 1);
@@ -878,6 +956,91 @@ mod tests {
         assert!(matches!(
             interactions[0].fields[1].value.kind,
             NodeKind::Block(..)
+        ));
+    }
+
+    /// A node and its descendants, as `Type(field, ...)[child, ...]`.
+    fn outline(node: &ASTGoalNode) -> String {
+        let fields: Vec<_> = node.fields.iter().map(|f| f.name).collect();
+        let children: Vec<_> = node.children.iter().map(|c| outline(c)).collect();
+        format!(
+            "{}({})[{}]",
+            node.type_name,
+            fields.join(","),
+            children.join(",")
+        )
+    }
+
+    #[test]
+    pub fn goals_block() {
+        let arena = Bump::new();
+        let src = r#"aspect Guard for Actor {
+                speed: f32 = 1,
+                goals {
+                    FaceToward { target: player(), when: near(self, 2.0), priority: Social },
+                    Sequence { looping: true } [
+                        Patrol { path: "a.path" },
+                        Random [ Pose { clip: "Wave" }, Pose { clip: "Labor", hold: 4, weight: 2, }, ],
+                        Unequip,
+                    ],
+                }
+                interaction greet { caption: "Hi", perform: {} }
+            }"#;
+        let ast = formula_parser::decl(src, &arena).unwrap();
+        let NodeKind::Decl(ASTDecl::Aspect {
+            fields,
+            interactions,
+            goals: Some(goals),
+            ..
+        }) = ast.kind
+        else {
+            panic!("{ast:?}")
+        };
+        assert_eq!(fields.len(), 1);
+        assert_eq!(interactions.len(), 1);
+        let roots: Vec<_> = goals.iter().map(|g| outline(g)).collect();
+        assert_eq!(
+            roots,
+            [
+                "FaceToward(target,when,priority)[]",
+                "Sequence(looping)[Patrol(path)[],Random()[Pose(clip)[],Pose(clip,hold,weight)[]],\
+                 Unequip()[]]"
+            ]
+        );
+        // The node's location covers it, from its type to its last bracket.
+        let sequence = goals[1];
+        let text = &src[sequence.location.start()..sequence.location.end()];
+        assert!(
+            text.starts_with("Sequence") && text.ends_with(']'),
+            "{text}"
+        );
+
+        let twice = "aspect A for Actor { goals { Wait }, goals { Wait } }";
+        assert!(formula_parser::decl(twice, &arena).is_err());
+    }
+
+    #[test]
+    pub fn task_decl() {
+        let arena = Bump::new();
+        let src = r#"task UseBroom(area: String, delay: f32 = 1) {
+                Sequence [ Wander { area: area }, Wait { delay: delay } ]
+            }"#;
+        let ast = formula_parser::decl(src, &arena).unwrap();
+        let NodeKind::Decl(ASTDecl::Task { name, params, root }) = ast.kind else {
+            panic!("{ast:?}")
+        };
+        assert_eq!(*name, "UseBroom");
+        let params: Vec<_> = params
+            .iter()
+            .map(|p| (p.name, p.default.is_some()))
+            .collect();
+        assert_eq!(params, [("area", false), ("delay", true)]);
+        assert_eq!(outline(root), "Sequence()[Wander(area)[],Wait(delay)[]]");
+
+        let bare = formula_parser::decl("task Converse { Sequence [ Unequip ] }", &arena).unwrap();
+        assert!(matches!(
+            bare.kind,
+            NodeKind::Decl(ASTDecl::Task { params: [], .. })
         ));
     }
 }

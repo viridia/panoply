@@ -29,7 +29,7 @@ use bevy::{
 };
 use smol_str::SmolStr;
 
-use crate::ScriptModule;
+use crate::{ScriptModule, host::HostGoal};
 
 /// An aspect a `.saga` module declares (`aspect ToggleSwitch for Wall { ... }`).
 #[derive(Debug)]
@@ -56,6 +56,8 @@ pub struct AspectDecl {
     pub fields: Vec<AspectField>,
     /// The interactions it offers, in declaration order.
     pub interactions: Vec<InteractionDecl>,
+    /// The roots of the goal trees its `goals` block declares, which make it a behavior package.
+    pub goals: Vec<GoalNodeDecl>,
     /// The module that declares it, whose functions its interactions run. Set once the module
     /// is shared ([`ScriptModule::share`]); weak, since the module holds the declaration.
     pub(crate) module: OnceLock<Weak<ScriptModule>>,
@@ -93,6 +95,61 @@ impl InteractionDecl {
     /// Whether the interaction sets field `name`, of any kind.
     pub fn sets(&self, name: &str) -> bool {
         self.field(name).is_some() || self.constants.iter().any(|(field, _)| field == name)
+    }
+}
+
+/// A node of a goal tree as a package declares it, a task's uses expanded in place.
+#[derive(Debug)]
+pub struct GoalNodeDecl {
+    /// Its goal type.
+    pub goal: HostGoal,
+    /// The goal, its fields set on the type's default.
+    pub value: Box<dyn Reflect>,
+    /// Its `weight`, as a `Random`'s child.
+    pub weight: Option<f32>,
+    /// Its `timeout`, in seconds.
+    pub timeout: Option<f32>,
+    /// Its `cooldown`, in seconds.
+    pub cooldown: Option<f32>,
+    /// Its `when`, a formula: the index of its function in the module. Compiled, not yet run.
+    // TODO(PAN134b): run it.
+    pub when: Option<usize>,
+    /// Its `priority`, a value of the host's priority type, on a root only.
+    // TODO(PAN134b): order trees by it.
+    pub priority: Option<Box<dyn PartialReflect>>,
+    /// Where the node is written.
+    pub source: SourceLine,
+    /// The uses of tasks it was expanded from, outermost first.
+    pub via: Vec<SourceLine>,
+    pub children: Vec<GoalNodeDecl>,
+}
+
+/// A place in a module's source, for messages: `behaviors/playground.saga:12:9`.
+#[derive(Debug, Clone, PartialEq, Reflect)]
+pub struct SourceLine {
+    pub path: String,
+    /// From 1.
+    pub line: u32,
+    /// From 1, in bytes.
+    pub column: u32,
+}
+
+impl SourceLine {
+    /// The place `offset`, in bytes, names in `src`, the module at `path`.
+    pub(crate) fn of(path: &str, src: &str, offset: usize) -> Self {
+        let before = &src[..offset.min(src.len())];
+        let line_start = before.rfind('\n').map_or(0, |newline| newline + 1);
+        Self {
+            path: path.to_string(),
+            line: before.matches('\n').count() as u32 + 1,
+            column: (before.len() - line_start) as u32 + 1,
+        }
+    }
+}
+
+impl std::fmt::Display for SourceLine {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}:{}:{}", self.path, self.line, self.column)
     }
 }
 
@@ -404,6 +461,7 @@ mod tests {
                 },
             ],
             interactions: Vec::new(),
+            goals: Vec::new(),
             module: OnceLock::new(),
         })
     }

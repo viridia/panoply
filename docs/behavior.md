@@ -47,9 +47,6 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `LookAt { target }` | Turns in place to face `target`, a `Point` so far, through `TurnTo`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
 
-Until trees are read from SAGA (Format, below), a few labelled instances have trees written in Rust
-(`instance_trees.rs`), each spawned when its actor spawns.
-
 ## Behavior packages
 
 A package is a scripted aspect (D107) declaring goal trees, with a say in presence through a field
@@ -301,4 +298,6 @@ siblings lost (their `when` and priority), and replay a run deterministically.
 
 The runtime's own tests build their trees in Rust, so a composite's bug reproduces without the
 compiler; SAGA's tests cover parsing, task expansion and fields. Each spawned node carries its
-declaration's source location, so a warning names the line that wrote the goal.
+declaration's source location, so a warning names the line that wrote the goal. An actor's trees
+dump as text, a node a line with its state and source line: F4 logs those of the viewpoint's realm,
+and the remote method `panoply.goal_trees` returns them to a plan.

@@ -1,8 +1,12 @@
 use bevy::prelude::*;
 use panoply_actors::{rounded, ActorMotion, HomePrecinct, Pace, RouteTo};
+use panoply_saga::Required;
 use panoply_scenery::{precinct::Precinct, scenery_element::SceneryElement, MarkerPath};
 
-use crate::{destination::Destination, BodyAction, Goal, GoalContext, GoalEval, GoalOutcome};
+use crate::{
+    destination::Destination, package::node_label, BodyAction, Goal, GoalContext, GoalEval,
+    GoalOutcome,
+};
 
 /// How long a patrol whose path is not there yet waits before it looks again, in seconds.
 const PATH_RETRY: f64 = 1.0;
@@ -15,6 +19,7 @@ const PATH_RETRY: f64 = 1.0;
 #[reflect(Component, Default)]
 #[require(PatrolState, GoalEval = GoalEval::of::<Patrol>())]
 pub struct Patrol {
+    #[reflect(@Required)]
     pub path: String,
     #[reflect(default)]
     pub pace: Pace,
@@ -64,8 +69,10 @@ impl Goal for Patrol {
             if !state.reported {
                 state.reported = true;
                 warn!(
-                    "No path labelled {:?} in actor {}'s precinct",
-                    patrol.path, cx.actor
+                    "No path labelled {:?} in actor {}'s precinct, for patrol {}",
+                    patrol.path,
+                    cx.actor,
+                    node_label(cx.world, node)
                 );
             }
             let wake = cx.now() + PATH_RETRY;

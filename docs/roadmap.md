@@ -571,14 +571,6 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134d Trees in SAGA.** Trees declared as behavior.md's Format has them, in packages that are
-  scripted aspects, in place of `instance_trees.rs`: the guardsman's tree moves into a package on
-  his instance. `when` and `priority` parse, and PAN134b runs them.
-  - Each spawned node carries its declaration's source location, through any task's expansion, so a
-    goal's warning names the line that wrote it, as a BSN tree's Rust would.
-  - An actor's trees dump as text, each node's type, fields, state and source line, indented, from a
-    debug key and the remote protocol, so a plan reads it: a first goal inspector (R55).
-  - Tests stay split as behavior.md's Testing has it: the runtime's on trees built in Rust.
 - **PAN134m Wander.** `Wander { area }` (R52) travels to a random reachable point within a
   `MarkerArea` fixture in the actor's precinct, named by its label as Patrol's path is: a point
   sampled in the shape and snapped to the mesh, sampled again if no route reaches it or its route
@@ -586,12 +578,12 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   with no reachable point cannot spin. Proved in the lab's wander stage, `lab.wander.actor` in
   `lab.wander.region`, once the region has obstacles inside and a corner fenced off, which no route
   reaches.
-- **PAN134n Wield.** *Needs:* PAN134d. `Wield { item }`, the first scoped goal
-  ([behavior.md](behavior.md), Format), holds an item while its child runs, through the bones the
-  `WieldedItems` aspect's items attach to, which today spawn only with the body, and puts it away
-  however it ends. Its `exit` is the reset hook `GoalEval` gains, so leaving play and pre-emption
-  put the item away too. `Unequip` puts away what an actor holds. Proved on a lab actor holding an
-  item through a `Wait`, and holding none once the tree moves on or the actor leaves play.
+- **PAN134n Wield.** `Wield { item }`, the first scoped goal ([behavior.md](behavior.md), Format),
+  holds an item while its child runs, through the bones the `WieldedItems` aspect's items attach to,
+  which today spawn only with the body, and puts it away however it ends. Its `exit` is the reset
+  hook `GoalEval` gains, so leaving play and pre-emption put the item away too. `Unequip` puts away
+  what an actor holds. Proved on a lab actor holding an item through a `Wait`, and holding none once
+  the tree moves on or the actor leaves play.
 - **PAN134i Sigrid's day.** *Needs:* PAN134m, PAN134n. `ryba.sigrid` sweeps her house in
   holm-overland, as faery's `sigrid` did by day (`behaviors/tambry.tsx`): a looping Sequence of a
   `UseBroom` subtree (`work.ts`) for her area, `tambry.sigrid.sweep` (a circle of 2.7 m round her).
@@ -626,15 +618,17 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   s, then a 2 s wait. The counter is a Travel to a fixture named by its label. Her night is X157's,
   and her conversation PAN120a's. Proved in `plans/actors.py`: within a few picks she works at two
   different stations, each time standing at a use mark, facing the fixture, with its tool in hand.
-- **PAN134b Priorities and conditions.** *Needs:* PAN134d. Several trees on an actor, run in R47's
-  priority bands, a `GoalPriority` component on a tree's root, since priority means nothing below it
-  (one elsewhere is reported when the tree spawns, and in SAGA as it compiles); a goal's `when`, at
-  any depth, a reactive formula, skipped while false and restarted when it turns true (R50); and a
-  higher goal pre-empting a lower one's body action. Proved by the guardsman turning to face the
-  player within 2 m, a `FaceToward` leaf, and walking on once they leave: saga.md's first character
-  goal. The lab's first stage's guard, beside an open approach a plan walks the player along. A
-  pre-empted tree is suspended, its state kept, never reset, so a resumed patrol goes on to the
-  point it was heading for (D147); the guardsman's own tree moves onto a Patrol of his path here.
+- **PAN134b Priorities and conditions.** Several trees on an actor, run in R47's priority bands,
+  `GoalPriority` a component on a tree's root, since priority means nothing below it (one elsewhere
+  is reported when the tree spawns; SAGA already rejects it as it compiles); a goal's `when`, at any
+  depth, a reactive formula, skipped while false and restarted when it turns true (R50); and a
+  higher goal pre-empting a lower one's body action. Packages already compile both fields, which
+  this spawns, and a task's parameters, which SAGA refuses in a `when` until they reach its formula
+  as arguments. Proved by the guardsman turning to face the player within 2 m, a `FaceToward` leaf,
+  and walking on once they leave: saga.md's first character goal. The lab's first stage's guard,
+  beside an open approach a plan walks the player along. A pre-empted tree is suspended, its state
+  kept, never reset, so a resumed patrol goes on to the point it was heading for (D147); the
+  guardsman's own tree moves onto a Patrol of his path here.
 - **PAN134e Pursue.** *Needs:* PAN134b. A moving target (R52): replanning as it moves 1 m, pace by
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
   the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd

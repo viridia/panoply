@@ -39,7 +39,9 @@ pub use instance_kind::{InstanceKind, UnknownInstanceKind};
 pub use interaction::*;
 pub use loader::load_scripted_aspects;
 pub use script_components::{ScriptComponentAppExt, ScriptComponents};
-pub use scripted_aspect::{part_from_json, part_to_json, ScriptedAspect};
+pub use scripted_aspect::{
+    part_from_json, part_to_json, PackageAttached, PackageDetached, ScriptedAspect,
+};
 
 /// Bevy plugin for exemplars. Adds [`SagaPlugin`], which aspects' formulas compile with, if
 /// it is not added yet.

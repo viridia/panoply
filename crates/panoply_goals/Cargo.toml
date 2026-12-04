@@ -7,11 +7,16 @@ edition = "2021"
 bevy = { workspace = true }
 panoply_actors = { workspace = true }
 panoply_core = { workspace = true }
+panoply_exemplar = { workspace = true }
 panoply_precinct = { workspace = true }
+panoply_saga = { workspace = true }
 panoply_scenery = { workspace = true }
 rand = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
+futures-lite = { workspace = true }
 rapier3d = { workspace = true }
 
 [lints.clippy]

@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN134d** Goal trees are written in SAGA, as behavior packages on an actor; F4 logs them.
 - **PAN134l** Tambry's fixtures and Sergeant Stone take the town's prefix, as `tambry.ivy.bed`.
 - **PAN134h** Actors patrol a path fixture by its label, rounding its corners rather than pivoting.
 - **PAN86b** Particles can be additive and hide with a cut-away fixture; faery's test fixtures work.

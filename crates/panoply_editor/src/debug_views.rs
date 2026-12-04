@@ -14,6 +14,7 @@ use panoply_core::{
     realm_physics::{collision_groups, group_filter},
     RealmPhysics, ToBevy, ToRapier, Viewpoint,
 };
+use panoply_goals::{dump_trees, Goals};
 use panoply_terrain::Parcel;
 use rapier3d::{
     pipeline::{DebugColor, DebugRenderBackend, DebugRenderMode, DebugRenderObject},
@@ -71,6 +72,11 @@ struct PhysicsGizmos;
 #[action(path = "debug_views.toggle_physics", output = bool, intent = Button)]
 pub struct TogglePhysics;
 
+/// Log the goal trees of each actor in the viewpoint's realm.
+#[derive(InputAction)]
+#[action(path = "debug_views.dump_goals", output = bool, intent = Button)]
+pub struct DumpGoals;
+
 /// Debug view shortcuts.
 #[derive(InputContext)]
 #[context(path = "debug_views", tick = Render)]
@@ -101,12 +107,37 @@ impl Plugin for DebugViewsPlugin {
         )))
         .add_context::<DebugViewControl>(|context| {
             context.bind::<TogglePhysics>(KeyCode::F3);
+            context.bind::<DumpGoals>(KeyCode::F4);
         })
         .add_systems(Startup, |mut commands: Commands| {
             commands.spawn((Name::new("DebugViewControl"), DebugViewControl));
         })
-        .add_systems(Update, (toggle_physics, draw_physics).chain());
+        .add_systems(Update, ((toggle_physics, draw_physics).chain(), dump_goals));
     }
+}
+
+fn dump_goals(
+    input: ContextActions<DebugViewControl>,
+    viewpoint: Res<Viewpoint>,
+    actors: Query<(Entity, &Actor, Option<&Name>), With<Goals>>,
+    mut commands: Commands,
+) {
+    if !input.fired::<DumpGoals>() {
+        return;
+    }
+    let shown: Vec<(Entity, String)> = actors
+        .iter()
+        .filter(|(_, actor, _)| Some(actor.realm) == viewpoint.realm)
+        .map(|(entity, _, name)| (entity, name.map_or(entity.to_string(), Name::to_string)))
+        .collect();
+    commands.queue(move |world: &mut World| {
+        if shown.is_empty() {
+            info!("No actor in the viewpoint's realm has goals");
+        }
+        for (actor, name) in shown {
+            info!("Goals of {name}:\n{}", dump_trees(world, actor));
+        }
+    });
 }
 
 fn toggle_physics(

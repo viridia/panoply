@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 use panoply_actors::PlayClip;
+use panoply_saga::Required;
 
 use crate::{BodyAction, Goal, GoalContext, GoalEval, GoalOutcome};
 
@@ -8,6 +9,7 @@ use crate::{BodyAction, Goal, GoalContext, GoalEval, GoalOutcome};
 #[reflect(Component, Default)]
 #[require(PoseState, GoalEval = GoalEval::of::<Pose>())]
 pub struct Pose {
+    #[reflect(@Required)]
     pub clip: String,
     #[reflect(default)]
     pub hold: Option<f32>,

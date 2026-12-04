@@ -6,6 +6,7 @@ use panoply_core::GameMode;
 
 use crate::{
     node_fields::{after_node, before_node, reset_node_fields, BeforeNode},
+    package::node_label,
     random::weight_problems,
 };
 
@@ -76,20 +77,22 @@ impl BodyAction {
 
 /// A goal type: a component of its immutable parameters, which requires its state (`State`) and
 /// its `GoalEval`.
-pub trait Goal: Component {
+pub trait Goal: Component + std::fmt::Debug {
     /// The goal's state, whose default is the state it starts or restarts in.
-    type State: Component + Default;
+    type State: Component + Default + std::fmt::Debug;
 
     /// Evaluates the goal on entity `node`.
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome;
 }
 
-/// How to evaluate and reset a goal, whatever its type: function pointers monomorphized for it,
-/// so the walk calls a node's goal without knowing its type.
+/// How to evaluate, reset and describe a goal, whatever its type: function pointers monomorphized
+/// for it, so the walk calls a node's goal without knowing its type.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct GoalEval {
     evaluate: fn(&mut GoalContext, Entity) -> GoalOutcome,
     reset: fn(&mut World, Entity),
+    /// The goal and its state, as they print: `Wait { delay: 1.0 } WaitState { started: None }`.
+    pub describe: fn(&World, Entity) -> Option<String>,
 }
 
 impl GoalEval {
@@ -98,6 +101,11 @@ impl GoalEval {
             evaluate: T::evaluate,
             reset: |world, node| {
                 world.entity_mut(node).insert(T::State::default());
+            },
+            describe: |world, node| {
+                let goal = world.get::<T>(node)?;
+                let state = world.get::<T::State>(node)?;
+                Some(format!("{goal:?} {state:?}"))
             },
         }
     }
@@ -208,7 +216,9 @@ fn evaluate_goals(world: &mut World, actor: Entity) {
                     action.take(&mut actor);
                 }
             }
-            GoalOutcome::Failed => warn!("Goal {root} of actor {actor} failed"),
+            GoalOutcome::Failed => {
+                warn!("Goal {} of actor {actor} failed", node_label(world, root));
+            }
             GoalOutcome::Satisfied | GoalOutcome::Waiting | GoalOutcome::Skipped => {}
         }
     }

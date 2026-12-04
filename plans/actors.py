@@ -922,11 +922,12 @@ def check_spears(driver):
 
 
 def check_guard_travels(driver):
-    """The test guardsman's goals, his tree in `panoply_goals`: while editing he holds still; in
-    play he walks to each corner of his path in turn, by a route (`RouteTo`), posing at the second
-    and the fourth, and round to the first again; back in editing he stands where he was placed,
-    with no route or pose. The order of goals, and arrival, are checked by `cargo test`. Checked by
-    eye in `guard.png`: he poses at the path's far corner."""
+    """The test guardsman's goals, his package's tree in `behaviors/playground.saga`, which
+    `panoply.goal_trees` dumps with its source lines: while editing he holds still; in play he
+    walks to each corner of his path in turn, by a route (`RouteTo`), posing at the second and the
+    fourth, and round to the first again; back in editing he stands where he was placed, with no
+    route or pose. The order of goals, and arrival, are checked by `cargo test`. Checked by eye in
+    `guard.png`: he poses at the path's far corner."""
     guard = "Actor:playground.guard.test"
 
     def clip():
@@ -964,6 +965,9 @@ def check_guard_travels(driver):
     placed = position()
     assert flat_distance(placed, GUARD) < 0.1, f"the guardsman stands at {placed}, not {GUARD}"
     assert clip() is None, f"the guardsman poses ({clip()}) while editing"
+    trees = driver.call("panoply.goal_trees", {"name": "playground.guard.test"}).get(guard, "")
+    assert "behaviors::playground::Guardsman:" in trees, f"the guardsman's trees: {trees!r}"
+    assert "@ behaviors/playground.saga:" in trees, f"no source lines in {trees!r}"
 
     driver.mode("Play")
     reach(0)

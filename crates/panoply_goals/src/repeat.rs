@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::{goal::subgoals, Goal, GoalContext, GoalEval, GoalOutcome};
+use crate::{goal::subgoals, package::node_label, Goal, GoalContext, GoalEval, GoalOutcome};
 
 /// Its child `count` times, or forever without one, the child reset between passes (R51). A
 /// failure fails it, and a skip skips it.
@@ -27,7 +27,10 @@ impl Goal for Repeat {
             return GoalOutcome::Failed;
         };
         let Some(&child) = subgoals(cx.world, node).first() else {
-            warn!("Repeat {node} has nothing to repeat");
+            warn!(
+                "Repeat {} has nothing to repeat",
+                node_label(cx.world, node)
+            );
             return GoalOutcome::Failed;
         };
         let mut restarted = false;
@@ -48,7 +51,10 @@ impl Goal for Repeat {
             }
             // Counted, the passes end; forever, a second pass that did nothing would be a third.
             if restarted && count.is_none() {
-                warn!("Repeat {node} passed through its goal without acting");
+                warn!(
+                    "Repeat {} passed through its goal without acting",
+                    node_label(cx.world, node)
+                );
                 return GoalOutcome::Waiting;
             }
             restarted = true;

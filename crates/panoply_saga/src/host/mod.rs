@@ -11,11 +11,13 @@ use bevy::{
     ecs::{
         component::{Component, Mutable},
         entity::Entity,
-        world::World,
+        world::{EntityWorldMut, World},
     },
+    log::error,
     platform::collections::HashMap,
     reflect::{
-        GetPath, PartialReflect, Reflect, TypeInfo, Typed, attributes::CustomAttributesBuilder,
+        FromReflect, GetPath, PartialReflect, Reflect, TypeInfo, Typed,
+        attributes::CustomAttributesBuilder,
     },
 };
 use smol_str::SmolStr;
@@ -220,6 +222,33 @@ pub struct HostState {
 
     /// The attributes an aspect's field may take.
     pub(crate) field_attributes: Vec<HostAttribute>,
+
+    /// The goal types a goal tree's nodes may name.
+    pub(crate) goals: Vec<HostGoal>,
+
+    /// The type of a goal node's `priority`, if goals have priorities.
+    pub(crate) goal_priority: Option<&'static TypeInfo>,
+}
+
+/// Marks a goal type's field that every node of the type must set, as
+/// `#[reflect(@Required)]`; a node that leaves it out fails to compile.
+#[derive(Reflect, Debug, Clone, Copy)]
+pub struct Required;
+
+/// The fields any goal node takes beyond its goal type's.
+pub const GOAL_NODE_FIELDS: [&str; 5] = ["when", "priority", "weight", "timeout", "cooldown"];
+
+/// A goal type, registered with [`HostState::add_goal`].
+#[derive(Debug, Clone)]
+pub struct HostGoal {
+    pub name: SmolStr,
+    pub info: &'static TypeInfo,
+    /// It picks among its children by their `weight`, which no other node's children take.
+    pub weighs_children: bool,
+    /// The goal at its defaults, which a node's fields are set on.
+    pub default: fn() -> Box<dyn Reflect>,
+    /// Inserts a value built from `default` on an entity, as the goal's component.
+    pub insert: fn(&mut EntityWorldMut, &dyn PartialReflect),
 }
 
 /// Adds an attribute, from its arguments, to the attributes being built. Each argument is a value
@@ -395,6 +424,69 @@ impl HostState {
     /// The interaction field `name`, if the host has added it.
     pub fn interaction_field(&self, name: &str) -> Option<&InteractionField> {
         self.interaction_fields.iter().find(|f| f.name == name)
+    }
+
+    /// Adds `name`, a goal type that a goal tree's nodes may name (`Pose { clip: "Wave" }`). Its
+    /// fields are read from `T`'s type info; a node sets them on `T`'s default.
+    ///
+    /// # Panics
+    ///
+    /// If a goal is already registered as `name`, or `T` has a field a node takes beyond its
+    /// type's ([`GOAL_NODE_FIELDS`]).
+    pub fn add_goal<T: Component + Reflect + FromReflect + Typed + Default>(
+        &mut self,
+        name: impl Into<SmolStr>,
+    ) {
+        self.add_goal_type::<T>(name.into(), false);
+    }
+
+    /// As [`Self::add_goal`], for a goal that picks among its children by their `weight`.
+    pub fn add_weighted_goal<T: Component + Reflect + FromReflect + Typed + Default>(
+        &mut self,
+        name: impl Into<SmolStr>,
+    ) {
+        self.add_goal_type::<T>(name.into(), true);
+    }
+
+    fn add_goal_type<T: Component + Reflect + FromReflect + Typed + Default>(
+        &mut self,
+        name: SmolStr,
+        weighs_children: bool,
+    ) {
+        assert!(
+            self.goal(&name).is_none(),
+            "Goal {name} is already defined."
+        );
+        if let TypeInfo::Struct(info) = T::type_info() {
+            for field in GOAL_NODE_FIELDS {
+                assert!(
+                    info.field(field).is_none(),
+                    "Goal {name} has a field {field}, which every node takes"
+                );
+            }
+        }
+        self.goals.push(HostGoal {
+            name,
+            info: T::type_info(),
+            weighs_children,
+            default: || Box::new(T::default()),
+            insert: |entity, value| match T::from_reflect(value) {
+                Some(goal) => {
+                    entity.insert(goal);
+                }
+                None => error!("{value:?} is not a {}", T::type_path()),
+            },
+        });
+    }
+
+    /// The goal type registered as `name`.
+    pub fn goal(&self, name: &str) -> Option<&HostGoal> {
+        self.goals.iter().find(|goal| goal.name == name)
+    }
+
+    /// Sets the type of a goal tree's `priority` field, an enum of bands written bare (`Social`).
+    pub fn set_goal_priority<T: Reflect + Typed>(&mut self) {
+        self.goal_priority = Some(T::type_info());
     }
 
     /// Whether member `index` is a component accessor.

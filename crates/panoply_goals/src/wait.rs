@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use panoply_saga::Required;
 
 use crate::{Goal, GoalContext, GoalEval, GoalOutcome};
 
@@ -7,6 +8,7 @@ use crate::{Goal, GoalContext, GoalEval, GoalOutcome};
 #[reflect(Component, Default)]
 #[require(WaitState, GoalEval = GoalEval::of::<Wait>())]
 pub struct Wait {
+    #[reflect(@Required)]
     pub delay: f32,
 }
 

@@ -1,16 +1,19 @@
 //! Actors' goals ([behavior.md](../../../docs/behavior.md)): trees of goal entities, rooted at an
 //! actor, that choose its body actions. A tree is evaluated when the actor's action finishes or
-//! fails, or at a wake a goal asked for, never every tick (R49), and only in play.
+//! fails, or at a wake a goal asked for, never every tick (R49), and only in play. The trees are
+//! declared in SAGA, by behavior packages.
 
 use bevy::prelude::*;
 use panoply_core::GameMode;
+use panoply_saga::SagaHostBuilder;
 
 mod contingent;
 mod destination;
 mod goal;
-mod instance_trees;
+mod inspect;
 mod look_at;
 mod node_fields;
+mod package;
 mod patrol;
 mod pose;
 mod random;
@@ -24,10 +27,12 @@ pub use goal::{
     BodyAction, Goal, GoalContext, GoalEval, GoalOf, GoalOutcome, GoalWake, Goals, SubgoalOf,
     Subgoals,
 };
+pub use inspect::dump_trees;
 pub use look_at::{LookAt, LookAtState};
 pub use node_fields::{
-    GoalCooldown, GoalCooldownEnded, GoalCooldownState, GoalTimeout, GoalTimeoutState,
+    GoalCooldown, GoalCooldownEnded, GoalCooldownState, GoalPriority, GoalTimeout, GoalTimeoutState,
 };
+pub use package::{add_goals, GoalPackage, GoalSource};
 pub use patrol::{Patrol, PatrolState};
 pub use pose::{Pose, PoseState};
 pub use random::{GoalRng, GoalWeight, Random, RandomLastPick, RandomState};
@@ -40,6 +45,10 @@ pub struct PanoplyGoalsPlugin;
 
 impl Plugin for PanoplyGoalsPlugin {
     fn build(&self, app: &mut App) {
+        match app.world_mut().get_resource_mut::<SagaHostBuilder>() {
+            Some(mut host) => add_goals(&mut host.0),
+            None => error!("PanoplyGoalsPlugin needs SagaPlugin added before it"),
+        }
         app.register_type::<GoalOf>()
             .register_type::<Goals>()
             .register_type::<SubgoalOf>()
@@ -50,6 +59,8 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<GoalCooldown>()
             .register_type::<GoalCooldownState>()
             .register_type::<GoalCooldownEnded>()
+            .register_type::<GoalPackage>()
+            .register_type::<GoalSource>()
             .register_type::<Contingent>()
             .register_type::<ContingentState>()
             .register_type::<LookAt>()
@@ -74,11 +85,13 @@ impl Plugin for PanoplyGoalsPlugin {
             .init_resource::<GoalRng>()
             .add_systems(OnEnter(GameMode::Play), goal::start_goals)
             .add_systems(OnExit(GameMode::Play), goal::stop_goals)
+            .add_systems(Startup, inspect::register)
             .add_systems(Update, goal::wake_goals.run_if(in_state(GameMode::Play)))
             .add_observer(goal::evaluate_new_tree)
             .add_observer(goal::evaluate_on_finished)
             .add_observer(goal::evaluate_on_failed)
-            .add_observer(instance_trees::spawn_instance_tree);
+            .add_observer(package::attach_package)
+            .add_observer(package::detach_package);
     }
 }
 

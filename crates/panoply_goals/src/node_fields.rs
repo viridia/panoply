@@ -5,6 +5,20 @@ use bevy::prelude::*;
 
 use crate::{BodyAction, GoalContext, GoalOutcome};
 
+/// The bands a tree's `priority` names (R47), lowest first.
+// TODO(PAN134b): a component on a tree's root, by which an actor's trees run.
+#[derive(Reflect, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+#[reflect(Default)]
+pub enum GoalPriority {
+    #[default]
+    Idle,
+    Health,
+    Social,
+    Mission,
+    Safety,
+    Ultimate,
+}
+
 /// Fails its node if the node runs longer than this, in seconds, stopping its body action.
 #[derive(Component, Reflect, Debug, Clone, Copy, Default)]
 #[reflect(Component, Default)]

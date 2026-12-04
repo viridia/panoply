@@ -1,0 +1,38 @@
+// The playground's test characters.
+
+// One of four poses, never the same twice running.
+task Flourish {
+    Random { no_repeat: true } [
+        Pose { clip: "Wave" },
+        Pose { clip: "Labor" },
+        Pose { clip: "StandPoint" },
+        Pose { clip: "StandGesture" },
+    ]
+}
+
+// The lair's test guardsman, `playground.guard.test`: rounds the corners of
+// `playground.path.test`, posing at two, the second a pose at random.
+aspect Guardsman for Actor {
+    goals {
+        Sequence { looping: true } [
+            Travel { to: Point([5.5, 0.02, 6.5]) },
+            Travel { to: Point([10.5, 0.1, 6.5]) },
+            Pose { clip: "Dance1", hold: 4 },
+            Travel { to: Point([10.5, 0.1, 2.5]) },
+            Travel { to: Point([5.5, 0.1, 2.5]) },
+            Flourish,
+        ],
+    }
+}
+
+// The goal lab's path actor, `lab.path.actor`: patrols `lab.path.square`, and at its end, by
+// `lab.path.signpost`, looks at the sign for a while.
+aspect PathWalker for Actor {
+    goals {
+        Sequence { looping: true } [
+            Patrol { path: "lab.path.square" },
+            LookAt { target: Point([13.66, 1.0, 216.05]) },
+            Wait { delay: 3 },
+        ],
+    }
+}

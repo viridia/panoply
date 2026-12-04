@@ -15,6 +15,7 @@ use super::{
     build::ModuleExprs,
     decl::{Scope, ScopeType},
     expr::FunctionBody,
+    goals::{GoalBuilder, collect_tasks},
     resolve_types::resolve_types,
     types::ExprType,
 };
@@ -40,7 +41,7 @@ fn aspect_key(path: &str, name: &str) -> Arc<str> {
 }
 
 /// The Rust type a field of type `typ` holds, if a field may have it.
-fn field_type_info(typ: &ExprType) -> Option<&'static TypeInfo> {
+pub(crate) fn field_type_info(typ: &ExprType) -> Option<&'static TypeInfo> {
     Some(match typ {
         ExprType::Boolean => bool::type_info(),
         ExprType::I32 => i32::type_info(),
@@ -174,8 +175,8 @@ fn requires(
         .collect()
 }
 
-/// A field an interaction sets, whose function [`build_aspects`] reserves and the builder then
-/// fills.
+/// A field an interaction sets, or a goal node's `when`, whose function [`build_aspects`]
+/// reserves and the builder then fills.
 pub(crate) struct InteractionFieldFn<'a> {
     pub(crate) aspect: Arc<AspectDecl>,
     /// The function's index in the module.
@@ -183,6 +184,8 @@ pub(crate) struct InteractionFieldFn<'a> {
     pub(crate) value: &'a ASTNode<'a>,
     pub(crate) ret: ExprType,
     pub(crate) effect: bool,
+    /// It is a goal's, whose error disables its aspect rather than failing the module (D108).
+    pub(crate) goal: bool,
 }
 
 /// The interactions `ast` declares, each field checked against the host's interaction type and
@@ -258,18 +261,23 @@ fn build_interactions<'a>(
     Ok(interactions)
 }
 
-/// Declares the module's aspects, in order, and returns the fields their interactions set.
+/// Declares the module's aspects, in order, and returns the fields their interactions set and
+/// the formulas their goal trees hold. An aspect whose goal trees fail to compile is left out,
+/// with its error, in the module's disabled aspects; `src` is the module's source, for its trees'
+/// source lines.
 pub(crate) fn build_aspects<'a>(
     host: &HostState,
     module: &mut ScriptModule,
     exprs: &mut ModuleExprs,
     ast_decls: &[&'a ASTNode<'a>],
+    src: &str,
 ) -> Result<Vec<InteractionFieldFn<'a>>, CompilationError> {
     let scope = Scope {
         parent: None,
         decls: &host.decls,
         scope_type: ScopeType::Host,
     };
+    let tasks = collect_tasks(host, ast_decls)?;
     let mut interaction_fields = Vec::new();
     // Every aspect the module declares, so that one can require another declared after it.
     let declared: Vec<&str> = ast_decls
@@ -286,9 +294,22 @@ pub(crate) fn build_aspects<'a>(
             kinds,
             fields: ast_fields,
             interactions: ast_interactions,
+            goals: ast_goals,
         }) = &ast_decl.kind
         else {
             continue;
+        };
+        // Built first, so that a failure takes back the functions it reserved.
+        let reserved = exprs.functions.len();
+        let mut goal_builder = GoalBuilder::new(host, &tasks, &module.path, src);
+        let goals = match ast_goals.map(|roots| goal_builder.build(roots, exprs)) {
+            None => Vec::new(),
+            Some(Ok(goals)) => goals,
+            Some(Err(err)) => {
+                exprs.functions.truncate(reserved);
+                module.disabled.push(((*name).into(), err));
+                continue;
+            }
         };
         if module.aspects.iter().any(|aspect| aspect.name == *name) {
             return Err(CompilationError::NameRedefinition(
@@ -336,6 +357,7 @@ pub(crate) fn build_aspects<'a>(
             kinds: kinds.iter().map(|kind| (*kind).into()).collect(),
             fields,
             interactions,
+            goals,
             module: OnceLock::new(),
         });
         interaction_fields.extend(fns.into_iter().map(|(index, value, ret, effect)| {
@@ -345,6 +367,18 @@ pub(crate) fn build_aspects<'a>(
                 value,
                 ret,
                 effect,
+                goal: false,
+            }
+        }));
+        // A goal's `when` is a formula run on the actor, as an interaction's is on its entity.
+        interaction_fields.extend(goal_builder.formulas.into_iter().map(|(index, value)| {
+            InteractionFieldFn {
+                aspect: aspect.clone(),
+                index,
+                value,
+                ret: ExprType::Boolean,
+                effect: false,
+                goal: true,
             }
         }));
         module.aspects.push(aspect);

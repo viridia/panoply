@@ -9,6 +9,8 @@ use panoply_actors::{
     PlayClip, RouteTo, TurnTo,
 };
 use panoply_core::GameMode;
+use panoply_exemplar::{Aspect, ScriptedAspect};
+use panoply_saga::{compile_module, HostState, NoImports, SagaHostBuilder, ScriptModule};
 use panoply_scenery::{
     precinct::Precinct, scenery_element::SceneryElement, MarkerPath, PRECINCT_SIZE_F,
 };
@@ -24,7 +26,8 @@ use crate::{
 /// An app in `mode`, with an actor.
 fn world_with_actor(mode: GameMode) -> (App, Entity) {
     let mut app = App::new();
-    // What spawning a scene needs, and the mode.
+    // What spawning a scene needs, the host goal types register on, and the mode.
+    app.insert_resource(SagaHostBuilder(HostState::new()));
     app.add_plugins((
         TaskPoolPlugin::default(),
         AssetPlugin::default(),
@@ -281,7 +284,7 @@ fn tree_despawns_with_its_actor() {
 #[require(FailsState, GoalEval = GoalEval::of::<Fails>())]
 struct Fails;
 
-#[derive(Component, Default)]
+#[derive(Component, Default, Debug)]
 struct FailsState;
 
 impl Goal for Fails {
@@ -952,4 +955,133 @@ fn a_tree_that_routes_nowhere_stops_its_actor() {
         .get::<ActorIntent>(actor)
         .map(|intent| intent.speed);
     assert_eq!(speed, Some(0.0));
+}
+
+/// A package as `behaviors/test.saga` declares it: a looping sequence using a task, and a timed
+/// wait.
+const PACKAGE: &str = r#"
+task Flourish {
+    Random [ Pose { clip: "Wave" }, Pose { clip: "Labor", weight: 2 } ]
+}
+
+aspect Guard for Actor {
+    goals {
+        Sequence { looping: true } [
+            Pose { clip: "Dance1", hold: 4 },
+            Flourish,
+        ],
+        Wait { delay: 1, timeout: 5 },
+    }
+}"#;
+
+/// The package `PACKAGE` declares, compiled against a host with the goal types.
+fn package() -> (std::sync::Arc<ScriptModule>, ScriptedAspect) {
+    let mut host = HostState::new();
+    crate::add_goals(&mut host);
+    let module = futures_lite::future::block_on(compile_module(
+        "behaviors/test.saga",
+        PACKAGE,
+        &host,
+        &NoImports,
+    ))
+    .unwrap()
+    .share();
+    let aspect =
+        ScriptedAspect::new(&module.aspects()[0], &bevy::reflect::TypeRegistry::new()).unwrap();
+    (module, aspect)
+}
+
+fn roots(app: &App, actor: Entity) -> Vec<Entity> {
+    app.world()
+        .get::<crate::Goals>(actor)
+        .map(|goals| goals.iter().collect())
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_package_spawns_its_trees_where_it_attaches() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let (_module, package) = package();
+    package.attach(&mut app.world_mut().entity_mut(actor));
+    app.world_mut().flush();
+    let first = roots(&app, actor);
+    assert_eq!(first.len(), 2);
+    for root in first.iter() {
+        let key = app.world().get::<crate::GoalPackage>(*root).unwrap();
+        assert_eq!(key.0, "behaviors::test::Guard");
+    }
+    // The trees run as the Rust-built ones do, the task expanded in place.
+    assert_eq!(playing(&app, actor), dance());
+    finish(&mut app, actor);
+    let clip = playing(&app, actor).map(|(clip, _)| clip);
+    assert!(
+        matches!(clip.as_deref(), Some("Wave" | "Labor")),
+        "{clip:?}"
+    );
+
+    // Attached again, as when the actor's aspects are applied again, it replaces its trees.
+    package.attach(&mut app.world_mut().entity_mut(actor));
+    app.world_mut().flush();
+    let second = roots(&app, actor);
+    assert_eq!(second.len(), 2);
+    assert!(first
+        .iter()
+        .all(|root| app.world().get_entity(*root).is_err()));
+    assert_eq!(playing(&app, actor), dance());
+
+    package.detach(&mut app.world_mut().entity_mut(actor));
+    app.world_mut().flush();
+    assert!(roots(&app, actor).is_empty());
+    assert_eq!(playing(&app, actor), None);
+}
+
+#[test]
+fn trees_dump_as_text() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let (_module, package) = package();
+    package.attach(&mut app.world_mut().entity_mut(actor));
+    app.world_mut().flush();
+    let dump = crate::dump_trees(app.world(), actor);
+    let lines: Vec<&str> = dump.lines().collect();
+    let expected = [
+        "behaviors::test::Guard:",
+        "  Sequence { looping: true } SequenceState { index: 0 } @ behaviors/test.saga:8:9",
+        "    Pose { clip: \"Dance1\", hold: Some(4.0) } PoseState { started: true, done: false } \
+         @ behaviors/test.saga:9:13",
+        "    Random { no_repeat: false } RandomState { chosen: None, failed: [], skipped: [] } \
+         @ behaviors/test.saga:3:5, via 10:13",
+        "      Pose { clip: \"Wave\", hold: None } PoseState { started: false, done: false } \
+         @ behaviors/test.saga:3:14, via 10:13",
+        "      Pose { clip: \"Labor\", hold: None } PoseState { started: false, done: false } \
+         weight 2 @ behaviors/test.saga:3:37, via 10:13",
+        "behaviors::test::Guard:",
+        "  Wait { delay: 1.0 } WaitState { started: Some(0.0) } timeout 5 s \
+         @ behaviors/test.saga:12:9",
+    ];
+    assert_eq!(lines, expected);
+}
+
+/// Every module in `assets/behaviors/` compiles against the goal types, disabling none of its
+/// packages.
+#[test]
+fn the_behavior_modules_compile() {
+    let mut host = HostState::new();
+    crate::add_goals(&mut host);
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/behaviors");
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let src = std::fs::read_to_string(&path).unwrap();
+        let name = format!("behaviors/{}", path.file_name().unwrap().to_string_lossy());
+        let module = futures_lite::future::block_on(compile_module(&name, &src, &host, &NoImports))
+            .unwrap_or_else(|err| panic!("{}", panoply_saga::format_error(&name, &src, &err)));
+        assert!(
+            module.disabled_aspects().is_empty(),
+            "{name}: {:?}",
+            module.disabled_aspects()
+        );
+        assert!(module
+            .aspects()
+            .iter()
+            .all(|aspect| !aspect.goals.is_empty()));
+    }
 }

@@ -19,6 +19,25 @@ use serde_json::{Map, Value};
 
 use crate::{Aspect, InstanceKind};
 
+/// A behavior package, a scripted aspect with goal trees, attached to `entity`, as it is again
+/// whenever the entity's aspects are applied, so that the trees spawned for it are replaced.
+#[derive(EntityEvent, Debug)]
+pub struct PackageAttached {
+    /// The actor.
+    pub entity: Entity,
+    /// The package's declaration, which holds its trees.
+    pub package: Arc<AspectDecl>,
+}
+
+/// The behavior package `key` detached from `entity`.
+#[derive(EntityEvent, Debug)]
+pub struct PackageDetached {
+    /// The actor.
+    pub entity: Entity,
+    /// The package's aspect key.
+    pub key: Arc<str>,
+}
+
 /// A scripted aspect with its authored values: its config, and the values its state starts
 /// from (D74). Attaching inserts the config as one component and, where the entity has none
 /// yet, the state as another; detaching removes the config and leaves the state.
@@ -227,6 +246,10 @@ impl Aspect for ScriptedAspect {
 
     fn attach(&self, entity: &mut EntityWorldMut) {
         let decl = self.decl().clone();
+        if !decl.goals.is_empty() {
+            let package = decl.clone();
+            entity.trigger(|entity| PackageAttached { entity, package });
+        }
         if decl.fields_of(false).next().is_some() {
             match self.config.try_clone() {
                 Some(config) => scripted::insert(entity, config),
@@ -243,6 +266,10 @@ impl Aspect for ScriptedAspect {
 
     fn detach(&self, entity: &mut EntityWorldMut) {
         scripted::remove(entity, &self.decl().key, false);
+        if !self.decl().goals.is_empty() {
+            let key = self.decl().key.clone();
+            entity.trigger(|entity| PackageDetached { entity, key });
+        }
     }
 
     fn clone_boxed(&self) -> Box<dyn Aspect> {

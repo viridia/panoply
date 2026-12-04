@@ -94,9 +94,9 @@ dropped, not deferred. Numbers are never reused.
 - **X16** Revisit `avian3d` (D22). *Gate:* avian merges multiple physics worlds (issue #935)
   with game entities kept in one ECS world, per-world spatial queries, and moving a body
   between worlds (an actor crossing a portal); and a release supports the Bevy in use.
-- **X17** The goals after PAN134's, as [behavior.md](behavior.md) designs them: wander, fixture use,
-  remarks, the goal inspector (R55), behavior packages, saves of goal state, and the testing tools.
-  *Gate:* PAN134d, trees in SAGA.
+- **X17** The goals after PAN134's, as [behavior.md](behavior.md) designs them: remarks, the
+  editor's goal inspector (R55) beyond the text dump, saves of goal state, and the testing tools.
+  *Gate:* PAN134j, the last of PAN134's parts.
 - **X20** Keep unknown aspects lossless (D25) in precincts: hold each as an opaque value that saves
   back unchanged, so the editor cannot drop data owned by a mod or module that is not loaded.
   Catalogs already keep them, since a save merges edits into the file (D73). faery's data does not

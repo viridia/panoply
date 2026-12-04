@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::{goal::subgoals, Goal, GoalContext, GoalEval, GoalOutcome};
+use crate::{goal::subgoals, package::node_label, Goal, GoalContext, GoalEval, GoalOutcome};
 
 /// Each child once, in order, never back (R51); with `looping`, from the first again once the last
 /// is satisfied, the children reset. A child that fails fails the sequence; one skipped is passed
@@ -50,7 +50,10 @@ impl Goal for Sequence {
                 // loop waits or acts. A wake asked for, by a goal cooling down, ends the wait.
                 if wrapped {
                     if !cx.wake_pending() {
-                        warn!("Looping sequence {node} passed through its goals without acting");
+                        warn!(
+                            "Looping sequence {} passed through its goals without acting",
+                            node_label(cx.world, node)
+                        );
                     }
                     return GoalOutcome::Waiting;
                 }

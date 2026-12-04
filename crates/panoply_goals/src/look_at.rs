@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 use panoply_actors::{faces, heading_toward, ActorMotion, TurnTo};
+use panoply_saga::Required;
 
 use crate::{BodyAction, Goal, GoalContext, GoalEval, GoalOutcome, GoalTarget};
 
@@ -9,6 +10,7 @@ use crate::{BodyAction, Goal, GoalContext, GoalEval, GoalOutcome, GoalTarget};
 #[reflect(Component, Default)]
 #[require(LookAtState, GoalEval = GoalEval::of::<LookAt>())]
 pub struct LookAt {
+    #[reflect(@Required)]
     pub target: GoalTarget,
 }
 

@@ -38,6 +38,7 @@ pub(crate) fn build_module_exprs<'e>(
     host: &HostState,
     module: &mut ScriptModule,
     ast: &ASTNode,
+    src: &str,
     arena: &'e Bump,
 ) -> Result<ModuleExprs<'e>, CompilationError> {
     let NodeKind::Module(ast_decls) = &ast.kind else {
@@ -45,15 +46,16 @@ pub(crate) fn build_module_exprs<'e>(
     };
     let mut exprs = ModuleExprs::default();
     create_decls(module, &mut exprs, ast_decls)?;
-    let interaction_fields = build_aspects(host, module, &mut exprs, ast_decls)?;
+    let interaction_fields = build_aspects(host, module, &mut exprs, ast_decls, src)?;
     resolve_decl_types(host, module, ast_decls)?;
     build_function_bodies(host, module, ast_decls, &mut exprs, arena)?;
     build_interaction_bodies(host, module, &interaction_fields, &mut exprs, arena)?;
     Ok(exprs)
 }
 
-/// Builds the function of each field the module's interactions set. Each names its aspect's
-/// fields bare, and reads the module's aspects through their accessors.
+/// Builds the function of each field the module's interactions set, and of each goal's `when`.
+/// Each names its aspect's fields bare, and reads the module's aspects through their accessors.
+/// A goal's that fails disables its aspect, leaving its function empty.
 fn build_interaction_bodies<'e>(
     host: &HostState,
     module: &mut ScriptModule,
@@ -61,47 +63,75 @@ fn build_interaction_bodies<'e>(
     exprs: &mut ModuleExprs<'e>,
     arena: &'e Bump,
 ) -> Result<(), CompilationError> {
+    let aspects = module.aspects.clone();
+    for field in fields {
+        let disabled = !module
+            .aspects
+            .iter()
+            .any(|aspect| Arc::ptr_eq(aspect, &field.aspect));
+        if disabled {
+            continue;
+        }
+        match build_interaction_body(host, module, &aspects, field, exprs, arena) {
+            Ok(function) => exprs.functions[field.index] = function,
+            Err(err) if field.goal => {
+                module
+                    .aspects
+                    .retain(|aspect| !Arc::ptr_eq(aspect, &field.aspect));
+                module.disabled.push((field.aspect.name.clone(), err));
+            }
+            Err(err) => return Err(err),
+        }
+    }
+    Ok(())
+}
+
+/// The function of one field [`build_interaction_bodies`] builds.
+fn build_interaction_body<'e>(
+    host: &HostState,
+    module: &mut ScriptModule,
+    aspects: &[Arc<AspectDecl>],
+    field: &InteractionFieldFn<'_>,
+    exprs: &mut ModuleExprs<'e>,
+    arena: &'e Bump,
+) -> Result<FunctionBody<'e>, CompilationError> {
     let host_scope = Scope {
         parent: None,
         decls: &host.decls,
         scope_type: ScopeType::Host,
     };
-    let aspects = module.aspects.clone();
-    for field in fields {
-        let mut aspect_decls = DeclTable::default();
-        for aspect_field in field.aspect.fields.iter() {
-            aspect_decls.insert(
-                aspect_field.name.clone(),
-                Decl {
-                    location: TokenLocation::default(),
-                    visibility: DeclVisibility::Public,
-                    typ: ExprType::from_type_info(aspect_field.info),
-                    kind: DeclKind::AspectField,
-                },
-            );
-        }
-        let module_scope = Scope {
-            parent: Some(&host_scope),
-            decls: &module.module_decls,
-            scope_type: ScopeType::Module,
-        };
-        let aspect_scope = Scope {
-            parent: Some(&module_scope),
-            decls: &aspect_decls,
-            scope_type: ScopeType::Aspect,
-        };
-        let mut builder = FunctionBuilder::new(host, &aspects, arena, &mut exprs.types);
-        builder.own_aspect = Some(field.aspect.clone());
-        builder.effect = field.effect;
-        // One list of reads for the module, which every function's indices name.
-        builder.scripted_reads = core::mem::take(&mut module.scripted_reads);
-        let body = builder.build_expr(field.value, &aspect_scope);
-        module.scripted_reads = core::mem::take(&mut builder.scripted_reads);
-        let body = body?;
-        builder.take_self_components(module);
-        exprs.functions[field.index] = builder.finish(body, field.ret.clone(), Vec::new())?;
+    let mut aspect_decls = DeclTable::default();
+    for aspect_field in field.aspect.fields.iter() {
+        aspect_decls.insert(
+            aspect_field.name.clone(),
+            Decl {
+                location: TokenLocation::default(),
+                visibility: DeclVisibility::Public,
+                typ: ExprType::from_type_info(aspect_field.info),
+                kind: DeclKind::AspectField,
+            },
+        );
     }
-    Ok(())
+    let module_scope = Scope {
+        parent: Some(&host_scope),
+        decls: &module.module_decls,
+        scope_type: ScopeType::Module,
+    };
+    let aspect_scope = Scope {
+        parent: Some(&module_scope),
+        decls: &aspect_decls,
+        scope_type: ScopeType::Aspect,
+    };
+    let mut builder = FunctionBuilder::new(host, aspects, arena, &mut exprs.types);
+    builder.own_aspect = Some(field.aspect.clone());
+    builder.effect = field.effect;
+    // One list of reads for the module, which every function's indices name.
+    builder.scripted_reads = core::mem::take(&mut module.scripted_reads);
+    let body = builder.build_expr(field.value, &aspect_scope);
+    module.scripted_reads = core::mem::take(&mut builder.scripted_reads);
+    let body = body?;
+    builder.take_self_components(module);
+    builder.finish(body, field.ret.clone(), Vec::new())
 }
 
 /// The typed tree of a formula, which reads the scripted aspects of `scripted` through their
@@ -206,8 +236,8 @@ fn create_decls(
                     "struct declarations",
                 ));
             }
-            // Declared by `build_aspects`.
-            NodeKind::Decl(ASTDecl::Aspect { .. }) => {}
+            // Declared by `build_aspects`, and tasks expanded where its goal trees use them.
+            NodeKind::Decl(ASTDecl::Aspect { .. } | ASTDecl::Task { .. }) => {}
             _ => return Err(CompilationError::ExpectDeclaration(ast_decl.location)),
         }
     }

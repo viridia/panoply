@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D149.**
+**Next: D150.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1298,3 +1298,10 @@ never reused.
   state names and own its imports: it is harder to type, with prose in quotes, harder to teach the
   language models that will write some dialogue, and it widens SAGA. Reversing it means rewriting
   every set. (PAN120a)
+- **D149** A goal type registers on the SAGA host with its default and a function inserting it
+  (`add_goal`), so a package compiles to finished goal values, its constants checked as it compiles,
+  and spawns without the type registry. The trees spawn through `PackageAttached` and
+  `PackageDetached`, which a scripted aspect with goals triggers, so `panoply_exemplar` knows
+  nothing of goals. Every application of an actor's aspects attaches its packages again, which
+  respawns their trees at their starting state; saves (PAN82) carry state across. Reversing it means
+  SAGA reading goal types through the registry, and the exemplar crate depending on goals. (PAN134d)

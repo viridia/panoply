@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 use panoply_actors::{ActorMotion, Pace, RouteTo};
+use panoply_saga::Required;
 
 use crate::{destination::Destination, BodyAction, Goal, GoalContext, GoalEval, GoalOutcome};
 
@@ -21,6 +22,7 @@ impl Default for GoalTarget {
 #[reflect(Component, Default)]
 #[require(TravelState, GoalEval = GoalEval::of::<Travel>())]
 pub struct Travel {
+    #[reflect(@Required)]
     pub to: GoalTarget,
     #[reflect(default)]
     pub pace: Pace,

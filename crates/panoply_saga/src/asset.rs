@@ -53,9 +53,17 @@ impl AssetLoader for ScriptModuleLoader {
         let src = str::from_utf8(&bytes)?;
         // TODO(PAN71): a resolver that loads imports through the load context.
         match compile_module(&path, src, self.host.get(), &NoImports).await {
-            Ok(module) => Ok(ScriptModuleAsset {
-                module: module.share(),
-            }),
+            Ok(module) => {
+                for (name, err) in module.disabled_aspects() {
+                    error!(
+                        "{}\nAspect {name} is disabled",
+                        format_error(&path, src, err)
+                    );
+                }
+                Ok(ScriptModuleAsset {
+                    module: module.share(),
+                })
+            }
             Err(err) => {
                 let message = format_error(&path, src, &err);
                 Err(ModuleLoaderError::Compilation(err, message))

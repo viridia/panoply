@@ -4870,6 +4870,7 @@ dependencies = [
  "panoply_actors",
  "panoply_core",
  "panoply_exemplar",
+ "panoply_goals",
  "panoply_nav",
  "panoply_overlays",
  "panoply_particles",
@@ -4902,12 +4903,17 @@ name = "panoply_goals"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "futures-lite",
  "panoply_actors",
  "panoply_core",
+ "panoply_exemplar",
  "panoply_precinct",
+ "panoply_saga",
  "panoply_scenery",
  "rand",
  "rapier3d",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -122,7 +122,35 @@ pub(crate) enum ASTDecl<'a> {
         kinds: &'a [&'a str],
         fields: &'a [&'a ASTAspectField<'a>],
         interactions: &'a [&'a ASTInteraction<'a>],
+        /// Its `goals { ... }` block, the roots of the trees it declares, if it has one.
+        goals: Option<&'a [&'a ASTGoalNode<'a>]>,
     },
+    /// `task Name(param: Type, param: Type = default) { node }`: a goal subtree that packages and
+    /// other tasks use with arguments.
+    Task {
+        name: &'a str,
+        params: &'a [&'a ASTTaskParam<'a>],
+        root: &'a ASTGoalNode<'a>,
+    },
+}
+
+/// A node of a goal tree: `Type { field: value, ... } [ child, ... ]`, the type a goal type or a
+/// task.
+#[derive(Debug)]
+pub(crate) struct ASTGoalNode<'a> {
+    pub(crate) location: TokenLocation,
+    pub(crate) type_name: &'a str,
+    pub(crate) fields: &'a [&'a ASTInteractionField<'a>],
+    pub(crate) children: &'a [&'a ASTGoalNode<'a>],
+}
+
+/// A task's parameter: `name: Type`, or `name: Type = default`.
+#[derive(Debug)]
+pub(crate) struct ASTTaskParam<'a> {
+    pub(crate) location: TokenLocation,
+    pub(crate) name: &'a str,
+    pub(crate) typ: &'a ASTNode<'a>,
+    pub(crate) default: Option<&'a ASTNode<'a>>,
 }
 
 /// `interaction name { field: value, ... }` in an aspect: a struct literal of the interaction
@@ -177,3 +205,5 @@ const _: () = assert!(!needs_drop::<ASTAttribute<'static>>());
 const _: () = assert!(!needs_drop::<ASTAspectField<'static>>());
 const _: () = assert!(!needs_drop::<ASTInteraction<'static>>());
 const _: () = assert!(!needs_drop::<ASTInteractionField<'static>>());
+const _: () = assert!(!needs_drop::<ASTGoalNode<'static>>());
+const _: () = assert!(!needs_drop::<ASTTaskParam<'static>>());

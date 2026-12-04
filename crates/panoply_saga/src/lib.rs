@@ -60,7 +60,10 @@ pub use compiler::{
 };
 pub use effect::EffectBuffer;
 pub use embed::{Formula, FormulaQueue, FormulaRef, ReflectFormula};
-pub use host::{AttributeBuild, FieldKind, HostAttribute, HostState, InteractionField};
+pub use host::{
+    AttributeBuild, FieldKind, GOAL_NODE_FIELDS, HostAttribute, HostGoal, HostState,
+    InteractionField, Required,
+};
 pub use plugin::{SagaHost, SagaHostBuilder, SagaPlugin};
 pub use reactive::{CellId, NativeMemo, ReactionPass, ReactionReads, Reactions};
 pub use sema::types::{ExprType, HostParam};
@@ -72,6 +75,7 @@ use std::{any::TypeId, sync::Arc};
 
 use scripted::AspectDecl;
 use sema::decl::{DeclKind, DeclTable};
+use smol_str::SmolStr;
 
 /// The output of a compilation, either a module or a formula.
 /// - a "module" is a standalone asset containing declarations (functions and variables)
@@ -100,6 +104,10 @@ pub struct ScriptModule {
 
     /// The scripted aspects read from `self`, once each.
     pub(crate) self_aspects: Vec<Arc<AspectDecl>>,
+
+    /// The aspects left out of [`Self::aspects`] by an error in their goal trees or a task they
+    /// use, by name, which fails them alone (D108).
+    pub(crate) disabled: Vec<(SmolStr, CompilationError)>,
 }
 
 impl ScriptModule {
@@ -121,6 +129,11 @@ impl ScriptModule {
     /// The aspects the module declares.
     pub fn aspects(&self) -> &[Arc<AspectDecl>] {
         &self.aspects
+    }
+
+    /// The aspects an error in their goal trees left out, by name, with the error.
+    pub fn disabled_aspects(&self) -> &[(SmolStr, CompilationError)] {
+        &self.disabled
     }
 
     /// The module, shared, with each aspect it declares pointing back to it, so that an aspect's

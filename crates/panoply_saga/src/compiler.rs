@@ -104,6 +104,25 @@ pub enum CompilationError {
     /// An assignment to a component's field that the host lets scripts read but not write.
     #[error("Scripts may read {1} but not write it")]
     NotWritable(TokenLocation, SmolStr),
+    /// A goal node names neither a goal type the host registers nor a task.
+    #[error("Unknown goal or task: {1}")]
+    UnknownGoal(TokenLocation, SmolStr),
+    /// A goal node's field is not a constant of the field's type.
+    #[error("{1} must be a constant of type {2}")]
+    NotAConstant(TokenLocation, SmolStr, SmolStr),
+    /// A node field where it means nothing: a `priority` below a root, a `weight` outside a
+    /// `Random`.
+    #[error("{1} is only taken {2}")]
+    MisplacedNodeField(TokenLocation, SmolStr, &'static str),
+    /// A task's use leaves out a parameter without a default, or a goal node a required field.
+    #[error("{1} needs {2}")]
+    MissingArgument(TokenLocation, SmolStr, SmolStr),
+    /// A task used within its own expansion.
+    #[error("Task {1} uses itself")]
+    RecursiveTask(TokenLocation, SmolStr),
+    /// A task's use with children, which only its declaration gives.
+    #[error("Task {1} takes no children")]
+    TaskWithChildren(TokenLocation, SmolStr),
     /// A broken invariant in the compiler: a bug, reported rather than panicking so that it
     /// fails one script, not the game.
     #[error("Internal compiler error: {1}")]
@@ -149,6 +168,12 @@ impl CompilationError {
             | CommandOutsideEffect(loc, _)
             | WriteToConfig(loc, _)
             | NotWritable(loc, _)
+            | UnknownGoal(loc, _)
+            | NotAConstant(loc, _, _)
+            | MisplacedNodeField(loc, _, _)
+            | MissingArgument(loc, _, _)
+            | RecursiveTask(loc, _)
+            | TaskWithChildren(loc, _)
             | Internal(loc, _) => *loc,
         }
     }
@@ -295,7 +320,7 @@ pub async fn compile_module(
     let ast_arena = Bump::new();
     let ast = formula_parser::module(src, &ast_arena).map_err(transform_parse_error)?;
     let expr_arena = Bump::new();
-    let exprs = build_module_exprs(host, &mut module, ast, &expr_arena)?;
+    let exprs = build_module_exprs(host, &mut module, ast, src, &expr_arena)?;
     gen_code(&mut module, &exprs, host)?;
     Ok(module)
 }

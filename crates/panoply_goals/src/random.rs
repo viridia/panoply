@@ -1,7 +1,9 @@
 use bevy::prelude::*;
 use rand::{rngs::SmallRng, RngExt, SeedableRng};
 
-use crate::{goal::subgoals, Goal, GoalContext, GoalEval, GoalOutcome, SubgoalOf};
+use crate::{
+    goal::subgoals, package::node_label, Goal, GoalContext, GoalEval, GoalOutcome, SubgoalOf,
+};
 
 /// One child, picked at random by its `GoalWeight` and re-picked on restart (R51). A child that
 /// fails or is skipped is put aside and another picked, in the same evaluation. Once none is left,
@@ -172,12 +174,14 @@ pub(crate) fn weight_problems(world: &World, root: Entity) -> Vec<String> {
         let parent = world.get::<SubgoalOf>(node).map(|parent| parent.0);
         if !parent.is_some_and(|parent| world.get::<Random>(parent).is_some()) {
             problems.push(format!(
-                "Goal {node} has a weight, but its parent is not a Random"
+                "Goal {} has a weight, but its parent is not a Random",
+                node_label(world, node)
             ));
         }
         if !weight.valid() {
             problems.push(format!(
-                "Goal {node} weighs {}, not a positive number; it weighs 1",
+                "Goal {} weighs {}, not a positive number; it weighs 1",
+                node_label(world, node),
                 weight.0
             ));
         }
