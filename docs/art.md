@@ -19,7 +19,7 @@ when done; numbers come from issues.md's counter.
   from PAN50's move to 5.2, which replaced Auto Smooth: comparing a wall's vertex count in the 3.5
   and 5.2 exports would tell, and if so other scenery may share it. A batch repair leaves out the
   stick walls, whose smooth shading looks good. Hard edges split the normals `outline.wesl` extrudes
-  along, so check the corners for cracks (PAN23).
+  along, so check the corners for cracks.
 - **I55** Two floors differ from faery's `floor-tiles.json`: `RoughStone` uses `rough-stone.png`
   with no raise where faery used `rough-stone-warm.png` raised 0.02, and `IceCavefloor` has
   `sides: false` where faery drew its sides. Which is meant is the author's call; the catalog keeps

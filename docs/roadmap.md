@@ -765,24 +765,7 @@ D111.
 
 ## Outlines and clips
 
-- **PAN23 Outlines from node extras.** Panoply outlines a mesh only when its material's extras set
-  `outline`; faery read the node's extras first, then the parent node's, then the material's, and
-  outlined every skinned mesh by default (`SkinnedModel.ts`, `ModelCatalog.ts`). Male hair, much
-  clothing and every prop set it on the node, so they have no outline. Read `GltfExtras` on the
-  mesh's entity and its parent before `GltfMaterialExtras`; decide whether skinned meshes keep
-  faery's default. `scripts/outlines.py` lists what changes. The playground's creature group (124,
-  22; `creatures.png` in `plans/actors.py`) shows the kreekin, outlined only by node. Weapons also
-  carry a hand-built `Outline` hull, which a node outline would extrude again. To see outlines while
-  editing, a Blender Python script, run once per `.blend`: after the Armature modifier on every
-  mesh, an Edge Split on sharp edges, then a Solidify (flipped normals, Even Thickness off, an
-  outline material with backface culling), its thickness driven by the object's `outline` property.
-  It shows two things: meshes with no outline, and sharp convex corners that need a bevel. The Edge
-  Split is for the second: `outline.wesl` extrudes along the exported normals, which split at sharp
-  edges and open cracks at hard corners, while a Solidify alone offsets along unsplit vertex normals
-  and would hide them. Check the preview against the game on one model with a hard corner, including
-  flat-shaded faces, which the Edge Split may not split. Exports must leave the hull out, with Apply
-  Modifiers on (D55), by a means this chunk settles.
-- **PAN24 Clip repairs.** With PAN23, as one Blender session. `Punch` keys `upper_arm.R` rolled
+- **PAN24 Clip repairs.** `Punch` keys `upper_arm.R` rolled
   about 140° from its roll in `Stand` (and 70-90° from the mirrored left arm), wringing the
   shoulder; the keys hold no quaternion sign flips, so the poses themselves are wrong. A Blender
   Python script rolls the bone back about its own axis on every key, by an angle judged in catwalk,
