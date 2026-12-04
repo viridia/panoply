@@ -573,18 +573,6 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134i Sigrid's day.** `ryba.sigrid` sweeps her house in holm-overland, as faery's `sigrid` did
-  by day (`behaviors/tambry.tsx`): a looping Sequence of a `UseBroom` subtree (`work.ts`) for her
-  area, `tambry.sigrid.sweep` (a circle of 2.7 m round her). UseBroom wanders, wields the broom,
-  sweeps, and puts it away.
-  - The sweep is a `Pose` of `WorkBroom` held 3 s, then a 1 s `Wait`, as faery's was.
-  - Her package is SAGA, and UseBroom a `task` taking the area, so philo and serela can take it in
-    theirs. Until PAN71's imports, UseBroom and the Tambry packages that use it share one module,
-    `behaviors/tambry.saga`.
-  - By day only in faery; here all the time. Her night, sleeping in `tambry.sigrid.bed`, needs
-    PAN121's clock, PAN134b's conditions and parking (PAN143a).
-  - Proved in `plans/actors.py`: she wanders within her area, wields the broom while she sweeps, and
-    holds none between sweeps.
 - **PAN134o Travel to a fixture.** `Travel`'s `to` takes the rest of `GoalTarget`
   ([behavior.md](behavior.md), Format): a fixture by its label, and `Mark`, the nearest of a
   fixture's marks of a name by route length, within `distance` (faery's `SceneryInteraction`, R79).
@@ -601,13 +589,12 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   (`StirringSpoon` and `KitchenStir`, `KitchenKnife` and `KitchenWork`), and constants learn to read
   config through an accessor, here of the fixture. Pushed off the mark, the actor puts the tool
   away, walks back and starts again. Proved on a lab actor at a cutting board, pushed off once.
-- **PAN134j Ivy's day.** *Needs:* PAN134i, PAN134p. `ivy` works the inn as faery's `ivy` did by day
+- **PAN134j Ivy's day.** *Needs:* PAN134p. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
-  (`tambry.ivy.sweep`, PAN134i's UseBroom) and standing at the counter (`tambry.ivy.counter`) for 10
-  s, then a 2 s wait. The counter is a Travel to a fixture named by its label. Her night is X157's,
-  and her conversation PAN120a's. Proved in `plans/actors.py`: within a few picks she works at two
-  different stations, each time standing at a use mark, facing the fixture, with its tool in hand.
+  (`tambry.ivy.sweep`, UseBroom in `behaviors/tambry.saga`) and standing at the counter
+  (`tambry.ivy.counter`) for 10 s, then a 2 s wait. The counter is a Travel to a fixture named by
+  its label. Her night is X157's, and her conversation PAN120a's.
 - **PAN134b Priorities and conditions.** Several trees on an actor, run in R47's priority bands,
   `GoalPriority` a component on a tree's root, since priority means nothing below it (one elsewhere
   is reported when the tree spawns; SAGA already rejects it as it compiles); a goal's `when`, at any

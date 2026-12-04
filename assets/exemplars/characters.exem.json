@@ -669,7 +669,8 @@
       },
       "Features": {
         "HairShortLocks": true
-      }
+      },
+      "behaviors::tambry::Sigrid": {}
     },
     "extends": "#Proto.HumanFemaleDress"
   },
