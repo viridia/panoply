@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN177** The interaction prompt leads with the interaction's icon, the cursor shown over it.
 - **PAN78d** Signs and stone plaques open to their carved text; text fields paste from other apps.
 - **PAN78a** Signposts can be read; their text is edited in a box that breaks lines, and logged.
 - **PAN176** Behind the system menu the scene lives on, but actors stand and wait until it closes.

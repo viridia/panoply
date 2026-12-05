@@ -7,7 +7,9 @@ use panoply_core::{
     realm_physics::{collision_groups, group_filter},
     GameScreen, OwnedColliders, RealmPhysics, ToBevy, ToRapier, ViewOverlay, GAME_UI_FONT,
 };
-use panoply_exemplar::{first_enabled, OwnedAspects, ScriptedInteraction};
+use panoply_exemplar::{
+    first_enabled, OwnedAspects, ScriptedInteraction, DEFAULT_INTERACTION_CURSOR,
+};
 use panoply_saga::SagaHost;
 use rapier3d::{
     parry::{query::details::ShapeCastOptions, shape::Cuboid},
@@ -18,7 +20,9 @@ use crate::{
     actor_animation::GESTURE_HOLD,
     actor_control::{PlayerControl, PlayerInteract},
     actor_physics::capsule,
-    heading_toward, Actor, ActorMotion, ActorScale, CollisionSize, PlayClip, PlayerActor, TurnTo,
+    heading_toward,
+    world_pick::cursor_image,
+    Actor, ActorMotion, ActorScale, CollisionSize, PlayClip, PlayerActor, TurnTo,
 };
 
 /// How far the probe reaches from the actor's axis: the default interaction distance (R92).
@@ -52,10 +56,14 @@ pub(crate) struct ProbedInteraction(Option<Probed>);
 #[derive(Resource, Default)]
 pub(crate) struct InteractionKey(Option<String>);
 
-/// The row showing the probed interaction, hidden when there is none: a keycap, when the
+/// The row showing the probed interaction, hidden when there is none: its icon, a keycap, when the
 /// interaction's control is bound, then the caption.
 #[derive(Component)]
 pub(crate) struct InteractionPrompt;
+
+/// The probed interaction's icon: the image of the cursor it names, so prompt and pointer agree.
+#[derive(Component)]
+pub(crate) struct InteractionPromptIcon;
 
 /// The keycap behind [`InteractionPromptKey`], not shown when the control is unbound.
 #[derive(Component)]
@@ -214,6 +222,15 @@ pub(crate) fn spawn_interaction_prompt(mut commands: Commands, asset_server: Res
         },
         children![
             (
+                Name::new("InteractionPromptIcon"),
+                InteractionPromptIcon,
+                ImageNode::default(),
+                Node {
+                    flex_shrink: 0.0,
+                    ..default()
+                },
+            ),
+            (
                 Name::new("InteractionPromptKeycap"),
                 InteractionPromptKeycap,
                 // Drawn over the padding too, which sets the key's name in from the rim.
@@ -270,6 +287,8 @@ pub(crate) fn update_interaction_prompt(
     key: Res<InteractionKey>,
     screen: Option<Res<State<GameScreen>>>,
     mut prompt: Single<&mut Visibility, With<InteractionPrompt>>,
+    mut icon: Single<&mut ImageNode, With<InteractionPromptIcon>>,
+    asset_server: Res<AssetServer>,
     mut keycap: Single<&mut Node, With<InteractionPromptKeycap>>,
     mut key_text: Single<&mut Text, With<InteractionPromptKey>>,
     mut caption: Single<
@@ -289,6 +308,13 @@ pub(crate) fn update_interaction_prompt(
         Some(_) if !screen_open => Visibility::Inherited,
         _ => Visibility::Hidden,
     };
+    if let Some(found) = &probed.0 {
+        let cursor = found
+            .interaction
+            .cursor()
+            .unwrap_or(DEFAULT_INTERACTION_CURSOR);
+        icon.image = asset_server.load(cursor_image(cursor));
+    }
     key_text.0 = match (&probed.0, &key.0) {
         (Some(_), Some(key)) => key.clone(),
         _ => String::new(),

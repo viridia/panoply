@@ -40,7 +40,9 @@ const CURSOR_IDLE_SECONDS: f32 = 1.;
 /// The cursor shown over the world when nothing there can be interacted with.
 const WORLD_CURSOR: &str = "pointer";
 
-/// Each cursor's name, its image, and the pixel of the image that points.
+/// Each cursor's name, its image, and the pixel of the image that points. The interaction prompt
+/// shows the same image as its icon. Faery's other cursors wait in `artwork/cursors/`, each to move
+/// to `assets/cursors/` with the interaction that first names it.
 const CURSORS: [(&str, &str, (u16, u16)); 5] = [
     (WORLD_CURSOR, "cursors/pointer.png", (2, 2)),
     (DEFAULT_INTERACTION_CURSOR, "cursors/hand.png", (5, 2)),
@@ -48,6 +50,20 @@ const CURSORS: [(&str, &str, (u16, u16)); 5] = [
     ("open-door", "cursors/door-open.png", (12, 16)),
     ("read", "cursors/read.png", (16, 15)),
 ];
+
+/// The image of the cursor called `name`, or of the default interaction cursor when no cursor has
+/// that name.
+pub(crate) fn cursor_image(name: &str) -> &'static str {
+    let image = |wanted: &str| {
+        CURSORS
+            .iter()
+            .find(|(name, ..)| *name == wanted)
+            .map(|(_, path, _)| *path)
+    };
+    image(name)
+        .or_else(|| image(DEFAULT_INTERACTION_CURSOR))
+        .unwrap_or_default()
+}
 
 /// The cursors that interactions can name.
 #[derive(Resource, Default)]

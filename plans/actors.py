@@ -662,7 +662,8 @@ def check_chest(driver):
     goes back to its idle once the reach has played; the prompt offers Close, and E shuts it. Locked, it offers nothing: no prompt, E leaves it shut, and the pointer is not
     over it. Walking away clears the prompt. Whether it is open is scripted state, which the
     remote protocol cannot read, so the prompts tell it, and the containers are found by their
-    `Lock`. Checked by eye in `chest_shut.png` and `chest_open.png`: the lid raised."""
+    `Lock`. Checked by eye in `chest_shut.png`: the prompt leads with the open chest's icon, as BRP
+    cannot read an image handle; and in `chest_open.png`: the lid raised."""
     rows = driver.call(
         "world.query",
         {

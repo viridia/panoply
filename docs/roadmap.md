@@ -255,12 +255,6 @@ carry over.
 
 ## Interaction
 
-- **PAN177 Prompt icon.** The interaction prompt leads with the interaction's icon, as faery's
-  `InteractionPrompt.tsx` did: icon, key, caption, a gap between each. The key and caption stay as
-  they are; only the icon is new. The icon is the image its `cursor` names, from `world_pick.rs`'s
-  table, so prompt and pointer agree, and `hand.png` when it names none. The images still in
-  `artwork/cursors/` move to `assets/cursors/` with the interactions that first name them. Checked
-  where `plans/actors.py` already reads the prompt at the chest: its icon is the chest's.
 - **PAN125 Presence, idle and derived fields.** D123's two native aspects, each embedding a formula,
   and their first source of logic longer than a line: `Presence { when }`, read by the native
   present component (D105) in place of the conditions D106 combined, and `Idle { clip }`, naming a
