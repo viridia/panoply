@@ -358,6 +358,21 @@ carry over.
   `assets/documents/`. A carried book waits on PAN150's items, so until then a document is read off
   scenery: a lectern, a notice board, a book on a table.
 
+- **PAN78d Reader: signs and plaques.** `Writing` gains a style, `sign` by default or `plaque`;
+  `read` opens the reader, a `GameScreen` of its own, with PAN128's transitions, and Escape closes
+  it. A style is a `bsn!` scene as the Game UI thread has it, not faery's code, which hard-coded its
+  five frames in `frameStyles` (`BookReader.tsx`): its background art and where the text sits. Both
+  are in Cinzel (OFL, Google Fonts), a heavy carved serif, as faery's were, centred, the title
+  larger. faery cut the letters in with stacked CSS shadows (`BookReader.css.ts`); a `TextShadow` is
+  one per text, so two texts on one layout give a dark shadow above left and a light one below. The
+  text fits one face: no pages, no scrolling. A sign's text is Markdown, read by `pulldown-cmark`,
+  proposed in the chunk over a hand-written parser, which goes wrong on emphasis and escapes: `#`
+  its title, paragraphs as written, and a line break within a paragraph kept (its soft break), since
+  a sign is lettered line by line; so `# All Washed Up` over `Laundry and Dye Services` is a title
+  and a line, and a plain phrase is one paragraph. What signs leave out, emphasis among it, is
+  ignored. Quotes are straight in the text and curled by its smart punctuation
+  (`ENABLE_SMART_PUNCTUATION`), which also makes `--` an en dash and `...` an ellipsis. The play
+  plan reads the signpost and closes it.
 - **PAN78b Documents.** The text is a Markdown file (D143, `*.doc.md` in `assets/documents/`), not
   an exemplar, loaded as an asset and checked by `cargo test` on the documents already there: `#`
   its title, `##` a heading, paragraphs as written, `*` emphasis. YAML frontmatter (`title`,
@@ -370,34 +385,23 @@ carry over.
   by a class (`# Reward Offered {.center}`); a paragraph is aligned by a blockquote opening with a
   marker in the GitHub alert form, `> [!CENTER]` or `> [!RIGHT]` (a signature), and a blockquote
   without one is a quotation. faery's book held a `quest` and `gostage`; here the quest watches for
-  the book being read, so the file holds only text. The parser is proposed in the chunk:
-  `pulldown-cmark`, ignoring what the subset leaves out, over a hand-written one, which goes wrong
-  on emphasis and escapes. Its heading attributes (`ENABLE_HEADING_ATTRIBUTES`) give the labels and
-  classes; its alerts (`ENABLE_GFM`) know only GitHub's five kinds, so a marker of ours arrives as a
-  plain blockquote whose first text, possibly split across events, reads `[!RIGHT]`. Quotes are
-  straight in the files and curled by its smart punctuation (`ENABLE_SMART_PUNCTUATION`), which also
-  makes `--` an en dash and `...` an ellipsis. The parser also reads a `Writing`'s inline text, a
-  sign's, in the same subset, except that a line break within a paragraph is kept
-  (`pulldown-cmark`'s soft break), since a sign is lettered line by line; so `# All Washed Up` over
-  `Laundry and Dye Services` is a title and a line, and a plain phrase is one paragraph.
+  the book being read, so the file holds only text. It is read by PAN78d's parser, keeping emphasis,
+  without its kept line breaks. Its heading attributes (`ENABLE_HEADING_ATTRIBUTES`) give the labels
+  and classes; its alerts (`ENABLE_GFM`) know only GitHub's five kinds, so a marker of ours arrives
+  as a plain blockquote whose first text, possibly split across events, reads `[!RIGHT]`. `sign` and
+  `plaque` centre their text unless a marker says otherwise.
 - **PAN78c Corath Italic.** Emphasis is an italic Corath, a slanted copy that `font_corath.py`
   builds; there is no bold.
-- **PAN78d Reader.** *Needs:* PAN78b, PAN78c. `Writing` gains a document entry and a page style
-  (faery's book aspect opened its content in a frame, `codex` by default); `read` opens the reader,
-  a `GameScreen` of its own, with PAN128's transitions. A style is a `bsn!` scene as the Game UI
-  thread has it, not faery's code, which hard-coded its five frames in `frameStyles`
-  (`BookReader.tsx`): its background art, where the text sits, its column width and count, and the
-  arrows' colour. Titles and headings are in Fondamento (OFL, Google Fonts), for now (I126). One
-  style, `codex`, two pages facing: text broken into pages, turned by arrow widgets and by keys, and
-  Escape closing. The play plan reads a book and turns a page.
-- **PAN78e Page styles and sounds.** *Needs:* PAN78d. faery's other four frames (`parchment`,
-  `plaque`, `scroll`, `sign`), each style setting whether pages turn sideways or scroll, its face,
-  and its open, page and close sounds. `sign` and `plaque` are in Cinzel (OFL, Google Fonts), a
-  heavy carved serif, as faery's were, with its cut-in shadow (`BookReader.css.ts`); `parchment` is
-  in Felipa (OFL, Google Fonts), the free face nearest faery's Quill, a handwriting still legible;
-  the sounds are faery's `book-page-turn.ogg` and `scroll-page-turn.ogg`, in `los-assets/src/sfx/`.
-  A sign opens in `sign`, whether its text is a phrase or a document. `sign` and `plaque` centre
-  their text unless a marker says otherwise, so a sign's inline text needs none.
+- **PAN78e Books.** *Needs:* PAN78b, PAN78c, PAN78d. `Writing` gains a document entry, shown in
+  place of its text, and a style, `codex`, two pages facing: text broken into pages, turned by arrow
+  widgets and by keys, the arrows coloured by the style. Titles and headings are in Fondamento (OFL,
+  Google Fonts), for now (I126). A sign opens in its own style, whether its text is a phrase or a
+  document. The play plan reads a book and turns a page.
+- **PAN78f Parchment, scroll and sounds.** *Needs:* PAN78e. faery's `parchment` and `scroll` frames,
+  each style setting whether pages turn sideways or scroll (a plaque too long for its face scrolls),
+  and its open, page and close sounds. `parchment` is in Felipa (OFL, Google Fonts), the free face
+  nearest faery's Quill, a handwriting still legible; the sounds are faery's `book-page-turn.ogg`
+  and `scroll-page-turn.ogg`, in `los-assets/src/sfx/`.
 
 ## Editor
 

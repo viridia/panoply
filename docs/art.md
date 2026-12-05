@@ -39,6 +39,6 @@ when done; numbers come from issues.md's counter.
 - **I124** Sigrid's broom goes through her skirt as she walks carrying it (PAN134r): the item's
   model hangs from `weapon.L` with nothing to offset it, so the fix is a slight twist in Blender,
   checked against the walk clips. I4 would show it without a trip to Tambry.
-- **I126** Judge Fondamento as the reader's heading face once PAN78d shows a book, in its frame at
+- **I126** Judge Fondamento as the reader's heading face once PAN78e shows a book, in its frame at
   reading size beside Corath, against Alegreya and Almendra (Google Fonts). Which heading suits
   which body is the hard part: the books should look like an artisan's work, not a machine's.
