@@ -64,9 +64,7 @@ impl Goal for Unequip {
     type State = UnequipState;
 
     fn evaluate(cx: &mut GoalContext, _node: Entity) -> GoalOutcome {
-        cx.world
-            .entity_mut(cx.actor)
-            .despawn_related::<Wielding>();
+        cx.world.entity_mut(cx.actor).despawn_related::<Wielding>();
         GoalOutcome::Satisfied
     }
 }

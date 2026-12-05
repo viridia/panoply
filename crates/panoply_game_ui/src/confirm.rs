@@ -2,7 +2,7 @@
 //!
 //! Its owner observes [`Confirmed`] and `RequestClose` on it, as both bubble up to its root: the
 //! confirming button sends both, the cancelling one and Escape only `RequestClose`, which the owner
-//! answers by despawning it.
+//! answers by closing it (`CloseDialogExt`).
 
 use bevy::{
     prelude::*,

@@ -26,6 +26,7 @@ mod wait;
 mod wander;
 
 pub use contingent::{Contingent, ContingentState};
+pub use equip::{Equip, EquipState, Unequip, UnequipState};
 pub use goal::{
     BodyAction, Goal, GoalContext, GoalEval, GoalOf, GoalOutcome, GoalWake, Goals, SubgoalOf,
     Subgoals,
@@ -44,7 +45,6 @@ pub use sequence::{Sequence, SequenceState};
 pub use travel::{GoalTarget, Travel, TravelState};
 pub use wait::{Wait, WaitState};
 pub use wander::{Wander, WanderState};
-pub use equip::{Equip, EquipState, Unequip, UnequipState};
 
 pub struct PanoplyGoalsPlugin;
 

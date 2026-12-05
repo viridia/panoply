@@ -8,7 +8,7 @@ use bevy::{
 use bevy_action_map::prelude::*;
 use panoply_core::{GameMode, QuitRequest};
 
-use crate::{styles::ColumnDialogStyle, ConfirmDialog, Confirmed, DialogButton};
+use crate::{styles::ColumnDialogStyle, CloseDialogExt, ConfirmDialog, Confirmed, DialogButton};
 
 /// Opens the system menu.
 #[derive(InputAction)]
@@ -40,7 +40,8 @@ impl Plugin for SystemMenuPlugin {
     }
 }
 
-/// While a dialog is open it takes every key, so Escape closes it instead.
+/// While a dialog is open it takes every key, so Escape closes it instead; while it closes, the
+/// menu stays and is not opened again.
 fn open_system_menu(
     input: ContextActions<GameMenuControl>,
     menus: Query<(), With<SystemMenu>>,
@@ -58,7 +59,7 @@ fn system_menu() -> impl Scene {
         }
         #SystemMenu
         SystemMenu
-        on(despawn_closed)
+        on(close_requested)
     }
 }
 
@@ -82,7 +83,7 @@ fn quit_confirmation() -> impl Scene {
             @confirm: {String::from("Quit")},
         }
         #QuitConfirmation
-        on(despawn_closed)
+        on(close_requested)
         on(quit)
     }
 }
@@ -106,6 +107,6 @@ fn quit(_confirmed: On<Confirmed>, mut requests: MessageWriter<QuitRequest>) {
 }
 
 /// Observes a dialog's root, where its `RequestClose` arrives.
-fn despawn_closed(close: On<RequestClose>, mut commands: Commands) {
-    commands.entity(close.event_target()).despawn();
+fn close_requested(close: On<RequestClose>, mut commands: Commands) {
+    commands.entity(close.event_target()).close_dialog();
 }

@@ -17,9 +17,10 @@
   tagged `editor`: `scenery.py`, `properties.py`, `terrain.py`, `realm.py`.
 - Parcels: those outside the view are hidden, and so are their ground meshes, but stay cached;
   once `goto` returns, the readiness survey shows nothing pending.
-- System menu: in play, Escape opens it and closes it again; its Quit swaps it for the quit
-  confirmation, whose Cancel returns to play; screenshots of each (`system_menu`,
-  `quit_confirmation`). The plan then quits through the menu, confirming with Enter.
+- System menu: in play, Escape opens it and closes it again, each over a moment; its Quit swaps it
+  for the quit confirmation, whose Cancel returns to play; screenshots of each at rest
+  (`system_menu`, `quit_confirmation`). The plan then quits through the menu, confirming with
+  Enter.
 
 Settings start empty, so the panel starts hidden.
 """
@@ -90,23 +91,29 @@ def run(driver):
     system_menu(driver)
 
 
+#: Seconds after a dialog spawns by which it has opened, with margin (`OPEN_SECS` is 0.18).
+OPENED = 0.4
+
+
 def system_menu(driver):
     """Escape in play opens the system menu, whose Quit asks first; the plan ends by quitting."""
     driver.goto(SPOT, 20.0)
     driver.mode("Play")
     driver.key("Escape")
     driver.present("SystemMenu")
-    # Bevy's modal moves focus to a button a moment after it opens.
-    driver.seconds(0.3)
+    # A dialog opens over a moment, drawn offscreen, so it takes clicks, and its nodes are where
+    # they show, only once open.
+    driver.seconds(OPENED)
     driver.screenshot("system_menu")
     driver.key("Escape")
     driver.absent("SystemMenu")
 
     driver.key("Escape")
+    driver.seconds(OPENED)
     driver.click("SystemMenu/Quit")
     driver.present("QuitConfirmation")
     driver.absent("SystemMenu")
-    driver.seconds(0.3)
+    driver.seconds(OPENED)
     driver.screenshot("quit_confirmation")
     driver.click("QuitConfirmation/Cancel")
     driver.absent("QuitConfirmation")
@@ -114,9 +121,10 @@ def system_menu(driver):
 
     # The confirming button, last, has focus, so Enter quits.
     driver.key("Escape")
+    driver.seconds(OPENED)
     driver.click("SystemMenu/Quit")
     driver.present("QuitConfirmation")
-    driver.seconds(0.3)
+    driver.seconds(OPENED)
     driver.exits("Enter")
 
 

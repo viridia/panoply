@@ -1,5 +1,5 @@
-//! Dialog styles: each a modal scene, a barrier dimming the game with the frame centred on it,
-//! the contents a dialog gives laid out inside the frame.
+//! Dialog styles: each a modal scene, its frame centred on the window over a barrier dimming the
+//! game, the contents a dialog gives laid out inside the frame.
 //!
 //! The art is exported at 192 dpi, twice the logical pixel, so each piece is drawn at half its size
 //! in pixels, and a sliced frame's corners at half scale (`max_corner_scale`). Each piece carries
@@ -10,8 +10,9 @@ use bevy::{
     scene::{bsn, bsn_list, Scene, SceneComponent, SceneList},
     sprite::{BorderRect, TextureSlicer},
     ui::widget::NodeImageMode,
-    ui_widgets::{ModalDialog, ModalDialogBarrier},
 };
+
+use crate::{DialogTransition, ModalBarriers, ModalDialog};
 
 /// Logical pixels per pixel of the art.
 const ART_SCALE: f32 = 0.5;
@@ -20,7 +21,9 @@ const ART_SCALE: f32 = 0.5;
 const BARRIER_COLOR: Color = Color::srgba(0., 0., 0., 0.33);
 
 /// Above the game's UI, and one below feathers' menus, as feathers' own dialogs are.
-const MODAL_Z: i32 = 99;
+const DIALOG_Z: i32 = 99;
+/// Below its dialog.
+const BARRIER_Z: i32 = 98;
 
 /// The column frame's middle, nine-sliced: `column-dialog-middle.png`, 672 by 660 pixels.
 const COLUMN_FRAME: &str = "modals/column-dialog-middle.png";
@@ -78,7 +81,7 @@ impl ColumnDialogStyle {
         let top = COLUMN_TOP_SIZE * ART_SCALE;
         let bottom = COLUMN_BOTTOM_SIZE * ART_SCALE;
         bsn! {
-            @barrier()
+            @modal()
             Children [
                 // The frame is never smaller than its art, which would shrink its corners.
                 Node {
@@ -87,7 +90,6 @@ impl ColumnDialogStyle {
                     min_height: px(size.y),
                     padding: UiRect::axes(px(COLUMN_INSIDE.x), px(COLUMN_INSIDE.y)),
                 }
-                ModalDialog
                 ImageNode {
                     image: COLUMN_FRAME,
                     image_mode: {NodeImageMode::Sliced(TextureSlicer {
@@ -148,7 +150,7 @@ impl ConfirmDialogStyle {
     pub fn scene(props: DialogStyleProps) -> impl Scene {
         let size = CONFIRM_FRAME_SIZE * ART_SCALE;
         bsn! {
-            @barrier()
+            @modal()
             Children [
                 Node {
                     flex_direction: FlexDirection::Column,
@@ -157,7 +159,6 @@ impl ConfirmDialogStyle {
                     height: px(size.y),
                     padding: UiRect::all(px(CONFIRM_PADDING)),
                 }
-                ModalDialog
                 ImageNode { image: CONFIRM_FRAME }
                 Children [ {props.contents} ]
             ]
@@ -165,21 +166,32 @@ impl ConfirmDialogStyle {
     }
 }
 
-/// The root of every style: covers the window, dims the game, takes clicks outside the frame
-/// (which close the dialog), and centres the frame.
-fn barrier() -> impl Scene {
+/// The root of every style: sized to the window (`modal`), centring the frame, letting clicks
+/// outside the frame through to its barrier, which dims the game and closes the dialog when
+/// clicked. Both start hidden; the transition shows them.
+fn modal() -> impl Scene {
     bsn! {
         Node {
             position_type: PositionType::Absolute,
-            left: px(0),
-            right: px(0),
-            top: px(0),
-            bottom: px(0),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
         }
-        ModalDialogBarrier
-        GlobalZIndex(MODAL_Z)
-        BackgroundColor(BARRIER_COLOR)
+        ModalDialog
+        DialogTransition
+        GlobalZIndex(DIALOG_Z)
+        Pickable::IGNORE
+        Visibility::Hidden
+        ModalBarriers [
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(0),
+                right: px(0),
+                top: px(0),
+                bottom: px(0),
+            }
+            GlobalZIndex(BARRIER_Z)
+            BackgroundColor(BARRIER_COLOR)
+            Visibility::Hidden
+        ]
     }
 }

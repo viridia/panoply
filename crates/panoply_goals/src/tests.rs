@@ -666,7 +666,11 @@ fn equip_holds_its_item_after_it_runs() {
     assert_eq!(held(&app, actor), 1);
     finish(&mut app, actor);
     assert_eq!(playing(&app, actor), wave());
-    assert_eq!(held(&app, actor), 1, "taken up again though held, or put away");
+    assert_eq!(
+        held(&app, actor),
+        1,
+        "taken up again though held, or put away"
+    );
 }
 
 #[test]
@@ -713,7 +717,11 @@ fn unequip_does_not_return_a_contingent_to_its_equip() {
     );
     assert_eq!(held(&app, actor), 0);
     finish(&mut app, actor);
-    assert_eq!(held(&app, actor), 0, "taken up again, the Contingent returned to its Equip");
+    assert_eq!(
+        held(&app, actor),
+        0,
+        "taken up again, the Contingent returned to its Equip"
+    );
 }
 
 #[test]

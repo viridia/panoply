@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN175.**
+**Next: PAN176.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -199,34 +199,18 @@ carry over.
   inset borders (3 px and 0.3 px, a CSS `filter`), which Bevy's UI lacks; a `BoxShadow` may stand
   in. Its hover, focus and disabled looks are a style sheet, so it meets X103's gate and builds
   [widget-styles.md](widget-styles.md)'s first slice. Proved on PAN126's menu.
-- **PAN128 Dialog transitions.** A modal dialog fades and scales as it opens and closes, proved on
-  PAN126's system menu and confirmation, which move to Panoply's fork of `bevy_ui_widgets`' modal
-  (D155); the editor's feathers dialogs keep Bevy's, opening and closing at once. Fading each node
-  looks wrong where parts overlap, so the frame is drawn to an offscreen image, and the image fades
-  and scales: a `CompositeLayer` component, on a root only. The frame is offscreen only while it
-  animates, taking no input then, and drawn directly at rest. Bevy is unchanged.
-  - The frame is the dialog's root, and the barrier hangs off it by a relation of the fork's: Bevy
-    honours a `UiTargetCamera` only on a root, and the barrier stays in the main UI, unscaled,
-    blocking clicks across the window while the frame shrinks. The fork handles Escape on the frame
-    and sends a barrier click's `RequestClose` to its frame, so events in the dialog and the owner's
-    `RequestClose` observer meet there. The frame's `GlobalZIndex` lies above the barrier's and
-    below the menus'. The frame carries no `Dialog` of Bevy's, whose stack would take it for a
-    floating window and set its z.
-  - The frame sits in a root sized in `px` to the window's logical size, which centres it and lays
-    out the same against any target, so nothing in it uses `vw` or `vh`. Opening spends one frame
-    hidden, laying out. The buffer is then the frame's size, padded for its shadow and outline, and
-    the root is offset by minus the frame's position, so the frame lands at the buffer's origin; the
-    image target's scale factor is the window's. The image is an `ImageNode` at the frame's measured
-    position. The buffer holds premultiplied colour, which `ImageNode` multiplies by alpha again,
-    but only translucent colour darkens: the black shadow is exact, and the antialiased edges fade
-    from a black outline. Only if a fringe shows, or pops where drawing turns direct, a `UiMaterial`
-    blending premultiplied (`One, OneMinusSrcAlpha`), if its pipeline can set the blend state.
-  - `RequestClose` starts the close, through a helper the dialogs call in place of despawning, which
-    marks the dialog closing, a state apart from exited, or despawns at once a dialog with no
-    transition. When the animation ends the dialog has exited, and the frame, barrier, camera and
-    image despawn; a closing dialog keeps focus until then. Opening sets focus without making it
-    visible, unlike Bevy's modal (X57).
-  - `CompositeLayer` below a root is X161; the upstream tickets, X162.
+- **PAN175 Directional focus.** The arrows and the d-pad move focus between the game's widgets, and
+  the gamepad's south button activates the focused one, as Enter does; Tab stays, for the keyboard.
+  Proved on the system menu and the quit confirmation. Bevy's two navigators share `InputFocus` and
+  bind different keys, so both are installed: `TabNavigationPlugin` (today only through the editor's
+  `FeathersPlugins`, so the game adds it itself) and `DirectionalNavigationPlugin`, which binds no
+  input, the mapper's actions calling Bevy's `AutoDirectionalNavigator` as it is. It picks
+  candidates by camera and visibility alone, not by modal group (bevy#21679), which is enough while
+  only menus take focus and the HUD takes none; scoping is X187.
+  - A dialog names the widget it starts on, in place of the last focusable, which is Quit in both
+    dialogs today. When focus is visible (always in game menus, or once a key or the d-pad has moved
+    it) is decided in the chunk; the focused `DialogButton` shows a plain outline until PAN127's
+    focus ring.
 - **PAN167 Map generator.** A tool that draws a realm's map image offline from its precincts, as
   faery's `genmap-cli` drew `holm-overland.map.png` from faery's map data, which Panoply no longer
   has; the image's colours are then remapped for an antique look. Its language is proposed in the

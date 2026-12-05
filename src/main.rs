@@ -106,6 +106,10 @@ fn main() {
         // WorldInspectorPlugin::new(),
     ));
 
+    // The game's modal, a fork of Bevy's (D155), traps keys as Bevy's does.
+    app.register_required_components::<panoply_game_ui::ModalDialog, widget_keys::ModalDialogFocus>(
+    );
+
     #[cfg(feature = "editor")]
     app.add_plugins(panoply_editor::EditorPlugins);
 

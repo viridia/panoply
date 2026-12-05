@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X187.**
+**Next: X188.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -888,12 +888,19 @@ dropped, not deferred. Numbers are never reused.
   resumes its clip, rather than its `Contingent` putting the tool away and travelling back; or one
   goal that travels, stands and works. Both are D153's alternatives. *Gate:* something moves a
   working actor that a clip's footing does not stop, as combat's knockback (PAN111).
-- **X184** Play pauses behind the system menu. Pausing `Time<Virtual>` would also stop Bevy's modal,
-  whose focus waits on the default clock (`modal.rs`), and PAN128's transitions; what keeps running
-  is the design. *Gate:* combat (PAN111), where play going on behind the menu costs the player.
+- **X184** Play pauses behind the system menu. Pausing `Time<Virtual>` leaves the game's dialogs
+  working: their transitions run on `Time<Real>`, and their focus waits on layout, not a clock
+  (`panoply_game_ui`'s `transition.rs`); what keeps running is the design. *Gate:* combat (PAN111),
+  where play going on behind the menu costs the player.
 - **X185** Options in the system menu, which faery's had. *Gate:* the first setting a player
   changes.
 - **X186** Resuming a composite where it was: `resumable: true` on a `Sequence` or `Contingent`
   keeps its place across a pre-emption, which otherwise resets its tree (PAN134b), as a counted
   `Repeat` keeping its count or a long errand not starting over. *Gate:* a tree that reads wrong
   restarted.
+- **X187** Directional focus scoped to the open modal: Bevy's `AutoDirectionalNavigator` picks
+  candidates by camera and visibility alone (bevy#21679), so with anything focusable behind a
+  dialog, a press inside it could land there. A step gathering candidates only below the innermost
+  modal `TabGroup` holding focus, scored with Bevy's public `find_best_candidate`, as Tab is already
+  trapped there. *Gate:* something outside a dialog takes focus while one is open, as an accessible
+  HUD would.

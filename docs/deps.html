@@ -64,12 +64,12 @@ li .id { color: var(--accent); }
       need on a lettered chunk as a whole is drawn from each of its open parts. A deferral or issue
       is drawn dotted. Chunks with no dependency either way are listed underneath, in roadmap
       order.</p>
-    <p class="meta">Snapshot of the roadmap on 4 December 2026 (next id PAN174).  Not kept up to
+    <p class="meta">Snapshot of the roadmap on 4 December 2026 (next id PAN176).  Not kept up to
       date: ask for a fresh one when the roadmap has moved on.</p>
   </div>
 
   <section>
-    <h2>Longest chains, 7 steps (9)</h2>
+    <h2>Longest chains, 7 steps (7)</h2>
     <div class="chains">
 <p class="chain"><b>PAN134b</b> → <b>PAN134e</b> → <b>PAN111b</b> → <b>PAN111d</b> → <b>PAN168</b> → <b>PAN169</b> → <b>PAN170a</b> → <b>PAN170b</b></p>
 <p class="chain"><b>PAN134b</b> → <b>PAN134e</b> → <b>PAN111b</b> → <b>PAN111d</b> → <b>PAN168</b> → <b>PAN169</b> → <b>PAN170a</b> → <b>PAN170c</b></p>
@@ -78,10 +78,8 @@ li .id { color: var(--accent); }
 <p class="chain"><b>PAN134b</b> → <b>PAN134e</b> → <b>PAN111b</b> → <b>PAN111d</b> → <b>PAN168</b> → <b>PAN169</b> → <b>PAN170a</b> → <b>PAN170f</b></p>
 <p class="chain"><b>PAN134b</b> → <b>PAN134e</b> → <b>PAN111b</b> → <b>PAN111d</b> → <b>PAN168</b> → <b>PAN169</b> → <b>PAN170a</b> → <b>PAN170g</b></p>
 <p class="chain"><b>PAN134b</b> → <b>PAN134e</b> → <b>PAN111b</b> → <b>PAN111d</b> → <b>PAN168</b> → <b>PAN169</b> → <b>PAN170a</b> → <b>PAN170h</b></p>
-<p class="chain"><b>PAN134n</b> → <b>PAN134p</b> → <b>PAN138a</b> → <b>PAN138b</b> → <b>PAN138</b> → <b>PAN171</b> → <b>PAN172</b> → <b>PAN173</b></p>
-<p class="chain"><b>PAN134o</b> → <b>PAN134p</b> → <b>PAN138a</b> → <b>PAN138b</b> → <b>PAN138</b> → <b>PAN171</b> → <b>PAN172</b> → <b>PAN173</b></p>
     </div>
-    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN85a</span>, <span class="id">PAN77</span>, <span class="id">PAN104d</span>, <span class="id">PAN126</span>, <span class="id">PAN167</span>, <span class="id">PAN125</span>, <span class="id">PAN34</span>, <span class="id">PAN16h</span>, <span class="id">PAN4c</span>, <span class="id">PAN71</span>, <span class="id">PAN116</span>, <span class="id">PAN19</span>, <span class="id">PAN150</span>, <span class="id">PAN134n</span>, <span class="id">PAN134o</span>, <span class="id">PAN134b</span>.</p>
+    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN85a</span>, <span class="id">PAN77</span>, <span class="id">PAN104d</span>, <span class="id">PAN167</span>, <span class="id">PAN125</span>, <span class="id">PAN34</span>, <span class="id">PAN16h</span>, <span class="id">PAN134p</span>, <span class="id">PAN143a</span>, <span class="id">PAN4c</span>, <span class="id">PAN71</span>, <span class="id">PAN116</span>, <span class="id">PAN19</span>, <span class="id">PAN150</span>, <span class="id">PAN134b</span>.</p>
   </section>
 
   <div class="graph">
@@ -104,9 +102,6 @@ flowchart LR
     PAN104d[&quot;PAN104d Hooks&quot;]
   end
   subgraph S4[&quot;Game UI&quot;]
-    PAN126[&quot;PAN126 System menu and confirmation&quot;]
-    PAN127[&quot;PAN127 Dialog button&quot;]
-    PAN128[&quot;PAN128 Dialog transitions&quot;]
     PAN167[&quot;PAN167 Map generator&quot;]
     PAN165[&quot;PAN165 Map dialog&quot;]
   end
@@ -127,11 +122,9 @@ flowchart LR
     PAN16k[&quot;PAN16k Portals in routes&quot;]
   end
   subgraph S8[&quot;Goals&quot;]
-    PAN134n[&quot;PAN134n Wield&quot;]
-    PAN134i[&quot;PAN134i Sigrid&#x27;s day&quot;]
-    PAN134o[&quot;PAN134o Travel to a fixture&quot;]
     PAN134p[&quot;PAN134p Use a fixture&quot;]
     PAN134j[&quot;PAN134j Ivy&#x27;s day&quot;]
+    PAN134q[&quot;PAN134q Poul&#x27;s day&quot;]
     PAN134b[&quot;PAN134b Priorities and conditions&quot;]
     PAN134e[&quot;PAN134e Pursue&quot;]
     PAN138a[&quot;PAN138a Choose&quot;]
@@ -189,32 +182,24 @@ flowchart LR
   PAN85a --&gt; PAN85b
   PAN85b --&gt; PAN85c
   PAN77 --&gt; PAN76b
-  PAN126 --&gt; PAN127
-  PAN126 --&gt; PAN128
-  PAN126 --&gt; PAN165
   PAN167 --&gt; PAN165
   PAN116 --&gt; PAN79a
   PAN71 --&gt; PAN79
   PAN79a --&gt; PAN79
   PAN71 --&gt; PAN106
-  PAN126 --&gt; PAN106
   PAN104d --&gt; PAN78
-  PAN126 --&gt; PAN78
   X153 --&gt; PAN28g
   PAN34 --&gt; PAN3q
   PAN4c --&gt; PAN16k
-  PAN134n --&gt; PAN134i
-  PAN134n --&gt; PAN134p
-  PAN134o --&gt; PAN134p
-  PAN134i --&gt; PAN134j
   PAN134p --&gt; PAN134j
+  PAN134p --&gt; PAN134q
   PAN134b --&gt; PAN134e
   PAN134b --&gt; PAN138a
   PAN134p --&gt; PAN138a
   PAN138a --&gt; PAN138b
   PAN134j --&gt; PAN138
+  PAN134q --&gt; PAN138
   PAN138b --&gt; PAN138
-  PAN134n --&gt; PAN143a
   PAN120a --&gt; PAN143
   PAN143a --&gt; PAN143
   PAN134e --&gt; PAN144
@@ -263,12 +248,12 @@ flowchart LR
   classDef start stroke:#4f9a73,stroke-width:2px,stroke-dasharray:5 3
   classDef critstart stroke:#d0683c,stroke-width:3px,stroke-dasharray:5 3
   classDef gate stroke:#8a8f99,stroke-width:2px,stroke-dasharray:2 3
-  class PAN134p,PAN134e,PAN138a,PAN138b,PAN138,PAN111b,PAN111d,PAN168,PAN169,PAN171,PAN172,PAN173,PAN170a,PAN170b,PAN170c,PAN170d,PAN170e,PAN170f,PAN170g,PAN170h crit
-  class PAN134n,PAN134o,PAN134b critstart
+  class PAN134e,PAN111b,PAN111d,PAN168,PAN169,PAN170a,PAN170b,PAN170c,PAN170d,PAN170e,PAN170f,PAN170g,PAN170h crit
+  class PAN134b critstart
   class X153,X53 gate
-  class PAN38d,PAN85a,PAN77,PAN104d,PAN126,PAN167,PAN125,PAN34,PAN16h,PAN4c,PAN71,PAN116,PAN19,PAN150 start
-  linkStyle 19,20,23,25,26,28,42,44,46,48,50,51,52,53,55,56,57,58,59,60,61 stroke:#d0683c,stroke-width:3px
-  linkStyle 15,54 stroke-dasharray:2 3
+  class PAN38d,PAN85a,PAN77,PAN104d,PAN167,PAN125,PAN34,PAN16h,PAN134p,PAN143a,PAN4c,PAN71,PAN116,PAN19,PAN150 start
+  linkStyle 15,34,36,38,40,45,47,48,49,50,51,52,53 stroke:#d0683c,stroke-width:3px
+  linkStyle 10,46 stroke-dasharray:2 3
     </pre>
   </div>
 
@@ -281,9 +266,9 @@ flowchart LR
   <section>
     <h2>Standalone chunks</h2>
     <div class="cols">
-<section><ul><li><span class="id">PAN38e</span> Flora drawing</li><li><span class="id">PAN40</span> Water and biome</li><li><span class="id">PAN80</span> Biome blend sliders</li><li><span class="id">PAN81</span> Surface tuning</li><li><span class="id">PAN95</span> Place floors</li><li><span class="id">PAN98</span> Paint terrain effects</li><li><span class="id">PAN130</span> Picking colliderless scenery</li><li><span class="id">PAN133</span> Instance labels</li><li><span class="id">PAN157</span> Corner roof colliders</li><li><span class="id">PAN162</span> Marble palace doors</li><li><span class="id">PAN109</span> Engine review</li><li><span class="id">PAN163</span> Portrait cost</li><li><span class="id">PAN132</span> Application icon</li></ul></section>
-<section><ul><li><span class="id">PAN129</span> Controller support</li><li><span class="id">PAN147</span> Curve editor</li><li><span class="id">PAN148</span> Color gradient editor</li><li><span class="id">PAN28f</span> Nav points</li><li><span class="id">PAN152</span> Editor fixes</li><li><span class="id">PAN153</span> Zoomed-out editor</li><li><span class="id">PAN156</span> Lighter value text</li><li><span class="id">PAN164</span> Dabori to place</li><li><span class="id">PAN30</span> Aspect hot reload</li><li><span class="id">PAN136</span> Appearance edits in place</li><li><span class="id">PAN17b</span> Click to interact</li><li><span class="id">PAN161</span> Sentient species&#x27; clips</li><li><span class="id">PAN16l</span> Crowd and follower scenarios</li></ul></section>
-<section><ul><li><span class="id">PAN160</span> Canine clips by script</li><li><span class="id">PAN4d</span> Portal editing</li><li><span class="id">PAN75</span> Point lights</li><li><span class="id">PAN87</span> Missiles</li><li><span class="id">PAN20</span> Outline width by distance</li><li><span class="id">PAN121</span> Game clock and day/night</li><li><span class="id">PAN24</span> Clip repairs</li><li><span class="id">PAN46</span> Blender procedures</li><li><span class="id">PAN47</span> Clip panel</li><li><span class="id">PAN115</span> Equality, integer fields and literal types</li><li><span class="id">PAN154</span> Natives from their signatures</li><li><span class="id">PAN155</span> SAGA&#x27;s costs measured</li><li><span class="id">PAN166</span> Health bars</li></ul></section>
+<section><ul><li><span class="id">PAN38e</span> Flora drawing</li><li><span class="id">PAN40</span> Water and biome</li><li><span class="id">PAN80</span> Biome blend sliders</li><li><span class="id">PAN81</span> Surface tuning</li><li><span class="id">PAN95</span> Place floors</li><li><span class="id">PAN98</span> Paint terrain effects</li><li><span class="id">PAN130</span> Picking colliderless scenery</li><li><span class="id">PAN133</span> Instance labels</li><li><span class="id">PAN157</span> Corner roof colliders</li><li><span class="id">PAN162</span> Marble palace doors</li><li><span class="id">PAN109</span> Engine review</li><li><span class="id">PAN127</span> Dialog button</li><li><span class="id">PAN175</span> Directional focus</li><li><span class="id">PAN163</span> Portrait cost</li></ul></section>
+<section><ul><li><span class="id">PAN132</span> Application icon</li><li><span class="id">PAN129</span> Controller support</li><li><span class="id">PAN147</span> Curve editor</li><li><span class="id">PAN148</span> Color gradient editor</li><li><span class="id">PAN28f</span> Nav points</li><li><span class="id">PAN152</span> Editor fixes</li><li><span class="id">PAN153</span> Zoomed-out editor</li><li><span class="id">PAN156</span> Lighter value text</li><li><span class="id">PAN164</span> Dabori to place</li><li><span class="id">PAN30</span> Aspect hot reload</li><li><span class="id">PAN136</span> Appearance edits in place</li><li><span class="id">PAN17b</span> Click to interact</li><li><span class="id">PAN161</span> Sentient species&#x27; clips</li><li><span class="id">PAN16l</span> Crowd and follower scenarios</li></ul></section>
+<section><ul><li><span class="id">PAN160</span> Canine clips by script</li><li><span class="id">PAN4d</span> Portal editing</li><li><span class="id">PAN75</span> Point lights</li><li><span class="id">PAN174</span> Ambient sounds</li><li><span class="id">PAN87</span> Missiles</li><li><span class="id">PAN20</span> Outline width by distance</li><li><span class="id">PAN121</span> Game clock and day/night</li><li><span class="id">PAN24</span> Clip repairs</li><li><span class="id">PAN46</span> Blender procedures</li><li><span class="id">PAN47</span> Clip panel</li><li><span class="id">PAN115</span> Equality, integer fields and literal types</li><li><span class="id">PAN154</span> Natives from their signatures</li><li><span class="id">PAN155</span> SAGA&#x27;s costs measured</li><li><span class="id">PAN166</span> Health bars</li></ul></section>
 <section><ul><li><span class="id">PAN112</span> Entity budget</li><li><span class="id">PAN151</span> Retained physics gizmos</li><li><span class="id">PAN117</span> Hands-off runs</li><li><span class="id">PAN158</span> Hitch log per plan</li><li><span class="id">PAN103</span> Tools on picking events</li><li><span class="id">PAN145</span> Actors stored as scenery is</li><li><span class="id">PAN91</span> One reload per save</li><li><span class="id">PAN101</span> Changes on disk, by notice</li><li><span class="id">PAN159</span> Unlit extension kept</li><li><span class="id">PAN15</span> Design out of decisions</li><li><span class="id">PAN131</span> faery destinations</li></ul></section>
     </div>
   </section>

@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN128** The system menu and quit confirmation fade and grow as they open, and shrink away.
 - **PAN134r** Actors take up an item with `Equip` and keep it in hand; Sigrid carries her broom.
 - **PAN126** Escape in play opens the system menu, with Resume and Quit, which asks first.
 - **PAN134o** Actors travel to a fixture, or its nearest mark, and stand their ground while posing.

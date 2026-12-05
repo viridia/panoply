@@ -94,7 +94,11 @@ pub fn take_up_wielded_items(
         .filter_map(|held| items.get(held).ok())
         .map(WieldedItem::item)
         .collect();
-    for item in wielded.0.iter().filter(|item| !held.contains(&item.as_str())) {
+    for item in wielded
+        .0
+        .iter()
+        .filter(|item| !held.contains(&item.as_str()))
+    {
         commands.spawn(WieldedItem::held_by(insert.entity, item.clone()));
     }
 }

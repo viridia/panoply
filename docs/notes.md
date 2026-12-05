@@ -283,3 +283,9 @@ calls for work becomes an issue in [issues.md](issues.md).
   either axis shrinks its corners: that half size is a sliced frame's minimum (2026-12). Each piece
   carries a drop shadow blurred about 15 pixels past its edges, which Inkscape's fit to content
   includes, so pieces that meet overlap by their shadows.
+- A system in `PostUpdate` that sets `Visibility` is not ordered against Bevy's
+  `VisibilitySystems::VisibilityPropagate`, so the scheduler may run propagation first and the
+  change draws a frame late. PAN128's composite image showed a frame late and hid a frame late, a
+  one-frame gap at a dialog's close and a doubled frame at the end of its open, until its system was
+  ordered `.before(VisibilitySystems::VisibilityPropagate)`. Seen in a screen capture and in
+  per-frame logs of `InheritedVisibility` (2026-12-04).

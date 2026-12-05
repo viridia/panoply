@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I125.**
+**Next: I126.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -133,3 +133,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   navigation does not need one and it would get in the way, but the editor's pick meets only
   colliders. Candidate: a collider in a group only the pick meets, as the canopy is a group of its
   own. Raised by the author.
+- **I125** The game's modal dialogs (`panoply_game_ui`'s `modal.rs`, D155) carry no accessibility
+  role, where Bevy's modal gives a `Role::Dialog` node: Bevy no longer re-exports `accesskit`, so
+  the fork would need it as a dependency, at Bevy's version. Nothing in Panoply reads roles yet.
+  Read, not run (PAN128).
