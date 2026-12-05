@@ -19,10 +19,10 @@ use panoply_scenery::{
 use rapier3d::prelude::RigidBodyHandle;
 
 use crate::{
-    goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalClock, GoalContext, GoalCooldown,
-    GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalRng, GoalTarget, GoalTimeout, GoalWake,
-    GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState, Pose, Random, Repeat, Sequence,
-    Subgoals, Travel, Unequip, Wait, Wander, WanderState,
+    goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalClock, GoalContext,
+    GoalCooldown, GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalRng, GoalTarget,
+    GoalTimeout, GoalWake, GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState, Pose,
+    Random, Repeat, Sequence, Subgoals, Travel, Unequip, Wait, Wander, WanderState,
 };
 
 /// An app in `mode`, with an actor.

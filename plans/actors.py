@@ -16,7 +16,8 @@ The movement keys drive the actor only in play (`GameMode`); in editing W moves 
 play the arrows do as WASD, and Go To moves the actor. Facing a chest shows its prompt, and E
 opens and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
 its swing, and an opened gate lets it through. Facing the wall switch shows Use, and E throws it, its lever following the
-state the interaction writes. Facing the skirmisher shows Attack, and four blows of E kill it.
+state the interaction writes. Facing the goal lab's signpost shows Read, and E reads its two
+lines. Facing the skirmisher shows Attack, and four blows of E kill it.
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman walks round his path's
 corners in play, posing at two, as his goals say, holds still while editing, and is back where he
@@ -129,6 +130,9 @@ LAB_DOOR = [2.5, 0.0, 215.5]
 LAB_CORNER = [11.5, 0.0, 217.5]
 LAB_SECOND = [1.5, 0.0, 207.5]
 LAB_SIGN = [13.66, 0.0, 216.05]
+# The offset of `WoodenSignPost`'s collider, its post, from the sign's origin.
+SIGN_POST = [-0.3, 0.0, -0.05]
+WRITING = "panoply_scenery::writing_aspect::Writing"
 LAB_PLAYER = [8.5, 0.2, 214.0]
 # The goal lab's wander stage, in precinct (0, 3): `lab.wander.region`, a 16 m square about its
 # center, with obstacles inside and its +x +z corner, a 4 m square, fenced off; and the player south
@@ -494,6 +498,8 @@ def run(driver):
     check_lab_path(driver)
     check_lab_wander(driver)
     check_lab_fixture(driver)
+    # After the lab's stages: in play there, the path actor opens its pen's door, which stays open.
+    check_sign(driver)
     check_route(driver)
     check_cutaways(driver)
 
@@ -848,6 +854,66 @@ def check_switch(driver):
     driver.key("KeyE")
     driver.seconds(1.0)
     assert prompt(driver) == "[E] Use", f"prompt {prompt(driver)!r} after using it again"
+    driver.mode("Edit")
+
+
+def check_sign(driver):
+    """The goal lab's signpost, whose `Readable` requires `Writing`, holds a phrase of two lines,
+    its instance's override. Facing its post, the prompt offers Read, and E reads it, which logs
+    the text until the reader comes (PAN78d), and Read is still offered."""
+    # The lab's precinct, (0, 3), loads once the camera is there.
+    driver.goto(LAB_SIGN, 8.0)
+
+    def signs():
+        rows = driver.call(
+            "world.query",
+            {
+                "data": {"components": [WRITING, GLOBAL_TRANSFORM]},
+                "filter": {"with": [WRITING]},
+            },
+        )
+        near = [
+            row
+            for row in rows
+            if flat_distance(row["components"][GLOBAL_TRANSFORM][9:], LAB_SIGN) < 1.0
+        ]
+        return bool(near), f"{len(rows)} writings, none at the lab's sign"
+
+    driver.wait(signs, "the lab's sign to load", WAIT)
+    row = min(
+        driver.call(
+            "world.query",
+            {
+                "data": {"components": [WRITING, GLOBAL_TRANSFORM]},
+                "filter": {"with": [WRITING]},
+            },
+        ),
+        key=lambda row: flat_distance(row["components"][GLOBAL_TRANSFORM][9:], LAB_SIGN),
+    )
+    text = row["components"][WRITING]["text"]
+    assert "\n" in text, f"the lab's sign reads {text!r}, not two lines"
+    # An affine: three axes, then the translation. The post is `WoodenSignPost`'s collider.
+    affine = row["components"][GLOBAL_TRANSFORM]
+    post = [
+        affine[9 + i] + affine[i] * SIGN_POST[0] + affine[3 + i] * SIGN_POST[1]
+        + affine[6 + i] * SIGN_POST[2]
+        for i in range(3)
+    ]
+    # West of it, facing east (+x).
+    stand = [post[0] - 1.0, post[1] + 0.2, post[2]]
+    driver.goto(stand, 8.0)
+    place(driver, stand)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    motion = driver.get("Actor", MOTION)
+    motion.update(facing=math.pi / 2)
+    driver.set("Actor", MOTION, motion)
+    driver.mode("Play")
+    driver.frames(5)
+    print(f"sign post at {post}, actor {driver.get('Actor', MOTION)}, text {text!r}")
+    assert prompt(driver) == "[E] Read", f"prompt {prompt(driver)!r} at the sign"
+    driver.key("KeyE")
+    driver.seconds(1.0)
+    assert prompt(driver) == "[E] Read", f"prompt {prompt(driver)!r} after reading"
     driver.mode("Edit")
 
 

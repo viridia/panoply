@@ -9,8 +9,7 @@ use bevy_action_map::prelude::*;
 use panoply_core::{GameMode, GameScreen, QuitRequest};
 
 use crate::{
-    styles::ColumnDialogStyle, CloseDialogExt, ConfirmDialog, Confirmed, DialogButton,
-    ScreenDialog,
+    styles::ColumnDialogStyle, CloseDialogExt, ConfirmDialog, Confirmed, DialogButton, ScreenDialog,
 };
 
 /// Opens the system menu.

@@ -17,8 +17,8 @@ use crate::Exemplar;
 
 /// Registers on `host` the attributes a scripted aspect and its fields may take, each the
 /// annotation a native aspect gives itself with `#[reflect(@...)]`: `#[icon("path")]` on the
-/// aspect, and `#[range(min, max)]`, `#[step(step)]`, `#[precision(places)]` and `#[read_only]`
-/// on a field. [`ExemplarPlugin`](crate::ExemplarPlugin) registers them on the game's host.
+/// aspect, and `#[range(min, max)]`, `#[step(step)]`, `#[precision(places)]`, `#[multiline]`
+/// and `#[read_only]` on a field. [`ExemplarPlugin`](crate::ExemplarPlugin) registers them on the game's host.
 pub fn add_editor_attributes(host: &mut HostState) {
     fn number(args: &[Box<dyn Reflect>], index: usize) -> f64 {
         args[index]
@@ -43,6 +43,9 @@ pub fn add_editor_attributes(host: &mut HostState) {
     host.add_field_attribute("precision", vec![ExprType::I32], |builder, args| {
         let places = args[0].downcast_ref::<i32>().copied().unwrap_or_default();
         builder.attribute(Precision(places))
+    });
+    host.add_field_attribute("multiline", Vec::new(), |builder, _| {
+        builder.attribute(Multiline)
     });
     host.add_field_attribute("read_only", Vec::new(), |builder, _| {
         builder.attribute(ReadOnly)
@@ -75,6 +78,11 @@ pub struct AspectIcon(pub &'static str);
 /// `#[reflect(@Precision(2))]` on the field. Typed values are kept as typed.
 #[derive(Clone, Copy, Debug, Reflect)]
 pub struct Precision(pub i32);
+
+/// A text that may break lines, edited in a box several rows tall that wraps, Enter breaking a
+/// line, as `#[reflect(@Multiline)]` on the field.
+#[derive(Clone, Copy, Debug, Reflect)]
+pub struct Multiline;
 
 /// The keys a map aspect may hold: the panel shows a row for each and no other key, such as one
 /// per slot of an actor's `Features`. Registered with `#[reflect(PropertyMapKeys)]`; a map without

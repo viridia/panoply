@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D157.**
+**Next: D158.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1358,3 +1358,10 @@ never reused.
   it spawns and clears it as it despawns, after fading, unless another screen has replaced it.
   Rejected: pausing `Time<Virtual>`, which freezes the scene (X184 keeps it for combat). Reversing
   it means a run condition per held system to remove. (PAN176)
+- **D157** Everything read, sign, plaque, book or notice, is one native aspect, `Writing`, holding
+  what it says, and one scripted aspect, `Readable`, declaring `read` and requiring `Writing`; the
+  kinds are exemplars, and whether one is a fixture or an item is `Readable`'s `for` list. Its
+  effect calls a host command, `read(self)`, so the reader is native and the script names no screen.
+  Rejected: an aspect per kind, which declares the same interaction again, and faery's `sign` and
+  `book` aspects, split by frame and content. Reversing it means an aspect per kind, each declaring
+  `read`. (PAN78a)

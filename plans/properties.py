@@ -17,6 +17,7 @@ each saved and restored.
   reverts it.
 - Entry fields: the campfire's effect shows its entry's label, and its button opens a chooser of
   the particle effects.
+- Text commit: a map key retyped and left by a click is committed, and Save writes the rename.
 - Catalogs mode: the kinds of catalog entry, particle effects among them, each listing its entries
   and the chosen one's fields; a rate saved writes that one line.
 
@@ -54,6 +55,7 @@ PRECISION = "bevy_feathers::controls::number_input::NumberInputPrecision"
 SWATCH = "bevy_feathers::controls::color_swatch::ColorSwatchValue"
 SCROLL = "bevy_ui::ui_node::ScrollPosition"
 CHARACTERS = ASSETS / "exemplars" / "characters.exem.json"
+FURNISHINGS = ASSETS / "exemplars" / "furnishings.exem.json"
 FLOORS = ASSETS / "catalog" / "floors.floor.json"
 TERRAIN_EFFECTS = ASSETS / "catalog" / "terrain-effects.terrainfx.json"
 PARTICLES = ASSETS / "catalog" / "particles.particles.json"
@@ -78,6 +80,8 @@ def run(driver):
     driver.click("PlaceFixture")
     wait_mode(driver, scenery_tool, "PlaceFixture")
     entry_field(driver)
+    driver.caption("text commit")
+    text_commit(driver)
     driver.caption("catalogs mode")
     catalogs_mode(driver)
     driver.exits("Escape")
@@ -153,6 +157,21 @@ def entry_field(driver):
     driver.screenshot("entry_chooser")
     driver.click("EntryChooser/Cancel")
     driver.absent("EntryChooser")
+    driver.click("Exemplars/ClearFilter")
+
+
+def text_commit(driver):
+    """A text typed into an input and left by a click, not Enter, is committed: the anvil's mark
+    renamed from `use` to `used`. The click moves focus a frame stage before the input hears it
+    lost, so this is the path where the panel once wrote the old text back first. Save writes the
+    rename into that entry alone."""
+    choose(driver, "fixture", "Anvil")
+    retype(driver, "Properties/SceneryMarks/use/key", "used")
+    row = "Exemplars/Anvil"
+    driver.click(row)
+    driver.present("Properties/SceneryMarks/used/key", timeout=WAIT)
+    driver.absent("Properties/SceneryMarks/use")
+    saved_diff(driver, FURNISHINGS, row, ['-        "use": [', '+        "used": ['])
     driver.click("Exemplars/ClearFilter")
 
 

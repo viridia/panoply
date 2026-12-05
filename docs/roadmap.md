@@ -259,9 +259,8 @@ carry over.
   `InteractionPrompt.tsx` did: icon, key, caption, a gap between each. The key and caption stay as
   they are; only the icon is new. The icon is the image its `cursor` names, from `world_pick.rs`'s
   table, so prompt and pointer agree, and `hand.png` when it names none. The images still in
-  `artwork/cursors/` move to `assets/cursors/` with the interactions that first name them
-  (`read.png` with PAN78a). Checked where `plans/actors.py` already reads the prompt at the chest:
-  its icon is the chest's.
+  `artwork/cursors/` move to `assets/cursors/` with the interactions that first name them. Checked
+  where `plans/actors.py` already reads the prompt at the chest: its icon is the chest's.
 - **PAN125 Presence, idle and derived fields.** D123's two native aspects, each embedding a formula,
   and their first source of logic longer than a line: `Presence { when }`, read by the native
   present component (D105) in place of the conditions D106 combined, and `Idle { clip }`, naming a
@@ -359,16 +358,6 @@ carry over.
   `assets/documents/`. A carried book waits on PAN150's items, so until then a document is read off
   scenery: a lectern, a notice board, a book on a table.
 
-- **PAN78a Signs.** A sign is a native scenery aspect, `Sign`, since the caption and the reader read
-  it (D105). Its Read interaction, which shows the text, is declared by a `.saga` aspect that
-  requires `Sign`, as `ManualDoor` declares Open and requires `Door`. A phrase (an inn's name) is a
-  field of the aspect, set on the exemplar or overridden per instance, shown as a caption, and one
-  of the fields X77 extracts; anything longer names a document (PAN78d).
-  - The text may break lines (a name over a trade), so the field carries `#[reflect(@Multiline)]`,
-    beside `@Precision` (D45), and is the first text field with line breaks: the property editor
-    shows it as a box several rows tall that wraps, Enter breaking a line. feathers' text input is
-    one row that never wraps, so the box is Panoply's, on `EditableText` with `allow_newlines`,
-    whose commit on losing focus `text_commit.rs` already makes. The caption shows the breaks.
 - **PAN78b Documents.** The text is a Markdown file (D143, `*.doc.md` in `assets/documents/`), not
   an exemplar, loaded as an asset and checked by `cargo test` on the documents already there: `#`
   its title, `##` a heading, paragraphs as written, `*` emphasis. YAML frontmatter (`title`,
@@ -387,13 +376,16 @@ carry over.
   classes; its alerts (`ENABLE_GFM`) know only GitHub's five kinds, so a marker of ours arrives as a
   plain blockquote whose first text, possibly split across events, reads `[!RIGHT]`. Quotes are
   straight in the files and curled by its smart punctuation (`ENABLE_SMART_PUNCTUATION`), which also
-  makes `--` an en dash and `...` an ellipsis.
+  makes `--` an en dash and `...` an ellipsis. The parser also reads a `Writing`'s inline text, a
+  sign's, in the same subset, except that a line break within a paragraph is kept
+  (`pulldown-cmark`'s soft break), since a sign is lettered line by line; so `# All Washed Up` over
+  `Laundry and Dye Services` is a title and a line, and a plain phrase is one paragraph.
 - **PAN78c Corath Italic.** Emphasis is an italic Corath, a slanted copy that `font_corath.py`
   builds; there is no bold.
-- **PAN78d Reader.** *Needs:* PAN78b, PAN78c. A native `Book` scenery aspect names a document entry
-  and a page style (faery's book aspect opened its content in a frame, `codex` by default); its Read
-  opens the reader, a `GameScreen` of its own, with PAN128's transitions. A style is a `bsn!` scene
-  as the Game UI thread has it, not faery's code, which hard-coded its five frames in `frameStyles`
+- **PAN78d Reader.** *Needs:* PAN78b, PAN78c. `Writing` gains a document entry and a page style
+  (faery's book aspect opened its content in a frame, `codex` by default); `read` opens the reader,
+  a `GameScreen` of its own, with PAN128's transitions. A style is a `bsn!` scene as the Game UI
+  thread has it, not faery's code, which hard-coded its five frames in `frameStyles`
   (`BookReader.tsx`): its background art, where the text sits, its column width and count, and the
   arrows' colour. Titles and headings are in Fondamento (OFL, Google Fonts), for now (I126). One
   style, `codex`, two pages facing: text broken into pages, turned by arrow widgets and by keys, and
@@ -404,7 +396,8 @@ carry over.
   heavy carved serif, as faery's were, with its cut-in shadow (`BookReader.css.ts`); `parchment` is
   in Felipa (OFL, Google Fonts), the free face nearest faery's Quill, a handwriting still legible;
   the sounds are faery's `book-page-turn.ogg` and `scroll-page-turn.ogg`, in `los-assets/src/sfx/`.
-  A sign whose text is a document opens in `sign`.
+  A sign opens in `sign`, whether its text is a phrase or a document. `sign` and `plaque` centre
+  their text unless a marker says otherwise, so a sign's inline text needs none.
 
 ## Editor
 
@@ -871,7 +864,8 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   a sign is) and `extends` for families, each item type spawned once as an invisible, stateless
   entity, its aspects resolved there as on any instance; a slot refers to it and is copied by value,
   and an aspect's action runs on that entity as scenery's do. D90's test would then read "composes
-  aspects, or shares them with things that do".
+  aspects, or shares them with things that do". A carried book or notice adds `Item` to `Readable`'s
+  `for` list (D157).
 
 - **PAN120a Dialogue.** *Needs:* PAN134b. Dialogue sets, in [dialogue.md](dialogue.md)'s text format
   (D143), checked as they load, and a native conversation controller on faery's rules

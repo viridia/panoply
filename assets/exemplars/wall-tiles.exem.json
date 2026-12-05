@@ -3375,6 +3375,7 @@
   "WoodenSignPostDirection": {
     "kind": "Wall",
     "aspects": {
+      "scripts::readable::Readable": {},
       "SceneryModels": [
         {
           "asset": "scenery/models/carpentry.glb#SignPostDirection"

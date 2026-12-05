@@ -183,7 +183,9 @@ impl GoalContext<'_> {
 pub struct GoalClock(pub f64);
 
 fn goal_time(world: &World) -> f64 {
-    world.get_resource::<GoalClock>().map_or(0.0, |clock| clock.0)
+    world
+        .get_resource::<GoalClock>()
+        .map_or(0.0, |clock| clock.0)
 }
 
 pub(crate) fn tick_goal_clock(time: Res<Time<Virtual>>, mut clock: ResMut<GoalClock>) {

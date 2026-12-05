@@ -8,6 +8,7 @@ use panoply_precinct::{
     KeyedInstances, PrecinctAsset, PrecinctAssetLoader, PrecinctIndex, PrecinctIndexLoader,
 };
 use panoply_render::OutlineMaterial;
+use panoply_saga::SagaHostBuilder;
 use precinct_cache::{spawn_precincts, PrecinctIndices};
 
 use self::{
@@ -38,10 +39,13 @@ mod floor_surface;
 mod lock_aspect;
 mod marker_aspect;
 
+mod writing_aspect;
+
 pub use door_aspect::{Door, DoorState};
 pub use floor_surface::{FloorMaterial, FloorSurface};
 pub use lock_aspect::{Lock, LockState};
 pub use marker_aspect::{MarkerArea, MarkerAreaShape, MarkerPath, MarkerPin};
+pub use writing_aspect::{add_read_command, ReadWriting, Writing};
 mod pending;
 pub mod precinct;
 mod precinct_cache;
@@ -102,6 +106,7 @@ impl Plugin for PanoplySceneryPlugin {
             .register_type::<Door>()
             .register_type::<DoorState>()
             .register_writable_script_component::<Door, DoorState>("door")
+            .register_type::<Writing>()
             .register_type::<MarkerPin>()
             .register_type::<MarkerArea>()
             .register_type::<MarkerAreaShape>()
@@ -171,6 +176,13 @@ impl Plugin for PanoplySceneryPlugin {
                     spawn_se_model_instances,
                 ),
             );
+        add_read_command(
+            &mut app
+                .world_mut()
+                .get_resource_mut::<SagaHostBuilder>()
+                .expect("PanoplySceneryPlugin builds after SagaPlugin")
+                .0,
+        );
     }
 }
 

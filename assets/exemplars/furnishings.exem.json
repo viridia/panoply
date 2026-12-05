@@ -1867,6 +1867,7 @@
   "WoodenSignPost": {
     "kind": "Fixture",
     "aspects": {
+      "scripts::readable::Readable": {},
       "SceneryModels": [
         {
           "asset": "scenery/models/carpentry.glb#SignPost",
@@ -1886,6 +1887,7 @@
   "WoodenSignPostDirection": {
     "kind": "Fixture",
     "aspects": {
+      "scripts::readable::Readable": {},
       "SceneryModels": [
         {
           "asset": "scenery/models/carpentry.glb#SignPostDirection"

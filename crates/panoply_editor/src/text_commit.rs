@@ -5,6 +5,11 @@
 //! again, so Enter and then leaving the field commit once. A multi-line input commits only on
 //! losing focus, since Enter is a line break there.
 //!
+//! An input holds [`TextEdited`] from gaining focus until that commit. Bevy sends `FocusLost` in
+//! `PostUpdate`, a frame stage after a click moved `InputFocus`, so a view that shows a value in
+//! an input leaves its text alone while it holds one, not only while it is focused: writing the
+//! value back between the two would undo the edit before it is committed.
+//!
 //! Free of the editor's types: Bevy may gain the same, and then this module goes.
 
 use bevy::{
@@ -25,10 +30,10 @@ impl Plugin for TextCommitPlugin {
     }
 }
 
-/// A focused text input's edit: the text last committed, or held when focus was gained, and
-/// whether Escape has put that text back.
+/// A text input's edit, from gaining focus until losing it: the text last committed, or held when
+/// focus was gained, and whether Escape has put that text back.
 #[derive(Component)]
-struct TextEdited {
+pub struct TextEdited {
     committed: String,
     reverted: bool,
 }
@@ -199,6 +204,19 @@ mod tests {
         press(&mut app, input, Key::Enter);
         lose_focus(&mut app, input);
         assert!(committed(&app).is_empty());
+    }
+
+    #[test]
+    fn a_multi_line_input_commits_only_on_leaving() {
+        let (mut app, input) = editing("new");
+        app.world_mut()
+            .get_mut::<EditableText>(input)
+            .unwrap()
+            .allow_newlines = true;
+        press(&mut app, input, Key::Enter);
+        assert!(committed(&app).is_empty());
+        lose_focus(&mut app, input);
+        assert_eq!(committed(&app), ["new"]);
     }
 
     #[test]

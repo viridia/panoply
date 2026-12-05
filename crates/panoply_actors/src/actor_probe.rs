@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use bevy_action_map::prelude::*;
 use panoply_core::{
     realm_physics::{collision_groups, group_filter},
-    OwnedColliders, RealmPhysics, ToRapier, ViewOverlay, GAME_UI_FONT,
+    OwnedColliders, RealmPhysics, ToBevy, ToRapier, ViewOverlay, GAME_UI_FONT,
 };
 use panoply_exemplar::{first_enabled, OwnedAspects, ScriptedInteraction};
 use panoply_saga::SagaHost;
@@ -74,7 +74,7 @@ pub(crate) struct InteractionPromptCaption;
 /// interaction of what it hits first. Ground and floors would stop a box that reaches the feet, and
 /// the canopy is passed through (D39). Other actors stop it, and the player's own capsule, which
 /// the box starts inside, is passed through. Performing an interaction that names a gesture plays
-/// it, the actor turning to face what it acts on.
+/// it, the actor turning to face the collider it hit.
 pub(crate) fn probe_interaction(
     input: ContextActions<PlayerControl>,
     players: Query<
@@ -90,7 +90,6 @@ pub(crate) fn probe_interaction(
     >,
     realms: Query<&RealmPhysics>,
     aspects: Query<&OwnedAspects>,
-    targets: Query<&GlobalTransform>,
     probed: Res<ProbedInteraction>,
     host: Res<SagaHost>,
     // Read for the interactions' `when`, so what is probed is written through commands.
@@ -126,14 +125,20 @@ pub(crate) fn probe_interaction(
             ShapeCastOptions::with_max_time_of_impact(PROBE_REACH),
             filter,
         )?;
-        let target = Entity::try_from_bits(world.colliders[handle].user_data as u64)?;
+        let collider = &world.colliders[handle];
+        let target = Entity::try_from_bits(collider.user_data as u64)?;
         let aspects = aspects.get(target).ok()?;
         let interaction = first_enabled(aspects, hit.time_of_impact, ecs, host, target)?;
-        Some(Probed {
+        let probed = Probed {
             target,
             interaction,
-        })
+        };
+        Some((probed, collider.position().translation.to_bevy()))
     });
+    let (found, hit_center) = match found {
+        Some((probed, center)) => (Some(probed), Some(center)),
+        None => (None, None),
+    };
     if input.fired::<PlayerInteract>() {
         if let Some(Probed {
             target,
@@ -147,9 +152,11 @@ pub(crate) fn probe_interaction(
                     clip: gesture.to_owned(),
                     hold: Some(GESTURE_HOLD),
                 });
-                if let Ok(transform) = targets.get(target) {
+                // The collider hit, not the target's origin, which a signpost's post stands off:
+                // turned to that, the probe would miss the post it just found.
+                if let Some(center) = hit_center {
                     actor.insert(TurnTo {
-                        heading: heading_toward(motion.position, transform.translation()),
+                        heading: heading_toward(motion.position, center),
                     });
                 }
             }

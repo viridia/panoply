@@ -1,0 +1,12 @@
+// A sign, a plaque or a book that stays put, read where it stands. What it says is the native
+// `Writing`'s.
+#[icon("editor/icons/lucide/book-open.png")]
+#[require(Writing)]
+aspect Readable for Fixture, Wall {
+    interaction read {
+        caption: "Read",
+        cursor: "read",
+        gesture: "StandPoint",
+        perform: { read(self) },
+    }
+}

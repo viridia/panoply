@@ -41,11 +41,12 @@ const CURSOR_IDLE_SECONDS: f32 = 1.;
 const WORLD_CURSOR: &str = "pointer";
 
 /// Each cursor's name, its image, and the pixel of the image that points.
-const CURSORS: [(&str, &str, (u16, u16)); 4] = [
+const CURSORS: [(&str, &str, (u16, u16)); 5] = [
     (WORLD_CURSOR, "cursors/pointer.png", (2, 2)),
     (DEFAULT_INTERACTION_CURSOR, "cursors/hand.png", (5, 2)),
     ("open-chest", "cursors/chest-open.png", (16, 12)),
     ("open-door", "cursors/door-open.png", (12, 16)),
+    ("read", "cursors/read.png", (16, 15)),
 ];
 
 /// The cursors that interactions can name.

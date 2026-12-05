@@ -72,11 +72,11 @@ use bevy::{
         tuple::DynamicTuple,
         ParsedPath, ReflectFromReflect, ReflectRef, TypeInfo, TypeRegistry,
     },
-    text::{FontSourceTemplate, FontStyle, LineBreak, TextLayout},
+    text::{EditableText, FontSourceTemplate, FontStyle, LineBreak, TextLayout, TextReadWriteMode},
     ui::{InteractionDisabled, Selected},
     ui_widgets::{
         popover::{Popover, PopoverAlign, PopoverPlacement, PopoverSide},
-        NumericRange, SetSelected, ValueChange,
+        NumericRange, SetSelected, TextInput, ValueChange,
     },
 };
 use bevy_immediate::{
@@ -98,7 +98,9 @@ use bevy_immediate::{
 };
 use panoply_core::HexColor;
 use panoply_exemplar::{
-    annotations::{intern, AspectIcon, Precision, ReflectPropertyMapKeys, ReflectPropertySummary},
+    annotations::{
+        intern, AspectIcon, Multiline, Precision, ReflectPropertyMapKeys, ReflectPropertySummary,
+    },
     ScriptedAspect,
 };
 
@@ -107,6 +109,7 @@ use crate::{
     instance_list::open_label_dialog,
     model_picker::{model_field, open_model_picker, ChosenModel, ModelKind},
     scenery_properties::{open_extends_chooser, ExemplarRef, InstanceLabel},
+    text_commit::TextEdited,
 };
 use edit::{EditKind, InspectedValue, PaneRole, PathSteps, PropertyEdits, PropertyRoot};
 
@@ -185,12 +188,13 @@ impl ImmCapability for CapabilityColorInput {
     }
 }
 
-/// Lets the panel take the text a text input last committed.
+/// Lets the panel take the text a text input last committed, and see whether it holds an edit.
 pub struct CapabilityTextCommit;
 
 impl ImmCapability for CapabilityTextCommit {
     fn build<Caps: CapSet>(app: &mut App, cap_req: &mut ImmCapAccessRequests<Caps>) {
         cap_req.request_component_write::<CommittedText>(app.world_mut());
+        cap_req.request_component_read::<TextEdited>(app.world_mut());
     }
 }
 
@@ -288,12 +292,14 @@ pub enum PaneAction {
 pub struct InheritedRows;
 
 /// Disables each widget in an inherited aspect's body, the chevrons of nested headings aside, so
-/// they still open. `Propagate` cannot carry `InteractionDisabled`, which has no `PartialEq`.
+/// they still open. `Propagate` cannot carry `InteractionDisabled`, which has no `PartialEq`. A
+/// text input is made read-only too: feathers means to on `InteractionDisabled`, but its system
+/// asks the input for `InheritableThemeTextColor`, which only its container holds.
 pub fn disable_inherited_rows(
     bodies: Query<Entity, With<InheritedRows>>,
     children: Query<&Children>,
     enabled: Query<
-        (),
+        Has<TextInput>,
         (
             Without<InteractionDisabled>,
             Without<FeathersDisclosureToggle>,
@@ -303,8 +309,16 @@ pub fn disable_inherited_rows(
 ) {
     for body in &bodies {
         for entity in children.iter_descendants(body) {
-            if enabled.contains(entity) {
-                commands.entity(entity).insert(InteractionDisabled);
+            match enabled.get(entity) {
+                Ok(true) => {
+                    commands
+                        .entity(entity)
+                        .insert((InteractionDisabled, TextReadWriteMode::ReadOnly));
+                }
+                Ok(false) => {
+                    commands.entity(entity).insert(InteractionDisabled);
+                }
+                Err(_) => {}
             }
         }
     }
@@ -1092,7 +1106,8 @@ impl Rows<'_> {
                 self.set(&path, HexColor(edited.to_srgba()));
             }
         } else if let Some(text) = value.try_downcast_ref::<String>() {
-            if let Some(edited) = text_row(row, head, text, remove) {
+            let multiline = attrs.get::<Multiline>().is_some();
+            if let Some(edited) = text_row(row, head, text, multiline, remove) {
                 self.set(&path, edited);
             }
         } else if let ReflectRef::Enum(_) = value.reflect_ref() {
@@ -1518,7 +1533,7 @@ impl Rows<'_> {
                 value,
                 &path,
                 Some(remove),
-                |_, ui| committed = text_field(ui, "key", key),
+                |_, ui| committed = text_field(ui, "key", key, false),
                 |rows, ui| {
                     rows.add_menu(ui, inner, &inner_path);
                     rows.add_button(ui, inner, &inner_path);
@@ -1542,7 +1557,7 @@ impl Rows<'_> {
         }
         row.on_spawn_insert(move || (name, widget_line()))
             .add(|ui| {
-                committed = text_field(ui, "key", key);
+                committed = text_field(ui, "key", key, false);
                 ui.ch()
                     .on_spawn_insert(move || layout.value_node())
                     .add(|ui| {
@@ -1856,58 +1871,126 @@ fn newtype_field(value: &dyn PartialReflect) -> Option<&dyn PartialReflect> {
 }
 
 /// A caption with a text input, named `input`, showing `value` (`text_field`). Returns the text
-/// the input commits. With `remove`, a × ends the row.
+/// the input commits. With `remove`, a × ends the row. A `multiline` row is as tall as its box,
+/// its caption and × level with the box's first line.
 fn text_row(
     row: ImmEntity<CapsPanel>,
     head: RowHead,
     value: &str,
+    multiline: bool,
     remove: Option<&mut bool>,
 ) -> Option<String> {
     let mut committed = None;
-    row.on_spawn_insert(move || head.node()).add(|ui| {
-        head.caption_cell(ui);
-        committed = text_field(ui, "input", value);
+    let row = if multiline {
+        row.on_spawn_insert(move || {
+            let (name, node) = head.node();
+            let node = Node {
+                align_items: AlignItems::FlexStart,
+                ..node
+            };
+            (name, node)
+        })
+    } else {
+        row.on_spawn_insert(move || head.node())
+    };
+    row.add(|ui| {
+        if multiline {
+            // As tall as a single-line input, so the caption centres on the box's first line.
+            ui.ch()
+                .on_spawn_insert(|| Node {
+                    height: px(TEXT_LINE_ROW),
+                    align_items: AlignItems::Center,
+                    flex_shrink: 0.0,
+                    ..default()
+                })
+                .add(|ui| head.caption_cell(ui));
+        } else {
+            head.caption_cell(ui);
+        }
+        committed = text_field(ui, "input", value, multiline);
         remove_button(ui, remove);
     });
     committed
 }
 
+/// The height of a single-line text input, feathers' row height.
+const TEXT_LINE_ROW: f32 = 24.0;
+
+/// The lines a multi-line text box shows.
+const TEXT_BOX_LINES: f32 = 3.0;
+
 /// A text input named `name`, showing `value`, sharing its line's spare width with any other
 /// input there. Returns the text the input commits, on Enter or on losing focus
 /// (`text_commit`), if it differs from `value`. The input shows a value changed elsewhere, by
-/// undo, only while it is not being edited, and `value` again after a commit the panel did not
-/// make.
-fn text_field(ui: &mut Imm<CapsPanel>, name: &'static str, value: &str) -> Option<String> {
+/// undo, only while it is neither focused nor holding an edit not yet committed
+/// ([`TextEdited`]), and `value` again after a commit the panel did not
+/// make. A `multiline` input is a box [`TEXT_BOX_LINES`] tall that wraps, Enter breaking a line,
+/// so it commits only on losing focus.
+fn text_field(
+    ui: &mut Imm<CapsPanel>,
+    name: &'static str,
+    value: &str,
+    multiline: bool,
+) -> Option<String> {
     let mut committed = None;
-    ui.ch()
-        .on_spawn_apply_scene(|| {
+    let container = if multiline {
+        // Padded above and below as the single-line input's text is centred in its row.
+        ui.ch().on_spawn_apply_scene(|| {
+            bsn! {
+                @FeathersTextInputContainer
+                Node {
+                    flex_grow: 1.0,
+                    flex_basis: px(0),
+                    min_width: px(0),
+                    height: Val::Auto,
+                    padding: {UiRect::axes(px(3), px(4))},
+                }
+            }
+        })
+    } else {
+        ui.ch().on_spawn_apply_scene(|| {
             bsn! {
                 @FeathersTextInputContainer
                 Node { flex_grow: 1.0, flex_basis: px(0), min_width: px(0) }
             }
         })
-        .add(|ui| {
-            let mut input = ui
-                .ch()
-                .on_spawn_apply_scene(move || bsn! { @FeathersTextInput Name({name}) })
-                .on_spawn_apply_commands(|commands| {
-                    commands
-                        .insert(CommittedText::default())
-                        .observe(keep_committed_text);
-                });
-            if let Ok(Some(mut text)) = input.cap_get_component_mut::<CommittedText>() {
-                committed = text.0.take();
-            }
-            let focused = input
-                .cap_get_resource::<InputFocus>()
-                .ok()
-                .and_then(|focus| focus.get())
-                == Some(input.entity());
-            // A text just committed shows until the edit it asks for is made.
-            if !focused && committed.is_none() {
-                input.input_set(value);
-            }
+    };
+    container.add(|ui| {
+        let input = ui.ch();
+        let input = if multiline {
+            input.on_spawn_apply_scene(move || {
+                bsn! {
+                    @FeathersTextInput Name({name})
+                    EditableText {
+                        allow_newlines: true,
+                        visible_lines: {Some(TEXT_BOX_LINES)},
+                    }
+                    TextLayout { linebreak: LineBreak::WordBoundary }
+                }
+            })
+        } else {
+            input.on_spawn_apply_scene(move || bsn! { @FeathersTextInput Name({name}) })
+        };
+        let mut input = input.on_spawn_apply_commands(|commands| {
+            commands
+                .insert(CommittedText::default())
+                .observe(keep_committed_text);
         });
+        if let Ok(Some(mut text)) = input.cap_get_component_mut::<CommittedText>() {
+            committed = text.0.take();
+        }
+        let focused = input
+            .cap_get_resource::<InputFocus>()
+            .ok()
+            .and_then(|focus| focus.get())
+            == Some(input.entity());
+        // Focus moves a frame stage before the edit is committed (`text_commit`).
+        let editing = input.cap_entity_contains::<TextEdited>();
+        // A text just committed shows until the edit it asks for is made.
+        if !focused && !editing && committed.is_none() {
+            input.input_set(value);
+        }
+    });
     committed.filter(|text| text != value)
 }
 

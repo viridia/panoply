@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I127.**
+**Next: I128.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -137,3 +137,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   role, where Bevy's modal gives a `Role::Dialog` node: Bevy no longer re-exports `accesskit`, so
   the fork would need it as a dependency, at Bevy's version. Nothing in Panoply reads roles yet.
   Read, not run (PAN128).
+- **I127** A feathers text input given `InteractionDisabled` stays editable: `text_input.rs`'s
+  `update_text_input_styles` would make it read-only, but its query asks the input for
+  `InheritableThemeTextColor`, which the scene puts on the container only. `disable_inherited_rows`
+  makes inherited rows' inputs read-only itself, which goes once Bevy fixes it; an upstream report
+  for the author. Found by typing into an inherited pane's key, confirmed by reading (PAN78a).
