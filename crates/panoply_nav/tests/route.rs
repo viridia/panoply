@@ -164,7 +164,10 @@ fn routes_past_the_lab_bystanders_keep_their_distance() {
                 assert!(route.reached, "{bystanders:?}: {route:?}");
                 for p in bystanders {
                     let near = clearance(&route, p.xz());
-                    assert!(near > 0.87, "{near} from {p}, among {bystanders:?}: {route:?}");
+                    assert!(
+                        near > 0.87,
+                        "{near} from {p}, among {bystanders:?}: {route:?}"
+                    );
                 }
             }
         }

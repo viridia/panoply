@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D153.**
+**Next: D155.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1325,3 +1325,17 @@ never reused.
   the genre does, and a creature can fight with what could never be loot (a branch, claws). Given
   up: dropping what a defeated enemy held, and its bags of rusty swords. Reversing it means every
   NPC's wielded items drawn from an inventory, and loot derived from it. (PAN134n)
+- **D153** An actor playing a clip cannot be pushed (`ActorFooting::now`), so a worker stays where
+  its fixture's marks put it, and a `Travel` that has arrived holds until its actor is half a metre
+  beyond its distance, so a jostle between clips does not send it back. A worker is far more often
+  called away, into a conversation, than shoved, and the `Contingent` it works in already returns it
+  then. Rejected: arrival tracked as a reactive value that wakes the tree, which nothing could then
+  trigger; a worker stepping back into place without leaving its work (X183); a use goal with the
+  travel as its parent, which nests every step and undoes what `Contingent` is for. Reversing it
+  means bumping working actors, and a response to it. (PAN134o)
+- **D154** A scenery collider's `margin` is clearance kept beyond contact, which the navigation mesh
+  adds to the agent's radius; faery's margin replaced that radius, and its work fixtures set 0.2,
+  under the 0.3 radius, so workers stood nearer. Panoply's nav edge at contact is as near as a
+  capsule can stand, so those margins are gone, the mark's place set by the collider; a margin is
+  left only where an actor should keep clear, as of the alembic. Reversing it means planning stand
+  points the kinematic controller cannot reach. (PAN134o)

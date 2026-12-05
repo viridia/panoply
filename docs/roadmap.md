@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN174.**
+**Next: PAN175.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -573,28 +573,41 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134o Travel to a fixture.** `Travel`'s `to` takes the rest of `GoalTarget`
-  ([behavior.md](behavior.md), Format): a fixture by its label, and `Mark`, the nearest of a
-  fixture's marks of a name by route length, within `distance` (faery's `SceneryInteraction`, R79).
-  It is the first reader of `SceneryMarks`; PAN17b reads the same marks, and whichever lands first
-  adds the reading. Arrival is a value reactions track, a memo with slack as `proximity` is, not a
-  test made when an action ends, so a goal above sees the actor pushed off. The cook pot's mark is
-  its centre, inside its collider, so a `distance` that the collider leaves out of reach fails, as
-  PAN134a's Travel fails a route short of reach. Proved on a lab actor travelling to a fixture's
-  nearest `use` mark, and failing at one out of reach.
-- **PAN134p Use a fixture.** *Needs:* PAN134o. faery's UseCookPot and UseCuttingBoard (`work.ts`)
-  are one SAGA `task UseFixture`, taking only the fixture, whose `Workstation` (D131) gives the
-  tool, the clip and the distance: a Contingent of the Travel to its `use` mark, LookAt, and a Wield
-  of a Pose held 4 s (R80). `CookPot` and `CuttingBoard` in `furnishings.exem.json` get theirs
-  (`StirringSpoon` and `KitchenStir`, `KitchenKnife` and `KitchenWork`), and constants learn to read
-  config through an accessor, here of the fixture. Pushed off the mark, the actor puts the tool
-  away, walks back and starts again. Proved on a lab actor at a cutting board, pushed off once.
+- **PAN134p Use a fixture.** faery's UseCookPot and UseCuttingBoard (`work.ts`) are one SAGA
+  `task UseFixture`, taking only the fixture, whose `Workstation` (D131) gives the tool, the clip
+  and the distance: a Contingent of the Travel to its `use` mark, LookAt, and a Wield of a Pose held
+  4 s (R80). `CookPot` and `CuttingBoard` in `furnishings.exem.json` get theirs (`StirringSpoon` and
+  `KitchenStir`, `KitchenKnife` and `KitchenWork`), and constants learn to read config through an
+  accessor, here of the fixture. Each `distance` is where a worker stands at contact with the
+  collider (D154), as `plans/actors.py`'s fixture stage measures it, so the doc's default and the
+  cook pot's 0.4 change. Proved on a lab actor at a cutting board.
 - **PAN134j Ivy's day.** *Needs:* PAN134p. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
   (`tambry.ivy.sweep`, UseBroom in `behaviors/tambry.saga`) and standing at the counter
   (`tambry.ivy.counter`) for 10 s, then a 2 s wait. The counter is a Travel to a fixture named by
   its label. Her night is X157's, and her conversation PAN120a's.
+- **PAN134q Poul's day.** *Needs:* PAN134p. `poul` works the Ryba smithy as faery's did by day
+  (`behaviors/tambry.tsx`, `UseForge` and `UseAnvil` in `work.ts`): a looping Sequence of a
+  no-repeat Random between the forge (`tambry.bsmith.forge`, a wall, `WorkForge`, tongs) and the
+  anvil (`tambry.bsmith.anvil`, `WorkAnvil`, hammer and tongs), then a 2 s wait. PAN138 later
+  replaces the Random with utility.
+  - `Workstation`'s `tool` becomes a list, which `Wield` holds together: the hammer in the right
+    hand, `SmithingTongs` in the left, the bar in them red hot (its `RedHotSteel` material in
+    `props/weapons.glb`; whether it glows here is checked by eye).
+  - He never puts the tools down between stations: he carries the hot steel from anvil to forge. A
+    `Wield` of both in his package, around the loop, holds them; the stations' own Wields then hold
+    what is already in hand, which today spawns it a second time. A Wield of an item already in hand
+    does nothing, and puts nothing away as it ends, so a Wield undoes only what it did. Called away,
+    he puts them down and takes them up again, as PAN134b's suspended scopes do.
+  - A clip's sounds: a sound at a time in a clip, played each time the clip passes it, so on every
+    loop and only when the motion is reached, as faery's `anvil-strike` at 0.3 s with `repeat`. A
+    property of the clip, so every actor playing `WorkAnvil` strikes audibly: Bevy's animation
+    events, set from the clip's data (where it lives is the chunk's to find), heard by D63's falloff
+    as transition sounds are. One loop of `WorkAnvil` is one strike, as of `Labor`, so the count is
+    the hold's loops; a varying count, if wanted, is a hold drawn from a range as the pose starts.
+  - Proved: the clip's sound once, on the lab's smith working its anvil with `WorkAnvil`, hammer and
+    tongs; Poul's day by the author in Tambry.
 - **PAN134b Priorities and conditions.** Several trees on an actor, run in R47's priority bands,
   `GoalPriority` a component on a tree's root, since priority means nothing below it (one elsewhere
   is reported when the tree spawns; SAGA already rejects it as it compiles); a goal's `when`, at any
@@ -605,7 +618,11 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   and walking on once they leave: saga.md's first character goal. The lab's first stage's guard,
   beside an open approach a plan walks the player along. A pre-empted tree is suspended, its state
   kept, never reset, so a resumed patrol goes on to the point it was heading for (D147); the
-  guardsman's own tree moves onto a Patrol of his path here.
+  guardsman's own tree moves onto a Patrol of his path here. Its scoped goals that have started exit
+  as it is suspended and enter again as it resumes, so a smith called to talk puts his tools down
+  and takes them up after; and a leaf whose body action the pre-emption cut off asks for it again, a
+  resumed `Pose` a fresh hold. Whether resuming reads right in play, rather than restarting the
+  tree, is to be judged then; a node field that restarts its node on resume is the fallback.
 - **PAN134e Pursue.** *Needs:* PAN134b. A moving target (R52): replanning as it moves 1 m, pace by
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
   the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd
@@ -620,21 +637,19 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
 - **PAN138b Workstation state and tools.** *Needs:* PAN138a. The time since a station was worked is
   state on its `Workstation`, which `UseFixture` sets as its work ends: the first goal that writes
   state (R52's mutate state), as an effect field, and a score's second term, the longer the higher.
-  `tool` becomes a list, possibly empty, which `Wield` holds together, since faery's smith held a
-  hammer and tongs at once and the grindstone holds nothing. Proved on PAN138a's stage: the station
-  left longest is picked first more often than not.
-- **PAN138 Utility choice.** *Needs:* PAN134j, PAN138b. Poul and Sigrid share the Ryba smithy in
-  holm-overland by a division of labor, each choosing its next work by utility. faery's Poul chose
-  at random between the forge and the anvil (`tambry.bsmith.forge`, `tambry.bsmith.anvil`,
-  `UseForge` and `UseAnvil` in `work.ts`); here both choose among the smithy's stations, the forge,
-  the anvil and the grindstone, and Sigrid's sweeping.
+  Proved on PAN138a's stage: the station left longest is picked first more often than not.
+- **PAN138 Utility choice.** *Needs:* PAN134j, PAN134q, PAN138b. Poul and Sigrid share the Ryba
+  smithy in holm-overland by a division of labor, each choosing its next work by utility. faery's
+  Poul chose at random between the forge and the anvil (`tambry.bsmith.forge`,
+  `tambry.bsmith.anvil`, `UseForge` and `UseAnvil` in `work.ts`); here both choose among the
+  smithy's stations, the forge, the anvil and the grindstone, and Sigrid's sweeping.
   - All are placed in `holm-overland/p010-p016`. The forge is a wall tile (`wall-tiles.exem.json`),
     so its `Workstation` is on a wall, as D131's `SceneryLabel` allows.
   - The grindstone (`tambry.bsmith.gs.wheel`) has use marks but no clip of its own yet, so its
     `Workstation` plays `Labor`, as faery's `UseGrindstone` did, with no tool. Its stool
     (`tambry.bsmith.gs.stool`) waits for parking (PAN143a), so it is worked standing.
   - Each worker's leaning to its own trade, which stations each favours, is config its formulas
-    read, the author's to set. faery's anvil also struck a sound in time with the clip, which waits.
+    read, the author's to set.
   - Proved in `plans/actors.py`: the two are never at one station at once, and each works more than
     one station over a dozen picks.
 - **PAN143a Parking.** `Park { fixture }`, sitting in a chair or sleeping in a bed (R56): the actor
@@ -718,6 +733,15 @@ D111.
   shadowed point light renders the depth around it six times a frame, a cube map, which is the cost
   that stays. Later: `enabled`, which needs instance properties, and missiles, which `can_attach`
   does not yet allow.
+- **PAN174 Ambient sounds.** A scenery aspect that plays a looping sound while its instance is near
+  the view, as faery's `soundSource` did (`audio/SoundSources.ts`): its sound, volume and the
+  distances it is at full volume within and heard to, its loudness D63's curve from the viewpoint,
+  followed as the view moves rather than set once as a transition sound's is, and stopped as its
+  precinct goes. On faery's users of it: the `Forge` (`loop-fireplace-heavy`), `Hearth`, `BrickOven`
+  and `Campfire` (`loop-fireplace-light`), each heard to 8 m, and the `RiverCurrent` marker
+  (`stream-loop-lowpass`, 10 m to 24 m). D63's falloff is tuned here, against Poul Ryba at his forge
+  in Tambry: his hammer faint from just off-screen and louder on walking up to him. Music and the
+  terrain's sounds stay X61's.
 - **PAN87 Missiles.** Entities without automatic instancing that collide, light, sound and emit
   particles, as faery's particles did and GPU particles cannot ([particles.md](particles.md), Two
   layers). The first are the fireball traps: `FireballEmitter` and `FireballEmitterRapid`

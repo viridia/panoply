@@ -479,7 +479,10 @@ mod tests {
         let source = world.spawn(Visibility::Hidden).id();
         let emitter = world
             .spawn((
-                ParticleEmitter { source, ..emitter() },
+                ParticleEmitter {
+                    source,
+                    ..emitter()
+                },
                 Visibility::Inherited,
             ))
             .id();
@@ -487,7 +490,10 @@ mod tests {
         assert_eq!(world.get::<Visibility>(emitter), Some(&Visibility::Hidden));
         *world.get_mut::<Visibility>(source).unwrap() = Visibility::Inherited;
         world.run_system_cached(hide_with_source).unwrap();
-        assert_eq!(world.get::<Visibility>(emitter), Some(&Visibility::Inherited));
+        assert_eq!(
+            world.get::<Visibility>(emitter),
+            Some(&Visibility::Inherited)
+        );
     }
 
     #[test]

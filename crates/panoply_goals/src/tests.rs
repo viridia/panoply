@@ -14,7 +14,7 @@ use panoply_nav::{NavAreaKind, NavEdge, NavMesh, NavPolygon, PrecinctNavMesh};
 use panoply_saga::{compile_module, HostState, NoImports, SagaHostBuilder, ScriptModule};
 use panoply_scenery::{
     precinct::Precinct, scenery_element::SceneryElement, MarkerArea, MarkerAreaShape, MarkerPath,
-    PRECINCT_SIZE_F,
+    SceneryMarks, PRECINCT_SIZE_F,
 };
 use rapier3d::prelude::RigidBodyHandle;
 
@@ -714,8 +714,10 @@ fn wield_of_a_failing_goal_holds_nothing() {
 #[test]
 fn unequip_puts_away_what_the_actor_holds() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
-    app.world_mut()
-        .spawn(WieldedItem::held_by(actor, "exemplars/weapons.exem.json#Broadsword"));
+    app.world_mut().spawn(WieldedItem::held_by(
+        actor,
+        "exemplars/weapons.exem.json#Broadsword",
+    ));
     assert_eq!(held(&app, actor), 1);
     root(&mut app, actor, bsn! { Unequip });
     assert_eq!(held(&app, actor), 0);
@@ -1116,7 +1118,11 @@ fn wander_routes_to_a_point_on_the_mesh_in_its_area() {
     stand_at(&mut app, actor, Vec3::ZERO);
     spawn_area(&mut app, actor, Some(south_half()));
     root(&mut app, actor, wander_tree());
-    let route = app.world().get::<RouteTo>(actor).cloned().expect("no route");
+    let route = app
+        .world()
+        .get::<RouteTo>(actor)
+        .cloned()
+        .expect("no route");
     assert!(in_south_half(route.goal), "{}", route.goal);
     assert!(route.must_reach);
     assert_eq!(route.speed, Pace::Trot.speed());
@@ -1165,7 +1171,11 @@ fn wander_in_an_area_off_the_mesh_fails() {
     let elsewhere = rect_mesh(Vec2::new(30.0, 30.0), Vec2::new(40.0, 40.0));
     spawn_area(&mut app, actor, Some(elsewhere));
     root(&mut app, actor, wander_tree());
-    assert_eq!(app.world().get::<RouteTo>(actor), None, "routed off the mesh");
+    assert_eq!(
+        app.world().get::<RouteTo>(actor),
+        None,
+        "routed off the mesh"
+    );
     assert_eq!(playing(&app, actor), None, "went on past the failure");
     assert_eq!(wander_state(&app).map(|state| state.tries), Some(5));
 }
@@ -1176,7 +1186,11 @@ fn wander_waits_for_its_mesh() {
     stand_at(&mut app, actor, Vec3::ZERO);
     let precinct = spawn_area(&mut app, actor, None);
     root(&mut app, actor, wander_tree());
-    assert_eq!(app.world().get::<RouteTo>(actor), None, "routed with no mesh");
+    assert_eq!(
+        app.world().get::<RouteTo>(actor),
+        None,
+        "routed with no mesh"
+    );
     assert_eq!(wander_state(&app).map(|state| state.tries), Some(0));
     app.world_mut()
         .entity_mut(precinct)
@@ -1199,6 +1213,238 @@ fn a_tree_that_routes_nowhere_stops_its_actor() {
         .get::<ActorIntent>(actor)
         .map(|intent| intent.speed);
     assert_eq!(speed, Some(0.0));
+}
+
+/// The test bench's precinct's mesh, an L: a strip along the south from x 0 to 10, z 0 to 2, and
+/// one north from its east end, x 8 to 10, z 2 to 10. Round the inner corner at (8, 2), a point
+/// in the north strip is further by route than in a straight line.
+fn l_mesh() -> NavMesh {
+    let corner = |x: f32, z: f32| Vec3::new(x, 0.0, z);
+    NavMesh {
+        // Counter-clockwise from above, as `rect_mesh`'s; the south strip's north edge is split
+        // where the north strip meets it.
+        vertices: vec![
+            corner(0.0, 0.0),
+            corner(0.0, 2.0),
+            corner(8.0, 2.0),
+            corner(10.0, 2.0),
+            corner(10.0, 0.0),
+            corner(8.0, 10.0),
+            corner(10.0, 10.0),
+        ],
+        polygons: vec![
+            NavPolygon {
+                vertices: vec![0, 1, 2, 3, 4],
+                edges: vec![
+                    NavEdge::Wall,
+                    NavEdge::Wall,
+                    NavEdge::Neighbor(1),
+                    NavEdge::Wall,
+                    NavEdge::Wall,
+                ],
+                area: NavAreaKind::Walkable,
+                door: None,
+            },
+            NavPolygon {
+                vertices: vec![2, 5, 6, 3],
+                edges: vec![
+                    NavEdge::Wall,
+                    NavEdge::Wall,
+                    NavEdge::Wall,
+                    NavEdge::Neighbor(0),
+                ],
+                area: NavAreaKind::Walkable,
+                door: None,
+            },
+        ],
+        doors: None,
+    }
+}
+
+/// Where the test bench's actor starts, in its precinct: the south strip's west end.
+const BENCH_START: Vec3 = Vec3::new(1.0, 0.0, 1.0);
+
+/// The test bench's `use` marks, relative to the bench at the precinct's corner, at a table's
+/// height: one in the north strip, nearer the start in a straight line than the other, at the
+/// south strip's east end, but further by route.
+const ROUND_THE_CORNER: Vec3 = Vec3::new(8.2, 0.85, 4.5);
+const DOWN_THE_STRIP: Vec3 = Vec3::new(9.5, 0.85, 1.0);
+
+/// Where `local`, in the bench's precinct, is in the world, on its floor.
+fn on_bench_floor(local: Vec3) -> Vec3 {
+    Vec3::new(PRECINCT_SIZE_F + local.x, 0.0, local.z)
+}
+
+/// Spawns the bench's precinct, with `l_mesh`, holding a fixture labelled `bench` at its corner
+/// with `marks` as its `use` marks, makes it the actor's home and stands the actor at
+/// `BENCH_START`.
+fn spawn_bench(app: &mut App, actor: Entity, marks: Vec<Vec3>) {
+    let world = app.world_mut();
+    let precinct = world.spawn(precinct_at(PATH_PRECINCT)).id();
+    world.entity_mut(precinct).insert(PrecinctNavMesh(l_mesh()));
+    world.entity_mut(actor).insert(HomePrecinct(precinct));
+    world.spawn((
+        SceneryElement {
+            label: Some("bench".into()),
+            ..default()
+        },
+        SceneryMarks([("use".to_owned(), marks)].into()),
+        GlobalTransform::IDENTITY,
+        ChildOf(precinct),
+    ));
+    stand_at(app, actor, on_bench_floor(BENCH_START));
+}
+
+/// A travel to the bench's nearest `use` mark, then a held pose, each a prerequisite of the next.
+fn bench_tree(distance: f32) -> impl Scene {
+    bsn! {
+        Contingent
+        Subgoals [
+            Travel {
+                to: {GoalTarget::Mark("bench".into(), "use".into())},
+                distance: {distance},
+            }
+            --
+            Pose { clip: "Labor", hold: {Some(4.0)} }
+        ]
+    }
+}
+
+fn route_goal(app: &App, actor: Entity) -> Option<(Vec3, f32)> {
+    app.world()
+        .get::<RouteTo>(actor)
+        .map(|route| (route.goal, route.reach))
+}
+
+#[test]
+fn travel_to_a_mark_takes_the_nearest_by_route() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_bench(&mut app, actor, vec![ROUND_THE_CORNER, DOWN_THE_STRIP]);
+    root(&mut app, actor, bench_tree(0.0));
+    let (goal, reach) = route_goal(&app, actor).expect("no route");
+    assert!(
+        goal.distance(on_bench_floor(DOWN_THE_STRIP)) < 1e-3,
+        "{goal}"
+    );
+    assert_eq!(reach, 0.0);
+}
+
+#[test]
+fn travel_to_a_fixture_stands_nearest_it() {
+    // The bench in the void north of the south strip: the nearest place is on the strip's edge.
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_bench(&mut app, actor, vec![]);
+    let mut element = app
+        .world_mut()
+        .query::<&mut SceneryElement>()
+        .single_mut(app.world_mut())
+        .unwrap();
+    element.position = Vec3::new(5.0, 0.0, 4.0);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Sequence
+            Subgoals [
+                Travel { to: {GoalTarget::Scenery("bench".into())}, distance: 2.5 }
+                --
+                Pose { clip: "Wave" }
+            ]
+        },
+    );
+    let (goal, _) = route_goal(&app, actor).expect("no route");
+    let edge = on_bench_floor(Vec3::new(5.0, 0.0, 2.0));
+    assert!(goal.distance(edge) < 1e-3, "{goal}");
+    finish_leg_at(&mut app, actor, edge + Vec3::X * 0.05, 0.0);
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn travel_to_a_mark_out_of_reach_fails() {
+    // A mark 2 m off the mesh, gone to within 1 m.
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_bench(&mut app, actor, vec![Vec3::new(5.0, 0.85, 4.0)]);
+    root(&mut app, actor, bench_tree(1.0));
+    assert_eq!(route_goal(&app, actor), None, "routed");
+    assert_eq!(playing(&app, actor), None, "went on past the failure");
+}
+
+#[test]
+fn travel_to_a_mark_stands_closely() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_bench(&mut app, actor, vec![DOWN_THE_STRIP]);
+    root(&mut app, actor, bench_tree(0.0));
+    let stand = on_bench_floor(DOWN_THE_STRIP);
+    // Stopped 0.2 m short: near enough for a point, not for a mark.
+    finish_leg_at(&mut app, actor, stand - Vec3::X * 0.2, 0.0);
+    assert_eq!(playing(&app, actor), None, "posing short of its mark");
+}
+
+/// Evaluates the actor's trees, as a wake does.
+fn wake(app: &mut App, actor: Entity) {
+    app.world_mut().entity_mut(actor).insert(GoalWake(0.0));
+    advance(app, 0.0);
+}
+
+#[test]
+fn travel_keeps_to_a_mark_until_pushed_beyond_its_slack() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_bench(&mut app, actor, vec![DOWN_THE_STRIP]);
+    root(&mut app, actor, bench_tree(0.0));
+    let stand = on_bench_floor(DOWN_THE_STRIP);
+    finish_leg_at(&mut app, actor, stand, 0.0);
+    let labor = Some(("Labor".to_owned(), Some(4.0)));
+    assert_eq!(playing(&app, actor), labor);
+    // Jostled: still there.
+    stand_at(&mut app, actor, stand - Vec3::X * 0.4);
+    wake(&mut app, actor);
+    assert_eq!(playing(&app, actor), labor, "sent back by a jostle");
+    // Shoved: back to the mark.
+    stand_at(&mut app, actor, stand - Vec3::X * 1.0);
+    wake(&mut app, actor);
+    assert_eq!(playing(&app, actor), None, "still posing off its mark");
+    let goal = route_goal(&app, actor).map(|(goal, _)| goal);
+    assert!(
+        goal.is_some_and(|goal| goal.distance(stand) < 1e-3),
+        "{goal:?}"
+    );
+}
+
+#[test]
+fn travel_waits_for_its_fixtures_marks() {
+    // A fixture whose aspects are not applied yet.
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_bench(&mut app, actor, vec![DOWN_THE_STRIP]);
+    let bench = app
+        .world_mut()
+        .query_filtered::<Entity, With<SceneryMarks>>()
+        .single(app.world())
+        .unwrap();
+    app.world_mut().entity_mut(bench).remove::<SceneryMarks>();
+    root(&mut app, actor, bench_tree(0.0));
+    assert_eq!(route_goal(&app, actor), None, "routed with no marks");
+    app.world_mut().entity_mut(bench).insert(SceneryMarks(
+        [("use".to_owned(), vec![DOWN_THE_STRIP])].into(),
+    ));
+    advance(&mut app, 1.0);
+    assert!(route_goal(&app, actor).is_some(), "no route");
+}
+
+#[test]
+fn look_at_turns_to_a_fixture() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_bench(&mut app, actor, vec![]);
+    root(
+        &mut app,
+        actor,
+        bsn! { LookAt { target: {GoalTarget::Scenery("bench".into())} } },
+    );
+    let heading = heading_toward(
+        on_bench_floor(BENCH_START),
+        Vec3::new(PRECINCT_SIZE_F, 0.0, 0.0),
+    );
+    let turn = app.world().get::<TurnTo>(actor).cloned();
+    assert_eq!(turn, Some(TurnTo { heading }));
 }
 
 /// A package as `behaviors/test.saga` declares it: a looping sequence using a task, and a timed

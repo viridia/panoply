@@ -8,7 +8,7 @@ use bevy::math::{IVec2, Vec2, Vec3, Vec3Swizzles};
 
 use crate::{
     agent::AGENT_HEIGHT,
-    route::{along, across, height_at, polygon_points, same, seam_crossings, side, turns, EPSILON},
+    route::{across, along, height_at, polygon_points, same, seam_crossings, side, turns, EPSILON},
     NavEdge, PrecinctMesh, RouteActor,
 };
 
@@ -129,7 +129,10 @@ fn bend_around(s: Vec2, e: Vec2, c: Vec2, r: f32, turn: f32) -> Option<Vec<Vec2>
 }
 
 fn length(points: &[Vec3]) -> f32 {
-    points.windows(2).map(|w| w[0].xz().distance(w[1].xz())).sum()
+    points
+        .windows(2)
+        .map(|w| w[0].xz().distance(w[1].xz()))
+        .sum()
 }
 
 /// `points`, a stretch of route from one stop to the next, bent around `groups`: where a segment
@@ -156,13 +159,13 @@ pub(crate) fn bend_stretch(
             let (centre, level, reach) = (group.centre, group.level, group.reach);
             let ring = |margin: f32| reach + agent_radius + margin;
             let enters = |a: Vec3, b: Vec3, r: f32| {
-                let level_with = (a.y - level).abs() <= AGENT_HEIGHT
-                    || (b.y - level).abs() <= AGENT_HEIGHT;
+                let level_with =
+                    (a.y - level).abs() <= AGENT_HEIGHT || (b.y - level).abs() <= AGENT_HEIGHT;
                 level_with && distance_to(a.xz(), b.xz(), centre) < r - GRAZE
             };
             let inside = |p: Vec3, r: f32| p.xz().distance(centre) < r;
-            let Some(i) = (0..turns.len() - 1)
-                .find(|&k| enters(turns[k], turns[k + 1], ring(group.margin)))
+            let Some(i) =
+                (0..turns.len() - 1).find(|&k| enters(turns[k], turns[k + 1], ring(group.margin)))
             else {
                 continue;
             };

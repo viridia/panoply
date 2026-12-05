@@ -266,7 +266,11 @@ const USE_MARKS: &str = "use";
 impl NavRoutes<'_, '_> {
     pub fn route(&self, realm: Entity, query: &RouteQuery) -> Result<Route, RouteError> {
         let meshes = self.meshes(realm);
-        find_route(|coords| mesh_at(&meshes, coords), |door| self.passage(door), query)
+        find_route(
+            |coords| mesh_at(&meshes, coords),
+            |door| self.passage(door),
+            query,
+        )
     }
 
     /// [`ground_at`] over `realm`'s loaded precincts.
@@ -1148,10 +1152,11 @@ mod tests {
         }
         let offset = mesh.vertices.len() as u32;
         mesh.vertices.extend(upper.vertices);
-        mesh.polygons.extend(upper.polygons.into_iter().map(|mut polygon| {
-            polygon.vertices.iter_mut().for_each(|v| *v += offset);
-            polygon
-        }));
+        mesh.polygons
+            .extend(upper.polygons.into_iter().map(|mut polygon| {
+                polygon.vertices.iter_mut().for_each(|v| *v += offset);
+                polygon
+            }));
         let ground = |x: f32, y: f32| ground_at(one(&mesh), Vec3::new(x, y, 2.5));
         assert_eq!(ground(2.5, 2.), Ok(Some(Vec3::new(2.5, 0.5, 2.5))));
         assert_eq!(ground(3.5, 0.), Ok(Some(Vec3::new(3.5, 1.5, 2.5))));
@@ -1579,7 +1584,9 @@ mod tests {
 
     /// Cells from `x0` to `x1` and `z0` to `z1`, ends exclusive.
     fn field(x0: u32, x1: u32, z0: u32, z1: u32) -> Vec<(u32, u32)> {
-        (x0..x1).flat_map(|x| (z0..z1).map(move |z| (x, z))).collect()
+        (x0..x1)
+            .flat_map(|x| (z0..z1).map(move |z| (x, z)))
+            .collect()
     }
 
     /// How near the route's segments come to `at`, seen from above.
@@ -1608,7 +1615,10 @@ mod tests {
         let route = route_of(one(&mesh), &asked).unwrap();
         assert!(route.reached);
         assert!(clearance(&route, (6., 3.75)) > RING - 0.03, "{route:?}");
-        assert!(route.waypoints.iter().all(|p| p.z <= 3.5 + 1e-3), "{route:?}");
+        assert!(
+            route.waypoints.iter().all(|p| p.z <= 3.5 + 1e-3),
+            "{route:?}"
+        );
     }
 
     #[test]
@@ -1652,13 +1662,19 @@ mod tests {
         let mesh = grid(&cells, walkable);
         let mut asked = query((1.5, 2.5), (6., 6.5));
         let route = route_of(one(&mesh), &asked).unwrap();
-        assert!(turns(&route).iter().any(|&p| near(p, (5., 3.))), "{route:?}");
+        assert!(
+            turns(&route).iter().any(|&p| near(p, (5., 3.))),
+            "{route:?}"
+        );
 
         asked.actors = vec![standing(5.4, 2.6, false)];
         let route = route_of(one(&mesh), &asked).unwrap();
         assert!(route.reached);
         assert!(clearance(&route, (5.4, 2.6)) > RING - 0.03, "{route:?}");
-        assert!(!turns(&route).iter().any(|&p| near(p, (5., 3.))), "{route:?}");
+        assert!(
+            !turns(&route).iter().any(|&p| near(p, (5., 3.))),
+            "{route:?}"
+        );
     }
 
     #[test]

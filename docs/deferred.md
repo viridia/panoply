@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X183.**
+**Next: X184.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -254,13 +254,11 @@ dropped, not deferred. Numbers are never reused.
   the 3D view while its entry is selected, as faery's dialogue state machine editor did
   ([faery.md](faery.md), Editor, `catalogs-dialogue.png`). *Gate:* the first catalog kind whose
   entries do not fit the panel is taken up; dialogues are the likely first.
-- **X61** Audio beyond transition sounds (D63). The old engine had ambient sound emitters placed as
-  a scenery aspect (`SoundSource`), music, water sounds and an audio-effect system (`AudioFx`,
-  `AudioFxTemplate`). Music also changed on entering a region marker (PAN102), as Heron Creek's
-  armory's did on a rect. The proving slice: one ambient emitter aspect and music per realm, on
-  Bevy's built-in audio. The falloff (D63) is tuned then, against Poul Ryba at his forge in Tambry:
-  his hammer faint from just off-screen and louder on walking up to him. *Gate:* PAN6, or the author
-  takes up sound.
+- **X61** Audio beyond transition sounds, clips' sounds (PAN134q) and ambient emitters (PAN174): the
+  old engine's music, sounds from the terrain near the view (`OceanSounds`' waves) and its
+  audio-effect system (`AudioFx`, `AudioFxTemplate`). Music also changed on entering a region marker
+  (PAN102), as Heron Creek's armory's did on a rect; situational music is undiscussed. The proving
+  slice: music per realm, on Bevy's built-in audio. *Gate:* PAN6, or the author takes up music.
 - **X65** Package identity, for more than one package: ids namespaced by package, so two mods'
   `Sword` cannot collide; an order for packages that override the same exemplar or catalog entry, an
   entry's override being a redirect from its reference to the mod's, applied in `CatalogServer`
@@ -885,3 +883,7 @@ dropped, not deferred. Numbers are never reused.
   fun, playing PAN111d's arena.
 - **X182** Followers' pools, each follower's own ([combat.md](combat.md), Followers), on PAN170a's
   pool. *Gate:* the party model is decided ([goals.md](goals.md), Party).
+- **X183** A worker moved a little off its stand point steps straight back, tool in hand, and
+  resumes its clip, rather than its `Contingent` putting the tool away and travelling back; or one
+  goal that travels, stands and works. Both are D153's alternatives. *Gate:* something moves a
+  working actor that a clip's footing does not stop, as combat's knockback (PAN111).

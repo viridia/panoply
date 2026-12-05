@@ -82,7 +82,9 @@ impl ScriptedInteraction {
 
     /// The clip the actor plays as it performs the interaction, if the interaction names one.
     pub fn gesture(&self) -> Option<&str> {
-        self.decl().constant::<String>("gesture").map(String::as_str)
+        self.decl()
+            .constant::<String>("gesture")
+            .map(String::as_str)
     }
 
     /// How close the interaction can be performed from, in meters.

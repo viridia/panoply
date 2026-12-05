@@ -10,6 +10,7 @@ use panoply_core::Viewpoint;
 
 use crate::{
     actor_physics::capsule, Actor, ActorHeld, ActorMotion, ActorResting, ActorScale, CollisionSize,
+    PlayClip,
 };
 
 /// How an actor stands its ground against being pushed. Not an aspect: being immovable, as a guard
@@ -23,6 +24,19 @@ pub enum ActorFooting {
     Free,
     /// Never pushed: actors that bump it take the whole push.
     Immovable,
+}
+
+impl ActorFooting {
+    /// How an actor with `footing` stands its ground while `playing` a clip or not: immovable while
+    /// it plays one, as an actor at work or striking a pose does, so it is not pushed off the place
+    /// its clip was meant for.
+    pub fn now(footing: Option<&ActorFooting>, playing: bool) -> ActorFooting {
+        if playing {
+            ActorFooting::Immovable
+        } else {
+            footing.copied().unwrap_or_default()
+        }
+    }
 }
 
 /// How far apart two actors' capsules may come before they push each other apart, in m (R23);
@@ -131,6 +145,7 @@ pub(crate) fn bump_actors(
             Option<&CollisionSize>,
             Option<&ActorScale>,
             Option<&ActorFooting>,
+            Has<PlayClip>,
             Has<ActorResting>,
         ),
         Without<ActorHeld>,
@@ -145,7 +160,7 @@ pub(crate) fn bump_actors(
     };
     let dt = time.timestep().as_secs_f32();
     bodies.clear();
-    for (entity, actor, motion, size, scale, footing, resting) in &actors {
+    for (entity, actor, motion, size, scale, footing, playing, resting) in &actors {
         if actor.realm != realm {
             continue;
         }
@@ -155,7 +170,7 @@ pub(crate) fn bump_actors(
             position: motion.position,
             radius: shape.radius,
             height: 2.0 * (shape.half_height() + shape.radius),
-            weight: actor_weight(size, scale, footing.copied().unwrap_or_default()),
+            weight: actor_weight(size, scale, ActorFooting::now(footing, playing)),
             resting,
         });
     }
@@ -221,6 +236,14 @@ mod tests {
         assert!(b.x > 0.0);
         let speed = STIFFNESS * 0.05;
         assert!((b.length() - speed).abs() < 1e-4, "{b}");
+    }
+
+    #[test]
+    fn an_actor_playing_a_clip_stands_its_ground() {
+        assert_eq!(ActorFooting::now(None, true), ActorFooting::Immovable);
+        assert_eq!(ActorFooting::now(None, false), ActorFooting::Free);
+        let immovable = Some(&ActorFooting::Immovable);
+        assert_eq!(ActorFooting::now(immovable, false), ActorFooting::Immovable);
     }
 
     #[test]

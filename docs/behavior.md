@@ -43,9 +43,9 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `Repeat { count }` | Its child `count` times, or forever without one, reset between passes. Its child's failure fails it, a skip skips it. |
 | `Random { no_repeat }` | One child, picked by the `GoalWeight` each child may carry (1 without one), picked again on restart. A child that fails or is skipped is put aside and another picked, in the same evaluation; once none is left it is skipped if a child was, and fails if all failed, an empty one at once. With `no_repeat`, never the child picked last, unless no other is left. A weight on a node whose parent is not a Random, or one not a positive number, is reported when the tree is rooted. |
 | `Pose { clip, hold }` | Plays `clip` once, or looped for `hold` seconds, through `PlayClip`; satisfied when it ends, and from then on. A species without the clip stands for as long. |
-| `Travel { to, pace }` | Goes to `to`, a `Point` so far, at a `Pace` (R17), by a `RouteTo`. Satisfied on arrival, checked first at every evaluation: within 0.25 m across the ground, height counting for nothing within a metre and for 5 m more beyond it, faery's floor test. Fails if no route reaches the point, or the route gives up blocked. |
+| `Travel { to, pace, distance }` | Goes to within `distance` (0 without one) of `to` at a `Pace` (R17), by a `RouteTo`. A `Point` is gone to as it is. For a fixture or its marks, which no one stands on, it chooses once where to stand: the end of the shortest route that comes within `distance` of the fixture or of one of the marks, the walkable place nearest it. A mark within a metre of its fixture's base, as a table top's, is taken at the fixture's floor; a higher one, as a stair's top, at its own height. Satisfied on arrival, checked first at every evaluation: within 0.25 m of a point beyond `distance`, or 0.1 m of a place to stand, across the ground, height counting for nothing within a metre and for 5 m more beyond it, faery's floor test; then until pushed 0.5 m beyond `distance` (D153). Fails if no route comes near enough, or the route gives up blocked. Waits while the fixture, its marks or the mesh are missing. |
 | `Wander { area, pace }` | Goes to a random point within `area`, a `MarkerArea` fixture in the actor's precinct by its label, at a `Pace`, by a `RouteTo`. The point is sampled uniformly in the shape at the fixture's height and put on the navigation mesh beneath it, on the polygon nearest in height. A point off the mesh, or whose route does not reach it or gives up blocked, is put aside and another sampled, as a `Random` picks again; the fifth fails it. Satisfied on arrival, as `Travel`. Waits while the area is missing or its mesh unbuilt. |
-| `LookAt { target }` | Turns in place to face `target`, a `Point` so far, through `TurnTo`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
+| `LookAt { target }` | Turns in place to face `target`, a `Point` or a fixture by `Scenery`, not a `Mark`, through `TurnTo`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
 | `Wield { item }` | Holds `item`, an item exemplar's path, on the bone its `EquipSlot` names, while its child runs, and puts it away as the child ends, or as the Wield is reset, timed out or its tree removed. Its outcome is its child's. |
 | `Unequip` | Puts away whatever the actor holds, the `WieldedItems` aspect's items too, at once; satisfied then. |
@@ -83,7 +83,7 @@ task UseBroom(area: SceneryLabel) {
 }
 
 // Works at `fixture` as its `Workstation` says: faery's cook pot, cutting board, forge and anvil.
-// Pushed off her mark, she puts the tool away, walks back, and starts again.
+// Turned away, as to talk, she puts the tool away, faces the fixture again, and starts again.
 task UseFixture(fixture: SceneryLabel) {
     Contingent [
         Travel { to: Mark(fixture, "use"), distance: fixture.workstation.distance },
@@ -105,7 +105,7 @@ aspect Workstation for Fixture, Wall {
     // What the worker holds, and the clip it plays.
     tool: ItemRef,
     clip: String,
-    // How near its `use` mark the worker stands.
+    // How far from its `use` mark the worker may stand and still reach it with the clip.
     distance: f32 = 0.6,
 }
 ```

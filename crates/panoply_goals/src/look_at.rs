@@ -2,10 +2,15 @@ use bevy::prelude::*;
 use panoply_actors::{faces, heading_toward, ActorMotion, TurnTo};
 use panoply_saga::Required;
 
-use crate::{BodyAction, Goal, GoalContext, GoalEval, GoalOutcome, GoalTarget};
+use crate::{
+    marker::{await_marker, find_scenery},
+    package::node_label,
+    BodyAction, Goal, GoalContext, GoalEval, GoalOutcome, GoalTarget,
+};
 
-/// Turn in place to face `target`. Satisfied while the actor faces it, which is checked before
-/// anything else at every evaluation; failed if its turn ends without facing it.
+/// Turn in place to face `target`, a point or a fixture; a mark is no place to face. Satisfied
+/// while the actor faces it, which is checked before anything else at every evaluation; failed if
+/// its turn ends without facing it.
 #[derive(Component, Reflect, Debug, Clone, Default)]
 #[reflect(Component, Default)]
 #[require(LookAtState, GoalEval = GoalEval::of::<LookAt>())]
@@ -19,6 +24,8 @@ pub struct LookAt {
 pub struct LookAtState {
     /// Its `TurnTo` has been asked for.
     pub started: bool,
+    /// It has reported its fixture missing.
+    pub reported: bool,
 }
 
 impl Goal for LookAt {
@@ -29,12 +36,39 @@ impl Goal for LookAt {
             return GoalOutcome::Failed;
         };
         // Without its motion the actor's physics has not started, and it faces nowhere yet.
-        let Some(motion) = cx.world.get::<ActorMotion>(cx.actor) else {
+        let Some((position, facing)) = cx
+            .world
+            .get::<ActorMotion>(cx.actor)
+            .map(|motion| (motion.position, motion.facing))
+        else {
             return GoalOutcome::Waiting;
         };
-        let GoalTarget::Point(point) = look.target;
-        let heading = heading_toward(motion.position, point);
-        if faces(motion.facing, heading) {
+        let point = match &look.target {
+            GoalTarget::Point(point) => *point,
+            GoalTarget::Scenery(label) => match find_scenery(cx.world, cx.actor, label) {
+                Some(found) => found.position,
+                None => {
+                    let mut reported = cx
+                        .world
+                        .get::<LookAtState>(node)
+                        .is_some_and(|state| state.reported);
+                    let outcome = await_marker(cx, node, "fixture", label, &mut reported);
+                    if let Some(mut state) = cx.world.get_mut::<LookAtState>(node) {
+                        state.reported = reported;
+                    }
+                    return outcome;
+                }
+            },
+            GoalTarget::Mark(..) => {
+                warn!(
+                    "LookAt {} faces a mark, which it cannot",
+                    node_label(cx.world, node)
+                );
+                return GoalOutcome::Failed;
+            }
+        };
+        let heading = heading_toward(position, point);
+        if faces(facing, heading) {
             return GoalOutcome::Satisfied;
         }
         let turning = cx

@@ -6,6 +6,14 @@ use bevy::prelude::*;
 /// route planner allowed.
 pub const ARRIVAL_TOLERANCE: f32 = 0.25;
 
+/// How far from a stand point a route found an actor may stop and still have arrived, in m: a
+/// fixture's marks are placed so that its clips reach it from there.
+pub const STAND_TOLERANCE: f32 = 0.1;
+
+/// How much further than its distance an actor that has arrived may be pushed and still be there,
+/// in m, so that a jostle does not send it back.
+pub const LEAVE_SLACK: f32 = 0.5;
+
 /// How far apart in height two points may be and count as on one floor, in m.
 const SAME_FLOOR: f32 = 1.0;
 
@@ -31,9 +39,35 @@ impl Destination {
         }
     }
 
+    /// At `point`, found by a route, which the actor stands on closely.
+    pub fn stand(point: Vec3) -> Self {
+        Self {
+            point,
+            distance: 0.0,
+            tolerance: STAND_TOLERANCE,
+        }
+    }
+
     /// Whether an actor at `position` has arrived.
     pub fn reached_from(&self, position: Vec3) -> bool {
         floor_distance(position, self.point) <= self.distance + self.tolerance
+    }
+
+    /// Whether an actor at `position` is still there, having arrived: it may have been pushed as
+    /// far as [`LEAVE_SLACK`] beyond the distance.
+    pub fn kept_from(&self, position: Vec3) -> bool {
+        floor_distance(position, self.point) <= self.distance + LEAVE_SLACK
+    }
+}
+
+/// Where a mark at `mark` of an element whose base is at height `base` is stood at: on the
+/// element's floor if it is within a floor's height of it, as the marks of a table's top are,
+/// and at its own height if higher, as the mark at the top of a stair is.
+pub fn mark_floor(mark: Vec3, base: f32) -> Vec3 {
+    if (mark.y - base).abs() < SAME_FLOOR {
+        Vec3::new(mark.x, base, mark.z)
+    } else {
+        mark
     }
 }
 
@@ -71,6 +105,25 @@ mod tests {
         let destination = Destination::at(Vec3::ZERO);
         assert!(!destination.reached_from(Vec3::new(0.0, 1.0, 0.0)));
         assert_eq!(floor_distance(Vec3::Y, Vec3::ZERO), 6.0);
+    }
+
+    #[test]
+    fn a_table_top_mark_is_on_the_floor_and_a_stair_top_above_it() {
+        assert_eq!(
+            mark_floor(Vec3::new(1.0, 2.85, 0.0), 2.0),
+            Vec3::new(1.0, 2.0, 0.0)
+        );
+        let top = Vec3::new(1.8, 2.0, 0.0);
+        assert_eq!(mark_floor(top, 0.0), top);
+    }
+
+    #[test]
+    fn having_arrived_it_keeps_within_the_slack() {
+        let destination = Destination::stand(Vec3::ZERO);
+        let jostled = Vec3::new(0.4, 0.0, 0.0);
+        assert!(!destination.reached_from(jostled));
+        assert!(destination.kept_from(jostled));
+        assert!(!destination.kept_from(Vec3::new(0.6, 0.0, 0.0)));
     }
 
     #[test]

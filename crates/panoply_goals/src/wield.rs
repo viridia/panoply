@@ -57,7 +57,10 @@ impl Goal for Wield {
 
 /// Spawns the item the Wield on `node` holds, unless it holds it already.
 fn take_up(cx: &mut GoalContext, node: Entity, item: String) {
-    let held = cx.world.get::<WieldState>(node).and_then(|state| state.held);
+    let held = cx
+        .world
+        .get::<WieldState>(node)
+        .and_then(|state| state.held);
     // Its item may have been put away under it, by an `Unequip`.
     if held.is_some_and(|held| cx.world.get_entity(held).is_ok()) {
         return;

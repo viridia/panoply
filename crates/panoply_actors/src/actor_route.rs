@@ -8,7 +8,7 @@ use panoply_nav::{NavCosts, NavRoutes, PlannedRoute, RouteActor, RouteError, Rou
 use crate::{
     actor_doors::{DoorWork, RouteSteps},
     capsule, ActionFailed, ActionFinished, Actor, ActorFooting, ActorHeld, ActorIntent,
-    ActorMotion, ActorScale, CollisionSize, TravelTo,
+    ActorMotion, ActorScale, CollisionSize, PlayClip, TravelTo,
 };
 
 /// How long an actor stays blocked before it replans, in seconds (R22).
@@ -83,7 +83,13 @@ pub(crate) fn plan_routes(
     mut commands: Commands,
     actors: Query<(Entity, &Actor, &ActorMotion, &RouteTo, ActorSize), Without<PlannedRoute>>,
     standing: Query<
-        (&Actor, &ActorMotion, ActorSize, Option<&ActorFooting>),
+        (
+            &Actor,
+            &ActorMotion,
+            ActorSize,
+            Option<&ActorFooting>,
+            Has<PlayClip>,
+        ),
         (Without<RouteTo>, Without<ActorHeld>),
     >,
     routes: NavRoutes,
@@ -98,10 +104,10 @@ pub(crate) fn plan_routes(
             actors: standing
                 .iter()
                 .filter(|(other, ..)| other.realm == actor.realm)
-                .map(|(_, other, (size, scale), footing)| RouteActor {
+                .map(|(_, other, (size, scale), footing, playing)| RouteActor {
                     position: other.position,
                     radius: capsule(size, scale).radius,
-                    immovable: footing == Some(&ActorFooting::Immovable),
+                    immovable: ActorFooting::now(footing, playing) == ActorFooting::Immovable,
                 })
                 .collect(),
         };

@@ -47,3 +47,29 @@ aspect Wanderer for Actor {
         ],
     }
 }
+
+// The goal lab's smith, `lab.fixture.smith`: works at the nearer side of `lab.fixture.anvil`,
+// standing its ground while it works.
+aspect Smith for Actor {
+    goals {
+        Sequence { looping: true } [
+            Contingent [
+                Travel { to: Mark("lab.fixture.anvil", "use") },
+                LookAt { target: Scenery("lab.fixture.anvil") },
+                Pose { clip: "Labor", hold: 4 },
+            ],
+            Wait { delay: 2 },
+        ],
+    }
+}
+
+// The goal lab's cook, `lab.fixture.cook`: asked to stir `lab.fixture.cookpot` from nearer than
+// its collider lets anyone stand, fails, and stands idle.
+aspect ShortReach for Actor {
+    goals {
+        Contingent [
+            Travel { to: Mark("lab.fixture.cookpot", "use"), distance: 0.4 },
+            Pose { clip: "Labor", hold: 4 },
+        ],
+    }
+}

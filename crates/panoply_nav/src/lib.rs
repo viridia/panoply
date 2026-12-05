@@ -19,8 +19,8 @@ pub use mesh::{
     NavAreaKind, NavEdge, NavMesh, NavMeshError, NavPolygon, PrecinctNavMesh, PrecinctSide,
 };
 pub use route::{
-    find_route, ground_at, DoorPassage, DoorStop, NavCosts, NavRoutes, PlannedRoute, PrecinctMesh, Route,
-    RouteDoor, RouteError, RouteLeg, RouteQuery,
+    find_route, ground_at, DoorPassage, DoorStop, NavCosts, NavRoutes, PlannedRoute, PrecinctMesh,
+    Route, RouteDoor, RouteError, RouteLeg, RouteQuery,
 };
 
 pub struct PanoplyNavPlugin;

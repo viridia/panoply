@@ -136,9 +136,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   edited, or its character file reloaded): the item, under a bone, despawns with the old body, and
   only the `WieldedItems` aspect's items are spawned again. The Wield takes it up again only at the
   tree's next evaluation, if its child still runs then. Read, not run.
-- **I123** `Wield` takes up its item whatever the actor already holds: an item already in hand is
-  spawned a second time, and another item in the same slot's hand is held with it, two in one hand.
-  Candidate: a Wield of an item already in hand does nothing, and puts nothing away as it ends, so a
-  Wield undoes only what it did. Open: a Wield into a hand holding something else, which could put
-  that away and give it back as it exits, or wait. Nothing hits it yet; the lab's actor holds
-  nothing else. Read, not run.
+- **I123** A `Wield` into a hand already holding another item holds both, two in one hand. It could
+  put the other away and give it back as it exits, or wait. Nothing hits it yet. Read, not run. (A
+  Wield of an item already in hand is PAN134q's.)

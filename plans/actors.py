@@ -22,7 +22,8 @@ The lair's test spear trap lowers its spears as the actor comes near, a reactive
 corners in play, posing at two, as his goals say, holds still while editing, and is back where he
 was placed when play ends. The goal lab's path actor opens the door of its pen on its route, goes
 through and shuts it behind, then walks its square and, at the corner by the sign, faces the sign
-and waits. A click on the ground sends the player there by a route. In a house, in
+and waits. The lab's smith works at the nearer side of its anvil and is not pushed while it works;
+its cook, sent nearer its pot than anyone can stand, stays put. A click on the ground sends the player there by a route. In a house, in
 play,
 the floor above is cut away (R15).
 The navigation input of precincts (0, 0) and (1, 0) is written to `panoply_nav`'s fixtures, which
@@ -38,7 +39,8 @@ in the view's center facing away from the camera; in `slope.png`, at the foot of
 face. In `creatures.png` (kreekin, feral dogs, bears, bandits; the alpha dog and the black bear
 larger than the rest), `townsfolk.png` and `avatars.png`, each group's actors face as placed.
 In `guard.png`, the guardsman poses at his path's far corner; in `lab_path.png`, the lab's path
-actor faces the signpost from the square's corner.
+actor faces the signpost from the square's corner; in `lab_fixture.png`, the lab's smith works
+at its anvil's west side.
 """
 
 import math
@@ -138,6 +140,16 @@ LAB_FENCED = ([12.62, 242.25], [16.62, 246.25])
 LAB_WANDER_PLAYER = [8.6, 0.2, 228.5]
 DOOR_WORK = "panoply_actors::actor_doors::DoorWork"
 LAB_PRECINCT = "Precinct:playground:0:3"
+# The goal lab's fixture stage, in precinct (0, 3): `lab.fixture.anvil`, its `use` marks 0.65 m
+# west and east of it, and `lab.fixture.smith` placed 5 m west of it; `lab.fixture.cookpot`, and
+# `lab.fixture.cook` placed 5 m west of it; and the player just south of the anvil's west mark,
+# clear of the smith's way, near enough to walk into it within its 4 s pose.
+LAB_SMITH = "Actor:lab.fixture.smith"
+LAB_COOK = "Actor:lab.fixture.cook"
+LAB_ANVIL = [36.0, 0.0, 212.0]
+LAB_ANVIL_WEST = [35.35, 0.0, 212.0]
+LAB_COOK_PLACED = [31.0, 0.0, 218.0]
+LAB_FIXTURE_PLAYER = [35.35, 0.2, 210.8]
 # How far from a heading an actor faces it, `FACING_DISTANCE` in `panoply_actors`.
 FACING_DISTANCE = 0.05
 # The Crimson Watch skirmisher in precinct (1, 0), facing +x, the Combatant.
@@ -481,6 +493,7 @@ def run(driver):
     check_guard_travels(driver)
     check_lab_path(driver)
     check_lab_wander(driver)
+    check_lab_fixture(driver)
     check_route(driver)
     check_cutaways(driver)
 
@@ -1114,6 +1127,76 @@ def check_lab_path(driver):
     # A second lap, to the sign again.
     driver.wait(at_corner, "the path actor at the corner by the sign again", {"seconds": 60})
     driver.wait(facing_sign, "the path actor to face the sign again", {"seconds": 5})
+    driver.mode("Edit")
+
+
+def check_lab_fixture(driver):
+    """The goal lab's fixture stage, its trees in `panoply_goals`: in play the smith travels to
+    the nearer of `lab.fixture.anvil`'s `use` marks, faces the anvil and works (`Pose`), and the
+    player walking into it while it works does not move it. The cook, sent to
+    `lab.fixture.cookpot`'s mark from nearer than the pot's collider lets anyone stand, fails and
+    stands where it was placed. Choosing a mark by route length, standing closely, the slack and
+    the waits are checked by `cargo test`. Checked by eye in `lab_fixture.png`: the smith at the
+    anvil's west side, facing it, at work, and the cook idle west of the pot."""
+
+    driver.mode("Edit")
+    driver.goto(LAB_ANVIL, 14.0, azimuth=math.pi)
+    place(driver, LAB_FIXTURE_PLAYER)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    for actor in (LAB_SMITH, LAB_COOK):
+        driver.present(actor, timeout=WAIT)
+        driver.wait(
+            lambda actor=actor: (component(driver, actor, MOTION) is not None, "no motion"),
+            f"{actor}'s motion",
+            WAIT,
+        )
+    driver.wait(
+        lambda: (component(driver, LAB_PRECINCT, NAV_MESH) is not None, "no mesh"),
+        "the navigation mesh under the lab",
+        {"seconds": 30},
+    )
+
+    def smith_at_work():
+        at = component(driver, LAB_SMITH, MOTION)["position"]
+        working = component(driver, LAB_SMITH, PLAY_CLIP) is not None
+        return working, lambda: f"at {at}"
+
+    driver.mode("Play")
+    driver.wait(smith_at_work, "the smith to work at the anvil", {"seconds": 30})
+    smith = component(driver, LAB_SMITH, MOTION)
+    at = smith["position"]
+    print(
+        f"the smith works {flat_distance(at, LAB_ANVIL_WEST):.3f} m from the west mark, "
+        f"{flat_distance(at, LAB_ANVIL):.3f} m from the anvil"
+    )
+    assert flat_distance(at, LAB_ANVIL_WEST) < 0.2, f"the smith works at {at}"
+    anvil = math.atan2(LAB_ANVIL[0] - at[0], LAB_ANVIL[2] - at[2])
+    off = angle_between(smith["facing"], anvil)
+    assert abs(off) < FACING_DISTANCE, f"the smith works {off:.3f} rad off the anvil"
+
+    # Walked into while it works, it stands its ground.
+    driver.set("Actor", TRAVEL, {"waypoints": [at], "speed": WALK})
+
+    def pressing():
+        player = driver.get("Actor", MOTION)["position"]
+        return flat_distance(player, at) < 0.8, lambda: f"the player at {player}"
+
+    driver.wait(pressing, "the player to walk into the smith", {"seconds": 10})
+    driver.seconds(1.0)
+    driver.screenshot("lab_fixture")
+    pushed = component(driver, LAB_SMITH, MOTION)["position"]
+    still_working = component(driver, LAB_SMITH, PLAY_CLIP) is not None
+    driver.call(
+        "world.remove_components", {"entity": driver.select("Actor")[0], "components": [TRAVEL]}
+    )
+    assert still_working, "the smith's pose ended before the push was checked"
+    assert flat_distance(pushed, at) < 0.05, f"the smith was pushed from {at} to {pushed}"
+
+    for type_path in (ROUTE_TO, PLAY_CLIP):
+        found = component(driver, LAB_COOK, type_path)
+        assert found is None, f"the cook has {type_path}, out of reach of its mark: {found}"
+    cook = component(driver, LAB_COOK, MOTION)["position"]
+    assert flat_distance(cook, LAB_COOK_PLACED) < 0.1, f"the cook moved to {cook}"
     driver.mode("Edit")
 
 
