@@ -845,7 +845,13 @@ D111.
   the precinct chunk. The camera angle is saved too; a load follows the player with
   `Viewpoint::follow_snapped`, which keeps it. Open and shut does not save, so the first state to
   save is a chest unlocked (`LockState`), or its contents. Its save and load dialogs are styles on
-  PAN126's sliced column frame, opened from the system menu.
+  PAN126's sliced column frame, taller than the menu, opened from the system menu. As faery's
+  (`SaveGameDialog.tsx`, `LoadGameDialog.tsx` and `SavedGameList.tsx` in
+  `../faery/packages/game-ui/src`): a list of saves, newest first, each its name, the character's
+  name and the real date and time (dimmed), and game time, with a delete button that asks PAN126's
+  confirmation; "No Saved Games" when empty. Save adds a name field and Save and Cancel; Load has
+  Load, disabled until a save is chosen, and Cancel. Screenshots: `save-game.png`,
+  `load-game-delete.png`, `load-game-empty.png` in `docs/faery-screenshots/`.
 
 ## A Free Lunch
 
