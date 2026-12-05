@@ -4817,6 +4817,7 @@ dependencies = [
  "panoply_core",
  "panoply_editor",
  "panoply_exemplar",
+ "panoply_game_ui",
  "panoply_goals",
  "panoply_nav",
  "panoply_particles",
@@ -4896,6 +4897,15 @@ dependencies = [
  "serde_json",
  "smallvec",
  "thiserror 1.0.69",
+]
+
+[[package]]
+name = "panoply_game_ui"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_action_map",
+ "panoply_core",
 ]
 
 [[package]]

@@ -26,6 +26,7 @@ use crate::{
     widget_keys::WidgetKeysPlugin,
 };
 use panoply_actors::ActorsPlugin;
+use panoply_game_ui::GameUiPlugin;
 use panoply_goals::PanoplyGoalsPlugin;
 use panoply_nav::PanoplyNavPlugin;
 use panoply_particles::PanoplyParticlesPlugin;
@@ -100,6 +101,7 @@ fn main() {
         PanoplyNavPlugin,
         PanoplyPortalsPlugin,
         PanoplyParticlesPlugin,
+        GameUiPlugin,
         // TODO(X5): restore
         // WorldInspectorPlugin::new(),
     ));

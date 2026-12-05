@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D155.**
+**Next: D156.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1339,3 +1339,10 @@ never reused.
   capsule can stand, so those margins are gone, the mark's place set by the collider; a margin is
   left only where an actor should keep clear, as of the alembic. Reversing it means planning stand
   points the kinematic controller cannot reach. (PAN134o)
+- **D155** The game's modal dialogs use Panoply's fork of `bevy_ui_widgets`' `modal.rs`, with
+  components of its own, reusing Bevy's `RequestClose`; the editor's feathers dialogs keep Bevy's.
+  Transitions need a barrier that is not the dialog's ancestor, Escape and barrier clicks routed to
+  the frame, and a closing state, which Bevy's modal lacks (X162) and its review queue would be slow
+  to add. The fork is the prototype for those upstream changes, not a patch to send. Rejected:
+  waiting for upstream; working around Bevy's modal, forwarding its barrier's events by hand.
+  Reversing it means returning to Bevy's modal once it has the three. (PAN128)

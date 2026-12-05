@@ -187,55 +187,52 @@ named by a string that content gives (a container type's `chest`, a book's frame
 its background, its slicing and where its parts sit, so another style is another scene and the
 engine never names an image. faery hard-coded its styles in the UI (`frameStyles` in
 `BookReader.tsx`). The scenes become BSN asset files with X145. Only the system menu's frame
-(`column-dialog.png`, which the load and save dialogs share) and the button border are sliced; the
-other dialogs are a fixed size. faery's coordinates for placing parts were measured on its art: the
-containers' were SVGs (now `artwork/modals/`), so they are measured again on the PNGs; the books'
-were PNGs of the same size as these, so theirs likely carry over.
+(`column-dialog-middle.png`, between flourishes above and below, which the load and save dialogs
+share) and the button border are sliced; the other dialogs are a fixed size. faery's coordinates for
+placing parts were measured on its art: the containers' were SVGs (now `artwork/modals/`), so they
+are measured again on the PNGs; the books' were PNGs of the same size as these, so theirs likely
+carry over.
 
-- **PAN126 System menu and confirmation.** The first dialog styles and the scenes that name them:
-  the system menu (`column-dialog.png`, nine-sliced), opened from play, and the generic confirmation
-  (`confirm-modal.png`), which Quit asks first. faery's menu (`SystemMenu.tsx`) held QuickSave,
-  Save, Load, Options and Quit; Save and Load wait for PAN82 and Options for the first setting a
-  player changes, so here it holds Resume and Quit. Its buttons are plain until PAN127. faery's, in
-  `docs/faery-screenshots/system-menu.png`: buttons the column's width, evenly spaced, and the
-  frame's flourishes above and below the column.
-- **PAN127 Dialog button.** *Needs:* PAN126. faery's dialog button (`DialogControls.css.ts` in
+- **PAN127 Dialog button.** faery's dialog button (`DialogControls.css.ts` in
   `../faery/packages/game-ui`): `button-border.png` nine-sliced over a fill, two inset borders with
   radial gradients (`BorderGradient`), and a focus ring, in five colour variants. faery blurred the
   inset borders (3 px and 0.3 px, a CSS `filter`), which Bevy's UI lacks; a `BoxShadow` may stand
   in. Its hover, focus and disabled looks are a style sheet, so it meets X103's gate and builds
   [widget-styles.md](widget-styles.md)'s first slice. Proved on PAN126's menu.
-- **PAN128 Dialog transitions.** *Needs:* PAN126. A modal dialog fades and scales as it opens and
-  closes, proved on PAN126's system menu and confirmation, the game's dialogs on `bevy_ui_widgets`;
-  the editor's feathers dialogs keep opening and closing at once. Fading each node looks wrong where
-  parts overlap, so the frame is drawn to an offscreen image, and the image fades and scales: a
-  `CompositeLayer` component, on a root only. The frame is offscreen only while it animates, taking
-  no input then, and drawn directly at rest. Bevy is unchanged.
-  - The frame is the dialog's root, and the barrier hangs off it by a relation of Panoply's own:
-    Bevy honours a `UiTargetCamera` only on a root, and the barrier stays in the main UI, unscaled,
-    blocking clicks across the window while the frame shrinks. Events in the dialog bubble to the
-    frame, so the owner's `RequestClose` observer and Escape (the barrier's, in `bevy_ui_widgets`,
-    which no longer reaches it) are handled there, and a click on the barrier sends `RequestClose`
-    to its frame. The frame's `GlobalZIndex` lies above the barrier's and below the menus'.
+- **PAN128 Dialog transitions.** A modal dialog fades and scales as it opens and closes, proved on
+  PAN126's system menu and confirmation, which move to Panoply's fork of `bevy_ui_widgets`' modal
+  (D155); the editor's feathers dialogs keep Bevy's, opening and closing at once. Fading each node
+  looks wrong where parts overlap, so the frame is drawn to an offscreen image, and the image fades
+  and scales: a `CompositeLayer` component, on a root only. The frame is offscreen only while it
+  animates, taking no input then, and drawn directly at rest. Bevy is unchanged.
+  - The frame is the dialog's root, and the barrier hangs off it by a relation of the fork's: Bevy
+    honours a `UiTargetCamera` only on a root, and the barrier stays in the main UI, unscaled,
+    blocking clicks across the window while the frame shrinks. The fork handles Escape on the frame
+    and sends a barrier click's `RequestClose` to its frame, so events in the dialog and the owner's
+    `RequestClose` observer meet there. The frame's `GlobalZIndex` lies above the barrier's and
+    below the menus'. The frame carries no `Dialog` of Bevy's, whose stack would take it for a
+    floating window and set its z.
   - The frame sits in a root sized in `px` to the window's logical size, which centres it and lays
     out the same against any target, so nothing in it uses `vw` or `vh`. Opening spends one frame
     hidden, laying out. The buffer is then the frame's size, padded for its shadow and outline, and
     the root is offset by minus the frame's position, so the frame lands at the buffer's origin; the
-    image target's scale factor is the window's. The image is drawn at the frame's measured position
-    with premultiplied blending (`One, OneMinusSrcAlpha`): the buffer holds premultiplied colour,
-    and `ImageNode` would multiply by alpha again, darkening the shadow and edges and popping where
-    drawing turns direct. A `UiMaterial` if its pipeline can set the blend state.
+    image target's scale factor is the window's. The image is an `ImageNode` at the frame's measured
+    position. The buffer holds premultiplied colour, which `ImageNode` multiplies by alpha again,
+    but only translucent colour darkens: the black shadow is exact, and the antialiased edges fade
+    from a black outline. Only if a fringe shows, or pops where drawing turns direct, a `UiMaterial`
+    blending premultiplied (`One, OneMinusSrcAlpha`), if its pipeline can set the blend state.
   - `RequestClose` starts the close, through a helper the dialogs call in place of despawning, which
-    despawns at once a dialog with no transition. When the animation ends the dialog has exited, and
-    the frame, barrier, camera and image despawn. The widgets' modal stack drops a dialog only when
-    it despawns, so a closing dialog keeps focus until then.
+    marks the dialog closing, a state apart from exited, or despawns at once a dialog with no
+    transition. When the animation ends the dialog has exited, and the frame, barrier, camera and
+    image despawn; a closing dialog keeps focus until then. Opening sets focus without making it
+    visible, unlike Bevy's modal (X57).
   - `CompositeLayer` below a root is X161; the upstream tickets, X162.
 - **PAN167 Map generator.** A tool that draws a realm's map image offline from its precincts, as
   faery's `genmap-cli` drew `holm-overland.map.png` from faery's map data, which Panoply no longer
   has; the image's colours are then remapped for an antique look. Its language is proposed in the
   chunk. Checked by eye against faery's image of `holm-overland`.
-- **PAN165 Map dialog.** *Needs:* PAN126, PAN167. The map, opened from play with M and closed by M
-  or Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
+- **PAN165 Map dialog.** *Needs:* PAN167. The map, opened from play with M and closed by M or
+  Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
   for the player, and each nav point with an `icon` drawn at its place (faery's village, town, keep,
   cave, ruin and camp, in `game-ui/src/icons/map-icons/`). Each realm names its map, so realms can
   differ; `holm-underground` names `holm-overland`'s, as faery's did, and a realm naming none has no
@@ -351,11 +348,11 @@ were PNGs of the same size as these, so theirs likely carry over.
   down, so the follower on the plate can rejoin the party; the trap is then open while the plate is
   pressed or the switch is on, logic across three entities. Then PAN6's door opened by a button
   ([goals.md](goals.md), step 4).
-- **PAN106 Containers.** *Needs:* PAN71, PAN126. What a container holds. An open chest shows its
-  contents on an inventory screen whose style its container type names (`chest`, `stone` and
-  `corpse` in `assets/modals/containers/`), with the container's name and its item list placed where
-  the art leaves room for them, and items move between it and the player; a locked one opens for the
-  key its instance names, and a corpse, now that combat kills (PAN111a), is looted the same way
+- **PAN106 Containers.** *Needs:* PAN71. What a container holds. An open chest shows its contents on
+  an inventory screen whose style its container type names (`chest`, `stone` and `corpse` in
+  `assets/modals/containers/`), with the container's name and its item list placed where the art
+  leaves room for them, and items move between it and the player; a locked one opens for the key its
+  instance names, and a corpse, now that combat kills (PAN111a), is looted the same way
   ([goals.md](goals.md), step 7). It or PAN120b, whichever comes first, moves the first items, and
   so brings in X42's items. Built as D105 divides it: the scripted `Container`
   (`scripts/container.saga`) already holds whether it is open; its Open now opens the screen rather
@@ -367,15 +364,15 @@ were PNGs of the same size as these, so theirs likely carry over.
   writes a script's field, as faery's wrote the container's `open` ([faery.md](faery.md), Aspects);
   a corpse handles it with no lid. It opens once `SceneryAnimations` reports the lid's clip done,
   not after faery's fixed `openDelay`, which needs that event.
-- **PAN78 Signs and books.** *Needs:* PAN104, PAN126. Among the last chunks of all: things to read.
-  A sign is a scenery aspect whose interaction shows its text. A phrase (an inn's name) is a field
-  of the aspect, set on the exemplar or overridden per instance, shown as a caption, and one of the
-  fields X77 extracts; anything longer names a document. A document is an inventory item that links
-  to text content and a page style (faery's book aspect opened its content in a frame, `codex` by
-  default). The text is a book, a Markdown file (D143, `*.doc.md` in `assets/documents/`), not an
-  exemplar: `#` its title, `##` a heading, paragraphs as written, `*` emphasis. YAML frontmatter
-  (`title`, `subtitle`) heads every entry in its file. A file may hold several entries, as a
-  multi-volume tract and a region's short notices do: a heading of any level carrying a label
+- **PAN78 Signs and books.** *Needs:* PAN104. Among the last chunks of all: things to read. A sign
+  is a scenery aspect whose interaction shows its text. A phrase (an inn's name) is a field of the
+  aspect, set on the exemplar or overridden per instance, shown as a caption, and one of the fields
+  X77 extracts; anything longer names a document. A document is an inventory item that links to text
+  content and a page style (faery's book aspect opened its content in a frame, `codex` by default).
+  The text is a book, a Markdown file (D143, `*.doc.md` in `assets/documents/`), not an exemplar:
+  `#` its title, `##` a heading, paragraphs as written, `*` emphasis. YAML frontmatter (`title`,
+  `subtitle`) heads every entry in its file. A file may hold several entries, as a multi-volume
+  tract and a region's short notices do: a heading of any level carrying a label
   (`## Book 2: Magick and Geography {#Geography}`) starts one, referenced as `file#Label` as D91's
   entries are; a heading without one is a heading within the entry, and a file with no labels is one
   entry. An entry has no fields of its own; one that needs them gets a file. `---` past the

@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X184.**
+**Next: X186.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -736,12 +736,13 @@ dropped, not deferred. Numbers are never reused.
   PAN128's premultiplied composite and lifecycle carry over. A proof of concept upstream at most.
   *Gate:* a layer wanted below a root (a HUD panel), after PAN128.
 - **X162** Upstream tickets from PAN128, for `bevy_ui_widgets`, whose game UIs want transitions;
-  feathers keeps its scene and despawns at once. Escape handled on the `ModalDialog`, which helps
-  any structure ([bevy#26762](https://github.com/bevyengine/bevy/issues/26762)); the modal's click
-  and Escape handling not assuming the barrier is the dialog's ancestor (`modal.rs`), so a frame can
-  be its own root; and a closing state apart from exited, which an owner that despawns on
-  `RequestClose` never sees ([bevy#26761](https://github.com/bevyengine/bevy/issues/26761)). Then
-  premultiplied blending for an `ImageNode`, though a `UiMaterial` can set its own
+  feathers keeps its scene and despawns at once. Panoply's modal fork (D155) is the prototype for
+  the first three: Escape handled on the `ModalDialog`, which helps any structure
+  ([bevy#26762](https://github.com/bevyengine/bevy/issues/26762)); the modal's click and Escape
+  handling not assuming the barrier is the dialog's ancestor (`modal.rs`), so a frame can be its own
+  root; and a closing state apart from exited, which an owner that despawns on `RequestClose` never
+  sees ([bevy#26761](https://github.com/bevyengine/bevy/issues/26761)). Then premultiplied blending
+  for an `ImageNode`, though a `UiMaterial` can set its own
   ([bevy#26760](https://github.com/bevyengine/bevy/issues/26760)). With X161 upstream, the frame
   could stay the barrier's child. Bevy's review queue is the constraint, short of reviewers. *Gate:*
   PAN128 lands, and the author judges the queue has room.
@@ -887,3 +888,8 @@ dropped, not deferred. Numbers are never reused.
   resumes its clip, rather than its `Contingent` putting the tool away and travelling back; or one
   goal that travels, stands and works. Both are D153's alternatives. *Gate:* something moves a
   working actor that a clip's footing does not stop, as combat's knockback (PAN111).
+- **X184** Play pauses behind the system menu. Pausing `Time<Virtual>` would also stop Bevy's modal,
+  whose focus waits on the default clock (`modal.rs`), and PAN128's transitions; what keeps running
+  is the design. *Gate:* combat (PAN111), where play going on behind the menu costs the player.
+- **X185** Options in the system menu, which faery's had. *Gate:* the first setting a player
+  changes.

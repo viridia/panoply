@@ -17,6 +17,9 @@
   tagged `editor`: `scenery.py`, `properties.py`, `terrain.py`, `realm.py`.
 - Parcels: those outside the view are hidden, and so are their ground meshes, but stay cached;
   once `goto` returns, the readiness survey shows nothing pending.
+- System menu: in play, Escape opens it and closes it again; its Quit swaps it for the quit
+  confirmation, whose Cancel returns to play; screenshots of each (`system_menu`,
+  `quit_confirmation`). The plan then quits through the menu, confirming with Enter.
 
 Settings start empty, so the panel starts hidden.
 """
@@ -83,7 +86,38 @@ def run(driver):
     editor(driver)
     driver.caption("parcels")
     parcels(driver)
-    driver.exits("Escape")
+    driver.caption("system menu")
+    system_menu(driver)
+
+
+def system_menu(driver):
+    """Escape in play opens the system menu, whose Quit asks first; the plan ends by quitting."""
+    driver.goto(SPOT, 20.0)
+    driver.mode("Play")
+    driver.key("Escape")
+    driver.present("SystemMenu")
+    # Bevy's modal moves focus to a button a moment after it opens.
+    driver.seconds(0.3)
+    driver.screenshot("system_menu")
+    driver.key("Escape")
+    driver.absent("SystemMenu")
+
+    driver.key("Escape")
+    driver.click("SystemMenu/Quit")
+    driver.present("QuitConfirmation")
+    driver.absent("SystemMenu")
+    driver.seconds(0.3)
+    driver.screenshot("quit_confirmation")
+    driver.click("QuitConfirmation/Cancel")
+    driver.absent("QuitConfirmation")
+    assert game_mode(driver) == "Play", f"cancelling left {game_mode(driver)}"
+
+    # The confirming button, last, has focus, so Enter quits.
+    driver.key("Escape")
+    driver.click("SystemMenu/Quit")
+    driver.present("QuitConfirmation")
+    driver.seconds(0.3)
+    driver.exits("Enter")
 
 
 def camera(driver):

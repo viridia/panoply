@@ -277,3 +277,9 @@ calls for work becomes an issue in [issues.md](issues.md).
   compile, and a subtree is disabled by inserting it on each descendant, as `disable_inherited_rows`
   does (2026-11). An upstream derive would let `Propagate` carry it
   ([bevy#26759](https://github.com/bevyengine/bevy/issues/26759)).
+- Game UI art is exported at 192 dpi, twice the logical pixel, so a piece's node is half its size in
+  pixels, and a sliced one's `TextureSlicer` sets `max_corner_scale: 0.5`. Bevy draws corners at the
+  smaller of that and the node's size over the image's, so a node smaller than half its image in
+  either axis shrinks its corners: that half size is a sliced frame's minimum (2026-12). Each piece
+  carries a drop shadow blurred about 15 pixels past its edges, which Inkscape's fit to content
+  includes, so pieces that meet overlap by their shadows.

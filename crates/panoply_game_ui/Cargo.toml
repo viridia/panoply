@@ -1,0 +1,13 @@
+[package]
+name = "panoply_game_ui"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+bevy = { workspace = true }
+bevy_action_map = { workspace = true }
+panoply_core = { workspace = true }
+
+[lints.clippy]
+type_complexity = "allow"
+too_many_arguments = "allow"

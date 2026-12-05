@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN126** Escape in play opens the system menu, with Resume and Quit, which asks first.
 - **PAN134o** Actors travel to a fixture, or its nearest mark, and stand their ground while posing.
 - **PAN134i** Sigrid Ryba sweeps her house in Tambry, from spot to spot, broom in hand.
 - **PAN134n** Actors hold an item while a goal runs (`Wield`), and put it away (`Unequip`).
