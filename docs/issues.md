@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I128.**
+**Next: I130.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -142,3 +142,12 @@ confirmed by running something or only by reading. Numbers are never reused.
   `InheritableThemeTextColor`, which the scene puts on the container only. `disable_inherited_rows`
   makes inherited rows' inputs read-only itself, which goes once Bevy fixes it; an upstream report
   for the author. Found by typing into an inherited pane's key, confirmed by reading (PAN78a).
+- **I128** Previewing a writing from the editor: a button in the `Writing` pane, reusing the eye
+  icon, that opens the reader on the selected instance's text, perhaps shown on any aspect whose
+  type carries an attribute naming the preview. Checking a sign now takes seven steps: travel to it,
+  select it, edit its text, enter play, travel to the nearest bookmark, walk to it, press E. Not for
+  PAN78d. Found by trying the reader (PAN78d).
+- **I129** Pasting on Aerdra under Wayland: `system_clipboard` (PAN78d) reaches the system
+  clipboard, but Bevy's Wayland clipboard needs its `wayland` feature too, which forwards to
+  `bevy_clipboard/wayland`; without it, paste may work only under X11 or XWayland. Read in Bevy's
+  `bevy_internal/Cargo.toml`, not run on Aerdra.

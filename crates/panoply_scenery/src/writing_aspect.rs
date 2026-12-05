@@ -6,6 +6,7 @@ use panoply_exemplar::{
     annotations::{AspectIcon, Multiline},
     InstanceKind, NativeAspect, ReflectAspect,
 };
+use panoply_game_ui::{OpenReader, ReaderStyle};
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 use serde::{Deserialize, Serialize};
 
@@ -17,8 +18,13 @@ use serde::{Deserialize, Serialize};
 #[serde(default)]
 pub struct Writing {
     /// The phrase, which may break lines, as a name over a trade.
+    /// In the subset of Markdown a sign uses: `#` its title, then paragraphs.
     #[reflect(@DisplayName("Text"), @Multiline)]
     pub text: String,
+    /// The face it is lettered on in the reader. Left out of a file when `sign`, so writings saved
+    /// before it had a style save unchanged.
+    #[serde(skip_serializing_if = "is_sign")]
+    pub style: ReaderStyle,
 }
 
 impl Default for Writing {
@@ -26,8 +32,13 @@ impl Default for Writing {
     fn default() -> Self {
         Self {
             text: "The author forgot to write anything here.".into(),
+            style: ReaderStyle::default(),
         }
     }
+}
+
+fn is_sign(style: &ReaderStyle) -> bool {
+    *style == ReaderStyle::Sign
 }
 
 impl NativeAspect for Writing {
@@ -60,7 +71,7 @@ fn read(ctx: &mut InvocationContext) -> Result<(), VMError> {
     ctx.queue(ReadWriting { target })
 }
 
-/// Shows the target's [`Writing`]. TODO(PAN78d): opens the reader; until then it is logged.
+/// Opens the reader on the target's [`Writing`].
 #[derive(Debug, Clone, Copy)]
 pub struct ReadWriting {
     pub target: Entity,
@@ -70,9 +81,14 @@ impl Command for ReadWriting {
     type Out = ();
 
     fn apply(self, world: &mut World) {
-        match world.get::<Writing>(self.target) {
-            Some(writing) => info!("read {}: {:?}", self.target, writing.text),
-            None => error!("read: {} has no writing", self.target),
+        let Some(writing) = world.get::<Writing>(self.target) else {
+            error!("read: {} has no writing", self.target);
+            return;
+        };
+        OpenReader {
+            text: writing.text.clone(),
+            style: writing.style,
         }
+        .apply(world);
     }
 }

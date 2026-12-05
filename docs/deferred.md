@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X188.**
+**Next: X189.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -636,7 +636,11 @@ dropped, not deferred. Numbers are never reused.
 - **X145** The game UI's dialog styles and widget style sheets as BSN asset files, out of the `bsn!`
   scenes in Rust that name them by string (roadmap, Game UI), so a mod adds a dialog style without
   code. X58's font goes with them. A style keeps PAN128's fade and scale by extending the shared
-  modal root (`modal()` in `styles.rs`), which holds `DialogTransition`. *Gate:* BSN assets (X1).
+  modal root (`modal()` in `styles.rs`), which holds `DialogTransition`. The reader's styles too
+  (`reader.rs`), so a new face is an asset: its frame as the scene, and its lettering (face, size,
+  title scale, colour, the two shadows' colours), now `CarvedLook` constants, as a reflected
+  component on the style, which the renderer reads in place of the constants; `ReaderStyle` then
+  names an asset, not a variant. *Gate:* BSN assets (X1).
 - **X146** Disposition: whether one combatant is hostile to another, as state that formulas read, so
   that `Combatant`'s Attack is offered only against the hostile, and a friendly NPC turns hostile
   when struck. faery's `enemy` and `combatant` aspects mixed up whether an actor can fight with
@@ -905,3 +909,9 @@ dropped, not deferred. Numbers are never reused.
   modal `TabGroup` holding focus, scored with Bevy's public `find_best_candidate`, as Tab is already
   trapped there. *Gate:* something outside a dialog takes focus while one is open, as an accessible
   HUD would.
+- **X188** A carved face cut by a shader, not stacked copies of its text (`carved` in `reader.rs`):
+  the text drawn once offscreen as a mask, as `CompositeLayer` draws a dialog while it fades, and a
+  pass cutting it into the face with a blurred inner shadow and highlight, at any scale and stroke
+  width, in place of a copy per physical pixel of shade, which is hard-edged and grows with the
+  scale factor. *Gate:* the author takes up the experiment, or a face the stacked copies render
+  badly.

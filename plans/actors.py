@@ -16,8 +16,8 @@ The movement keys drive the actor only in play (`GameMode`); in editing W moves 
 play the arrows do as WASD, and Go To moves the actor. Facing a chest shows its prompt, and E
 opens and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
 its swing, and an opened gate lets it through. Facing the wall switch shows Use, and E throws it, its lever following the
-state the interaction writes. Facing the goal lab's signpost shows Read, and E reads its two
-lines. Facing the skirmisher shows Attack, and four blows of E kill it.
+state the interaction writes. Facing the goal lab's signpost shows Read, and E opens the reader
+on its two lines, which Escape closes. Facing the skirmisher shows Attack, and four blows of E kill it.
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman walks round his path's
 corners in play, posing at two, as his goals say, holds still while editing, and is back where he
@@ -160,6 +160,8 @@ FACING_DISTANCE = 0.05
 SKIRMISHER = [123.45, 0.0, 16.55]
 VISIBILITY = "bevy_camera::visibility::Visibility"
 WAIT = {"seconds": 60}
+# Seconds after a dialog spawns by which it has opened, with margin (`OPEN_SECS` is 0.18).
+OPENED = 0.4
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 HOME = "panoply_actors::precinct_actors::HomePrecinct"
 FIRST_PRECINCT = "Precinct:playground:0:0"
@@ -859,8 +861,8 @@ def check_switch(driver):
 
 def check_sign(driver):
     """The goal lab's signpost, whose `Readable` requires `Writing`, holds a phrase of two lines,
-    its instance's override. Facing its post, the prompt offers Read, and E reads it, which logs
-    the text until the reader comes (PAN78d), and Read is still offered."""
+    its instance's override. Facing its post, the prompt offers Read, and E opens the reader, which
+    hides the prompt, and Escape closes it, and Read is offered again."""
     # The lab's precinct, (0, 3), loads once the camera is there.
     driver.goto(LAB_SIGN, 8.0)
 
@@ -912,7 +914,14 @@ def check_sign(driver):
     print(f"sign post at {post}, actor {driver.get('Actor', MOTION)}, text {text!r}")
     assert prompt(driver) == "[E] Read", f"prompt {prompt(driver)!r} at the sign"
     driver.key("KeyE")
-    driver.seconds(1.0)
+    driver.present("Reader")
+    driver.seconds(OPENED)
+    driver.screenshot("sign_read")
+    shown = driver.get("InteractionPrompt", VISIBILITY)
+    assert shown == "Hidden", f"the prompt is {shown!r} over the reader"
+    driver.key("Escape")
+    driver.absent("Reader")
+    driver.seconds(0.5)
     assert prompt(driver) == "[E] Read", f"prompt {prompt(driver)!r} after reading"
     driver.mode("Edit")
 

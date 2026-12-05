@@ -1,4 +1,4 @@
-//! The game's dialogs and menus, on the art in `assets/modals/`, in the game UI's font.
+//! The game's dialogs, menus and reader, on the art in `assets/modals/`.
 //!
 //! A dialog's look is a style, a scene holding its frame's art, how that is sliced, and where its
 //! parts sit ([`styles`]); a dialog gives the style its contents. The engine never names an image
@@ -8,6 +8,7 @@ mod button;
 mod composite;
 mod confirm;
 mod modal;
+mod reader;
 mod screen;
 pub mod styles;
 mod system_menu;
@@ -19,6 +20,7 @@ pub use button::{DialogButton, DialogButtonProps};
 pub use composite::CompositeLayer;
 pub use confirm::{ConfirmDialog, ConfirmDialogProps, Confirmed};
 pub use modal::{ModalBarrierOf, ModalBarriers, ModalDialog};
+pub use reader::{parse_writing, Block, OpenReader, ReaderStyle};
 pub use screen::ScreenDialog;
 pub use system_menu::{GameMenuControl, OpenSystemMenu};
 pub use transition::{CloseDialogExt, DialogTransition};

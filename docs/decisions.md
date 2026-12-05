@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D158.**
+**Next: D159.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1365,3 +1365,10 @@ never reused.
   Rejected: an aspect per kind, which declares the same interaction again, and faery's `sign` and
   `book` aspects, split by frame and content. Reversing it means an aspect per kind, each declaring
   `read`. (PAN78a)
+- **D158** What is read is Markdown, parsed by `pulldown-cmark` (`parse_writing` in
+  `panoply_game_ui`), a sign's text now and PAN78b's documents later. Rejected: a hand-written
+  parser, which goes wrong on emphasis and escapes, and a `#` line rule for titles, thrown away once
+  documents come. The reader and its styles live in the game UI, and `panoply_scenery` depends on
+  it, so `Writing` holds a `ReaderStyle` and `read` opens the reader directly. Rejected: the style
+  and an open-reader event in `panoply_core`, a step more for nothing. Reversing the parser means
+  rewriting the subset by hand. (PAN78d)

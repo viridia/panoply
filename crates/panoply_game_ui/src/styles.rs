@@ -169,7 +169,7 @@ impl ConfirmDialogStyle {
 /// The root of every style: sized to the window (`modal`), centring the frame, letting clicks
 /// outside the frame through to its barrier, which dims the game and closes the dialog when
 /// clicked. Both start hidden; the transition shows them.
-fn modal() -> impl Scene {
+pub(crate) fn modal() -> impl Scene {
     bsn! {
         Node {
             position_type: PositionType::Absolute,

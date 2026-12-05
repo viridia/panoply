@@ -7,6 +7,8 @@ edition = "2021"
 bevy = { workspace = true }
 bevy_action_map = { workspace = true }
 panoply_core = { workspace = true }
+pulldown-cmark = { workspace = true }
+serde = { workspace = true }
 
 [lints.clippy]
 type_complexity = "allow"

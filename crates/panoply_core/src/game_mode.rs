@@ -21,6 +21,8 @@ pub enum GameScreen {
     None,
     SystemMenu,
     QuitConfirmation,
+    /// A sign, plaque or book, open to read.
+    Reader,
 }
 
 /// A run condition: true unless a screen is open, in editing too.

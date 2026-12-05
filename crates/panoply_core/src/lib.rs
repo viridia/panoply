@@ -24,7 +24,7 @@ use bevy::{
     prelude::{AppExtStates, Component, IntoScheduleConfigs},
 };
 use fonts::GameFonts;
-pub use fonts::GAME_UI_FONT;
+pub use fonts::{CARVED_FONT, GAME_UI_FONT};
 pub use game_mode::{no_screen, screen_open, GameMode, GameScreen};
 pub use hex_color::HexColor;
 pub use layers::{ReservedLayers, PORTAL_APERTURE_LAYER};

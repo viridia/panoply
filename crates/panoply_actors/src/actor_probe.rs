@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use bevy_action_map::prelude::*;
 use panoply_core::{
     realm_physics::{collision_groups, group_filter},
-    OwnedColliders, RealmPhysics, ToBevy, ToRapier, ViewOverlay, GAME_UI_FONT,
+    GameScreen, OwnedColliders, RealmPhysics, ToBevy, ToRapier, ViewOverlay, GAME_UI_FONT,
 };
 use panoply_exemplar::{first_enabled, OwnedAspects, ScriptedInteraction};
 use panoply_saga::SagaHost;
@@ -263,9 +263,12 @@ pub(crate) fn spawn_interaction_prompt(mut commands: Commands, asset_server: Res
     ));
 }
 
+/// Shows the probed interaction's prompt, hidden while a screen is open, as the probe is paused
+/// then and the screen covers what it found.
 pub(crate) fn update_interaction_prompt(
     probed: Res<ProbedInteraction>,
     key: Res<InteractionKey>,
+    screen: Option<Res<State<GameScreen>>>,
     mut prompt: Single<&mut Visibility, With<InteractionPrompt>>,
     mut keycap: Single<&mut Node, With<InteractionPromptKeycap>>,
     mut key_text: Single<&mut Text, With<InteractionPromptKey>>,
@@ -277,12 +280,14 @@ pub(crate) fn update_interaction_prompt(
         ),
     >,
 ) {
-    if !probed.is_changed() && !key.is_changed() {
+    let screen_changed = screen.as_ref().is_some_and(|screen| screen.is_changed());
+    if !probed.is_changed() && !key.is_changed() && !screen_changed {
         return;
     }
+    let screen_open = screen.is_some_and(|screen| *screen.get() != GameScreen::None);
     **prompt = match probed.0 {
-        Some(_) => Visibility::Inherited,
-        None => Visibility::Hidden,
+        Some(_) if !screen_open => Visibility::Inherited,
+        _ => Visibility::Hidden,
     };
     key_text.0 = match (&probed.0, &key.0) {
         (Some(_), Some(key)) => key.clone(),

@@ -10,10 +10,14 @@ use bevy::{
 /// font has loaded.
 pub const GAME_UI_FONT: &str = "Corath";
 
+/// The family name of the carved serif that signs and plaques are lettered in.
+pub const CARVED_FONT: &str = "Cinzel";
+
 /// Holds the game UI's fonts, so that they stay loaded and their families stay registered.
 #[derive(Resource)]
 pub(crate) struct GameFonts {
     _ui: Handle<Font>,
+    _carved: Handle<Font>,
 }
 
 impl FromWorld for GameFonts {
@@ -21,6 +25,7 @@ impl FromWorld for GameFonts {
         let assets = world.resource::<AssetServer>();
         Self {
             _ui: assets.load("fonts/Corath/Corath-Regular.ttf"),
+            _carved: assets.load("fonts/Cinzel/Cinzel-VariableFont_wght.ttf"),
         }
     }
 }

@@ -1670,6 +1670,10 @@
       "StonePlacard"
     ],
     "aspects": {
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "style": "plaque"
+      },
       "SceneryModels": [
         {
           "asset": "scenery/models/walls-keep-1.glb#StonePlacard",
@@ -1880,6 +1884,11 @@
           "offset": [-0.3, 0, -0.05],
           "half_extents": [0.1, 0.9, 0.1],
           "pickable": true
+        },
+        {
+          "shape": "box",
+          "half_extents": [0.25, 0.3, 0.1],
+          "origin": [0, 1.2, -0.05]
         }
       ]
     }

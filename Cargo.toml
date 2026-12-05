@@ -41,6 +41,8 @@ bevy = { git = "https://github.com/bevyengine/bevy.git", branch = "main", featur
   "dynamic_linking",
   "file_watcher",
   "serialize",
+  # Text fields copy and paste through the system's clipboard, not only among themselves.
+  "system_clipboard",
   "zlib",
 ] }
 bevy_action_map = { git = "https://github.com/viridia/bevy_action_map.git", branch = "main" }
@@ -67,6 +69,8 @@ panoply_render = { path = "crates/panoply_render" }
 panoply_saga = { path = "crates/panoply_saga" }
 panoply_scenery = { path = "crates/panoply_scenery" }
 panoply_terrain = { path = "crates/panoply_terrain" }
+# Reads what signs and documents say; its default features are HTML output and a command line.
+pulldown-cmark = { version = "0.13", default-features = false }
 # The version `bevy_math` samples shapes with, which it does not re-export. `SmallRng` needs no
 # features.
 rand = { version = "0.10", default-features = false }
