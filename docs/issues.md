@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I124.**
+**Next: I125.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -13,7 +13,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   a separate tool. PAN24's repairs and X45's outside clips make it more pressing. A smaller step: a
   component that plays a named clip on an actor in the game, set through the remote protocol (as
   `TravelTo` is) or a debug key, which shows a clip with the game's outlines, crossfades and layers,
-  which catwalk cannot.
+  which catwalk cannot. Held items are another use: whether one clears the body through a clip, as
+  Sigrid's broom does not while walking (I124).
 - **I17** Every overrun run rewrites the terrain textures (`assets/terrain/textures/*.ktx2`, 14
   files) and `assets/terrain/models-new/temperate.glb` with different bytes, sizes shifting under
   1%, though their sources and `pipeline.ts` are unchanged; no difference shows. Likely a

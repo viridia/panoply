@@ -570,37 +570,14 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134r Equip at need.** `Wield`, a scoped goal holding its item while its child runs, gives way
-  to faery's pair of steps: `Equip { item }`, a leaf that takes up `item` unless the actor holds it,
-  putting away what that hand held, and `Unequip`. A scope fits no tree: around the `Pose`, Sigrid
-  puts the broom away after every sweep and takes it out at the next spot; around her loop, she
-  would hold it through whatever else she does.
-  - A held item stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away. Sigrid
-    carries her broom between spots; a task whose tool should not be carried (a knife, a spoon) ends
-    with `Unequip`, and one wanting empty hands (talking, minding a counter) begins with one, as
-    `Converse` does.
-  - An `Equip` is satisfied once it has run, until it is reset, not by what the hand holds, so an
-    `Unequip` after it does not send a `Contingent` back to it. faery's `Equip` read the hand, and
-    its work trees' closing `Unequip` returned them to it forever. An `Equip` of an item already in
-    hand does nothing.
-  - Given up: D130's guarantee that a character called away keeps no tool. What pre-empts a tree
-    clears the hands if it needs them, and the pre-empted tree takes its tool up again as it
-    restarts (PAN134b). D130 and behavior.md's scoped goals change with it.
-  - What an actor holds is now its own state, not a goal's, so a body rebuilt in play (its exemplar
-    edited, its character file reloaded) takes up again what the old one held, where today only the
-    `WieldedItems` aspect's items come back. The swap ends two items in one hand, which a `Wield`
-    into an occupied hand gives today.
-  - UseBroom in `tambry.saga` and the playground's broom move to `Equip`. Proved by `cargo test`,
-    and Sigrid in Tambry by the author.
-- **PAN134p Use a fixture.** *Needs:* PAN134r. faery's UseCookPot and UseCuttingBoard (`work.ts`)
-  are one SAGA `task UseFixture`, taking only the fixture, whose `Workstation` (D131) gives the
-  tool, the clip and the distance: a Contingent of the Travel to its `use` mark, LookAt, an `Equip`
-  of its tool, a Pose held 4 s (R80), and an `Unequip`. `CookPot` and `CuttingBoard` in
-  `furnishings.exem.json` get theirs (`StirringSpoon` and `KitchenStir`, `KitchenKnife` and
-  `KitchenWork`), and constants learn to read config through an accessor, here of the fixture. Each
-  `distance` is where a worker stands at contact with the collider (D154), as `plans/actors.py`'s
-  fixture stage measures it, so the doc's default and the cook pot's 0.4 change. Proved on a lab
-  actor at a cutting board.
+- **PAN134p Use a fixture.** faery's UseCookPot and UseCuttingBoard (`work.ts`) are one SAGA
+  `task UseFixture`, taking only the fixture, whose `Workstation` (D131) gives the tool, the clip
+  and the distance: a Contingent of the Travel to its `use` mark, LookAt, an `Equip` of its tool, a
+  Pose held 4 s (R80), and an `Unequip`. `CookPot` and `CuttingBoard` in `furnishings.exem.json` get
+  theirs (`StirringSpoon` and `KitchenStir`, `KitchenKnife` and `KitchenWork`), and constants learn
+  to read config through an accessor, here of the fixture. Each `distance` is where a worker stands
+  at contact with the collider (D154), as `plans/actors.py`'s fixture stage measures it, so the
+  doc's default and the cook pot's 0.4 change. Proved on a lab actor at a cutting board.
 - **PAN134j Ivy's day.** *Needs:* PAN134p. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping

@@ -239,14 +239,14 @@ def run(driver):
     # Standing, the actor stays put while its idle clip shifts its weight from foot to foot,
     # which moves the hips, and the sword, which hangs from the right hand's bone.
     driver.present("Actor/HumanoidArmature/hips")
-    driver.present("weapon.R/WieldedItem/Broadsword")
+    driver.present("weapon.R/WieldedModel/Broadsword")
     hips = driver.get("Actor/hips", TRANSFORM)
-    sword = driver.get("weapon.R/WieldedItem", GLOBAL_TRANSFORM)
+    sword = driver.get("weapon.R/WieldedModel", GLOBAL_TRANSFORM)
     driver.seconds(0.5)
     later = driver.get("Actor", MOTION)
     assert later["position"] == landed["position"], f"moved: {landed} to {later}"
     assert driver.get("Actor/hips", TRANSFORM) != hips, f"the hips did not move: {hips}"
-    after = driver.get("weapon.R/WieldedItem", GLOBAL_TRANSFORM)
+    after = driver.get("weapon.R/WieldedModel", GLOBAL_TRANSFORM)
     assert after != sword, f"the sword did not move: {sword}"
     # Standing, it rests: the controller no longer moves it.
     wait_resting(driver, "Actor", True)
@@ -517,7 +517,7 @@ def run(driver):
     # than Bevy respawning its scenes in place, which panicked on the sword's.
     reload(driver, "characters/humanoid-male.glb")
     driver.present("Actor/ActorFeature/HairMediumCut")
-    driver.present("weapon.R/WieldedItem/Broadsword")
+    driver.present("weapon.R/WieldedModel/Broadsword")
     driver.frames(10)
     skeletons = driver.select("Actor/hips")
     assert len(skeletons) == 1, f"{len(skeletons)} skeletons after the reload, not one"
@@ -1203,11 +1203,11 @@ def check_lab_fixture(driver):
 def check_lab_wander(driver):
     """The goal lab's wander actor, its tree in `panoply_goals`: in play it walks to a random spot
     in `lab.wander.region` and stands there, again and again, each spot in the region and none in
-    its fenced corner, which no route reaches. Standing, it holds a broom in its left hand (`Wield`),
-    which it puts away as it walks on, and on leaving play. Sampling, the mesh under a spot, the
-    tries after a failed route, and the other ways a `Wield` ends are checked by `cargo test`.
-    Checked by eye in `lab_wander.png`: the actor standing at a spot among the obstacles, broom in
-    hand."""
+    its fenced corner, which no route reaches. At the first spot it takes up a broom in its left
+    hand (`Equip`), which it carries as it walks on, and puts away on leaving play. Sampling, the
+    mesh under a spot, the tries after a failed route, and when an `Equip` takes its item up are
+    checked by `cargo test`. Checked by eye in `lab_wander.png`: the actor standing at a spot among
+    the obstacles, broom in hand."""
 
     driver.mode("Edit")
     driver.goto(LAB_REGION, 24.0, azimuth=math.pi)
@@ -1247,7 +1247,7 @@ def check_lab_wander(driver):
             spots.append(at)
         return len(spots) >= 3, lambda: f"at {at}, spots {spots}"
 
-    broom = f"{LAB_WANDERER}/weapon.L/WieldedItem"
+    broom = f"{LAB_WANDERER}/weapon.L/WieldedModel"
     driver.mode("Play")
     driver.wait(three_spots, "the wander actor to stand at three spots", {"seconds": 90})
     apart = min(flat_distance(a, b) for a, b in zip(spots, spots[1:]))
@@ -1260,15 +1260,9 @@ def check_lab_wander(driver):
         "the wander actor to walk on",
         WAIT,
     )
-    driver.absent(f"{LAB_WANDERER}/WieldedItem", timeout={"frames": 0})
-    driver.wait(
-        lambda: (component(driver, LAB_WANDERER, ROUTE_TO) is None, "walking"),
-        "the wander actor to stand at a fourth spot",
-        {"seconds": 30},
-    )
-    driver.present(broom, timeout={"seconds": 1.5})
+    driver.present(broom, timeout={"frames": 0})
     driver.mode("Edit")
-    driver.absent(f"{LAB_WANDERER}/WieldedItem")
+    driver.absent(broom)
 
 
 def check_route(driver):

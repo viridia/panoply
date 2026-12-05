@@ -66,7 +66,7 @@ use self::actor_probe::{
 };
 use self::actor_route::{end_route, plan_routes, replace_route, replan_blocked};
 use self::actor_travel::{travel_actors, turn_actors};
-use self::actor_wield::{attach_wielded_items, spawn_wielded_items};
+use self::actor_wield::{attach_wielded_items, take_up_wielded_items};
 use self::precinct_actors::{
     mark_precinct_actors, put_back_precinct_actors, spawn_precinct_actors,
 };
@@ -227,7 +227,7 @@ impl Plugin for ActorsPlugin {
             .add_observer(bind_actor_skeleton)
             .add_observer(spawn_actor_features)
             .add_observer(bind_actor_feature)
-            .add_observer(spawn_wielded_items)
+            .add_observer(take_up_wielded_items)
             .add_observer(color_actor_part);
         script_player::add_script_player(app);
         health::add_damage_command(

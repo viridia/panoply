@@ -9,6 +9,7 @@ use panoply_saga::SagaHostBuilder;
 
 mod contingent;
 mod destination;
+mod equip;
 mod goal;
 mod inspect;
 mod look_at;
@@ -23,7 +24,6 @@ mod sequence;
 mod travel;
 mod wait;
 mod wander;
-mod wield;
 
 pub use contingent::{Contingent, ContingentState};
 pub use goal::{
@@ -44,7 +44,7 @@ pub use sequence::{Sequence, SequenceState};
 pub use travel::{GoalTarget, Travel, TravelState};
 pub use wait::{Wait, WaitState};
 pub use wander::{Wander, WanderState};
-pub use wield::{Unequip, UnequipState, Wield, WieldState};
+pub use equip::{Equip, EquipState, Unequip, UnequipState};
 
 pub struct PanoplyGoalsPlugin;
 
@@ -91,8 +91,8 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<WanderState>()
             .register_type::<Unequip>()
             .register_type::<UnequipState>()
-            .register_type::<Wield>()
-            .register_type::<WieldState>()
+            .register_type::<Equip>()
+            .register_type::<EquipState>()
             .init_resource::<GoalRng>()
             .add_systems(OnEnter(GameMode::Play), goal::start_goals)
             .add_systems(OnExit(GameMode::Play), goal::stop_goals)

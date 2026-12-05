@@ -38,12 +38,13 @@ aspect PathWalker for Actor {
 }
 
 // The goal lab's wander actor, `lab.wander.actor`: walks to a spot in `lab.wander.region` it can
-// reach, and stands there a while holding a broom.
+// reach, and stands there a while, taking up a broom at the first, which it carries from then on.
 aspect Wanderer for Actor {
     goals {
         Sequence { looping: true } [
             Wander { area: "lab.wander.region" },
-            Wield { item: "exemplars/weapons.exem.json#Broom" } [ Wait { delay: 2 } ],
+            Equip { item: "exemplars/weapons.exem.json#Broom" },
+            Wait { delay: 2 },
         ],
     }
 }

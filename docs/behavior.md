@@ -47,8 +47,11 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `Wander { area, pace }` | Goes to a random point within `area`, a `MarkerArea` fixture in the actor's precinct by its label, at a `Pace`, by a `RouteTo`. The point is sampled uniformly in the shape at the fixture's height and put on the navigation mesh beneath it, on the polygon nearest in height. A point off the mesh, or whose route does not reach it or gives up blocked, is put aside and another sampled, as a `Random` picks again; the fifth fails it. Satisfied on arrival, as `Travel`. Waits while the area is missing or its mesh unbuilt. |
 | `LookAt { target }` | Turns in place to face `target`, a `Point` or a fixture by `Scenery`, not a `Mark`, through `TurnTo`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
-| `Wield { item }` | Holds `item`, an item exemplar's path, on the bone its `EquipSlot` names, while its child runs, and puts it away as the child ends, or as the Wield is reset, timed out or its tree removed. Its outcome is its child's. |
+| `Equip { item }` | Takes up `item`, an item exemplar's path, on the bone its `EquipSlot` names, unless the actor holds it, putting away what that hand held. It stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away. Satisfied once it has run, until it is reset, whatever the actor holds since. |
 | `Unequip` | Puts away whatever the actor holds, the `WieldedItems` aspect's items too, at once; satisfied then. |
+
+What an actor holds is its own state, not a goal's: a body rebuilt in play takes up again what the
+old one held, and leaving play puts back the `WieldedItems` aspect's items alone.
 
 ## Behavior packages
 
@@ -73,24 +76,26 @@ modules ([saga.md](saga.md), Aspects). Why declarations rather than values or JS
 // behaviors/work.saga
 const BROOM: ItemRef = "exemplars/weapons.exem.json#Broom";
 
-// Sweeps a random spot in `area`, a MarkerArea fixture.
+// Sweeps a random spot in `area`, a MarkerArea fixture, carrying the broom on to the next.
 task UseBroom(area: SceneryLabel) {
     Sequence [
         Wander { area: area },
-        Wield { item: BROOM } [ Pose { clip: "WorkBroom", hold: 3 } ],
+        Equip { item: BROOM },
+        Pose { clip: "WorkBroom", hold: 3 },
         Wait { delay: 1 },
     ]
 }
 
 // Works at `fixture` as its `Workstation` says: faery's cook pot, cutting board, forge and anvil.
-// Turned away, as to talk, she puts the tool away, faces the fixture again, and starts again.
+// Turned away, as to talk, she faces the fixture again, takes up the tool if she put it away, and
+// starts again. The tool is not carried off.
 task UseFixture(fixture: SceneryLabel) {
     Contingent [
         Travel { to: Mark(fixture, "use"), distance: fixture.workstation.distance },
         LookAt { target: Scenery(fixture) },
-        Wield { item: fixture.workstation.tool } [
-            Pose { clip: fixture.workstation.clip, hold: 4 },
-        ],
+        Equip { item: fixture.workstation.tool },
+        Pose { clip: fixture.workstation.clip, hold: 4 },
+        Unequip,
     ]
 }
 ```
@@ -253,9 +258,8 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
 - **Scoped goals** do something as they start, run their children, and undo it as they end, however
   they end: satisfied, failed, pre-empted, or reset by a `Contingent` going back or by leaving play.
   The undoing is the goal type's `exit`, which a reset calls on a node that has started. So a
-  character called away from work, or into a fight from a conversation, never keeps a tool or the
-  dialogue screen. When a scoped goal ends is its type's:
-  - `Wield { item }` holds `item` while its child runs, and ends with it.
+  character called into a fight from a conversation never keeps the dialogue screen. When a scoped
+  goal ends is its type's:
   - `Conversation` makes the actor the one speaking and opens the dialogue screen; it ends when the
     screen closes, its child running meanwhile, and its exit ends the actor's part.
 - **Bindings.** `Node { ... } as name [ ... ]` would let formulas in its subtree read a value the
@@ -269,10 +273,13 @@ What faery's trees needed that this leaves out or changes:
 - **Fallback clips.** faery's `Pose` took a list (`KitchenStir`, `KitchenWork`, `Stand`), the first
   the model had. Here a `Pose` takes one clip, and a species without it stands, so a second choice
   is lost; the actor's `ClipNames` can map a missing clip to another.
-- **Equip and Unequip as steps.** faery's work trees ended a Contingent with `Unequip`, which undoes
-  its own `Equip`, so rechecking it would return to the `Equip` forever, and a pre-empted tree never
-  reached the `Unequip`. Here `Wield` scopes the tool; `Unequip` stays for putting away what an
-  actor already holds. Both are instant for now; a clip where the actor has one is X160's.
+- **Equip read the hand.** faery's `Equip` was satisfied while the actor held its item, so its work
+  trees' closing `Unequip` returned a Contingent to it forever. Here an `Equip` is satisfied once it
+  has run, so `UseFixture` closes the same way. A task whose tool should not be carried (a knife, a
+  spoon) ends with `Unequip`, and one wanting empty hands (talking, minding a counter) begins with
+  one, as `Converse` does. Nothing puts away the tool of a tree pre-empted: what pre-empts it clears
+  the hands if it needs them, and the pre-empted tree, reset, takes its tool up again as it
+  restarts. Both are instant for now; a clip where the actor has one is X160's.
 - **Counted loops.** faery's `Sequence { loop: 4 }` is a `Repeat` (R51).
 - **Work trees per fixture.** faery wrote a tree per kind of fixture, its tool and clips inside;
   here the fixture's `Workstation` holds them, and one task works any.

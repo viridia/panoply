@@ -19,10 +19,10 @@ use panoply_scenery::{
 use rapier3d::prelude::RigidBodyHandle;
 
 use crate::{
-    goal::wake_goals, random::weight_problems, Contingent, Goal, GoalContext, GoalCooldown,
+    goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalContext, GoalCooldown,
     GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalRng, GoalTarget, GoalTimeout, GoalWake,
     GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState, Pose, Random, Repeat, Sequence,
-    Subgoals, Travel, Unequip, Wait, Wander, WanderState, Wield,
+    Subgoals, Travel, Unequip, Wait, Wander, WanderState,
 };
 
 /// An app in `mode`, with an actor.
@@ -635,80 +635,85 @@ fn timeout_fails_a_goal_that_runs_too_long() {
     assert_eq!(playing(&app, actor), wave(), "the long pose not cut short");
 }
 
-/// How many items the actor holds.
-fn held(app: &App, actor: Entity) -> usize {
+/// The items the actor holds.
+fn held_items(app: &App, actor: Entity) -> Vec<Entity> {
     app.world()
         .get::<Wielding>(actor)
-        .map_or(0, |wielding| wielding.len())
+        .map(|wielding| wielding.iter().collect())
+        .unwrap_or_default()
+}
+
+/// How many items the actor holds.
+fn held(app: &App, actor: Entity) -> usize {
+    held_items(app, actor).len()
 }
 
 #[test]
-fn wield_holds_its_item_while_its_child_runs() {
+fn equip_holds_its_item_after_it_runs() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
     root(
         &mut app,
         actor,
         bsn! {
-            Sequence
+            Sequence { looping: true }
             Subgoals [
-                Wield { item: "exemplars/weapons.exem.json#Broom" }
-                Subgoals [ Wait { delay: 2.0 } ]
+                Equip { item: "exemplars/weapons.exem.json#Broom" }
                 --
                 Pose { clip: "Wave" }
             ]
         },
     );
     assert_eq!(held(&app, actor), 1);
-    advance(&mut app, 2.5);
+    finish(&mut app, actor);
     assert_eq!(playing(&app, actor), wave());
-    assert_eq!(held(&app, actor), 0, "still holding once its child ended");
+    assert_eq!(held(&app, actor), 1, "taken up again though held, or put away");
 }
 
 #[test]
-fn wield_puts_its_item_away_leaving_play() {
-    let (mut app, actor) = world_with_actor(GameMode::Play);
-    root(
-        &mut app,
-        actor,
-        bsn! { Wield { item: "exemplars/weapons.exem.json#Broom" } Subgoals [ Wait { delay: 2.0 } ] },
-    );
-    assert_eq!(held(&app, actor), 1);
-    set_mode(&mut app, GameMode::Edit);
-    assert_eq!(held(&app, actor), 0);
-    set_mode(&mut app, GameMode::Play);
-    assert_eq!(held(&app, actor), 1, "not taken up again in play");
-}
-
-#[test]
-fn wield_puts_its_item_away_when_cut_short() {
+fn equip_after_an_unequip_takes_its_item_up_again() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
     root(
         &mut app,
         actor,
         bsn! {
-            Sequence
+            Sequence { looping: true }
             Subgoals [
-                Wield { item: "exemplars/weapons.exem.json#Broom" } GoalTimeout(2.0)
-                Subgoals [ Pose { clip: "Labor", hold: {Some(10.0)} } ]
+                Equip { item: "exemplars/weapons.exem.json#Broom" }
                 --
                 Pose { clip: "Wave" }
+                --
+                Unequip
             ]
         },
     );
-    assert_eq!(held(&app, actor), 1);
-    advance(&mut app, 2.0);
-    assert_eq!(held(&app, actor), 0, "still holding once timed out");
+    let first = held_items(&app, actor);
+    assert_eq!(first.len(), 1);
+    finish(&mut app, actor);
+    let second = held_items(&app, actor);
+    assert_eq!(second.len(), 1, "not taken up again as the sequence loops");
+    assert_ne!(first, second, "not put away");
 }
 
 #[test]
-fn wield_of_a_failing_goal_holds_nothing() {
+fn unequip_does_not_return_a_contingent_to_its_equip() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
     root(
         &mut app,
         actor,
-        bsn! { Wield { item: "exemplars/weapons.exem.json#Broom" } Subgoals [ Fails ] },
+        bsn! {
+            Contingent
+            Subgoals [
+                Equip { item: "exemplars/weapons.exem.json#Broom" }
+                --
+                Unequip
+                --
+                Pose { clip: "Labor", hold: {Some(10.0)} }
+            ]
+        },
     );
     assert_eq!(held(&app, actor), 0);
+    finish(&mut app, actor);
+    assert_eq!(held(&app, actor), 0, "taken up again, the Contingent returned to its Equip");
 }
 
 #[test]

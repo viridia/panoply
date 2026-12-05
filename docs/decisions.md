@@ -1159,11 +1159,13 @@ never reused.
   the tree spawns. So a goal type is written once, in Rust, and SAGA learns it by registering it.
   `when`, `priority` and `weight` are components of their own, not fields of every goal type, and a
   misplaced one is a compile error, since a `task` use expands in place and the compiler sees each
-  tree whole. What a goal must undo (a tool held, a conversation's screen) is a scoped goal whose
-  `exit` runs however it ends, `Wield [ ... ]` rather than paired `Equip` and `Unequip` steps, which
-  a pre-empted tree never finishes. Given up: computed constants, and a tree built by code (a patrol
-  from a list), which aspects as values allowed. Reversing it means trees as values or as data in
-  assets. (PAN134k)
+  tree whole. What a goal must undo (a conversation's screen) is a scoped goal whose `exit` runs
+  however it ends. A tool is not: it is taken up by an `Equip` step and stays in hand, since a scope
+  fits no tree (around a pose, a sweeper puts the broom away at every spot; around her loop, she
+  holds it through whatever else she does), so a character called away keeps it unless what called
+  her clears her hands. Given up: computed constants, and a tree built by code (a patrol from a
+  list), which aspects as values allowed. Reversing it means trees as values or as data in assets.
+  (PAN134k, PAN134r)
 - **D131** A fixture says how it is worked, in a scripted `Workstation` aspect (its tool, clip and
   distance), as *The Sims*' objects advertise their uses, and one `UseFixture` task reads it: a
   node's constant may read config through an accessor of `self` or of the fixture or wall a

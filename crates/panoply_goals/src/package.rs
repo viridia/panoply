@@ -6,14 +6,15 @@ use panoply_exemplar::{PackageAttached, PackageDetached};
 use panoply_saga::{scripted::GoalNodeDecl, scripted::SourceLine, HostState};
 
 use crate::{
-    goal::exit_tree, BodyAction, Contingent, GoalCooldown, GoalOf, GoalPriority, GoalTimeout,
-    GoalWeight, Goals, LookAt, Patrol, Pose, Random, Repeat, Sequence, SubgoalOf, Travel, Unequip,
-    Wait, Wander, Wield,
+    goal::exit_tree, BodyAction, Contingent, Equip, GoalCooldown, GoalOf, GoalPriority,
+    GoalTimeout, GoalWeight, Goals, LookAt, Patrol, Pose, Random, Repeat, Sequence, SubgoalOf,
+    Travel, Unequip, Wait, Wander,
 };
 
 /// Registers the goal types, which a package's trees name, and their priorities on `host`.
 pub fn add_goals(host: &mut HostState) {
     host.add_goal::<Contingent>("Contingent");
+    host.add_goal::<Equip>("Equip");
     host.add_goal::<LookAt>("LookAt");
     host.add_goal::<Patrol>("Patrol");
     host.add_goal::<Pose>("Pose");
@@ -24,7 +25,6 @@ pub fn add_goals(host: &mut HostState) {
     host.add_goal::<Unequip>("Unequip");
     host.add_goal::<Wait>("Wait");
     host.add_goal::<Wander>("Wander");
-    host.add_goal::<Wield>("Wield");
     host.set_goal_priority::<GoalPriority>();
 }
 

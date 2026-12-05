@@ -6,7 +6,10 @@ use panoply_exemplar::{CatalogServer, Exemplar, InstanceAspects};
 use panoply_precinct::{ActorInstanceData, PrecinctAsset, SceneryInstanceId};
 use panoply_scenery::precinct::Precinct;
 
-use crate::{Actor, ActorIntent, ActorMotion, ActorRebuildAspects, RouteTo, TravelTo};
+use crate::{
+    actor_aspect::WieldedItems, actor_wield::put_back_wielded_items, Actor, ActorIntent,
+    ActorMotion, ActorRebuildAspects, RouteTo, TravelTo,
+};
 
 /// The precinct that placed an actor, which owns it: the actor despawns with the precinct.
 #[derive(Component, Reflect, Debug)]
@@ -86,12 +89,14 @@ impl PlacedAs {
 
 /// Leaving play puts each precinct actor back where its precinct places it, as a play in the
 /// editor restarts the world, so an actor edited is where it was placed, not where play left it.
-/// It stops whatever it was doing and starts its physics again there, as when it spawned.
+/// It stops whatever it was doing and starts its physics again there, as when it spawned, holding
+/// what its `WieldedItems` give it.
 pub(crate) fn put_back_precinct_actors(
     mut commands: Commands,
-    mut actors: Query<(Entity, &PlacedAs, &mut Transform)>,
+    mut actors: Query<(Entity, &PlacedAs, &mut Transform, Option<&WieldedItems>)>,
 ) {
-    for (entity, placed, mut transform) in &mut actors {
+    for (entity, placed, mut transform, wielded) in &mut actors {
+        put_back_wielded_items(&mut commands, entity, wielded);
         let facing = placed.facing.to_radians();
         *transform = Transform::from_translation(placed.position)
             .with_rotation(Quat::from_rotation_y(facing));

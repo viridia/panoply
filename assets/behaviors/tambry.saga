@@ -1,11 +1,12 @@
 // Tambry's townsfolk, and the work they share.
 
-// Sweeps a spot in `area`, a MarkerArea fixture: walks to one it can reach, takes up the broom,
-// sweeps, and puts it away.
+// Sweeps a spot in `area`, a MarkerArea fixture: walks to one it can reach, takes up the broom
+// unless it holds it, and sweeps. It carries the broom on to the next spot.
 task UseBroom(area: String) {
     Sequence [
         Wander { area: area },
-        Wield { item: "exemplars/weapons.exem.json#Broom" } [ Pose { clip: "WorkBroom", hold: 3 } ],
+        Equip { item: "exemplars/weapons.exem.json#Broom" },
+        Pose { clip: "WorkBroom", hold: 3 },
         Wait { delay: 1 },
     ]
 }

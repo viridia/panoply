@@ -36,3 +36,6 @@ when done; numbers come from issues.md's counter.
 - **I121** Chimney smoke, subtler than the campfire's: a particle effect made in Catalogs mode, and
   `ParticleEmitters` on `Chimney` and `ChimneyHalf` (`wall-tiles.exem.json`), which a wall may
   carry.
+- **I124** Sigrid's broom goes through her skirt as she walks carrying it (PAN134r): the item's
+  model hangs from `weapon.L` with nothing to offset it, so the fix is a slight twist in Blender,
+  checked against the walk clips. I4 would show it without a trip to Tambry.
