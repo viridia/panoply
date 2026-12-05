@@ -570,33 +570,56 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134p Use a fixture.** faery's UseCookPot and UseCuttingBoard (`work.ts`) are one SAGA
-  `task UseFixture`, taking only the fixture, whose `Workstation` (D131) gives the tool, the clip
-  and the distance: a Contingent of the Travel to its `use` mark, LookAt, and a Wield of a Pose held
-  4 s (R80). `CookPot` and `CuttingBoard` in `furnishings.exem.json` get theirs (`StirringSpoon` and
-  `KitchenStir`, `KitchenKnife` and `KitchenWork`), and constants learn to read config through an
-  accessor, here of the fixture. Each `distance` is where a worker stands at contact with the
-  collider (D154), as `plans/actors.py`'s fixture stage measures it, so the doc's default and the
-  cook pot's 0.4 change. Proved on a lab actor at a cutting board.
+- **PAN134r Equip at need.** `Wield`, a scoped goal holding its item while its child runs, gives way
+  to faery's pair of steps: `Equip { item }`, a leaf that takes up `item` unless the actor holds it,
+  putting away what that hand held, and `Unequip`. A scope fits no tree: around the `Pose`, Sigrid
+  puts the broom away after every sweep and takes it out at the next spot; around her loop, she
+  would hold it through whatever else she does.
+  - A held item stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away. Sigrid
+    carries her broom between spots; a task whose tool should not be carried (a knife, a spoon) ends
+    with `Unequip`, and one wanting empty hands (talking, minding a counter) begins with one, as
+    `Converse` does.
+  - An `Equip` is satisfied once it has run, until it is reset, not by what the hand holds, so an
+    `Unequip` after it does not send a `Contingent` back to it. faery's `Equip` read the hand, and
+    its work trees' closing `Unequip` returned them to it forever. An `Equip` of an item already in
+    hand does nothing.
+  - Given up: D130's guarantee that a character called away keeps no tool. What pre-empts a tree
+    clears the hands if it needs them, and the pre-empted tree takes its tool up again as it
+    restarts (PAN134b). D130 and behavior.md's scoped goals change with it.
+  - What an actor holds is now its own state, not a goal's, so a body rebuilt in play (its exemplar
+    edited, its character file reloaded) takes up again what the old one held, where today only the
+    `WieldedItems` aspect's items come back. The swap ends two items in one hand, which a `Wield`
+    into an occupied hand gives today.
+  - UseBroom in `tambry.saga` and the playground's broom move to `Equip`. Proved by `cargo test`,
+    and Sigrid in Tambry by the author.
+- **PAN134p Use a fixture.** *Needs:* PAN134r. faery's UseCookPot and UseCuttingBoard (`work.ts`)
+  are one SAGA `task UseFixture`, taking only the fixture, whose `Workstation` (D131) gives the
+  tool, the clip and the distance: a Contingent of the Travel to its `use` mark, LookAt, an `Equip`
+  of its tool, a Pose held 4 s (R80), and an `Unequip`. `CookPot` and `CuttingBoard` in
+  `furnishings.exem.json` get theirs (`StirringSpoon` and `KitchenStir`, `KitchenKnife` and
+  `KitchenWork`), and constants learn to read config through an accessor, here of the fixture. Each
+  `distance` is where a worker stands at contact with the collider (D154), as `plans/actors.py`'s
+  fixture stage measures it, so the doc's default and the cook pot's 0.4 change. Proved on a lab
+  actor at a cutting board.
 - **PAN134j Ivy's day.** *Needs:* PAN134p. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
   (`tambry.ivy.sweep`, UseBroom in `behaviors/tambry.saga`) and standing at the counter
   (`tambry.ivy.counter`) for 10 s, then a 2 s wait. The counter is a Travel to a fixture named by
-  its label. Her night is X157's, and her conversation PAN120a's.
+  its label, and an `Unequip` first, since sweeping leaves the broom in her hand. Her night is
+  X157's, and her conversation PAN120a's.
 - **PAN134q Poul's day.** *Needs:* PAN134p. `poul` works the Ryba smithy as faery's did by day
   (`behaviors/tambry.tsx`, `UseForge` and `UseAnvil` in `work.ts`): a looping Sequence of a
   no-repeat Random between the forge (`tambry.bsmith.forge`, a wall, `WorkForge`, tongs) and the
   anvil (`tambry.bsmith.anvil`, `WorkAnvil`, hammer and tongs), then a 2 s wait. PAN138 later
   replaces the Random with utility.
-  - `Workstation`'s `tool` becomes a list, which `Wield` holds together: the hammer in the right
+  - `Workstation`'s `tool` becomes a list, which `Equip` takes up together: the hammer in the right
     hand, `SmithingTongs` in the left, the bar in them red hot (its `RedHotSteel` material in
     `props/weapons.glb`; whether it glows here is checked by eye).
-  - He never puts the tools down between stations: he carries the hot steel from anvil to forge. A
-    `Wield` of both in his package, around the loop, holds them; the stations' own Wields then hold
-    what is already in hand, which today spawns it a second time. A Wield of an item already in hand
-    does nothing, and puts nothing away as it ends, so a Wield undoes only what it did. Called away,
-    he puts them down and takes them up again, as PAN134b's suspended scopes do.
+  - He never puts the tools down between stations: he carries the hot steel from anvil to forge.
+    `Workstation` gains `put_away`, true by default and false on the forge and anvil, which skips
+    the `Unequip` ending `UseFixture`, so the next station's `Equip` finds them in hand. Whether
+    that is a `when` (PAN134b) or a constant folded as the tree compiles is the chunk's to find.
   - A clip's sounds: a sound at a time in a clip, played each time the clip passes it, so on every
     loop and only when the motion is reached, as faery's `anvil-strike` at 0.3 s with `repeat`. A
     property of the clip, so every actor playing `WorkAnvil` strikes audibly: Bevy's animation
@@ -613,13 +636,12 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   this spawns, and a task's parameters, which SAGA refuses in a `when` until they reach its formula
   as arguments. Proved by the guardsman turning to face the player within 2 m, a `FaceToward` leaf,
   and walking on once they leave: saga.md's first character goal. The lab's first stage's guard,
-  beside an open approach a plan walks the player along. A pre-empted tree is suspended, its state
-  kept, never reset, so a resumed patrol goes on to the point it was heading for (D147); the
-  guardsman's own tree moves onto a Patrol of his path here. Its scoped goals that have started exit
-  as it is suspended and enter again as it resumes, so a smith called to talk puts his tools down
-  and takes them up after; and a leaf whose body action the pre-emption cut off asks for it again, a
-  resumed `Pose` a fresh hold. Whether resuming reads right in play, rather than restarting the
-  tree, is to be judged then; a node field that restarts its node on resume is the fallback.
+  beside an open approach a plan walks the player along. A pre-empted tree is reset, as leaving play
+  resets trees, and starts afresh when it resumes: a worker walks back to its station, faces it and
+  takes its tool up again, where resuming mid-sequence would have it work with the tool put away. A
+  reset Patrol starts at the point nearest the actor rather than its first, so a resumed patrol
+  still goes on to a point near where it stopped (D147, amended); the guardsman's own tree moves
+  onto a Patrol of his path here. Keeping a composite's place across a pre-emption is X186's.
 - **PAN134e Pursue.** *Needs:* PAN134b. A moving target (R52): replanning as it moves 1 m, pace by
   distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
   the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd
@@ -651,9 +673,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     one station over a dozen picks.
 - **PAN143a Parking.** `Park { fixture }`, sitting in a chair or sleeping in a bed (R56): the actor
   travels to the fixture's nearest `enter` mark, gets in by R82's steps onto its `sit` or `sleep`
-  mark, and stays parked until the goal ends; however it ends, its exit runs the steps back out, as
-  Wield's puts the item away. The clips are in `humanoid-armature.glb` (`SitPrep`, `Sit`,
-  `SleepPrep`, `SleepBed`).
+  mark, and stays parked until the goal ends; however it ends, its exit runs the steps back out, a
+  scoped goal (D130). The clips are in `humanoid-armature.glb` (`SitPrep`, `Sit`, `SleepPrep`,
+  `SleepBed`).
   - Each step's motion is a precise move (R32): a straight line to an exact point, height included,
     with physics off while parking, parked and unparking (R78), since `TravelTo` goes through the
     character controller and furniture would stop it.

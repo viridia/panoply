@@ -132,10 +132,3 @@ confirmed by running something or only by reading. Numbers are never reused.
   navigation does not need one and it would get in the way, but the editor's pick meets only
   colliders. Candidate: a collider in a group only the pick meets, as the canopy is a group of its
   own. Raised by the author.
-- **I122** An item a `Wield` holds is lost when its actor's body is rebuilt in play (its exemplar
-  edited, or its character file reloaded): the item, under a bone, despawns with the old body, and
-  only the `WieldedItems` aspect's items are spawned again. The Wield takes it up again only at the
-  tree's next evaluation, if its child still runs then. Read, not run.
-- **I123** A `Wield` into a hand already holding another item holds both, two in one hand. It could
-  put the other away and give it back as it exits, or wait. Nothing hits it yet. Read, not run. (A
-  Wield of an item already in hand is PAN134q's.)
