@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN176.**
+**Next: PAN178.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -193,6 +193,22 @@ placing parts were measured on its art: the containers' were SVGs (now `artwork/
 are measured again on the PNGs; the books' were PNGs of the same size as these, so theirs likely
 carry over.
 
+- **PAN176 Screen state.** Which screen is open in play is a Bevy state, `GameScreen`, a sub-state
+  of `GameMode::Play`: `None`, then one variant per screen, the system menu and its quit
+  confirmation first (PAN126), and each screen to come adds its own (PAN78d's reader, PAN106's
+  container, PAN82's save and load, PAN165's map). Being one state, only one screen is open at a
+  time: Escape opens the system menu only from `None`, in place of its check for a menu already
+  spawned. A dialog that replaces another, as the confirmation replaces the menu, is a change of
+  state; one laid over another would be a flag beside it, which nothing needs yet. The state returns
+  to `None` once the closing dialog has faded, so nothing moves behind it.
+  - While it is not `None`, the world is not frozen: clips, particles and physics run on, so the
+    scene behind a dialog stays alive. What would act on the player unseen pauses, each by a run
+    condition: the goals hold where they are, so an actor stops and idles, with their deadlines held
+    too; the player's input context and `probe_interaction` stop; combat, when it comes (PAN111b),
+    takes no turns. A screen may exempt what it needs, as PAN120a's conversation will the speaker's
+    own goal, which gestures while it talks.
+  - Proved by the play plan: open the menu, see a walking actor stop and idle, resume and see it
+    walk on.
 - **PAN127 Dialog button.** faery's dialog button (`DialogControls.css.ts` in
   `../faery/packages/game-ui`): `button-border.png` nine-sliced over a fill, two inset borders with
   radial gradients (`BorderGradient`), and a focus ring, in five colour variants. faery blurred the
@@ -215,8 +231,8 @@ carry over.
   faery's `genmap-cli` drew `holm-overland.map.png` from faery's map data, which Panoply no longer
   has; the image's colours are then remapped for an antique look. Its language is proposed in the
   chunk. Checked by eye against faery's image of `holm-overland`.
-- **PAN165 Map dialog.** *Needs:* PAN167. The map, opened from play with M and closed by M or
-  Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
+- **PAN165 Map dialog.** *Needs:* PAN167, PAN176. The map, opened from play with M and closed by M
+  or Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
   for the player, and each nav point with an `icon` drawn at its place (faery's village, town, keep,
   cave, ruin and camp, in `game-ui/src/icons/map-icons/`). Each realm names its map, so realms can
   differ; `holm-underground` names `holm-overland`'s, as faery's did, and a realm naming none has no
@@ -255,6 +271,13 @@ carry over.
 
 ## Interaction
 
+- **PAN177 Prompt icon.** The interaction prompt leads with the interaction's icon, as faery's
+  `InteractionPrompt.tsx` did: icon, key, caption, a gap between each. The key and caption stay as
+  they are; only the icon is new. The icon is the image its `cursor` names, from `world_pick.rs`'s
+  table, so prompt and pointer agree, and `hand.png` when it names none. The images still in
+  `artwork/cursors/` move to `assets/cursors/` with the interactions that first name them
+  (`read.png` with PAN78a). Checked where `plans/actors.py` already reads the prompt at the chest:
+  its icon is the chest's.
 - **PAN125 Presence, idle and derived fields.** D123's two native aspects, each embedding a formula,
   and their first source of logic longer than a line: `Presence { when }`, read by the native
   present component (D105) in place of the conditions D106 combined, and `Idle { clip }`, naming a
@@ -332,11 +355,11 @@ carry over.
   down, so the follower on the plate can rejoin the party; the trap is then open while the plate is
   pressed or the switch is on, logic across three entities. Then PAN6's door opened by a button
   ([goals.md](goals.md), step 4).
-- **PAN106 Containers.** *Needs:* PAN71. What a container holds. An open chest shows its contents on
-  an inventory screen whose style its container type names (`chest`, `stone` and `corpse` in
-  `assets/modals/containers/`), with the container's name and its item list placed where the art
-  leaves room for them, and items move between it and the player; a locked one opens for the key its
-  instance names, and a corpse, now that combat kills (PAN111a), is looted the same way
+- **PAN106 Containers.** *Needs:* PAN71, PAN176. What a container holds. An open chest shows its
+  contents on an inventory screen whose style its container type names (`chest`, `stone` and
+  `corpse` in `assets/modals/containers/`), with the container's name and its item list placed where
+  the art leaves room for them, and items move between it and the player; a locked one opens for the
+  key its instance names, and a corpse, now that combat kills (PAN111a), is looted the same way
   ([goals.md](goals.md), step 7). It or PAN120b, whichever comes first, moves the first items, and
   so brings in X42's items. Built as D105 divides it: the scripted `Container`
   (`scripts/container.saga`) already holds whether it is open; its Open now opens the screen rather
@@ -347,14 +370,24 @@ carry over.
   event to the entity that opened it, which a hook handles (`on screen_closed`), so the screen never
   writes a script's field, as faery's wrote the container's `open` ([faery.md](faery.md), Aspects);
   a corpse handles it with no lid. It opens once `SceneryAnimations` reports the lid's clip done,
-  not after faery's fixed `openDelay`, which needs that event.
-- **PAN78 Signs and books.** *Needs:* PAN104. Among the last chunks of all: things to read. A sign
-  is a scenery aspect whose interaction shows its text. A phrase (an inn's name) is a field of the
-  aspect, set on the exemplar or overridden per instance, shown as a caption, and one of the fields
-  X77 extracts; anything longer names a document. A document is an inventory item that links to text
-  content and a page style (faery's book aspect opened its content in a frame, `codex` by default).
-  The text is a book, a Markdown file (D143, `*.doc.md` in `assets/documents/`), not an exemplar:
-  `#` its title, `##` a heading, paragraphs as written, `*` emphasis. YAML frontmatter (`title`,
+  not after faery's fixed `openDelay`, which needs that event. PAN78, Signs and books, in lettered
+  parts: things to read. The frames are in `assets/modals/books/` and the first documents in
+  `assets/documents/`. A carried book waits on PAN150's items, so until then a document is read off
+  scenery: a lectern, a notice board, a book on a table.
+
+- **PAN78a Signs.** A sign is a native scenery aspect, `Sign`, since the caption and the reader read
+  it (D105). Its Read interaction, which shows the text, is declared by a `.saga` aspect that
+  requires `Sign`, as `ManualDoor` declares Open and requires `Door`. A phrase (an inn's name) is a
+  field of the aspect, set on the exemplar or overridden per instance, shown as a caption, and one
+  of the fields X77 extracts; anything longer names a document (PAN78d).
+  - The text may break lines (a name over a trade), so the field carries `#[reflect(@Multiline)]`,
+    beside `@Precision` (D45), and is the first text field with line breaks: the property editor
+    shows it as a box several rows tall that wraps, Enter breaking a line. feathers' text input is
+    one row that never wraps, so the box is Panoply's, on `EditableText` with `allow_newlines`,
+    whose commit on losing focus `text_commit.rs` already makes. The caption shows the breaks.
+- **PAN78b Documents.** The text is a Markdown file (D143, `*.doc.md` in `assets/documents/`), not
+  an exemplar, loaded as an asset and checked by `cargo test` on the documents already there: `#`
+  its title, `##` a heading, paragraphs as written, `*` emphasis. YAML frontmatter (`title`,
   `subtitle`) heads every entry in its file. A file may hold several entries, as a multi-volume
   tract and a region's short notices do: a heading of any level carrying a label
   (`## Book 2: Magick and Geography {#Geography}`) starts one, referenced as `file#Label` as D91's
@@ -371,22 +404,23 @@ carry over.
   plain blockquote whose first text, possibly split across events, reads `[!RIGHT]`. Quotes are
   straight in the files and curled by its smart punctuation (`ENABLE_SMART_PUNCTUATION`), which also
   makes `--` an en dash and `...` an ellipsis.
-
-  Emphasis is an italic Corath, a slanted copy that `font_corath.py` builds; there is no bold.
-  Titles and headings take a face of their own with real weight, chosen in a book frame at reading
-  size from Alegreya, Almendra and Fondamento (Google Fonts) or Auriol (Linotype, paid). Scrolls are
-  in a cursive face. faery's was Quill, Agfa's (© 1994 Miles Inc., all rights reserved, by its name
-  table), not the free Quill of the same name by Paul Lloyd. It reads most like natural handwriting
-  while staying legible, so a licence is bought if one can be (Agfa's fonts went to Monotype); else
-  Felipa (Google Fonts), the nearest of the free faces compared, the others reading as lettered
-  signs.
-
-  The styles are data, a catalog kind (D90) of small records, not faery's code: its five frames
-  (`assets/modals/books/`) were hard-coded in `frameStyles` (`BookReader.tsx`). Each sets its
-  background art, where the text sits, its column width and count (the codex shows two pages),
-  whether pages turn sideways or scroll, the arrows' colour, and its open, page and close sounds
-  (faery's `book-page-turn.ogg` and `scroll-page-turn.ogg`, in `los-assets/src/sfx/`). Pages turn by
-  arrow widgets and by keyboard shortcuts.
+- **PAN78c Corath Italic.** Emphasis is an italic Corath, a slanted copy that `font_corath.py`
+  builds; there is no bold.
+- **PAN78d Reader.** *Needs:* PAN78b, PAN78c, PAN176. A native `Book` scenery aspect names a
+  document entry and a page style (faery's book aspect opened its content in a frame, `codex` by
+  default); its Read opens the reader, a `GameScreen` of its own, with PAN128's transitions. A style
+  is a `bsn!` scene as the Game UI thread has it, not faery's code, which hard-coded its five frames
+  in `frameStyles` (`BookReader.tsx`): its background art, where the text sits, its column width and
+  count, and the arrows' colour. Titles and headings are in Fondamento (OFL, Google Fonts), for now
+  (I126). One style, `codex`, two pages facing: text broken into pages, turned by arrow widgets and
+  by keys, and Escape closing. The play plan reads a book and turns a page.
+- **PAN78e Page styles and sounds.** *Needs:* PAN78d. faery's other four frames (`parchment`,
+  `plaque`, `scroll`, `sign`), each style setting whether pages turn sideways or scroll, its face,
+  and its open, page and close sounds. `sign` and `plaque` are in Cinzel (OFL, Google Fonts), a
+  heavy carved serif, as faery's were, with its cut-in shadow (`BookReader.css.ts`); `parchment` is
+  in Felipa (OFL, Google Fonts), the free face nearest faery's Quill, a handwriting still legible;
+  the sounds are faery's `book-page-turn.ogg` and `scroll-page-turn.ogg`, in `los-assets/src/sfx/`.
+  A sign whose text is a document opens in `sign`.
 
 ## Editor
 
@@ -823,10 +857,10 @@ D111.
   them and spawn them again from their assets and exemplars. Saves are sparse, holding only what
   play changed (PAN82), so loading a save is a new game with the save's changes applied. R12 is the
   same reset for one actor.
-- **PAN82 Save games.** *Needs:* PAN19. Save games with structural sharing: one chunk of play
-  changes per precinct, written on eviction; a save is only a root index of chunk versions. Design
-  and what it asks of the engine in [save-games.md](save-games.md). X14's picked cells would live in
-  the precinct chunk. The camera angle is saved too; a load follows the player with
+- **PAN82 Save games.** *Needs:* PAN19, PAN176. Save games with structural sharing: one chunk of
+  play changes per precinct, written on eviction; a save is only a root index of chunk versions.
+  Design and what it asks of the engine in [save-games.md](save-games.md). X14's picked cells would
+  live in the precinct chunk. The camera angle is saved too; a load follows the player with
   `Viewpoint::follow_snapped`, which keeps it. Open and shut does not save, so the first state to
   save is a chest unlocked (`LockState`), or its contents. Its save and load dialogs are styles on
   PAN126's sliced column frame, taller than the menu, opened from the system menu. As faery's

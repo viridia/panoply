@@ -635,7 +635,8 @@ dropped, not deferred. Numbers are never reused.
   or aspect a formula reads that needs a state with more than two values.
 - **X145** The game UI's dialog styles and widget style sheets as BSN asset files, out of the `bsn!`
   scenes in Rust that name them by string (roadmap, Game UI), so a mod adds a dialog style without
-  code. X58's font goes with them. *Gate:* BSN assets (X1).
+  code. X58's font goes with them. A style keeps PAN128's fade and scale by extending the shared
+  modal root (`modal()` in `styles.rs`), which holds `DialogTransition`. *Gate:* BSN assets (X1).
 - **X146** Disposition: whether one combatant is hostile to another, as state that formulas read, so
   that `Combatant`'s Attack is offered only against the hostile, and a friendly NPC turns hostile
   when struck. faery's `enemy` and `combatant` aspects mixed up whether an actor can fight with
