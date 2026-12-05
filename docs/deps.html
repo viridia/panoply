@@ -79,7 +79,7 @@ li .id { color: var(--accent); }
 <p class="chain"><b>PAN134b</b> → <b>PAN134e</b> → <b>PAN111b</b> → <b>PAN111d</b> → <b>PAN168</b> → <b>PAN169</b> → <b>PAN170a</b> → <b>PAN170g</b></p>
 <p class="chain"><b>PAN134b</b> → <b>PAN134e</b> → <b>PAN111b</b> → <b>PAN111d</b> → <b>PAN168</b> → <b>PAN169</b> → <b>PAN170a</b> → <b>PAN170h</b></p>
     </div>
-    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN85a</span>, <span class="id">PAN77</span>, <span class="id">PAN104d</span>, <span class="id">PAN176</span>, <span class="id">PAN167</span>, <span class="id">PAN125</span>, <span class="id">PAN78b</span>, <span class="id">PAN78c</span>, <span class="id">PAN34</span>, <span class="id">PAN16h</span>, <span class="id">PAN134p</span>, <span class="id">PAN143a</span>, <span class="id">PAN4c</span>, <span class="id">PAN71</span>, <span class="id">PAN116</span>, <span class="id">PAN19</span>, <span class="id">PAN150</span>, <span class="id">PAN134b</span>.</p>
+    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN85a</span>, <span class="id">PAN77</span>, <span class="id">PAN104d</span>, <span class="id">PAN167</span>, <span class="id">PAN125</span>, <span class="id">PAN78b</span>, <span class="id">PAN78c</span>, <span class="id">PAN34</span>, <span class="id">PAN16h</span>, <span class="id">PAN134p</span>, <span class="id">PAN143a</span>, <span class="id">PAN4c</span>, <span class="id">PAN71</span>, <span class="id">PAN116</span>, <span class="id">PAN19</span>, <span class="id">PAN150</span>, <span class="id">PAN134b</span>.</p>
   </section>
 
   <div class="graph">
@@ -102,7 +102,6 @@ flowchart LR
     PAN104d[&quot;PAN104d Hooks&quot;]
   end
   subgraph S4[&quot;Game UI&quot;]
-    PAN176[&quot;PAN176 Screen state&quot;]
     PAN167[&quot;PAN167 Map generator&quot;]
     PAN165[&quot;PAN165 Map dialog&quot;]
   end
@@ -187,15 +186,12 @@ flowchart LR
   PAN85b --&gt; PAN85c
   PAN77 --&gt; PAN76b
   PAN167 --&gt; PAN165
-  PAN176 --&gt; PAN165
   PAN116 --&gt; PAN79a
   PAN71 --&gt; PAN79
   PAN79a --&gt; PAN79
   PAN71 --&gt; PAN106
-  PAN176 --&gt; PAN106
   PAN78b --&gt; PAN78d
   PAN78c --&gt; PAN78d
-  PAN176 --&gt; PAN78d
   PAN78d --&gt; PAN78e
   X153 --&gt; PAN28g
   PAN34 --&gt; PAN3q
@@ -215,7 +211,6 @@ flowchart LR
   PAN71 --&gt; PAN72
   PAN104d --&gt; PAN72
   PAN19 --&gt; PAN82
-  PAN176 --&gt; PAN82
   PAN134b --&gt; PAN120a
   PAN120a --&gt; PAN120b
   PAN150 --&gt; PAN120b
@@ -261,9 +256,9 @@ flowchart LR
   class PAN134e,PAN111b,PAN111d,PAN168,PAN169,PAN170a,PAN170b,PAN170c,PAN170d,PAN170e,PAN170f,PAN170g,PAN170h crit
   class PAN134b critstart
   class X153,X53 gate
-  class PAN38d,PAN85a,PAN77,PAN104d,PAN176,PAN167,PAN125,PAN78b,PAN78c,PAN34,PAN16h,PAN134p,PAN143a,PAN4c,PAN71,PAN116,PAN19,PAN150 start
-  linkStyle 20,40,42,44,46,51,53,54,55,56,57,58,59 stroke:#d0683c,stroke-width:3px
-  linkStyle 15,52 stroke-dasharray:2 3
+  class PAN38d,PAN85a,PAN77,PAN104d,PAN167,PAN125,PAN78b,PAN78c,PAN34,PAN16h,PAN134p,PAN143a,PAN4c,PAN71,PAN116,PAN19,PAN150 start
+  linkStyle 17,36,38,40,42,47,49,50,51,52,53,54,55 stroke:#d0683c,stroke-width:3px
+  linkStyle 12,48 stroke-dasharray:2 3
     </pre>
   </div>
 

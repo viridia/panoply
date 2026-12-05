@@ -1,7 +1,8 @@
 use bevy::{app::Propagate, picking::PickingSystems, prelude::*, transform::TransformSystems};
 use bevy_action_map::prelude::*;
 use panoply_core::{
-    realm_physics::realm_physics_system, viewpoint::goto_location, GameMode, Realm, Viewpoint,
+    no_screen, realm_physics::realm_physics_system, viewpoint::goto_location, GameMode, GameScreen,
+    Realm, Viewpoint,
 };
 use panoply_exemplar::{
     CatalogServer, Exemplar, InstanceAspects, ScriptComponentAppExt, UpdateAspects,
@@ -53,7 +54,7 @@ pub use script_player::ScriptPlayer;
 use self::actor_animation::{animate_actor_state, bind_actor_skeleton, build_actor_graph};
 use self::actor_bump::bump_actors;
 use self::actor_colors::{color_actor_part, ActorMaterials};
-use self::actor_control::{drive_player, follow_player, goto_player};
+use self::actor_control::{drive_player, follow_player, goto_player, hold_actors};
 use self::actor_cutaways::{choose_player_cutaways, hide_cut_away_actors};
 use self::actor_doors::{follow_route_steps, work_doors};
 use self::actor_features::{bind_actor_feature, spawn_actor_features};
@@ -130,7 +131,8 @@ impl Plugin for ActorsPlugin {
             .register_script_component::<Health, HealthMax>("health_max")
             .add_context::<PlayerControl>(|context| {
                 // In editing the same keys drive the free camera (`ViewpointControl`).
-                context.active_in_state(GameMode::Play);
+                // Only in play, which a screen's state implies, and with no screen open.
+                context.active_in_state(GameScreen::None);
                 context.bind::<PlayerWalk>(AxisButtons::new(KeyCode::KeyS, KeyCode::KeyW));
                 context.bind::<PlayerWalk>(AxisButtons::new(KeyCode::ArrowDown, KeyCode::ArrowUp));
                 context.bind::<PlayerTurn>(AxisButtons::new(KeyCode::KeyA, KeyCode::KeyD));
@@ -196,7 +198,7 @@ impl Plugin for ActorsPlugin {
                     attach_wielded_items,
                     start_actor_physics,
                     drive_player,
-                    probe_interaction.run_if(in_state(GameMode::Play)),
+                    probe_interaction.run_if(in_state(GameScreen::None)),
                     animate_actor_state,
                 )
                     .chain(),
@@ -204,12 +206,18 @@ impl Plugin for ActorsPlugin {
             .add_systems(
                 FixedUpdate,
                 (
-                    replan_blocked,
-                    plan_routes,
-                    follow_route_steps,
-                    work_doors,
-                    travel_actors,
-                    turn_actors,
+                    // Body actions, held while a screen is open.
+                    (
+                        replan_blocked,
+                        plan_routes,
+                        follow_route_steps,
+                        work_doors,
+                        travel_actors,
+                        turn_actors,
+                    )
+                        .chain()
+                        .run_if(no_screen),
+                    hold_actors.run_if(not(no_screen)),
                     bump_actors,
                     move_actors,
                     place_actor_colliders,

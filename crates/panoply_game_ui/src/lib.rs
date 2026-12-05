@@ -8,6 +8,7 @@ mod button;
 mod composite;
 mod confirm;
 mod modal;
+mod screen;
 pub mod styles;
 mod system_menu;
 mod transition;
@@ -18,6 +19,7 @@ pub use button::{DialogButton, DialogButtonProps};
 pub use composite::CompositeLayer;
 pub use confirm::{ConfirmDialog, ConfirmDialogProps, Confirmed};
 pub use modal::{ModalBarrierOf, ModalBarriers, ModalDialog};
+pub use screen::ScreenDialog;
 pub use system_menu::{GameMenuControl, OpenSystemMenu};
 pub use transition::{CloseDialogExt, DialogTransition};
 
@@ -29,6 +31,7 @@ impl Plugin for GameUiPlugin {
             modal::ModalPlugin,
             composite::CompositePlugin,
             transition::TransitionPlugin,
+            screen::ScreenPlugin,
             system_menu::SystemMenuPlugin,
         ));
     }

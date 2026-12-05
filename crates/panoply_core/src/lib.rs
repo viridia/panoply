@@ -25,7 +25,7 @@ use bevy::{
 };
 use fonts::GameFonts;
 pub use fonts::GAME_UI_FONT;
-pub use game_mode::GameMode;
+pub use game_mode::{no_screen, screen_open, GameMode, GameScreen};
 pub use hex_color::HexColor;
 pub use layers::{ReservedLayers, PORTAL_APERTURE_LAYER};
 use nav_point::NavPointsLoader;
@@ -59,6 +59,8 @@ impl Plugin for PanoplyCorePlugin {
         app.init_state::<GameMode>()
             // So plans can read and set the mode.
             .register_type_mutable_state::<GameMode>()
+            .add_sub_state::<GameScreen>()
+            .register_type_state::<GameScreen>()
             .register_type::<HexColor>()
             .register_type::<Option<HexColor>>()
             .register_asset_loader(RealmsLoader)

@@ -6,9 +6,12 @@ use bevy::{
     ui_widgets::{Activate, RequestClose},
 };
 use bevy_action_map::prelude::*;
-use panoply_core::{GameMode, QuitRequest};
+use panoply_core::{GameMode, GameScreen, QuitRequest};
 
-use crate::{styles::ColumnDialogStyle, CloseDialogExt, ConfirmDialog, Confirmed, DialogButton};
+use crate::{
+    styles::ColumnDialogStyle, CloseDialogExt, ConfirmDialog, Confirmed, DialogButton,
+    ScreenDialog,
+};
 
 /// Opens the system menu.
 #[derive(InputAction)]
@@ -21,10 +24,6 @@ pub struct OpenSystemMenu;
 #[context(path = "game_menu", tick = Render, priority = 10)]
 pub struct GameMenuControl;
 
-/// The system menu's root.
-#[derive(Component, Default, Clone)]
-struct SystemMenu;
-
 pub(crate) struct SystemMenuPlugin;
 
 impl Plugin for SystemMenuPlugin {
@@ -36,18 +35,14 @@ impl Plugin for SystemMenuPlugin {
         .add_systems(Startup, |mut commands: Commands| {
             commands.spawn((Name::new("GameMenuControl"), GameMenuControl));
         })
-        .add_systems(Update, open_system_menu);
+        .add_systems(Update, open_system_menu.run_if(in_state(GameScreen::None)));
     }
 }
 
-/// While a dialog is open it takes every key, so Escape closes it instead; while it closes, the
-/// menu stays and is not opened again.
-fn open_system_menu(
-    input: ContextActions<GameMenuControl>,
-    menus: Query<(), With<SystemMenu>>,
-    mut commands: Commands,
-) {
-    if input.fired::<OpenSystemMenu>() && menus.is_empty() {
+/// Only with no screen open: an open dialog takes every key, so Escape closes it instead, and one
+/// closing holds its screen until it has faded.
+fn open_system_menu(input: ContextActions<GameMenuControl>, mut commands: Commands) {
+    if input.fired::<OpenSystemMenu>() {
         commands.spawn_scene(system_menu());
     }
 }
@@ -58,7 +53,7 @@ fn system_menu() -> impl Scene {
             @contents: {Box::new(system_menu_buttons()) as Box<dyn SceneList>},
         }
         #SystemMenu
-        SystemMenu
+        ScreenDialog({GameScreen::SystemMenu})
         on(close_requested)
     }
 }
@@ -83,6 +78,7 @@ fn quit_confirmation() -> impl Scene {
             @confirm: {String::from("Quit")},
         }
         #QuitConfirmation
+        ScreenDialog({GameScreen::QuitConfirmation})
         on(close_requested)
         on(quit)
     }

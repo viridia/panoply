@@ -8,7 +8,7 @@ use panoply_actors::{
     heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, HomePrecinct, Pace,
     PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
 };
-use panoply_core::GameMode;
+use panoply_core::{GameMode, GameScreen};
 use panoply_exemplar::{Aspect, ScriptedAspect};
 use panoply_nav::{NavAreaKind, NavEdge, NavMesh, NavPolygon, PrecinctNavMesh};
 use panoply_saga::{compile_module, HostState, NoImports, SagaHostBuilder, ScriptModule};
@@ -19,7 +19,7 @@ use panoply_scenery::{
 use rapier3d::prelude::RigidBodyHandle;
 
 use crate::{
-    goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalContext, GoalCooldown,
+    goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalClock, GoalContext, GoalCooldown,
     GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalRng, GoalTarget, GoalTimeout, GoalWake,
     GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState, Pose, Random, Repeat, Sequence,
     Subgoals, Travel, Unequip, Wait, Wander, WanderState,
@@ -37,7 +37,8 @@ fn world_with_actor(mode: GameMode) -> (App, Entity) {
         StatesPlugin,
         PanoplyGoalsPlugin,
     ))
-    .insert_state(mode);
+    .insert_state(mode)
+    .add_sub_state::<GameScreen>();
     app.world_mut().run_schedule(StateTransition);
     app.insert_resource(GoalRng::seeded(134));
     app.init_resource::<Time<Virtual>>();
@@ -48,6 +49,13 @@ fn world_with_actor(mode: GameMode) -> (App, Entity) {
 fn set_mode(app: &mut App, mode: GameMode) {
     let world = app.world_mut();
     world.resource_mut::<NextState<GameMode>>().set(mode);
+    world.run_schedule(StateTransition);
+    world.flush();
+}
+
+fn set_screen(app: &mut App, screen: GameScreen) {
+    let world = app.world_mut();
+    world.resource_mut::<NextState<GameScreen>>().set(screen);
     world.run_schedule(StateTransition);
     world.flush();
 }
@@ -115,6 +123,35 @@ fn goals_wait_in_editing() {
     assert_eq!(playing(&app, actor), None);
     set_mode(&mut app, GameMode::Play);
     assert_eq!(playing(&app, actor), dance());
+}
+
+#[test]
+fn an_open_screen_holds_evaluation_until_it_closes() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(&mut app, actor, guard_tree());
+    set_screen(&mut app, GameScreen::SystemMenu);
+    finish(&mut app, actor);
+    assert_eq!(playing(&app, actor), None, "evaluated behind the screen");
+    set_screen(&mut app, GameScreen::None);
+    advance(&mut app, 0.0);
+    assert_eq!(playing(&app, actor), gesture());
+}
+
+#[test]
+fn an_open_screen_holds_the_goal_clock() {
+    let (mut app, _) = world_with_actor(GameMode::Play);
+    // Each update takes a second.
+    app.world_mut()
+        .resource_mut::<Time<Virtual>>()
+        .advance_by(Duration::from_secs(1));
+    app.update();
+    assert_eq!(*app.world().resource::<GoalClock>(), GoalClock(1.0));
+    set_screen(&mut app, GameScreen::SystemMenu);
+    app.update();
+    assert_eq!(*app.world().resource::<GoalClock>(), GoalClock(1.0));
+    set_screen(&mut app, GameScreen::None);
+    app.update();
+    assert_eq!(*app.world().resource::<GoalClock>(), GoalClock(2.0));
 }
 
 #[test]
@@ -475,9 +512,7 @@ fn misplaced_and_invalid_weights_are_found() {
 /// Moves the game's clock on by `seconds`, and evaluates the actors whose wake has come.
 fn advance(app: &mut App, seconds: f64) {
     let world = app.world_mut();
-    world
-        .resource_mut::<Time<Virtual>>()
-        .advance_by(Duration::from_secs_f64(seconds));
+    world.resource_mut::<GoalClock>().0 += seconds;
     wake_goals(world);
     world.flush();
 }

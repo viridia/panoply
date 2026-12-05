@@ -10,3 +10,27 @@ pub enum GameMode {
     #[default]
     Edit,
 }
+
+/// Which screen is open in play, one at a time. While one is, the world runs on behind it, but
+/// what would act on the player unseen holds still: goals, the player's input, actors' body
+/// actions.
+#[derive(SubStates, Reflect, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[source(GameMode = GameMode::Play)]
+pub enum GameScreen {
+    #[default]
+    None,
+    SystemMenu,
+    QuitConfirmation,
+}
+
+/// A run condition: true unless a screen is open, in editing too.
+pub fn no_screen(screen: Option<Res<State<GameScreen>>>) -> bool {
+    screen.is_none_or(|screen| *screen.get() == GameScreen::None)
+}
+
+/// Whether a screen is open, for code with the world in hand.
+pub fn screen_open(world: &World) -> bool {
+    world
+        .get_resource::<State<GameScreen>>()
+        .is_some_and(|screen| *screen.get() != GameScreen::None)
+}

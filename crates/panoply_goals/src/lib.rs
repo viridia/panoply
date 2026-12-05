@@ -4,7 +4,7 @@
 //! declared in SAGA, by behavior packages.
 
 use bevy::prelude::*;
-use panoply_core::GameMode;
+use panoply_core::{GameMode, GameScreen};
 use panoply_saga::SagaHostBuilder;
 
 mod contingent;
@@ -28,8 +28,8 @@ mod wander;
 pub use contingent::{Contingent, ContingentState};
 pub use equip::{Equip, EquipState, Unequip, UnequipState};
 pub use goal::{
-    BodyAction, Goal, GoalContext, GoalEval, GoalOf, GoalOutcome, GoalWake, Goals, SubgoalOf,
-    Subgoals,
+    BodyAction, Goal, GoalClock, GoalContext, GoalEval, GoalOf, GoalOutcome, GoalWake, Goals,
+    SubgoalOf, Subgoals,
 };
 pub use inspect::dump_trees;
 pub use look_at::{LookAt, LookAtState};
@@ -93,11 +93,19 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<UnequipState>()
             .register_type::<Equip>()
             .register_type::<EquipState>()
+            .register_type::<GoalClock>()
             .init_resource::<GoalRng>()
+            .init_resource::<GoalClock>()
             .add_systems(OnEnter(GameMode::Play), goal::start_goals)
             .add_systems(OnExit(GameMode::Play), goal::stop_goals)
             .add_systems(Startup, inspect::register)
-            .add_systems(Update, goal::wake_goals.run_if(in_state(GameMode::Play)))
+            // Held while a screen is open; in editing, goals do not run.
+            .add_systems(
+                Update,
+                (goal::tick_goal_clock, goal::wake_goals)
+                    .chain()
+                    .run_if(in_state(GameScreen::None)),
+            )
             .add_observer(goal::evaluate_new_tree)
             .add_observer(goal::evaluate_on_finished)
             .add_observer(goal::evaluate_on_failed)

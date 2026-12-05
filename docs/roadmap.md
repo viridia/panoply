@@ -193,22 +193,6 @@ placing parts were measured on its art: the containers' were SVGs (now `artwork/
 are measured again on the PNGs; the books' were PNGs of the same size as these, so theirs likely
 carry over.
 
-- **PAN176 Screen state.** Which screen is open in play is a Bevy state, `GameScreen`, a sub-state
-  of `GameMode::Play`: `None`, then one variant per screen, the system menu and its quit
-  confirmation first (PAN126), and each screen to come adds its own (PAN78d's reader, PAN106's
-  container, PAN82's save and load, PAN165's map). Being one state, only one screen is open at a
-  time: Escape opens the system menu only from `None`, in place of its check for a menu already
-  spawned. A dialog that replaces another, as the confirmation replaces the menu, is a change of
-  state; one laid over another would be a flag beside it, which nothing needs yet. The state returns
-  to `None` once the closing dialog has faded, so nothing moves behind it.
-  - While it is not `None`, the world is not frozen: clips, particles and physics run on, so the
-    scene behind a dialog stays alive. What would act on the player unseen pauses, each by a run
-    condition: the goals hold where they are, so an actor stops and idles, with their deadlines held
-    too; the player's input context and `probe_interaction` stop; combat, when it comes (PAN111b),
-    takes no turns. A screen may exempt what it needs, as PAN120a's conversation will the speaker's
-    own goal, which gestures while it talks.
-  - Proved by the play plan: open the menu, see a walking actor stop and idle, resume and see it
-    walk on.
 - **PAN127 Dialog button.** faery's dialog button (`DialogControls.css.ts` in
   `../faery/packages/game-ui`): `button-border.png` nine-sliced over a fill, two inset borders with
   radial gradients (`BorderGradient`), and a focus ring, in five colour variants. faery blurred the
@@ -231,8 +215,8 @@ carry over.
   faery's `genmap-cli` drew `holm-overland.map.png` from faery's map data, which Panoply no longer
   has; the image's colours are then remapped for an antique look. Its language is proposed in the
   chunk. Checked by eye against faery's image of `holm-overland`.
-- **PAN165 Map dialog.** *Needs:* PAN167, PAN176. The map, opened from play with M and closed by M
-  or Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
+- **PAN165 Map dialog.** *Needs:* PAN167. The map, opened from play with M and closed by M or
+  Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
   for the player, and each nav point with an `icon` drawn at its place (faery's village, town, keep,
   cave, ruin and camp, in `game-ui/src/icons/map-icons/`). Each realm names its map, so realms can
   differ; `holm-underground` names `holm-overland`'s, as faery's did, and a realm naming none has no
@@ -355,11 +339,11 @@ carry over.
   down, so the follower on the plate can rejoin the party; the trap is then open while the plate is
   pressed or the switch is on, logic across three entities. Then PAN6's door opened by a button
   ([goals.md](goals.md), step 4).
-- **PAN106 Containers.** *Needs:* PAN71, PAN176. What a container holds. An open chest shows its
-  contents on an inventory screen whose style its container type names (`chest`, `stone` and
-  `corpse` in `assets/modals/containers/`), with the container's name and its item list placed where
-  the art leaves room for them, and items move between it and the player; a locked one opens for the
-  key its instance names, and a corpse, now that combat kills (PAN111a), is looted the same way
+- **PAN106 Containers.** *Needs:* PAN71. What a container holds. An open chest shows its contents on
+  an inventory screen whose style its container type names (`chest`, `stone` and `corpse` in
+  `assets/modals/containers/`), with the container's name and its item list placed where the art
+  leaves room for them, and items move between it and the player; a locked one opens for the key its
+  instance names, and a corpse, now that combat kills (PAN111a), is looted the same way
   ([goals.md](goals.md), step 7). It or PAN120b, whichever comes first, moves the first items, and
   so brings in X42's items. Built as D105 divides it: the scripted `Container`
   (`scripts/container.saga`) already holds whether it is open; its Open now opens the screen rather
@@ -406,14 +390,14 @@ carry over.
   makes `--` an en dash and `...` an ellipsis.
 - **PAN78c Corath Italic.** Emphasis is an italic Corath, a slanted copy that `font_corath.py`
   builds; there is no bold.
-- **PAN78d Reader.** *Needs:* PAN78b, PAN78c, PAN176. A native `Book` scenery aspect names a
-  document entry and a page style (faery's book aspect opened its content in a frame, `codex` by
-  default); its Read opens the reader, a `GameScreen` of its own, with PAN128's transitions. A style
-  is a `bsn!` scene as the Game UI thread has it, not faery's code, which hard-coded its five frames
-  in `frameStyles` (`BookReader.tsx`): its background art, where the text sits, its column width and
-  count, and the arrows' colour. Titles and headings are in Fondamento (OFL, Google Fonts), for now
-  (I126). One style, `codex`, two pages facing: text broken into pages, turned by arrow widgets and
-  by keys, and Escape closing. The play plan reads a book and turns a page.
+- **PAN78d Reader.** *Needs:* PAN78b, PAN78c. A native `Book` scenery aspect names a document entry
+  and a page style (faery's book aspect opened its content in a frame, `codex` by default); its Read
+  opens the reader, a `GameScreen` of its own, with PAN128's transitions. A style is a `bsn!` scene
+  as the Game UI thread has it, not faery's code, which hard-coded its five frames in `frameStyles`
+  (`BookReader.tsx`): its background art, where the text sits, its column width and count, and the
+  arrows' colour. Titles and headings are in Fondamento (OFL, Google Fonts), for now (I126). One
+  style, `codex`, two pages facing: text broken into pages, turned by arrow widgets and by keys, and
+  Escape closing. The play plan reads a book and turns a page.
 - **PAN78e Page styles and sounds.** *Needs:* PAN78d. faery's other four frames (`parchment`,
   `plaque`, `scroll`, `sign`), each style setting whether pages turn sideways or scroll, its face,
   and its open, page and close sounds. `sign` and `plaque` are in Cinzel (OFL, Google Fonts), a
@@ -857,10 +841,10 @@ D111.
   them and spawn them again from their assets and exemplars. Saves are sparse, holding only what
   play changed (PAN82), so loading a save is a new game with the save's changes applied. R12 is the
   same reset for one actor.
-- **PAN82 Save games.** *Needs:* PAN19, PAN176. Save games with structural sharing: one chunk of
-  play changes per precinct, written on eviction; a save is only a root index of chunk versions.
-  Design and what it asks of the engine in [save-games.md](save-games.md). X14's picked cells would
-  live in the precinct chunk. The camera angle is saved too; a load follows the player with
+- **PAN82 Save games.** *Needs:* PAN19. Save games with structural sharing: one chunk of play
+  changes per precinct, written on eviction; a save is only a root index of chunk versions. Design
+  and what it asks of the engine in [save-games.md](save-games.md). X14's picked cells would live in
+  the precinct chunk. The camera angle is saved too; a load follows the player with
   `Viewpoint::follow_snapped`, which keeps it. Open and shut does not save, so the first state to
   save is a chest unlocked (`LockState`), or its contents. Its save and load dialogs are styles on
   PAN126's sliced column frame, taller than the menu, opened from the system menu. As faery's
@@ -898,9 +882,10 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   actor's `Converse` tree ([behavior.md](behavior.md), Format), `when` asked, puts away what it
   holds, faces the player, and runs `Conversation`, a native scoped goal that makes it the one
   speaking, opens the screen, gestures while it is open, and ends its part however the conversation
-  ends. Where the line between native and scripted steps falls is this chunk's to find. The
-  guardsman, on his patrol, stops for it, and walks on after, greeting the player by gender: a
-  native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale`, the first line variants
+  ends. Its screen holds every actor's goals and body actions (D156), so it exempts the speaker's.
+  Where the line between native and scripted steps falls is this chunk's to find. The guardsman, on
+  his patrol, stops for it, and walks on after, greeting the player by gender: a native `Gender`
+  aspect on `Proto.HumanMale` and `Proto.HumanFemale`, the first line variants
   ([dialogue.md](dialogue.md), Variants). Option conditions are on-demand formulas (D116).
 - **PAN120b Quest and inventory.** *Needs:* PAN120a, PAN150. The `Quest` catalog kind and quest
   state: stages whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from
@@ -932,8 +917,8 @@ ends with the author playing the arena. The arena's plan is `plans/combat.py`, m
   attack, guard and step. Guard is the first interceptor, so this part chooses X149's mechanism.
   combat.md's open questions on tempo are settings in the arena's asset, decided by playing: one
   pool for the enemies or one each, a floor on an action's price, what the hero recovers by, and
-  whether followers hand over points. Proved in `plans/combat.py`: two henchmen act only after the
-  hero does.
+  whether followers hand over points. No turns are taken while a screen is open (D156). Proved in
+  `plans/combat.py`: two henchmen act only after the hero does.
 - **PAN111c The circle.** *Needs:* PAN111b. At most about two enemies engage one character; the rest
   hold back and idle, and the next steps in when an engaged one falls ([combat.md](combat.md), The
   circle). Where the waiting stand is R86's open question. Proved with four henchmen, two engaged at

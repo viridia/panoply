@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D156.**
+**Next: D157.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1350,3 +1350,11 @@ never reused.
   to add. The fork is the prototype for those upstream changes, not a patch to send. Rejected:
   waiting for upstream; working around Bevy's modal, forwarding its barrier's events by hand.
   Reversing it means returning to Bevy's modal once it has the three. (PAN128)
+- **D156** Behind an open screen (`GameScreen`, one state, so one screen at a time) the world runs
+  on, and what would act on the player unseen holds, each by a run condition (`no_screen`): goals,
+  on a clock of their own (`GoalClock`), so their deadlines hold too; actors' body actions, so each
+  stands where it was, its route kept; the player's input and interaction probe. Clips, particles
+  and physics run on, so the scene behind a dialog stays alive. A screen's dialog sets the state as
+  it spawns and clears it as it despawns, after fading, unless another screen has replaced it.
+  Rejected: pausing `Time<Virtual>`, which freezes the scene (X184 keeps it for combat). Reversing
+  it means a run condition per held system to remove. (PAN176)

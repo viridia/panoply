@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 use panoply_actors::{ActionFailed, ActionFinished, ActorIntent, PlayClip, RouteTo, TurnTo};
-use panoply_core::GameMode;
+use panoply_core::{screen_open, GameMode};
 
 use crate::{
     node_fields::{after_node, before_node, reset_node_fields, BeforeNode},
@@ -152,11 +152,9 @@ impl GoalContext<'_> {
         }
     }
 
-    /// The time goals go by, in seconds: the game's clock, which stops while it is paused.
+    /// The time goals go by, in seconds ([`GoalClock`]).
     pub fn now(&self) -> f64 {
-        self.world
-            .get_resource::<Time<Virtual>>()
-            .map_or(0.0, |time| time.elapsed_secs_f64())
+        goal_time(self.world)
     }
 
     /// Asks for the actor's trees to be evaluated again at `time`, if nothing else does it sooner
@@ -176,6 +174,20 @@ impl GoalContext<'_> {
     pub fn wake_pending(&self) -> bool {
         self.world.get::<GoalWake>(self.actor).is_some()
     }
+}
+
+/// The time goals go by, in seconds: the game's clock, which stops while it is paused, and while a
+/// screen is open, so a goal's deadlines hold behind it.
+#[derive(Resource, Reflect, Debug, Default, Clone, Copy, PartialEq)]
+#[reflect(Resource)]
+pub struct GoalClock(pub f64);
+
+fn goal_time(world: &World) -> f64 {
+    world.get_resource::<GoalClock>().map_or(0.0, |clock| clock.0)
+}
+
+pub(crate) fn tick_goal_clock(time: Res<Time<Virtual>>, mut clock: ResMut<GoalClock>) {
+    clock.0 += time.delta_secs_f64();
 }
 
 /// When an actor's trees are next evaluated, in `GoalContext::now`'s seconds, though no action
@@ -218,14 +230,21 @@ fn playing(world: &World) -> bool {
         .is_some_and(|mode| *mode.get() == GameMode::Play)
 }
 
-/// Evaluates each of `actor`'s trees, and takes the action one asks for.
+/// Evaluates each of `actor`'s trees, and takes the action one asks for. While a screen is open,
+/// it waits for the screen to close, as a wake due at once.
 fn evaluate_goals(world: &mut World, actor: Entity) {
     if !playing(world) {
         return;
     }
+    let now = goal_time(world);
+    let held = screen_open(world);
     let Ok(mut entity) = world.get_entity_mut(actor) else {
         return;
     };
+    if held {
+        entity.insert(GoalWake(now));
+        return;
+    }
     entity.remove::<GoalWake>();
     for root in roots(world, actor) {
         let outcome = GoalContext { world, actor }.evaluate(root);
@@ -284,9 +303,7 @@ pub(crate) fn evaluate_on_failed(failed: On<ActionFailed>, mut commands: Command
 
 /// Evaluates the trees of each actor whose wake has come.
 pub(crate) fn wake_goals(world: &mut World) {
-    let now = world
-        .get_resource::<Time<Virtual>>()
-        .map_or(0.0, |time| time.elapsed_secs_f64());
+    let now = goal_time(world);
     let due: Vec<Entity> = world
         .query::<(Entity, &GoalWake)>()
         .iter(world)

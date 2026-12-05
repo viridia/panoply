@@ -141,6 +141,17 @@ pub(crate) fn drive_player(
     }
 }
 
+/// While a screen is open, every actor stands where it is, facing as it does, its body action held
+/// for when the screen closes; physics and its clips run on.
+pub(crate) fn hold_actors(mut actors: Query<(&ActorMotion, &mut ActorIntent)>) {
+    for (motion, mut intent) in &mut actors {
+        *intent = ActorIntent {
+            heading: motion.facing,
+            speed: 0.0,
+        };
+    }
+}
+
 /// Entering play, the camera follows the player's actor again, in its realm, wherever the free
 /// camera left it.
 pub(crate) fn follow_player(

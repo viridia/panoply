@@ -17,6 +17,8 @@
   tagged `editor`: `scenery.py`, `properties.py`, `terrain.py`, `realm.py`.
 - Parcels: those outside the view are hidden, and so are their ground meshes, but stay cached;
   once `goto` returns, the readiness survey shows nothing pending.
+- Screens: in play, with the system menu open, the goal lab's wander actor stops where it walked
+  and stands, its route held, and walks on once the menu closes (`GameScreen`).
 - System menu: in play, Escape opens it and closes it again, each over a moment; its Quit swaps it
   for the quit confirmation, whose Cancel returns to play; screenshots of each at rest
   (`system_menu`, `quit_confirmation`). The plan then quits through the menu, confirming with
@@ -87,12 +89,80 @@ def run(driver):
     editor(driver)
     driver.caption("parcels")
     parcels(driver)
+    driver.caption("screens")
+    screen_holds_actors(driver)
     driver.caption("system menu")
     system_menu(driver)
 
 
 #: Seconds after a dialog spawns by which it has opened, with margin (`OPEN_SECS` is 0.18).
 OPENED = 0.4
+# The goal lab's wander actor, which walks from spot to spot in its region (`actors.py`).
+WANDERER = "Actor:lab.wander.actor"
+WANDER_REGION = [8.62, 0.0, 238.25]
+WANDER_PLAYER = [8.6, 0.2, 228.5]
+INTENT = "panoply_actors::actor_control::ActorIntent"
+ROUTE_TO = "panoply_actors::actor_route::RouteTo"
+ANIMATION_STATE = "panoply_actors::actor_animation::ActorAnimationState"
+GAITS = {"Walk", "WalkFast", "Run", "Turn"}
+
+
+def component(driver, selector, type_path):
+    """`type_path` on the one entity `selector` matches, or None while it has none."""
+    entity = driver.select(selector)[0]
+    result = driver.call(
+        "world.get_components", {"entity": entity, "components": [type_path], "strict": False}
+    )
+    return result["components"].get(type_path)
+
+
+def flat_distance(a, b):
+    return ((a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
+
+
+def screen_holds_actors(driver):
+    """With the system menu open, a walking actor stops and stands, its route held for when the
+    menu closes, when it walks on. That goals and their deadlines hold is checked by `cargo
+    test`."""
+    # The player is placed beside the region, as `actors.py` does, so the view stays when play
+    # follows them.
+    driver.mode("Edit")
+    driver.goto(WANDER_REGION, 24.0)
+    motion = driver.get("Actor", MOTION)
+    position = WANDER_PLAYER
+    motion.update(position=position, previous=position, vertical_speed=0.0, grounded=False)
+    driver.set("Actor", MOTION, motion)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    driver.present(WANDERER, timeout={"seconds": 60})
+    driver.mode("Play")
+
+    def walking():
+        intent = component(driver, WANDERER, INTENT)
+        return intent is not None and intent["speed"] > 0.5, lambda: f"intent {intent}"
+
+    driver.wait(walking, "the wander actor to walk", {"seconds": 60})
+    driver.key("Escape")
+    driver.present("SystemMenu")
+    driver.seconds(OPENED)
+    held = driver.get(WANDERER, MOTION)["position"]
+    driver.seconds(1.0)
+    still = driver.get(WANDERER, MOTION)["position"]
+    state = driver.get(f"{WANDERER}/HumanoidArmature", ANIMATION_STATE)
+    print(f"held at {held}, then {still}, {state}")
+    assert flat_distance(held, still) < 0.05, f"walked behind the menu, {held} to {still}"
+    assert state not in GAITS, f"the wander actor's gait is {state} behind the menu"
+    assert component(driver, WANDERER, ROUTE_TO) is not None, "the route was dropped"
+
+    driver.key("Escape")
+    driver.absent("SystemMenu")
+
+    def walked_on():
+        at = driver.get(WANDERER, MOTION)["position"]
+        # Its route may have been near its end.
+        return flat_distance(still, at) > 0.2, lambda: f"at {at}"
+
+    driver.wait(walked_on, "the wander actor to walk on", {"seconds": 3})
+    driver.mode("Edit")
 
 
 def system_menu(driver):
