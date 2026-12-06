@@ -1,2 +1,4 @@
 # The editor writes these in its own format (`panoply_editor::json`); a reformat would churn them.
 assets/
+# devfmt.py wraps Markdown, and chunk_deps.py reads the roadmap's `*Needs:*`, which Prettier rewrites.
+*.md

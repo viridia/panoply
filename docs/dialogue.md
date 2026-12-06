@@ -1,8 +1,8 @@
 # Dialogue
 
 A dialogue set's text format and the checks run as it loads. Which sets an actor draws on is
-[Exemplars.md](Exemplars.md)'s (Dialogue and remarks, D86); the controller and its screen are
-PAN120a's.
+[Exemplars.md](Exemplars.md)'s (Dialogue and remarks, D86); the controller is PAN120a's, its screen
+PAN120d's.
 
 ## Model
 

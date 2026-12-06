@@ -160,7 +160,6 @@ scripted aspects were, with fields and hooks. Precedents for its field kinds: Un
 `EditDefaultsOnly` and `EditInstanceOnly`, Verse's `@editable`, Svelte's `$props`, `$state` and
 `$derived`, Verilog's `parameter`, `reg` and `assign`.
 
-
 - **PAN104d Hooks.** An aspect's hooks are not methods but a fixed set of reactive callbacks the
   engine knows, written `on <name>(...)` and checked by name against a table the host registers, as
   an interaction's fields are (D120), so a misspelled hook is an error. The first are `attach`, an
@@ -192,6 +191,14 @@ share) and the button border are sliced; the other dialogs are a fixed size. fae
 placing parts were measured on its art: the containers' were SVGs (now `artwork/modals/`), so they
 are measured again on the PNGs; the books' were PNGs of the same size as these, so theirs likely
 carry over.
+
+Play's own UI is a stack at the bottom of the screen, below the action, each part in a slot of its
+own, kept whether or not it is showing, so a part never moves while it is open and the player learns
+where each is: from the bottom, the combat action bar (PAN111e), the interaction prompt, and the
+remark line (PAN120c). Out of combat the bar's slot stays empty. The conversation screen (PAN120d)
+takes the whole stack, its actor's line on the remark line's baseline, so a remark that becomes a
+conversation stays where the player was reading. Whichever of PAN120c and PAN111e comes first builds
+the stack and moves the prompt into it.
 
 - **PAN127 Dialog button.** faery's dialog button (`DialogControls.css.ts` in
   `../faery/packages/game-ui`): `button-border.png` nine-sliced over a fill, two inset borders with
@@ -853,18 +860,20 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
 
 - **PAN120a Dialogue.** *Needs:* PAN134b. Dialogue sets, in [dialogue.md](dialogue.md)'s text format
   (D143), checked as they load, and a native conversation controller on faery's rules
-  ([behavior.md](behavior.md), Behavior packages), with its screen. The screen always offers a way
-  out, which a set shadows by `id`, as `Guardsman.Lunch` does: in faery the exit came from whichever
-  set held a `goodbye` (one in `village.json`), so a conversation could lose its exit with no error.
-  A Talk interaction on an actor (D114), its effect a host command that asks the actor to talk. The
-  actor's `Converse` tree ([behavior.md](behavior.md), Format), `when` asked, puts away what it
-  holds, faces the player, and runs `Conversation`, a native scoped goal that makes it the one
-  speaking, opens the screen, gestures while it is open, and ends its part however the conversation
-  ends. Its screen holds every actor's goals and body actions (D156), so it exempts the speaker's.
-  Where the line between native and scripted steps falls is this chunk's to find. The guardsman, on
-  his patrol, stops for it, and walks on after, greeting the player by gender: a native `Gender`
-  aspect on `Proto.HumanMale` and `Proto.HumanFemale`, the first line variants
-  ([dialogue.md](dialogue.md), Variants). Option conditions are on-demand formulas (D116).
+  ([behavior.md](behavior.md), Behavior packages), shown as a bare list of the actor's line and the
+  options until PAN120d's screen. The list always offers a way out, which a set shadows by `id`, as
+  `Guardsman.Lunch` does: in faery the exit came from whichever set held a `goodbye` (one in
+  `village.json`), so a conversation could lose its exit with no error. A Talk interaction on an
+  actor (D114), its effect a host command that asks the actor to talk. The actor's `Converse` tree
+  ([behavior.md](behavior.md), Format), `when` asked, puts away what it holds, faces the player, and
+  runs `Conversation`, a native scoped goal that makes it the one speaking, opens the screen,
+  gestures while it is open, and ends its part however the conversation ends. Being the one speaking
+  is holding the speech floor, a world resource naming the single actor who may speak, which
+  PAN120c's remarks wait on. Its screen holds every actor's goals and body actions (D156), so it
+  exempts the speaker's. Where the line between native and scripted steps falls is this chunk's to
+  find. The guardsman, on his patrol, stops for it, and walks on after, greeting the player by
+  gender: a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale`, the first line
+  variants ([dialogue.md](dialogue.md), Variants). Option conditions are on-demand formulas (D116).
 - **PAN120b Quest and inventory.** *Needs:* PAN120a, PAN150. The `Quest` catalog kind and quest
   state: stages whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from
   dialogue by `gostage`, and a stage's entry taking the lunch from the player. A native `Inventory`
@@ -872,12 +881,27 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   sarcophagus near the guardsman. Settled in the chunk: whether a quest is JSON with embedded
   formulas, as faery's were and as json-schema completion serves, or a SAGA module; whether taking
   the lunch uses PAN106's container screen or a plain Take; and X123, whose gate this quest meets.
-- **PAN120c Remarks and topics.** *Needs:* PAN104d, PAN120a. A remark is a scripted event, not a
-  `RemarkSet` with weights in JSON: a hook on the guardsman's aspect fires as he passes the player
-  (the `proximity` memo), and its effect picks a line by SAGA logic, a seeded roll, and speaks it
-  through a host command, shown in a speech bubble. The lines stay in JSON, by id, for localization
-  (X77), each with the topic it teaches; the topics the player knows unlock dialogue options ("You
-  mentioned a festival?"). Revises behavior.md's remark sets and D86's remarks aspect.
+- **PAN120c Remarks and topics.** *Needs:* PAN104d, PAN120a. A remark is a `Speak` goal, not a
+  `RemarkSet` with weights in JSON: the guardsman's remark tree runs as he passes the player (the
+  `proximity` memo, a cooldown after each line), picks a line by SAGA logic, a seeded roll, and
+  speaks it on the remark line of the bottom stack (Game UI, above). The lines stay in JSON, by id,
+  for localization (X77), each with the topic it teaches; the topics the player knows unlock
+  dialogue options ("You mentioned a festival?").
+  - Lanes: an actor's goals run in two, Body and Voice, each choosing its own highest enabled root,
+    so a guard remarks on his patrol and a maid at her chores. A speech is an action of its own,
+    beside the body's. A root's lane follows from its leaves, Body over Voice, so a tree alternating
+    lines and acts is a Body tree; a root may state `lane: Voice`, a compile error naming the leaf
+    if its leaves say Body, so a stray `Pose` cannot take a remark tree off the voice. Revises R48's
+    concurrent actions, which faery merged by walking every goal in priority order.
+  - The speech floor (PAN120a): a `Speak` that finds it taken waits, woken as it frees, and drops if
+    its `when` no longer holds, with no queue. A short pause after each release keeps lines from
+    running together.
+  - Revises behavior.md's remark sets, D86's remarks aspect and R53. The gesture and the turn to the
+    player (R53) are an upper-body clip and a head turn while the body walks, if the animation
+    layers allow; otherwise the first remarks go without them.
+- **PAN120d Dialogue screen.** *Needs:* PAN120a, PAN127, PAN163. [dialogue.md](dialogue.md)'s Screen
+  in place of PAN120a's bare list: portraits, the actor's line, the options with their icons,
+  reading time, skipping and the continue mark. It takes the bottom stack (Game UI, above).
 
 ## Combat
 
@@ -908,7 +932,8 @@ ends with the author playing the arena. The arena's plan is `plans/combat.py`, m
   previewing its tempo price ([combat.md](combat.md), Signals). Its look is plain until the author
   redesigns it: faery's (`docs/faery-screenshots/combat.png`) falls short of its other UI, and
   resized with its background pattern unstretched, which its SVG did; Bevy's nine-slice can tile its
-  edges and center (`SliceScaleMode::Tile`) rather than stretch them.
+  edges and center (`SliceScaleMode::Tile`) rather than stretch them. It sits in the bottom stack's
+  lowest slot (Game UI).
 - **PAN168 Combat simulator.** *Needs:* PAN111d. Combat resolved headless, without presentation, an
   encounter run thousands of times by two bots, one greedy and one searching a few beats ahead,
   reporting win rates and how often each action is chosen and used ([combat.md](combat.md), The
@@ -920,7 +945,7 @@ ends with the author playing the arena. The arena's plan is `plans/combat.py`, m
 - **PAN171 Henchman tactics.** *Needs:* PAN111d, PAN138. Combat strategy in goals, faery's weakest
   area: rush the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band
   still wins over the bands below it; within a band a utility score decides, a formula computed from
-  the situation (threat, range, health, what is ready), as dual utility (Kevin Dill, *Game AI Pro*)
+  the situation (threat, range, health, what is ready), as dual utility (Kevin Dill, _Game AI Pro_)
   has it, priority the rank and utility the weight. `utility` is a node field as `when` is
   ([behavior.md](behavior.md), Format), read by whichever parent chooses: the root, among goals of
   one band, or `Choose`, a composite picking one child, as "kill the player" picks its tactic.
@@ -935,7 +960,7 @@ ends with the author playing the arena. The arena's plan is `plans/combat.py`, m
     ([saga.md](saga.md), Formulas and effects). Temperament (prefers the bow, reckless) is config
     the formulas read, variety the author sets.
   - Coordination: a tactic scores lower when allies already hold it (two in melee, one healing), as
-    *F.E.A.R.*'s squads did, so the chosen tactic is state on its node that other actors' formulas
+    _F.E.A.R._'s squads did, so the chosen tactic is state on its node that other actors' formulas
     read.
 - **PAN172 Followers fight.** *Needs:* PAN171. One follower, placed in the arena, fights by the same
   utility choice, as Dragon Age's party did: AI unless the player steps in. It commits to its next
@@ -1019,6 +1044,7 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   1, the model `NotShadowCaster`. Checked first: whether a light's layers also limit which meshes it
   lights. A stand-in per tree adds back the entities it saves, so it pays merged per parcel, with
   the instancing above.
+
 - **PAN151 Retained physics gizmos.** F3's cost grows with everything the session has loaded: each
   frame, rapier's `debug_render` turns every collider in the realm into immediate-mode lines, and
   scenery colliders are drawn for every loaded precinct, shown or not (`debug_views.rs`). In
