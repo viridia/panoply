@@ -5,11 +5,12 @@
 
 use bevy::prelude::*;
 use panoply_core::{GameMode, GameScreen};
-use panoply_saga::SagaHostBuilder;
+use panoply_saga::{ReactionPass, SagaHostBuilder};
 
 mod contingent;
 mod destination;
 mod equip;
+mod face_toward;
 mod goal;
 mod inspect;
 mod look_at;
@@ -27,14 +28,16 @@ mod wander;
 
 pub use contingent::{Contingent, ContingentState};
 pub use equip::{Equip, EquipState, Unequip, UnequipState};
+pub use face_toward::{FaceToward, FaceTowardState};
 pub use goal::{
-    BodyAction, Goal, GoalClock, GoalContext, GoalEval, GoalOf, GoalOutcome, GoalWake, Goals,
-    SubgoalOf, Subgoals,
+    ActiveGoal, BodyAction, Goal, GoalClock, GoalContext, GoalEval, GoalOf, GoalOutcome, GoalWake,
+    Goals, SubgoalOf, Subgoals,
 };
 pub use inspect::dump_trees;
 pub use look_at::{LookAt, LookAtState};
 pub use node_fields::{
-    GoalCooldown, GoalCooldownEnded, GoalCooldownState, GoalPriority, GoalTimeout, GoalTimeoutState,
+    GoalCooldown, GoalCooldownEnded, GoalCooldownState, GoalPriority, GoalTimeout,
+    GoalTimeoutState, GoalWhen, GoalWhenState,
 };
 pub use package::{add_goals, GoalPackage, GoalSource};
 pub use patrol::{Patrol, PatrolState};
@@ -59,6 +62,11 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<SubgoalOf>()
             .register_type::<Subgoals>()
             .register_type::<GoalWake>()
+            .register_type::<ActiveGoal>()
+            .register_type::<GoalPriority>()
+            .register_type::<GoalWhenState>()
+            .register_type::<FaceToward>()
+            .register_type::<FaceTowardState>()
             .register_type::<GoalTimeout>()
             .register_type::<GoalTimeoutState>()
             .register_type::<GoalCooldown>()
@@ -105,6 +113,11 @@ impl Plugin for PanoplyGoalsPlugin {
                 (goal::tick_goal_clock, goal::wake_goals)
                     .chain()
                     .run_if(in_state(GameScreen::None)),
+            )
+            // Once the reaction pass has brought each `when` up to date.
+            .add_systems(
+                ReactionPass,
+                goal::wake_on_when.after(panoply_saga::reactive::run_reactions),
             )
             .add_observer(goal::evaluate_new_tree)
             .add_observer(goal::evaluate_on_finished)

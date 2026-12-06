@@ -25,8 +25,9 @@ use super::{
 };
 use crate::{
     compiler::CompilationError,
+    embed::goal_formula_result,
     host::{GOAL_NODE_FIELDS, HostState, Required},
-    scripted::{GoalNodeDecl, SourceLine},
+    scripted::{GoalFormulaDecl, GoalNodeDecl, SourceLine},
     syntax::{
         ast::{ASTDecl, ASTGoalNode, ASTInteractionField, ASTNode, ASTTaskParam, NodeKind},
         location::TokenLocation,
@@ -89,8 +90,9 @@ pub(crate) struct GoalBuilder<'a, 'h> {
     frames: Vec<Vec<Binding<'a>>>,
     /// The tasks being expanded, outermost first.
     expanding: Vec<&'a str>,
-    /// Each `when` to compile, by the index of the function reserved for it.
-    pub(crate) formulas: Vec<(usize, &'a ASTNode<'a>)>,
+    /// Each formula to compile, a `when` or a goal's formula field: the index of the function
+    /// reserved for it, its expression, and what it returns.
+    pub(crate) formulas: Vec<(usize, &'a ASTNode<'a>, ExprType)>,
 }
 
 impl<'a, 'h> GoalBuilder<'a, 'h> {
@@ -145,6 +147,7 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
             self.expand(ast, task, &fields, frame, place, via, exprs)?
         } else if let Some(goal) = self.host.goal(ast.type_name) {
             let mut value = (goal.default)();
+            let mut formulas = Vec::new();
             for field in &fields {
                 let info = match goal.info {
                     TypeInfo::Struct(info) => info.field(field.name).and_then(|f| f.type_info()),
@@ -157,6 +160,11 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
                         field.name.into(),
                     ));
                 };
+                if let Some(ret) = goal_formula_result(info.type_id()) {
+                    let index = self.formula(field.value, frame, ret, exprs)?;
+                    formulas.push((SmolStr::from(field.name), index));
+                    continue;
+                }
                 let constant = self.constant(field.value, info, frame, field.name)?;
                 let applied = match value.reflect_mut() {
                     ReflectMut::Struct(goal) => goal
@@ -197,6 +205,7 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
                 cooldown: None,
                 when: None,
                 priority: None,
+                formulas,
                 source: self.source(ast.location),
                 via: via.to_vec(),
                 children,
@@ -299,6 +308,39 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
         root
     }
 
+    /// Reserves a function of the module for `value`, a formula read in `frame` and returning
+    /// `ret`, whose body the builder fills.
+    fn formula(
+        &mut self,
+        value: &'a ASTNode<'a>,
+        frame: usize,
+        ret: ExprType,
+        exprs: &mut ModuleExprs,
+    ) -> Result<GoalFormulaDecl, CompilationError> {
+        if let Some(location) = self.mentions_param(value, frame) {
+            // TODO(X190): pass a task's arguments to its formulas.
+            return Err(CompilationError::Unsupported(
+                location,
+                "a task's parameters in a formula",
+            ));
+        }
+        // Its parameter and return types are a formula's; the builder fills its body.
+        let index = exprs.functions.len();
+        exprs.functions.push(FunctionBody {
+            body: None,
+            params: Vec::new(),
+            locals: Vec::new(),
+            ret: ExprType::Void,
+        });
+        self.formulas.push((index, value, ret));
+        let span = value.location;
+        let source = self.src.get(span.start()..span.end()).unwrap_or_default();
+        Ok(GoalFormulaDecl {
+            index,
+            source: source.into(),
+        })
+    }
+
     /// Sets the node fields of `fields` on `node`, which a task's root may already have.
     fn node_fields(
         &mut self,
@@ -316,23 +358,7 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
                     if node.when.is_some() {
                         return Err(redefined());
                     }
-                    if let Some(location) = self.mentions_param(field.value, frame) {
-                        // TODO(PAN134b): pass a task's arguments to its formulas.
-                        return Err(CompilationError::Unsupported(
-                            location,
-                            "a task's parameters in a when",
-                        ));
-                    }
-                    // Its parameter and return types are a formula's; the builder fills its body.
-                    let index = exprs.functions.len();
-                    exprs.functions.push(FunctionBody {
-                        body: None,
-                        params: Vec::new(),
-                        locals: Vec::new(),
-                        ret: ExprType::Void,
-                    });
-                    self.formulas.push((index, field.value));
-                    node.when = Some(index);
+                    node.when = Some(self.formula(field.value, frame, ExprType::Boolean, exprs)?);
                 }
                 "priority" => {
                     if !place.root {

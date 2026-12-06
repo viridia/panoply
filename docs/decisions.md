@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D159.**
+**Next: D160.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1288,9 +1288,12 @@ never reused.
   gestures for would keep a script's behavior out of the script, and a mod could not add to it.
   Reversing it means the probe choosing clips itself. (PAN3t)
 - **D147** A patrol is a route per leg, not one body action for the whole path: the point it is
-  heading for is the goal's state, so whatever ends a route, a pre-emption included, the patrol goes
-  on from that point, while an action holding every leg would lose its place when removed (R45). The
-  cost is evaluating the tree at each corner. A corner is rounded by the route asking for it
+  heading for is the goal's state, so whatever ends a route, the patrol goes on from that point,
+  while an action holding every leg would lose its place when removed (R45). The cost is evaluating
+  the tree at each corner. A pre-emption resets the tree (D159), so a reset patrol starts at the end
+  of the leg nearest the actor, never walking back, or at its first point from its last, so a
+  looping patrol walks its next lap rather than being satisfied where it stands; amended by PAN134b,
+  where it started at its first point. A corner is rounded by the route asking for it
   (`RouteTo::then`): within a distance of the corner the actor steers at a point that far ahead on
   the next leg, and the route ends once it faces along that leg, the actor walking on as it was
   until the next route comes, so it neither pivots nor stops. The actor's turn rate stays as it is:
@@ -1372,3 +1375,17 @@ never reused.
   it, so `Writing` holds a `ReaderStyle` and `read` opens the reader directly. Rejected: the style
   and an open-reader event in `panoply_core`, a step more for nothing. Reversing the parser means
   rewriting the subset by hand. (PAN78d)
+- **D159** An actor's trees share its body by priority band ([behavior.md](behavior.md), Trees):
+  evaluated from the highest down, the first that acts or waits wins and the rest are not evaluated,
+  and the tree that ran last, if one above it wins, is pre-empted, its action stopped and its tree
+  reset. Rejected: evaluating every tree and choosing afterwards, which runs the losers' side
+  effects (a Patrol choosing its leg, a Random picking); and resuming a pre-empted tree where it
+  was, which has a worker work with its tool put away (X186 for the composites that should). A
+  target that moves is faced again by the tree, a `Contingent` checking `FaceToward` as a repeated
+  `Wait` wakes it, not by a body action tracking an entity. Its steps would read as jerks, a short
+  turn at the full rate starting and stopping the turn clip, so a turn in place eases by the angle
+  it has left (`turn_actors`), after speeding up from standing at a limited rate, so it neither
+  starts at its fastest nor stops dead: a small one slowly, lagging the target as reaction time
+  would, its turn clip played slower by the square root of its rate, a leg swinging near its natural
+  frequency (X191 for its stride). The head leading the body is PAN178. Reversing the refacing means
+  a `TurnTo` that follows an entity, and `FaceToward` waiting on it. (PAN134b)

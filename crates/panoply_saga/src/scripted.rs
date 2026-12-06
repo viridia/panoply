@@ -111,17 +111,27 @@ pub struct GoalNodeDecl {
     pub timeout: Option<f32>,
     /// Its `cooldown`, in seconds.
     pub cooldown: Option<f32>,
-    /// Its `when`, a formula: the index of its function in the module. Compiled, not yet run.
-    // TODO(PAN134b): run it.
-    pub when: Option<usize>,
+    /// Its `when`, a formula returning a `bool`.
+    pub when: Option<GoalFormulaDecl>,
     /// Its `priority`, a value of the host's priority type, on a root only.
-    // TODO(PAN134b): order trees by it.
     pub priority: Option<Box<dyn PartialReflect>>,
+    /// Its goal's formula fields, by name, left at their defaults in `value`: the tree's spawn
+    /// sets each to [`Formula::in_module`](crate::Formula::in_module) on the package's module.
+    pub formulas: Vec<(SmolStr, GoalFormulaDecl)>,
     /// Where the node is written.
     pub source: SourceLine,
     /// The uses of tasks it was expanded from, outermost first.
     pub via: Vec<SourceLine>,
     pub children: Vec<GoalNodeDecl>,
+}
+
+/// A formula in a goal tree: a function of the package's module, taking no arguments.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GoalFormulaDecl {
+    /// The index of its function in the module.
+    pub index: usize,
+    /// The formula as written, for messages.
+    pub source: SmolStr,
 }
 
 /// A place in a module's source, for messages: `behaviors/playground.saga:12:9`.

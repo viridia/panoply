@@ -370,13 +370,13 @@ pub(crate) fn build_aspects<'a>(
                 goal: false,
             }
         }));
-        // A goal's `when` is a formula run on the actor, as an interaction's is on its entity.
-        interaction_fields.extend(goal_builder.formulas.into_iter().map(|(index, value)| {
+        // A goal's formulas run on the actor, as an interaction's run on its entity.
+        interaction_fields.extend(goal_builder.formulas.into_iter().map(|(index, value, ret)| {
             InteractionFieldFn {
                 aspect: aspect.clone(),
                 index,
                 value,
-                ret: ExprType::Boolean,
+                ret,
                 effect: false,
                 goal: true,
             }

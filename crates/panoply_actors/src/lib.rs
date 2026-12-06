@@ -35,8 +35,8 @@ pub use actor_animation::{ActorAnimationState, ActorArmature, ActorIdle, PlayCli
 pub use actor_aspect::{ActorScale, ClipsFile, CollisionSize, Skin};
 pub use actor_bump::{actor_weight, ActorFooting};
 pub use actor_control::{
-    ActorIntent, Pace, PlayerActor, PlayerControl, PlayerFast, PlayerInteract, PlayerTurn,
-    PlayerWalk,
+    angle_between, ActorIntent, Pace, PlayerActor, PlayerControl, PlayerFast, PlayerInteract,
+    PlayerTurn, PlayerWalk,
 };
 pub use actor_doors::DoorWork;
 pub use actor_features::ActorFeature;

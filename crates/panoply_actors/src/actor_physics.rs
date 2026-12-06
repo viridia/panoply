@@ -26,7 +26,7 @@ use crate::{actor_control::angle_between, Actor, ActorIntent, ActorScale, Collis
 const GRAVITY: f32 = 9.81;
 
 /// How fast an actor turns toward its heading, in radians per second.
-const TURN_RATE: f32 = 5.0;
+pub(crate) const TURN_RATE: f32 = 5.0;
 
 /// How far an actor may face from its heading and still walk, in radians; further, and it turns
 /// in place first.

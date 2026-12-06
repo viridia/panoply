@@ -1,5 +1,5 @@
 use bevy::{
-    animation::{AnimatedBy, AnimationTargetId, RepeatAnimation},
+    animation::{ActiveAnimation, AnimatedBy, AnimationTargetId, RepeatAnimation},
     gltf::Gltf,
     platform::collections::HashMap,
     prelude::*,
@@ -19,7 +19,15 @@ const MAX_WALK_FAST_SPEED: f32 = 3.5;
 const STAND_SPEED: f32 = 0.1;
 
 /// Standing and turning faster than this, in radians per second, an actor plays its turn.
-const TURN_SPEED: f32 = 1.0;
+const TURN_SPEED: f32 = 0.25;
+
+/// The turn rate, in radians per second, the turn clip's steps match at its own speed. A slower
+/// turn plays it slower, but by the square root of the ratio, not the ratio: a leg swings near its
+/// natural frequency, so a slow turn takes shorter steps more than slower ones.
+const TURN_NOMINAL: f32 = 5.0;
+
+/// The slowest the turn clip plays, so a slow turn still reads as steps, not slow motion.
+const TURN_MIN_PLAY: f32 = 0.6;
 
 /// Pushed faster than this, in m/s, an actor asked for no speed of its own stumbles (R28).
 const STUMBLE_SPEED: f32 = 0.3;
@@ -400,7 +408,8 @@ pub(crate) fn build_actor_graph(
 /// pose while it has a `PlayClip`, its turn or its idle. The gait follows its speed along its
 /// facing over the last fixed tick, so backing up plays the clip backward; a new gait crossfades
 /// in at the old one's phase of the stride (R19), and any other state starts its clip from the
-/// beginning, as does a new `PlayClip`, even of the clip already playing. A pose ends when its
+/// beginning, as does a new `PlayClip`, even of the clip already playing, unless the clip loops
+/// and is still fading out, when it carries on where it was. A pose ends when its
 /// clip has played once, or for its `hold`; one interrupted starts again when it resumes.
 pub(crate) fn animate_actor_state(
     mut commands: Commands,
@@ -511,17 +520,24 @@ pub(crate) fn animate_actor_state(
             let phase =
                 old.and_then(|old| Some(player.animation(old.node)?.seek_time() / duration(old)?));
             if transitions.get_main_animation() != Some(next_clip.node) || next == Pose {
-                let active = transitions.play(&mut player, next_clip.node, next.clips().fade);
-                active.set_speed(1.0);
-                if next == Pose {
-                    // `play` leaves a clip already playing where it was.
-                    active.replay();
-                }
                 let once = if next == Pose {
                     held.is_none()
                 } else {
                     next.clips().once
                 };
+                // A looping clip still fading out, as when an actor turns again just after it
+                // stopped, carries on where it was: `play` restarts what it plays, and a clip
+                // still weighing in the pose jumping back to its start shows as a snap.
+                let resume = player
+                    .animation(next_clip.node)
+                    .filter(|_| next != Pose && !once)
+                    .map(ActiveAnimation::seek_time);
+                // A new pose starts from its beginning, even of the clip already playing.
+                let active = transitions.play(&mut player, next_clip.node, next.clips().fade);
+                active.set_speed(1.0);
+                if let Some(time) = resume {
+                    active.seek_to(time);
+                }
                 if once {
                     active.set_repeat(RepeatAnimation::Never);
                 } else {
@@ -540,6 +556,8 @@ pub(crate) fn animate_actor_state(
         };
         if let Some(nominal) = next.nominal_speed() {
             active.set_speed(speed / nominal);
+        } else if next == Turn {
+            active.set_speed((turn.abs() / TURN_NOMINAL).sqrt().clamp(TURN_MIN_PLAY, 1.0));
         } else if next == Landing {
             // `elapsed` counts while the clip is paused.
             active.set_speed(if active.elapsed() < LANDING_HOLD {

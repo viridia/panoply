@@ -4,7 +4,8 @@
 use bevy::prelude::*;
 
 use crate::{
-    actor_control::angle_between, actor_doors::RouteSteps, ActorIntent, ActorMotion, RouteTo,
+    actor_control::angle_between, actor_doors::RouteSteps, actor_physics::TURN_RATE, ActorIntent,
+    ActorMotion, RouteTo,
 };
 
 /// How near a waypoint, across the ground, counts as there, in m.
@@ -121,19 +122,42 @@ pub struct TurnTo {
     pub heading: f32,
 }
 
-/// Turns actors toward their `TurnTo` headings, one fixed tick at a time, before they move.
+/// How fast a turn in place goes for each radian it has left, per second: a small one slowly, its
+/// turn clip played slower to match, and a large one up to the full turn rate, slowing as it
+/// closes.
+const TURN_EASE: f32 = 3.0;
+
+/// The slowest a turn in place goes, in radians per second, so it ends.
+const TURN_MIN_RATE: f32 = 0.3;
+
+/// How fast a turn in place may speed up, in radians per second per second, so it starts gently
+/// rather than at its fastest, its clip with it.
+const TURN_ACCELERATION: f32 = 10.0;
+
+/// Turns actors toward their `TurnTo` headings, one fixed tick at a time, before they move: the
+/// heading they are given each tick is only as far as their eased rate takes them, a rate that
+/// grows from standing by `TURN_ACCELERATION` and falls with the angle left.
 pub(crate) fn turn_actors(
     mut commands: Commands,
     mut actors: Query<(Entity, &TurnTo, &ActorMotion, &mut ActorIntent)>,
+    time: Res<Time<Fixed>>,
 ) {
+    let dt = time.timestep().as_secs_f32();
     for (entity, turn, motion, mut intent) in &mut actors {
         if faces(motion.facing, turn.heading) {
             commands.entity(entity).remove::<TurnTo>();
             commands.trigger(ActionFinished { entity });
             continue;
         }
+        let left = angle_between(motion.facing, turn.heading);
+        // Up from its rate over the last tick, then down as it closes.
+        let current = angle_between(motion.previous_facing, motion.facing).abs() / dt;
+        let rate = (TURN_EASE * left.abs())
+            .min(current + TURN_ACCELERATION * dt)
+            .clamp(TURN_MIN_RATE, TURN_RATE);
+        let step = left.clamp(-rate * dt, rate * dt);
         *intent = ActorIntent {
-            heading: turn.heading,
+            heading: (motion.facing + step).rem_euclid(std::f32::consts::TAU),
             speed: 0.0,
         };
     }
@@ -339,7 +363,8 @@ mod tests {
     /// An app that turns actors, with an actor facing `facing`, turning to `heading`.
     fn turning(facing: f32, heading: f32) -> (App, Entity) {
         let mut app = App::new();
-        app.add_systems(Update, turn_actors);
+        app.init_resource::<Time<Fixed>>()
+            .add_systems(Update, turn_actors);
         let actor = app
             .world_mut()
             .spawn((
@@ -366,7 +391,8 @@ mod tests {
         });
         app.update();
         let intent = app.world().get::<ActorIntent>(actor).unwrap();
-        assert_eq!((intent.heading, intent.speed), (1.0, 0.0));
+        assert!(intent.heading > 0.0 && intent.heading < 1.0, "{intent:?}");
+        assert_eq!(intent.speed, 0.0);
         assert_eq!(
             app.world().resource::<Finished>().0,
             0,
@@ -380,5 +406,62 @@ mod tests {
         app.update();
         assert!(app.world().get::<TurnTo>(actor).is_none(), "still turning");
         assert_eq!(app.world().resource::<Finished>().0, 1);
+    }
+
+    /// The rate, in radians per second, of each tick of a turn from 0 to `heading`, the actor
+    /// turned to each tick's heading as `move_actors` would, until the turn ends.
+    fn rates(heading: f32) -> Vec<f32> {
+        let (mut app, actor) = turning(0.0, heading);
+        let dt = app
+            .world()
+            .resource::<Time<Fixed>>()
+            .timestep()
+            .as_secs_f32();
+        let mut rates = Vec::new();
+        for _ in 0..1000 {
+            app.update();
+            if app.world().get::<TurnTo>(actor).is_none() {
+                return rates;
+            }
+            let heading = app.world().get::<ActorIntent>(actor).unwrap().heading;
+            let mut motion = app.world_mut().get_mut::<ActorMotion>(actor).unwrap();
+            rates.push(angle_between(motion.facing, heading).abs() / dt);
+            motion.previous_facing = motion.facing;
+            motion.facing = heading;
+        }
+        panic!("the turn never ended");
+    }
+
+    #[test]
+    fn a_turn_speeds_up_then_eases_by_the_angle_it_has_left() {
+        let quarter = rates(1.6);
+        let peak = quarter.iter().copied().fold(0.0, f32::max);
+        let at = quarter.iter().position(|&rate| rate == peak).unwrap();
+        // It starts slowly, not at its fastest.
+        assert!(quarter[0] < 1.0, "{quarter:?}");
+        // Up to its peak, then down.
+        assert!(
+            quarter[..=at].windows(2).all(|w| w[0] <= w[1]),
+            "{quarter:?}"
+        );
+        assert!(
+            quarter[at..].windows(2).all(|w| w[0] >= w[1]),
+            "{quarter:?}"
+        );
+        assert!(peak > 2.5 && peak <= TURN_RATE, "{peak}");
+        // Either way round alike.
+        let other = rates(-1.6);
+        assert_eq!(other.len(), quarter.len());
+        assert!(other
+            .iter()
+            .zip(&quarter)
+            .all(|(a, b)| (a - b).abs() < 1e-3));
+        // A small turn stays slow.
+        let small = rates(0.3);
+        assert!(small.iter().all(|&rate| rate < 1.0), "{small:?}");
+        // The last of one still ends, at the slowest rate.
+        assert!(rates(0.06)
+            .iter()
+            .all(|&rate| (rate - TURN_MIN_RATE).abs() < 1e-3));
     }
 }

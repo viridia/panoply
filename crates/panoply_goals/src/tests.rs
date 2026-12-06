@@ -11,7 +11,10 @@ use panoply_actors::{
 use panoply_core::{GameMode, GameScreen};
 use panoply_exemplar::{Aspect, ScriptedAspect};
 use panoply_nav::{NavAreaKind, NavEdge, NavMesh, NavPolygon, PrecinctNavMesh};
-use panoply_saga::{compile_module, HostState, NoImports, SagaHostBuilder, ScriptModule};
+use panoply_saga::{
+    compile_module, ExprType, NoImports, ReactionPass, SagaHost, SagaHostBuilder, SagaPlugin,
+    ScriptModule, ScriptVm, StackValue, VMError,
+};
 use panoply_scenery::{
     precinct::Precinct, scenery_element::SceneryElement, MarkerArea, MarkerAreaShape, MarkerPath,
     SceneryMarks, PRECINCT_SIZE_F,
@@ -20,25 +23,51 @@ use rapier3d::prelude::RigidBodyHandle;
 
 use crate::{
     goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalClock, GoalContext,
-    GoalCooldown, GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalRng, GoalTarget,
-    GoalTimeout, GoalWake, GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState, Pose,
-    Random, Repeat, Sequence, Subgoals, Travel, Unequip, Wait, Wander, WanderState,
+    GoalCooldown, GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalPriority, GoalRng,
+    GoalTarget, GoalTimeout, GoalWake, GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState,
+    Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel, Unequip, Wait, Wander, WanderState,
 };
+
+/// What `alert` reads in a test's formulas.
+#[derive(Resource, Default)]
+struct Alert(bool);
+
+/// What `mark` reads in a test's formulas: an entity to face.
+#[derive(Resource, Default)]
+struct Mark(Option<Entity>);
+
+fn read_alert(vm: &mut ScriptVm) -> Result<StackValue, VMError> {
+    vm.tracking.track_resource::<Alert>(vm.world);
+    Ok(StackValue::Bool(vm.world.resource::<Alert>().0))
+}
+
+fn read_mark(vm: &mut ScriptVm) -> Result<StackValue, VMError> {
+    vm.tracking.track_resource::<Mark>(vm.world);
+    let mark = vm.world.resource::<Mark>().0;
+    Ok(StackValue::Entity(mark.unwrap_or(Entity::PLACEHOLDER)))
+}
 
 /// An app in `mode`, with an actor.
 fn world_with_actor(mode: GameMode) -> (App, Entity) {
     let mut app = App::new();
-    // What spawning a scene needs, the host goal types register on, and the mode.
-    app.insert_resource(SagaHostBuilder(HostState::new()));
+    // What spawning a scene needs, the host goal types and the test's globals register on, and
+    // the mode.
     app.add_plugins((
         TaskPoolPlugin::default(),
         AssetPlugin::default(),
         bevy::scene::ScenePlugin,
         StatesPlugin,
+        SagaPlugin,
         PanoplyGoalsPlugin,
     ))
+    .init_resource::<Alert>()
+    .init_resource::<Mark>()
     .insert_state(mode)
     .add_sub_state::<GameScreen>();
+    let mut host = app.world_mut().resource_mut::<SagaHostBuilder>();
+    host.0.add_global_prop("alert", read_alert, ExprType::Boolean);
+    host.0.add_global_prop("mark", read_mark, ExprType::Entity);
+    app.finish();
     app.world_mut().run_schedule(StateTransition);
     app.insert_resource(GoalRng::seeded(134));
     app.init_resource::<Time<Virtual>>();
@@ -994,6 +1023,20 @@ fn patrol_routes_before_its_actor_stands() {
         route_leg(&app, actor),
         Some((path_point(0), Some(path_point(1))))
     );
+    // Standing once it is under way, nearer the second leg, it keeps to its route: it placed
+    // itself as it started.
+    let along = path_point(1).lerp(path_point(2), 0.5) + Vec3::X * 0.5;
+    stand_at(&mut app, actor, along);
+    wake(&mut app, actor);
+    let next = app
+        .world()
+        .iter_entities()
+        .find_map(|entity| entity.get::<PatrolState>().map(|state| state.next));
+    assert_eq!(next, Some(0), "re-aimed at another point");
+    assert!(
+        app.world().get::<crate::ActiveGoal>(actor).is_some(),
+        "the patrol failed"
+    );
 }
 
 #[test]
@@ -1023,7 +1066,7 @@ fn patrol_short_of_a_corner_fails() {
 }
 
 #[test]
-fn patrol_keeps_its_point_and_a_reset_starts_over() {
+fn patrol_keeps_its_point_and_a_reset_starts_near_the_actor() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
     stand_at(&mut app, actor, Vec3::ZERO);
     spawn_path(&mut app, actor, "square");
@@ -1043,11 +1086,19 @@ fn patrol_keeps_its_point_and_a_reset_starts_over() {
     advance(&mut app, 0.0);
     assert_eq!(state(&app), Some(1));
     assert_eq!(route_leg(&app, actor).map(|leg| leg.0), Some(path_point(1)));
-    // Out of play and back, from the first point, from where it started.
-    set_mode(&mut app, GameMode::Edit);
-    stand_at(&mut app, actor, Vec3::ZERO);
-    set_mode(&mut app, GameMode::Play);
-    assert_eq!(route_leg(&app, actor).map(|leg| leg.0), Some(path_point(0)));
+    // Reset, it starts again from where the actor stands: short of the first leg, at its start.
+    let restart_at = |app: &mut App, position: Vec3| {
+        set_mode(app, GameMode::Edit);
+        stand_at(app, actor, position);
+        set_mode(app, GameMode::Play);
+        route_leg(app, actor).map(|leg| leg.0)
+    };
+    assert_eq!(restart_at(&mut app, Vec3::ZERO), Some(path_point(0)));
+    // Along the second leg, at its end, never back.
+    let along = path_point(1).lerp(path_point(2), 0.3) + Vec3::X * 0.5;
+    assert_eq!(restart_at(&mut app, along), Some(path_point(2)));
+    // At the last point, from the first, as a looping patrol's next lap.
+    assert_eq!(restart_at(&mut app, path_point(2)), Some(path_point(0)));
 }
 
 #[test]
@@ -1508,25 +1559,253 @@ aspect Guard for Actor {
             Pose { clip: "Dance1", hold: 4 },
             Flourish,
         ],
-        Wait { delay: 1, timeout: 5 },
+        Wait { delay: 1, timeout: 5, when: alert, priority: Social },
     }
 }"#;
 
-/// The package `PACKAGE` declares, compiled against a host with the goal types.
-fn package() -> (std::sync::Arc<ScriptModule>, ScriptedAspect) {
-    let mut host = HostState::new();
-    crate::add_goals(&mut host);
+/// The package `PACKAGE` declares, compiled against the app's host.
+fn package(app: &App) -> (std::sync::Arc<ScriptModule>, ScriptedAspect) {
+    package_of(app, PACKAGE)
+}
+
+/// The first package `src` declares, compiled against the app's host.
+fn package_of(app: &App, src: &str) -> (std::sync::Arc<ScriptModule>, ScriptedAspect) {
+    let host = app.world().resource::<SagaHost>().get();
     let module = futures_lite::future::block_on(compile_module(
         "behaviors/test.saga",
-        PACKAGE,
-        &host,
+        src,
+        host,
         &NoImports,
     ))
-    .unwrap()
+    .unwrap_or_else(|err| panic!("{err}"))
     .share();
+    assert!(
+        module.disabled_aspects().is_empty(),
+        "{:?}",
+        module.disabled_aspects()
+    );
     let aspect =
         ScriptedAspect::new(&module.aspects()[0], &bevy::reflect::TypeRegistry::new()).unwrap();
     (module, aspect)
+}
+
+/// Attaches the package `src` declares to `actor`.
+fn attach(app: &mut App, actor: Entity, src: &str) -> std::sync::Arc<ScriptModule> {
+    let (module, package) = package_of(app, src);
+    package.attach(&mut app.world_mut().entity_mut(actor));
+    app.world_mut().flush();
+    module
+}
+
+/// Sets what `alert` reads, and runs the reaction pass, which wakes the actors whose `when`
+/// changed.
+fn set_alert(app: &mut App, alert: bool) {
+    app.world_mut().resource_mut::<Alert>().0 = alert;
+    react(app);
+}
+
+fn react(app: &mut App) {
+    app.world_mut().run_schedule(ReactionPass);
+    app.world_mut().flush();
+}
+
+/// A lower tree acting, and a higher one whose `when` turns true.
+const PRE_EMPTED: &str = r#"
+aspect Guard for Actor {
+    goals {
+        Pose { clip: "Labor", hold: 10 },
+        Pose { clip: "Wave", when: alert, priority: Social },
+    }
+}"#;
+
+#[test]
+fn a_higher_tree_pre_empts_a_lower_one() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let _module = attach(&mut app, actor, PRE_EMPTED);
+    react(&mut app);
+    assert_eq!(playing(&app, actor), labor_held());
+    // Woken by the change, though no action has ended.
+    set_alert(&mut app, true);
+    assert_eq!(playing(&app, actor), wave());
+    let labor = app
+        .world()
+        .iter_entities()
+        .filter_map(|entity| Some((entity.get::<Pose>()?, entity.get::<PoseState>()?)))
+        .find(|(pose, _)| pose.clip == "Labor")
+        .map(|(_, state)| state.started);
+    assert_eq!(labor, Some(false), "the pre-empted tree was not reset");
+    // Skipped again, the lower tree starts afresh.
+    set_alert(&mut app, false);
+    assert_eq!(playing(&app, actor), labor_held());
+}
+
+#[test]
+fn trees_in_one_band_run_in_order_and_a_satisfied_one_passes_on() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Pose { clip: "Wave" },
+                Pose { clip: "Labor", hold: 10 },
+            }
+        }"#,
+    );
+    assert_eq!(playing(&app, actor), wave());
+    finish(&mut app, actor);
+    assert_eq!(playing(&app, actor), labor_held());
+}
+
+#[test]
+fn a_when_skips_its_node_and_restarts_it_when_true() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    app.world_mut().resource_mut::<Alert>().0 = true;
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Sequence { looping: true } [
+                    Pose { clip: "Wave", when: alert },
+                    Pose { clip: "Labor", hold: 10 },
+                ],
+            }
+        }"#,
+    );
+    react(&mut app);
+    assert_eq!(playing(&app, actor), wave());
+    // False mid-action: the action stops, the node resets, and its sequence passes over it.
+    set_alert(&mut app, false);
+    assert_eq!(playing(&app, actor), labor_held());
+    let wave_started = app
+        .world()
+        .iter_entities()
+        .filter_map(|entity| Some((entity.get::<Pose>()?, entity.get::<PoseState>()?)))
+        .find(|(pose, _)| pose.clip == "Wave")
+        .map(|(_, state)| state.started);
+    assert_eq!(wave_started, Some(false));
+    // Round the loop with it false, it is skipped.
+    finish(&mut app, actor);
+    assert_eq!(playing(&app, actor), labor_held());
+}
+
+#[test]
+fn a_when_true_at_the_first_evaluation_is_not_skipped() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    app.world_mut().resource_mut::<Alert>().0 = true;
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals { Pose { clip: "Wave", when: alert } }
+        }"#,
+    );
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn a_priority_below_a_root_is_found() {
+    let (mut app, _actor) = world_with_actor(GameMode::Play);
+    let root = app
+        .world_mut()
+        .spawn_scene(bsn! {
+            Sequence
+            Subgoals [ Pose { clip: "Wave" } GoalPriority::Social ]
+        })
+        .unwrap()
+        .id();
+    let problems = crate::goal::priority_problems(app.world(), root);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems[0].contains("only a tree's root"), "{problems:?}");
+}
+
+fn labor_held() -> Option<(String, Option<f32>)> {
+    Some(("Labor".to_owned(), Some(10.0)))
+}
+
+/// Faces `mark` while it is near, as the lab's path actor faces the player.
+const FACING: &str = r#"
+aspect Guard for Actor {
+    goals {
+        Contingent { when: alert, priority: Social } [
+            FaceToward { target: mark },
+            Repeat [ Wait { delay: 0.25 } ],
+        ],
+        Pose { clip: "Labor", hold: 10 },
+    }
+}"#;
+
+/// The heading of the actor's turn.
+fn turning(app: &App, actor: Entity) -> Option<f32> {
+    app.world().get::<TurnTo>(actor).map(|turn| turn.heading)
+}
+
+#[test]
+fn face_toward_turns_and_turns_again_once_its_target_moves_off() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    let mark = app
+        .world_mut()
+        .spawn(GlobalTransform::from_translation(Vec3::new(5.0, 0.0, 0.0)))
+        .id();
+    app.world_mut().resource_mut::<Mark>().0 = Some(mark);
+    let _module = attach(&mut app, actor, FACING);
+    assert_eq!(playing(&app, actor), labor_held());
+    set_alert(&mut app, true);
+    let toward = heading_toward(Vec3::ZERO, Vec3::new(5.0, 0.0, 0.0));
+    assert_eq!(turning(&app, actor), Some(toward));
+    assert_eq!(playing(&app, actor), None, "the pose was not stopped");
+    // Turned: it faces the mark, and waits.
+    app.world_mut()
+        .entity_mut(actor)
+        .insert(ActorMotion::standing_at(Vec3::ZERO, toward));
+    end_turn(&mut app, actor);
+    assert_eq!(turning(&app, actor), None);
+    // A small step of the mark's is within its slack.
+    let near = Vec3::new(5.0, 0.0, 1.0);
+    app.world_mut()
+        .entity_mut(mark)
+        .insert(GlobalTransform::from_translation(near));
+    advance(&mut app, 0.3);
+    assert_eq!(turning(&app, actor), None, "turned for a step within its slack");
+    // A long one is not: the Contingent goes back to it.
+    let far = Vec3::new(0.0, 0.0, -5.0);
+    app.world_mut()
+        .entity_mut(mark)
+        .insert(GlobalTransform::from_translation(far));
+    advance(&mut app, 0.3);
+    assert_eq!(turning(&app, actor), Some(heading_toward(Vec3::ZERO, far)));
+    // Out of the `when`, the lower tree starts again.
+    set_alert(&mut app, false);
+    assert_eq!(turning(&app, actor), None);
+    assert_eq!(playing(&app, actor), labor_held());
+}
+
+#[test]
+fn face_toward_without_a_target_fails() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                FaceToward { target: mark },
+                Pose { clip: "Wave" },
+            }
+        }"#,
+    );
+    assert_eq!(turning(&app, actor), None);
+    assert_eq!(playing(&app, actor), wave(), "went on past the failure");
+}
+
+/// Ends the actor's turn, as the body does.
+fn end_turn(app: &mut App, actor: Entity) {
+    let world = app.world_mut();
+    world.entity_mut(actor).remove::<TurnTo>();
+    world.trigger(ActionFinished { entity: actor });
+    world.flush();
 }
 
 fn roots(app: &App, actor: Entity) -> Vec<Entity> {
@@ -1539,7 +1818,7 @@ fn roots(app: &App, actor: Entity) -> Vec<Entity> {
 #[test]
 fn a_package_spawns_its_trees_where_it_attaches() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
-    let (_module, package) = package();
+    let (_module, package) = package(&app);
     package.attach(&mut app.world_mut().entity_mut(actor));
     app.world_mut().flush();
     let first = roots(&app, actor);
@@ -1576,9 +1855,10 @@ fn a_package_spawns_its_trees_where_it_attaches() {
 #[test]
 fn trees_dump_as_text() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
-    let (_module, package) = package();
+    let (_module, package) = package(&app);
     package.attach(&mut app.world_mut().entity_mut(actor));
     app.world_mut().flush();
+    react(&mut app);
     let dump = crate::dump_trees(app.world(), actor);
     let lines: Vec<&str> = dump.lines().collect();
     let expected = [
@@ -1593,8 +1873,8 @@ fn trees_dump_as_text() {
         "      Pose { clip: \"Labor\", hold: None } PoseState { started: false, done: false } \
          weight 2 @ behaviors/test.saga:3:37, via 10:13",
         "behaviors::test::Guard:",
-        "  Wait { delay: 1.0 } WaitState { started: Some(0.0) } timeout 5 s \
-         @ behaviors/test.saga:12:9",
+        "  Wait { delay: 1.0 } WaitState { started: None } priority Social when alert (false) \
+         timeout 5 s @ behaviors/test.saga:12:9",
     ];
     assert_eq!(lines, expected);
 }
@@ -1603,8 +1883,11 @@ fn trees_dump_as_text() {
 /// packages.
 #[test]
 fn the_behavior_modules_compile() {
-    let mut host = HostState::new();
+    let mut host = panoply_saga::HostState::new();
+    panoply_saga::natives::add_natives(&mut host);
     crate::add_goals(&mut host);
+    // As the actors' plugin registers it.
+    host.add_global_prop("player", read_mark, ExprType::Entity);
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/behaviors");
     for entry in std::fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();

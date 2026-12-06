@@ -26,9 +26,18 @@ Evaluating a goal gives `Satisfied`, `Failed`, `Waiting`, `Act`, with the body a
 or `Skipped`, unavailable for now, which is no error: its parent passes over it, as it will a node
 whose `when` is false. A leaf returns its action rather than taking it, so the root can choose
 between trees before any is applied. An actor's trees are evaluated when one is rooted at it, when
-its body action finishes (`ActionFinished`) or gives up (`ActionFailed`), and at a wake a goal asked
-for (`GoalWake`), never every tick (R49); the action's events are triggered once its component is
-gone, so a goal sees the action over. A tree that is satisfied or failed leaves its actor idle.
+its body action finishes (`ActionFinished`) or gives up (`ActionFailed`), at a wake a goal asked for
+(`GoalWake`), and when a `when` in them changes, never every tick (R49); the action's events are
+triggered once its component is gone, so a goal sees the action over.
+
+An actor's trees share its body by priority (R47, D159): they are evaluated from the highest band
+down, those in one band in the order their packages declare them, until one acts or waits, and that
+tree's action is taken; the trees below it are not evaluated. A tree that is satisfied, failed or
+skipped passes to the next, and one whose trees all do leaves its actor idle. The tree that ran
+last, if one above it now wins, is pre-empted: its action stops and it resets, as leaving play
+resets it, so it starts afresh when it next wins. A worker called away walks back to its station,
+faces it and takes its tool up again, where resuming mid-sequence would have it work with the tool
+put away; keeping a composite's place is X186.
 
 Goals run only in play (`GameMode::Play`), so actors hold still while they are edited. Entering play
 evaluates every actor's trees. Leaving it ends each actor's body action, as a pre-emption, and
@@ -45,7 +54,9 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `Pose { clip, hold }` | Plays `clip` once, or looped for `hold` seconds, through `PlayClip`; satisfied when it ends, and from then on. A species without the clip stands for as long. |
 | `Travel { to, pace, distance }` | Goes to within `distance` (0 without one) of `to` at a `Pace` (R17), by a `RouteTo`. A `Point` is gone to as it is. For a fixture or its marks, which no one stands on, it chooses once where to stand: the end of the shortest route that comes within `distance` of the fixture or of one of the marks, the walkable place nearest it. A mark within a metre of its fixture's base, as a table top's, is taken at the fixture's floor; a higher one, as a stair's top, at its own height. Satisfied on arrival, checked first at every evaluation: within 0.25 m of a point beyond `distance`, or 0.1 m of a place to stand, across the ground, height counting for nothing within a metre and for 5 m more beyond it, faery's floor test; then until pushed 0.5 m beyond `distance` (D153). Fails if no route comes near enough, or the route gives up blocked. Waits while the fixture, its marks or the mesh are missing. |
 | `Wander { area, pace }` | Goes to a random point within `area`, a `MarkerArea` fixture in the actor's precinct by its label, at a `Pace`, by a `RouteTo`. The point is sampled uniformly in the shape at the fixture's height and put on the navigation mesh beneath it, on the polygon nearest in height. A point off the mesh, or whose route does not reach it or gives up blocked, is put aside and another sampled, as a `Random` picks again; the fifth fails it. Satisfied on arrival, as `Travel`. Waits while the area is missing or its mesh unbuilt. |
+| `Patrol { path, pace }` | Goes round the points of `path`, a `MarkerPath` fixture in the actor's precinct by its label, in order, at a `Pace`, a `RouteTo` per leg, rounding the corners (D147). Satisfied at the last point; fails if a route to one fails. Reset, it starts at the end of the leg nearest the actor, across the ground, or at that leg's start if the actor is short of it, as one coming from off the path; at the last point already, at the first. Waits while the path is missing. |
 | `LookAt { target }` | Turns in place to face `target`, a `Point` or a fixture by `Scenery`, not a `Mark`, through `TurnTo`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
+| `FaceToward { target }` | Turns in place to face `target`, an entity, a formula (`player`), through `TurnTo`. Satisfied once the actor faces it within 0.05 rad, and from then on until the target is 0.3 rad off, checked first at every evaluation, so a `Contingent` goes back to it once the target has moved and not for every step. A turn that ends short of a target that moved meanwhile is followed by another. Fails only with no target. |
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
 | `Equip { item }` | Takes up `item`, an item exemplar's path, on the bone its `EquipSlot` names, unless the actor holds it, putting away what that hand held. It stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away. Satisfied once it has run, until it is reset, whatever the actor holds since. |
 | `Unequip` | Puts away whatever the actor holds, the `WieldedItems` aspect's items too, at once; satisfied then. |
@@ -128,7 +139,7 @@ Talking with the player, which every speaking character's package uses as
 task Converse {
     Sequence [
         Unequip,
-        FaceToward { target: player() },
+        FaceToward { target: player },
         Conversation [ Repeat [ Pose { clip: "StandGesture" } ] ],
     ]
 }
@@ -166,17 +177,16 @@ aspect Ivy for Actor {
 ```
 
 The playground's guardsman, a package on his instance, walks his path and strikes a pose, and turns
-to face the player who comes near:
+to face the player who comes near, turning again every quarter second as the player moves:
 
 ```rust
 // behaviors/playground.saga
 aspect Guardsman for Actor {
     goals {
-        FaceToward {
-            target: player(),
-            when: proximity(self, player(), 2.0, 2.5),
-            priority: Social,
-        },
+        Contingent { when: proximity(self, player, 2.0, 2.5), priority: Social } [
+            FaceToward { target: player },
+            Repeat [ Wait { delay: 0.25 } ],
+        ],
         Sequence { looping: true } [
             Patrol { path: "playground.guard.path" },
             Random { no_repeat: true } [
@@ -209,10 +219,12 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
 - **Node fields.** Any node takes five fields beyond its type's, each a component of its own on the
   node's entity, so no goal type declares them (one that does is an error as it registers):
   - `when`, a `GoalWhen` formula, at any depth: the node is skipped while it is false, and restarts
-    when it turns true (R50).
+    when it turns true (R50). It is a cell of the reaction pass ([saga.md](saga.md), Memos), and a
+    change of its value evaluates the actor's trees. Turning false, the node resets, and the actor's
+    action stops if the node's subtree held it.
   - `priority`, a `GoalPriority`, one of R47's bands, written bare (`Social`), on a root only. A
     root without one is `Idle`. Priorities are fixed; goals in one band are ordered by a utility
-    score, a formula, when PAN171 brings it.
+    score, a formula, when PAN171 brings it, and until then by declaration.
   - `weight`, a `GoalWeight`, the relative chance of a child of a `Random`, 1 without one, on a
     `Random`'s child only.
   - `timeout`, a `GoalTimeout` in seconds, at any depth: the node fails if it runs longer, its
@@ -232,11 +244,11 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
   is wanted), a string, `[a, b, c]` for a list or a `Vec3`, an enum variant by its name (`Social`,
   `Walk`), and a variant holding values with them in parentheses (`Mark(fixture, "use")`). An
   `Option` field is left out for none.
-- **Formulas.** A formula field compiles as a function of the module, run with the actor as `self`,
-  its task's parameters and its package's fields named bare as its arguments, so one compiled
-  formula serves every use of the task and every actor. Its memo cells live on its node (Formulas,
-  below), and it may not roll, as no reactive formula may ([saga.md](saga.md), Formulas and
-  effects).
+- **Formulas.** A formula field compiles as a function of the module, run with the actor as `self`
+  and its package's fields named bare, so one compiled formula serves every use of the task and
+  every actor. A goal's formula field returns a `bool`, an `Entity`, an `f32` or a `Vec3`. A task's
+  parameters cannot be read in one yet (X190). Its memo cells live on its node (Formulas, below),
+  and it may not roll, as no reactive formula may ([saga.md](saga.md), Formulas and effects).
 - **Units.** Seconds and metres, with no suffixes. A field in other units names them.
 - **References** are typed and written as strings. A `SceneryLabel` is the label of a fixture or
   wall (`"tambry.inn.cookpot"`; the smithy's forge is a wall), unique across the game

@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X189.**
+**Next: X192.**
 
 - **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
   (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
@@ -915,3 +915,15 @@ dropped, not deferred. Numbers are never reused.
   width, in place of a copy per physical pixel of shade, which is hard-edged and grows with the
   scale factor. *Gate:* the author takes up the experiment, or a face the stacked copies render
   badly.
+- **X189** An `attach` hook: an effect run once as an aspect attaches, whose results a save keeps,
+  as faery's `enemy` rolled its loot in `init`, beside PAN104d's deadline hook in the same table.
+  *Gate:* the first aspect that must roll or set up state as it attaches, such as rolled loot.
+- **X190** A task's parameters in its formulas: passed as arguments to the formula's function, so
+  `task Guard(post: SceneryLabel) { ... when: near(self, post) }` compiles, where SAGA refuses it
+  now ([behavior.md](behavior.md), Format). *Gate:* the first task whose `when` or formula field
+  needs one of its parameters.
+- **X191** A turn's stride by its rate: the turn clip blended over the stand by a weight that grows
+  with the turn rate, so a slow turn takes small steps, beside its cadence, which already slows by
+  the square root of the rate (`TURN_NOMINAL`). `AnimationTransitions` sets the clips' weights each
+  frame, so a steady partial blend is weighting of our own beside it. *Gate:* slow turns reading as
+  too big a step for how little the actor turns.

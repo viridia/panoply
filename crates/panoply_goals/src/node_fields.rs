@@ -1,14 +1,22 @@
 //! Fields any node takes beyond its goal type's, applied by the walk around the node's own
-//! evaluation, so no goal type knows of them: `timeout` and `cooldown`.
+//! evaluation, so no goal type knows of them: `when`, `timeout` and `cooldown`. A root's
+//! `priority` is read by the walk over an actor's roots.
 
-use bevy::prelude::*;
+use bevy::{
+    ecs::{lifecycle::HookContext, world::DeferredWorld},
+    prelude::*,
+};
+use panoply_saga::{CellId, Formula, Reactions, SagaHost};
 
-use crate::{goal::exit_tree, BodyAction, GoalContext, GoalOutcome};
+use crate::{
+    goal::{exit_tree, GoalFailed},
+    BodyAction, GoalContext, GoalOutcome,
+};
 
-/// The bands a tree's `priority` names (R47), lowest first.
-// TODO(PAN134b): a component on a tree's root, by which an actor's trees run.
-#[derive(Reflect, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
-#[reflect(Default)]
+/// The band of a tree, on its root (R47), lowest first. A root without one is `Idle`. An actor's
+/// trees run from the highest band down, those in one band in their order in `Goals`.
+#[derive(Component, Reflect, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+#[reflect(Component, Default)]
 pub enum GoalPriority {
     #[default]
     Idle,
@@ -17,6 +25,52 @@ pub enum GoalPriority {
     Mission,
     Safety,
     Ultimate,
+}
+
+/// Skips its node while its formula, run on the actor, is false, and restarts the node when it
+/// turns true (R50). The formula is a cell of [`Reactions`], so the reaction pass keeps its value
+/// current, and a change wakes the actor (`wake_on_when`).
+#[derive(Component, Debug, Clone)]
+#[require(GoalWhenState)]
+#[component(on_remove = remove_when_cell)]
+pub struct GoalWhen {
+    pub formula: Formula<bool>,
+    pub cell: CellId,
+}
+
+#[derive(Component, Reflect, Debug, Clone, Default)]
+#[reflect(Component, Default)]
+pub struct GoalWhenState {
+    /// The cell's value when it was last looked at, by `wake_on_when`: a change from it wakes the
+    /// actor. Kept by a reset.
+    pub seen: Option<bool>,
+    /// The node has been evaluated with its formula true since its reset.
+    pub started: bool,
+    /// Its last evaluation acted or waited: the actor's action, if any, is its subtree's.
+    pub holding: bool,
+}
+
+fn remove_when_cell(mut world: DeferredWorld, context: HookContext) {
+    let Some(cell) = world.get::<GoalWhen>(context.entity).map(|when| when.cell) else {
+        return;
+    };
+    if let Some(mut reactions) = world.get_resource_mut::<Reactions>() {
+        reactions.remove(cell);
+    }
+}
+
+/// The value of `node`'s `when` on `actor`: its cell's, or before the reaction pass has evaluated
+/// the cell, the formula's own. False while it fails; `None` without one.
+fn when_value(world: &World, node: Entity, actor: Entity) -> Option<bool> {
+    let when = world.get::<GoalWhen>(node)?;
+    let value = world
+        .get_resource::<Reactions>()
+        .and_then(|reactions| reactions.value(when.cell))
+        .or_else(|| {
+            let host = world.get_resource::<SagaHost>()?;
+            when.formula.evaluate(world, host.get(), actor)
+        });
+    Some(value.unwrap_or(false))
 }
 
 /// Fails its node if the node runs longer than this, in seconds, stopping its body action.
@@ -66,6 +120,26 @@ pub(crate) enum BeforeNode {
 
 pub(crate) fn before_node(cx: &mut GoalContext, node: Entity) -> BeforeNode {
     let now = cx.now();
+    if let Some(open) = when_value(cx.world, node, cx.actor) {
+        let state = cx
+            .world
+            .get::<GoalWhenState>(node)
+            .cloned()
+            .unwrap_or_default();
+        if !open {
+            if state.holding {
+                debug!("Goal {node}'s `when` turned false, stopping actor {}", cx.actor);
+                BodyAction::stop(&mut cx.world.entity_mut(cx.actor));
+            }
+            if state.started {
+                cx.reset(node);
+            }
+            return BeforeNode::Outcome(GoalOutcome::Skipped);
+        }
+        if let Some(mut state) = cx.world.get_mut::<GoalWhenState>(node) {
+            state.started = true;
+        }
+    }
     if let Some(&GoalCooldown(seconds)) = cx.world.get::<GoalCooldown>(node) {
         let started = cx
             .world
@@ -108,6 +182,9 @@ pub(crate) fn before_node(cx: &mut GoalContext, node: Entity) -> BeforeNode {
 pub(crate) fn after_node(cx: &mut GoalContext, node: Entity, outcome: &GoalOutcome) {
     let ended = matches!(outcome, GoalOutcome::Satisfied | GoalOutcome::Failed);
     let now = cx.now();
+    if let Some(mut state) = cx.world.get_mut::<GoalWhenState>(node) {
+        state.holding = outcome.running();
+    }
     if let Some(&GoalTimeout(seconds)) = cx.world.get::<GoalTimeout>(node) {
         let state = cx
             .world
@@ -139,9 +216,15 @@ pub(crate) fn after_node(cx: &mut GoalContext, node: Entity, outcome: &GoalOutco
     }
 }
 
-/// Puts the node's fields back in their starting state; a cooldown keeps its last end.
+/// Puts the node's fields back in their starting state; a cooldown keeps its last end, and a
+/// `when` the value last seen.
 pub(crate) fn reset_node_fields(world: &mut World, node: Entity) {
     let mut entity = world.entity_mut(node);
+    entity.remove::<GoalFailed>();
+    if let Some(mut state) = entity.get_mut::<GoalWhenState>() {
+        state.started = false;
+        state.holding = false;
+    }
     if entity.contains::<GoalTimeoutState>() {
         entity.insert(GoalTimeoutState::default());
     }

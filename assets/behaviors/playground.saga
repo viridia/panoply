@@ -10,25 +10,26 @@ task Flourish {
     ]
 }
 
-// The lair's test guardsman, `playground.guard.test`: rounds the corners of
-// `playground.path.test`, posing at two, the second a pose at random.
+// The lair's test guardsman, `playground.guard.test`: patrols `playground.path.test`, and poses
+// at its end, a pose at random.
 aspect Guardsman for Actor {
     goals {
         Sequence { looping: true } [
-            Travel { to: Point([5.5, 0.02, 6.5]) },
-            Travel { to: Point([10.5, 0.1, 6.5]) },
-            Pose { clip: "Dance1", hold: 4 },
-            Travel { to: Point([10.5, 0.1, 2.5]) },
-            Travel { to: Point([5.5, 0.1, 2.5]) },
+            Patrol { path: "playground.path.test" },
             Flourish,
         ],
     }
 }
 
 // The goal lab's path actor, `lab.path.actor`: patrols `lab.path.square`, and at its end, by
-// `lab.path.signpost`, looks at the sign for a while.
+// `lab.path.signpost`, looks at the sign for a while. Whoever comes within 2 m it faces until
+// they leave, then patrols on from near where it stopped.
 aspect PathWalker for Actor {
     goals {
+        Contingent { when: proximity(self, player, 2.0, 2.5), priority: Social } [
+            FaceToward { target: player },
+            Repeat [ Wait { delay: 0.25 } ],
+        ],
         Sequence { looping: true } [
             Patrol { path: "lab.path.square" },
             LookAt { target: Point([13.66, 1.0, 216.05]) },

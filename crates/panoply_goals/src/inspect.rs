@@ -10,12 +10,15 @@ use bevy::{
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 
+use panoply_saga::Reactions;
+
 use crate::{
-    goal::subgoals, GoalCooldown, GoalEval, GoalPackage, GoalSource, GoalTimeout, GoalWeight, Goals,
+    goal::subgoals, GoalCooldown, GoalEval, GoalPackage, GoalPriority, GoalSource, GoalTimeout,
+    GoalWeight, GoalWhen, Goals,
 };
 
-/// `actor`'s trees, a node a line, indented by depth: its goal and state, its node fields, and
-/// where its package writes it. Each root names its package.
+/// `actor`'s trees, a node a line, indented by depth: its goal and state, its node fields (a
+/// `when` with its value), and where its package writes it. Each root names its package.
 pub fn dump_trees(world: &World, actor: Entity) -> String {
     let mut out = String::new();
     for root in world
@@ -37,6 +40,16 @@ fn dump_node(world: &World, node: Entity, depth: usize, out: &mut String) {
         .and_then(|eval| (eval.describe)(world, node))
         .unwrap_or_else(|| "(no goal)".to_string());
     let _ = write!(out, "{}{goal}", "  ".repeat(depth));
+    if let Some(priority) = world.get::<GoalPriority>(node) {
+        let _ = write!(out, " priority {priority:?}");
+    }
+    if let Some(when) = world.get::<GoalWhen>(node) {
+        let value = world
+            .get_resource::<Reactions>()
+            .and_then(|reactions| reactions.value(when.cell));
+        let value = value.map_or("unknown".to_string(), |value| value.to_string());
+        let _ = write!(out, " when {} ({value})", when.formula.source());
+    }
     if let Some(weight) = world.get::<GoalWeight>(node) {
         let _ = write!(out, " weight {}", weight.0);
     }

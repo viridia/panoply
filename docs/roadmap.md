@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN178.**
+**Next: PAN179.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -162,11 +162,9 @@ scripted aspects were, with fields and hooks. Precedents for its field kinds: Un
 
 - **PAN104d Hooks.** An aspect's hooks are not methods but a fixed set of reactive callbacks the
   engine knows, written `on <name>(...)` and checked by name against a table the host registers, as
-  an interaction's fields are (D120), so a misspelled hook is an error. The first are `attach`, an
-  effect run once as the aspect attaches, whose results a save keeps (faery's `enemy` rolled its
-  loot in `init`), and one that fires when a deadline the aspect set passes ([saga.md](saga.md),
-  When reactions run), for a door's auto-close or a button's release, where faery's `init`
-  subscribed to every frame.
+  an interaction's fields are (D120), so a misspelled hook is an error. The first fires when a
+  deadline the aspect set passes ([saga.md](saga.md), When reactions run), for a door's auto-close
+  or a button's release, where faery's `init` subscribed to every frame; `attach` is X189.
   - The reaction pass gains its queue: hooks are the first effects run inside a pass, so later
     passes run the cells their writes queue, memos before formulas, until it is empty, with
     `run_reactions`'s divergence limit ([saga.md](saga.md), When reactions run).
@@ -272,7 +270,8 @@ the stack and moves the prompt into it.
   - A scripted aspect's `derived` field (`derived staggering: bool = hurt > 0.6`) is a formula
     recomputed as what it reads changes, a cell per attached aspect (PAN105), named bare inside its
     aspect and read through its accessor, never stored or saved. It writes nothing, so it needs no
-    queue of later passes. PAN79's gates and X123's exported quest signals are its later customers.
+    queue of later passes. PAN79's gates, PAN106's `open` and X123's exported quest signals are its
+    later customers.
 - **PAN79a Plate and spears.** *Needs:* PAN116. The first mechanism, from faery's `spearTrap2` and
   `pressurePlate` (`game/src/behaviors/playground.ts`, `game/src/aspects/mechanisms.ts`). The
   puzzle: the spears are down only while something stands on the plate, so the player must get a
@@ -296,30 +295,30 @@ the stack and moves the prompt into it.
   - Proved by the player standing on the plate, since there are no followers yet (X131) and nothing
     to use as a weight (X140). No relay, and no damage until actors have health (PAN111). Where it
     is placed is decided in the chunk.
-- **PAN79 Mechanisms.** *Needs:* PAN71, PAN79a. The stock elements puzzles are built from, and how
-  they are wired together, on SAGA's cells and reactions (PAN105) and scripted aspects. faery had
-  doors, push and toggle buttons, pressure plates, remotely controlled openables, automatic doors,
-  spear traps and fireball traps (whose fixed period, PAN87, becomes scripted: when a trap fires),
-  wired by reactive formulas so that elaborate puzzles combine simple parts ([faery.md](faery.md),
-  How far faery got; the aspects the converter dropped are under Migration scripts). The first
-  sensor collider is the `PressurePlate` wall tile's (`wall-tiles.exem.json`). Which collision
-  layers a sensor senses is native config, since physics reads it; a finer filter is a formula over
-  the sensor's occupants (a heavy enough object on a plate), once a puzzle needs one (X140). Beside
-  them: triggers (a circle or rectangle the player enters), encounter zones, waymarks for scripted
-  NPC events, and patrol paths, fixtures that goals name ([behavior.md](behavior.md), Format). One
-  element signals another through cells, a formula over the other's state, wherever a formula can
-  say it, and through an event only where none can: engines built on events, such as the Creation
-  Kit, tangle when several signals must be correlated. Which parts are native aspects and which are
-  SAGA is to decide. A door that only a mechanism opens is a `Door` with no scripted aspect, so
-  nothing offers Open, and the mechanism's effect opens it by writing its `door.open`. Elements are
-  wired by D122's signal bindings, each held by the sink and filled two ways, never by typing: by
-  picking in the world, or from a popup listing instances to browse, with a filter, as PAN35's
-  chooser does. The popup lists the labelled instances in the index, across the game, and the loaded
-  precincts' unlabelled keyed instances by exemplar and place. A bound instance gets a key (D87).
-  The editor draws a selected sink's wires, and a selected source's from the reverse index (D122),
-  and lists the bindings that name a selected instance; copying a trap with its source binds the
-  copy to the copied source. Hovering or focusing a binding's row highlights its wire: the row, a
-  binding's own kind as `ExemplarRef`'s is, names its source, and its picking observers and
+- **PAN79 Mechanisms.** *Needs:* PAN71, PAN79a, PAN104d. The stock elements puzzles are built from,
+  and how they are wired together, on SAGA's cells and reactions (PAN105) and scripted aspects.
+  faery had doors, push and toggle buttons, pressure plates, remotely controlled openables,
+  automatic doors, spear traps and fireball traps (whose fixed period, PAN87, becomes scripted: when
+  a trap fires), wired by reactive formulas so that elaborate puzzles combine simple parts
+  ([faery.md](faery.md), How far faery got; the aspects the converter dropped are under Migration
+  scripts). The first sensor collider is the `PressurePlate` wall tile's (`wall-tiles.exem.json`).
+  Which collision layers a sensor senses is native config, since physics reads it; a finer filter is
+  a formula over the sensor's occupants (a heavy enough object on a plate), once a puzzle needs one
+  (X140). Beside them: triggers (a circle or rectangle the player enters), encounter zones, waymarks
+  for scripted NPC events, and patrol paths, fixtures that goals name ([behavior.md](behavior.md),
+  Format). One element signals another through cells, a formula over the other's state, wherever a
+  formula can say it, and through an event only where none can: engines built on events, such as the
+  Creation Kit, tangle when several signals must be correlated. Which parts are native aspects and
+  which are SAGA is to decide. A door that only a mechanism opens is a `Door` with no scripted
+  aspect, so nothing offers Open, and the mechanism's effect opens it by writing its `door.open`.
+  Elements are wired by D122's signal bindings, each held by the sink and filled two ways, never by
+  typing: by picking in the world, or from a popup listing instances to browse, with a filter, as
+  PAN35's chooser does. The popup lists the labelled instances in the index, across the game, and
+  the loaded precincts' unlabelled keyed instances by exemplar and place. A bound instance gets a
+  key (D87). The editor draws a selected sink's wires, and a selected source's from the reverse
+  index (D122), and lists the bindings that name a selected instance; copying a trap with its source
+  binds the copy to the copied source. Hovering or focusing a binding's row highlights its wire: the
+  row, a binding's own kind as `ExemplarRef`'s is, names its source, and its picking observers and
   `InputFocus` set the wire that is drawn highlighted. Logic over several signals is a gate, a
   placed instance with a native visualization aspect giving its gizmo in the editor (icon, shape,
   color) and a scripted logic aspect whose inputs are bindings and whose output is a signal. faery's
@@ -339,25 +338,27 @@ the stack and moves the prompt into it.
   down, so the follower on the plate can rejoin the party; the trap is then open while the plate is
   pressed or the switch is on, logic across three entities. Then PAN6's door opened by a button
   ([goals.md](goals.md), step 4).
-- **PAN106 Containers.** *Needs:* PAN71. What a container holds. An open chest shows its contents on
-  an inventory screen whose style its container type names (`chest`, `stone` and `corpse` in
-  `assets/modals/containers/`), with the container's name and its item list placed where the art
-  leaves room for them, and items move between it and the player; a locked one opens for the key its
-  instance names, and a corpse, now that combat kills (PAN111a), is looted the same way
+- **PAN106 Containers.** *Needs:* PAN71, PAN125. What a container holds. An open chest shows its
+  contents on an inventory screen whose style its container type names (`chest`, `stone` and
+  `corpse` in `assets/modals/containers/`), with the container's name and its item list placed where
+  the art leaves room for them, and items move between it and the player; a locked one opens for the
+  key its instance names, and a corpse, now that combat kills (PAN111a), is looted the same way
   ([goals.md](goals.md), step 7). It or PAN120b, whichever comes first, moves the first items, and
   so brings in X42's items. Built as D105 divides it: the scripted `Container`
   (`scripts/container.saga`) already holds whether it is open; its Open now opens the screen rather
   than raising the lid, and it requires a native `Inventory`, the item list, which scripts reach
   through host functions (`has_item(actor, key)`), since a container makes no sense without
   contents; `Combatant` requires it too, so every corpse has contents to loot (D121). `Lock` becomes
-  scripted too. The screen is native, opened by a host command naming its style. Closing it is an
-  event to the entity that opened it, which a hook handles (`on screen_closed`), so the screen never
-  writes a script's field, as faery's wrote the container's `open` ([faery.md](faery.md), Aspects);
-  a corpse handles it with no lid. It opens once `SceneryAnimations` reports the lid's clip done,
-  not after faery's fixed `openDelay`, which needs that event. PAN78, Signs and books, in lettered
-  parts: things to read. The frames are in `assets/modals/books/` and the first documents in
-  `assets/documents/`. A carried book waits on PAN150's items, so until then a document is read off
-  scenery: a lectern, a notice board, a book on a table.
+  scripted too. The screen is native, a `GameScreen` as the reader is, opened by a host command
+  naming its style and the container. `Container`'s `open` becomes a `derived` field (PAN125),
+  `showing(self)`, a native memo true while the screen shows this container, so the lid stays open
+  as long as the screen does, the screen never writes a script's field, as faery's wrote the
+  container's `open` ([faery.md](faery.md), Aspects), and a game saved with the screen up never
+  loads an open chest; a corpse reads it with no lid. It opens once `SceneryAnimations` reports the
+  lid's clip done, not after faery's fixed `openDelay`, which needs that event. PAN78, Signs and
+  books, in lettered parts: things to read. The frames are in `assets/modals/books/` and the first
+  documents in `assets/documents/`. A carried book waits on PAN150's items, so until then a document
+  is read off scenery: a lectern, a notice board, a book on a table.
 
 - **PAN78b Documents.** The text is a Markdown file (D143, `*.doc.md` in `assets/documents/`), not
   an exemplar, loaded as an asset and checked by `cargo test` on the documents already there: `#`
@@ -591,31 +592,38 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     the hold's loops; a varying count, if wanted, is a hold drawn from a range as the pose starts.
   - Proved: the clip's sound once, on the lab's smith working its anvil with `WorkAnvil`, hammer and
     tongs; Poul's day by the author in Tambry.
-- **PAN134b Priorities and conditions.** Several trees on an actor, run in R47's priority bands,
-  `GoalPriority` a component on a tree's root, since priority means nothing below it (one elsewhere
-  is reported when the tree spawns; SAGA already rejects it as it compiles); a goal's `when`, at any
-  depth, a reactive formula, skipped while false and restarted when it turns true (R50); and a
-  higher goal pre-empting a lower one's body action. Packages already compile both fields, which
-  this spawns, and a task's parameters, which SAGA refuses in a `when` until they reach its formula
-  as arguments. Proved by the guardsman turning to face the player within 2 m, a `FaceToward` leaf,
-  and walking on once they leave: saga.md's first character goal. The lab's first stage's guard,
-  beside an open approach a plan walks the player along. A pre-empted tree is reset, as leaving play
-  resets trees, and starts afresh when it resumes: a worker walks back to its station, faces it and
-  takes its tool up again, where resuming mid-sequence would have it work with the tool put away. A
-  reset Patrol starts at the point nearest the actor rather than its first, so a resumed patrol
-  still goes on to a point near where it stopped (D147, amended); the guardsman's own tree moves
-  onto a Patrol of his path here. Keeping a composite's place across a pre-emption is X186's.
-- **PAN134e Pursue.** *Needs:* PAN134b. A moving target (R52): replanning as it moves 1 m, pace by
-  distance, and getting as near as possible where it cannot be reached. PAN111's henchmen close on
-  the hero with it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd
-  and follower scenarios share.
-- **PAN138a Choose.** *Needs:* PAN134b, PAN134p. PAN171's mechanism, proved without combat:
-  `Choose`, a composite picking one child by its `utility`, a node field and a reactive formula as
-  `when` is, at random among the children within a margin of the best, the roll native and seeded;
-  the chosen child is state on the node, which other actors' formulas read. A station scores higher
-  the nearer it is, and near nothing while someone else works it. Proved on a lab stage of
-  contention alone: two stations and three workers, so one always waits, never two at one station,
-  and a rerun with the same seed picks the same.
+- **PAN134e Pursue.** A moving target (R52): replanning as it moves 1 m, pace by distance, and
+  getting as near as possible where it cannot be reached. PAN111's henchmen close on the hero with
+  it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd and follower
+  scenarios share.
+- **PAN178 Gaze.** An actor turns its head to look at something, not only its body, for drama as
+  much as for life: a guard's eyes following the hero, a speaker looking from one listener to the
+  next. Procedural, not a clip: each frame, after the clips have posed the skeleton and before
+  transforms propagate, the neck and head bones turn part of the way toward the target, clamped to a
+  natural range (yaw about ±70°, pitch about ±30°), at a limited angular speed so the head lags the
+  target as a body's reaction does, and blend back to the clip's pose when the gaze ends.
+  - The API. `FaceToward` gains `head_only: bool`, false by default:
+    `FaceToward { target: player, head_only: true }` turns only the head, satisfied at once and
+    holding the gaze until it is reset, as a scoped goal does ([behavior.md](behavior.md), Scoped
+    goals); without it, the head leads and the body follows past a threshold (about 60°), its turn
+    eased as turns in place are, so small movements of the target move only the head. Underneath, an
+    `ActorGaze { target, head_only }` on the actor, which the goal inserts and its exit removes, and
+    which cutscenes and dialogue can set without a goal. The target is an entity, looked at at its
+    eye height where it has one, or a point.
+  - Which bones turn is the species' (`ClipNames` names its clips; a counterpart names its neck and
+    head), a species without them turning its body only.
+  - Settled in the chunk: whether the gaze is a lane of its own beside PAN120c's Body and Voice, so
+    a guard watches the player while his patrol walks on rather than pre-empting it.
+  - Proved on the lab's path actor: its head follows the player walking slowly round it, the body
+    turning only past the threshold; checked by eye in a plan screenshot, the head's angle against
+    the player's by the plan.
+- **PAN138a Choose.** *Needs:* PAN134p. PAN171's mechanism, proved without combat: `Choose`, a
+  composite picking one child by its `utility`, a node field and a reactive formula as `when` is, at
+  random among the children within a margin of the best, the roll native and seeded; the chosen
+  child is state on the node, which other actors' formulas read. A station scores higher the nearer
+  it is, and near nothing while someone else works it. Proved on a lab stage of contention alone:
+  two stations and three workers, so one always waits, never two at one station, and a rerun with
+  the same seed picks the same.
 - **PAN138b Workstation state and tools.** *Needs:* PAN138a. The time since a station was worked is
   state on its `Workstation`, which `UseFixture` sets as its work ends: the first goal that writes
   state (R52's mutate state), as an effect field, and a score's second term, the longer the higher.
@@ -858,13 +866,13 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   aspects, or shares them with things that do". A carried book or notice adds `Item` to `Readable`'s
   `for` list (D157).
 
-- **PAN120a Dialogue.** *Needs:* PAN134b. Dialogue sets, in [dialogue.md](dialogue.md)'s text format
-  (D143), checked as they load, and a native conversation controller on faery's rules
-  ([behavior.md](behavior.md), Behavior packages), shown as a bare list of the actor's line and the
-  options until PAN120d's screen. The list always offers a way out, which a set shadows by `id`, as
-  `Guardsman.Lunch` does: in faery the exit came from whichever set held a `goodbye` (one in
-  `village.json`), so a conversation could lose its exit with no error. A Talk interaction on an
-  actor (D114), its effect a host command that asks the actor to talk. The actor's `Converse` tree
+- **PAN120a Dialogue.** Dialogue sets, in [dialogue.md](dialogue.md)'s text format (D143), checked
+  as they load, and a native conversation controller on faery's rules ([behavior.md](behavior.md),
+  Behavior packages), shown as a bare list of the actor's line and the options until PAN120d's
+  screen. The list always offers a way out, which a set shadows by `id`, as `Guardsman.Lunch` does:
+  in faery the exit came from whichever set held a `goodbye` (one in `village.json`), so a
+  conversation could lose its exit with no error. A Talk interaction on an actor (D114), its effect
+  a host command that asks the actor to talk. The actor's `Converse` tree
   ([behavior.md](behavior.md), Format), `when` asked, puts away what it holds, faces the player, and
   runs `Conversation`, a native scoped goal that makes it the one speaking, opens the screen,
   gestures while it is open, and ends its part however the conversation ends. Being the one speaking
@@ -881,12 +889,12 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   sarcophagus near the guardsman. Settled in the chunk: whether a quest is JSON with embedded
   formulas, as faery's were and as json-schema completion serves, or a SAGA module; whether taking
   the lunch uses PAN106's container screen or a plain Take; and X123, whose gate this quest meets.
-- **PAN120c Remarks and topics.** *Needs:* PAN104d, PAN120a. A remark is a `Speak` goal, not a
-  `RemarkSet` with weights in JSON: the guardsman's remark tree runs as he passes the player (the
-  `proximity` memo, a cooldown after each line), picks a line by SAGA logic, a seeded roll, and
-  speaks it on the remark line of the bottom stack (Game UI, above). The lines stay in JSON, by id,
-  for localization (X77), each with the topic it teaches; the topics the player knows unlock
-  dialogue options ("You mentioned a festival?").
+- **PAN120c Remarks and topics.** *Needs:* PAN120a. A remark is a `Speak` goal, not a `RemarkSet`
+  with weights in JSON: the guardsman's remark tree runs as he passes the player (the `proximity`
+  memo, a cooldown after each line), picks a line by SAGA logic, a seeded roll, and speaks it on the
+  remark line of the bottom stack (Game UI, above). The lines stay in JSON, by id, for localization
+  (X77), each with the topic it teaches; the topics the player knows unlock dialogue options ("You
+  mentioned a festival?").
   - Lanes: an actor's goals run in two, Body and Voice, each choosing its own highest enabled root,
     so a guard remarks on his patrol and a maid at her chores. A speech is an action of its own,
     beside the body's. A root's lane follows from its leaves, Body over Voice, so a tree alternating

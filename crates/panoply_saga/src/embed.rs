@@ -2,6 +2,7 @@
 //! string and compiled as the asset loads.
 
 use std::{
+    any::TypeId,
     fmt, io,
     marker::PhantomData,
     sync::{
@@ -13,15 +14,17 @@ use std::{
 use bevy::{
     ecs::{entity::Entity, world::World},
     log::error,
+    math::Vec3,
     reflect::{
         CreateTypeData, PartialReflect, Reflect, ReflectSerialize, TypePath, TypeRegistration,
+        std_traits::ReflectDefault,
         TypeRegistry, Typed, serde::ReflectDeserializerProcessor,
     },
 };
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    ExprType, HostState, NoImports, ScriptModule, ScriptVm, TrackingScope, VMError,
+    ExprType, FromSlots, HostState, NoImports, ScriptModule, ScriptVm, TrackingScope, VMError,
     compiler::{compile_formula, format_error, format_span},
     reactive::MemoTable,
     scripted::AspectDecl,
@@ -40,15 +43,19 @@ struct FormulaCell {
 
 type CompiledCell = Arc<FormulaCell>;
 
-/// A formula returning a `T`, embedded in an asset. Its compiled form is shared by every clone.
+/// A formula returning a `T`. Its compiled form is shared by every clone.
 ///
-/// Only a loader that deserializes through a [`FormulaQueue`] can read one, so that every
-/// formula in an asset compiles as the asset loads.
+/// One embedded in an asset is a module of its own, whose [`ScriptModule::DEFAULT`] function it
+/// runs. Only a loader that deserializes through a [`FormulaQueue`] can read one, so that every
+/// formula in an asset compiles as the asset loads. One written in a module, as a goal's `when`
+/// is, is a function of that module ([`Formula::in_module`]).
 #[derive(Reflect)]
-#[reflect(opaque, Clone, Debug, Serialize, Formula)]
+#[reflect(opaque, Clone, Debug, Default, Serialize, Formula)]
 pub struct Formula<T: Typed + TypePath + Send + Sync> {
     source: Arc<str>,
     compiled: CompiledCell,
+    /// The index of the function it runs in its module; `None` for `DEFAULT`.
+    function: Option<usize>,
     result: PhantomData<fn() -> T>,
 }
 
@@ -58,6 +65,19 @@ impl<T: Typed + TypePath + Send + Sync> Formula<T> {
         Self {
             source: source.into(),
             compiled: Arc::default(),
+            function: None,
+            result: PhantomData,
+        }
+    }
+
+    /// The formula that is function `index` of `module`, written as `source`.
+    pub fn in_module(module: Arc<ScriptModule>, index: usize, source: impl Into<Arc<str>>) -> Self {
+        let compiled = CompiledCell::default();
+        let _ = compiled.result.set(Ok(module));
+        Self {
+            source: source.into(),
+            compiled,
+            function: Some(index),
             result: PhantomData,
         }
     }
@@ -82,15 +102,17 @@ fn compile_error(cell: &FormulaCell) -> Option<&str> {
     cell.result.get()?.as_ref().err().map(|message| &**message)
 }
 
-impl Formula<bool> {
+impl<T> Formula<T>
+where
+    T: Typed + TypePath + Send + Sync + for<'a> FromSlots<'a>,
+{
     /// The formula's value with `owner` as `self`. `None` if it did not compile or its evaluation
     /// failed, as on an entity without a component it reads; a failure is logged the first time.
-    pub fn evaluate(&self, world: &World, host: &HostState, owner: Entity) -> Option<bool> {
-        let module = self.module()?;
+    pub fn evaluate(&self, world: &World, host: &HostState, owner: Entity) -> Option<T> {
         let mut tracking = TrackingScope::default();
         let mut vm = ScriptVm::new(world, host, &mut tracking);
         vm.set_owner(owner);
-        self.finish(vm.run_as::<bool>(module, ScriptModule::DEFAULT), owner)
+        self.run(vm, owner)
     }
 
     /// As [`Formula::evaluate`], for a cell: its reads recorded in `tracking`, and its memos
@@ -102,15 +124,23 @@ impl Formula<bool> {
         owner: Entity,
         tracking: &mut TrackingScope,
         memos: &mut MemoTable,
-    ) -> Option<bool> {
-        let module = self.module()?;
+    ) -> Option<T> {
         let mut vm = ScriptVm::new(world, host, tracking);
         vm.set_owner(owner).set_memos(memos);
-        self.finish(vm.run_as::<bool>(module, ScriptModule::DEFAULT), owner)
+        self.run(vm, owner)
+    }
+
+    fn run<'w>(&'w self, mut vm: ScriptVm<'w, '_>, owner: Entity) -> Option<T> {
+        let module = self.module()?;
+        let result = match self.function {
+            Some(index) => vm.run_index_as::<T>(module, index),
+            None => vm.run_as::<T>(module, ScriptModule::DEFAULT),
+        };
+        self.finish(result, owner)
     }
 
     /// The value of an evaluation, or `None` for a failure, logged the first time.
-    fn finish(&self, result: Result<bool, VMError>, owner: Entity) -> Option<bool> {
+    fn finish(&self, result: Result<T, VMError>, owner: Entity) -> Option<T> {
         let module = self.module()?;
         let failure = match result {
             Ok(value) => return Some(value),
@@ -156,8 +186,16 @@ impl<T: Typed + TypePath + Send + Sync> Clone for Formula<T> {
         Self {
             source: self.source.clone(),
             compiled: self.compiled.clone(),
+            function: self.function,
             result: PhantomData,
         }
+    }
+}
+
+/// An empty formula, never compiled: what a goal's formula field holds until its tree spawns.
+impl<T: Typed + TypePath + Send + Sync> Default for Formula<T> {
+    fn default() -> Self {
+        Self::uncompiled("")
     }
 }
 
@@ -171,6 +209,44 @@ impl<T: Typed + TypePath + Send + Sync> Serialize for Formula<T> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(&self.source)
     }
+}
+
+/// What a field of type `type_id` returns, if it is one of the [`Formula`] types a goal may take
+/// as a field.
+pub(crate) fn goal_formula_result(type_id: TypeId) -> Option<ExprType> {
+    fn result<T: Typed + TypePath + Send + Sync>(type_id: TypeId) -> Option<ExprType> {
+        (type_id == TypeId::of::<Formula<T>>()).then(|| ExprType::from_type_info(T::type_info()))
+    }
+    result::<bool>(type_id)
+        .or_else(|| result::<Entity>(type_id))
+        .or_else(|| result::<f32>(type_id))
+        .or_else(|| result::<Vec3>(type_id))
+}
+
+/// Sets `field`, one of the [`Formula`] types a goal may take as a field, to function `index` of
+/// `module`. False if it is none of them.
+pub fn set_goal_formula(
+    field: &mut dyn PartialReflect,
+    module: &Arc<ScriptModule>,
+    index: usize,
+    source: &str,
+) -> bool {
+    fn set<T: Typed + TypePath + Send + Sync>(
+        field: &mut dyn PartialReflect,
+        module: &Arc<ScriptModule>,
+        index: usize,
+        source: &str,
+    ) -> bool {
+        let Some(formula) = field.try_downcast_mut::<Formula<T>>() else {
+            return false;
+        };
+        *formula = Formula::in_module(module.clone(), index, source);
+        true
+    }
+    set::<bool>(field, module, index, source)
+        || set::<Entity>(field, module, index, source)
+        || set::<f32>(field, module, index, source)
+        || set::<Vec3>(field, module, index, source)
 }
 
 /// Type data for every [`Formula`] type: what it returns, and how to make one.
@@ -188,6 +264,7 @@ impl<T: Typed + TypePath + Send + Sync> CreateTypeData<Formula<T>> for ReflectFo
                 Box::new(Formula::<T> {
                     source,
                     compiled,
+                    function: None,
                     result: PhantomData,
                 })
             },

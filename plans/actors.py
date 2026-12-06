@@ -19,11 +19,12 @@ its swing, and an opened gate lets it through. Facing the wall switch shows Use,
 state the interaction writes. Facing the goal lab's signpost shows Read, and E opens the reader
 on its two lines, which Escape closes. Facing the skirmisher shows Attack, and four blows of E kill it.
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
-`proximity`, and raises them as it leaves. The lair's test guardsman walks round his path's
-corners in play, posing at two, as his goals say, holds still while editing, and is back where he
-was placed when play ends. The goal lab's path actor opens the door of its pen on its route, goes
-through and shuts it behind, then walks its square and, at the corner by the sign, faces the sign
-and waits. The lab's smith works at the nearer side of its anvil and is not pushed while it works;
+`proximity`, and raises them as it leaves. The lair's test guardsman patrols his path in play,
+posing at its end, as his goals say, holds still while editing, and is back where he was placed
+when play ends. The goal lab's path actor opens the door of its pen on its route, goes through
+and shuts it behind, then walks its square and, at the corner by the sign, faces the sign and
+waits. Approached within 2 m on its square, it stops and faces the player, and once the player
+leaves, walks on to the end of its leg. The lab's smith works at the nearer side of its anvil and is not pushed while it works;
 its cook, sent nearer its pot than anyone can stand, stays put. A click on the ground sends the player there by a route. In a house, in
 play,
 the floor above is cut away (R15).
@@ -39,8 +40,9 @@ not the file's default materials; the hair, outlined, sits on the head. Its hair
 in the view's center facing away from the camera; in `slope.png`, at the foot of the hill's
 face. In `creatures.png` (kreekin, feral dogs, bears, bandits; the alpha dog and the black bear
 larger than the rest), `townsfolk.png` and `avatars.png`, each group's actors face as placed.
-In `guard.png`, the guardsman poses at his path's far corner; in `lab_path.png`, the lab's path
-actor faces the signpost from the square's corner; in `lab_fixture.png`, the lab's smith works
+In `guard.png`, the guardsman poses at his path's last corner; in `lab_path.png`, the lab's path
+actor faces the signpost from the square's corner; in `lab_face.png`, it faces the player who
+stopped it on its square; in `lab_fixture.png`, the lab's smith works
 at its anvil's west side.
 """
 
@@ -129,6 +131,7 @@ LAB_PATH_ACTOR = [6.0, 0.0, 212.5]
 LAB_DOOR = [2.5, 0.0, 215.5]
 LAB_CORNER = [11.5, 0.0, 217.5]
 LAB_SECOND = [1.5, 0.0, 207.5]
+LAB_THIRD = [11.5, 0.0, 207.5]
 LAB_SIGN = [13.66, 0.0, 216.05]
 # The offset of `WoodenSignPost`'s collider, its post, from the sign's origin.
 SIGN_POST = [-0.3, 0.0, -0.05]
@@ -1022,10 +1025,11 @@ def check_spears(driver):
 def check_guard_travels(driver):
     """The test guardsman's goals, his package's tree in `behaviors/playground.saga`, which
     `panoply.goal_trees` dumps with its source lines: while editing he holds still; in play he
-    walks to each corner of his path in turn, by a route (`RouteTo`), posing at the second and the
-    fourth, and round to the first again; back in editing he stands where he was placed, with no
-    route or pose. The order of goals, and arrival, are checked by `cargo test`. Checked by eye in
-    `guard.png`: he poses at the path's far corner."""
+    patrols his path (`Patrol`), from the end of the leg nearest where he stands, the second
+    corner, by a route (`RouteTo`), poses at its end, and starts again from the first corner; back
+    in editing he stands where he was placed, with no route or pose. The order of goals, and
+    arrival, are checked by `cargo test`. Checked by eye in `guard.png`: he poses at the path's
+    last corner."""
     guard = "Actor:playground.guard.test"
 
     def clip():
@@ -1036,14 +1040,21 @@ def check_guard_travels(driver):
         return driver.get(guard, MOTION)["position"]
 
     def reach(index):
+        """Past corner `index`: the path's last point is walked to; any other is rounded, inside
+        it (D147), and passed once his route heads for the next."""
         corner = GUARD_CORNERS[index]
+        last = index == len(GUARD_CORNERS) - 1
+        after = GUARD_CORNERS[(index + 1) % len(GUARD_CORNERS)]
 
         def there():
             at = position()
             route = component(driver, guard, ROUTE_TO)
-            return flat_distance(at, corner) < 0.3, lambda: f"at {at}, route {route}"
+            if last:
+                return flat_distance(at, corner) < 0.3, lambda: f"at {at}, route {route}"
+            on = route is not None and flat_distance(route["goal"], after) < 0.1
+            return on, lambda: f"at {at}, route {route}"
 
-        driver.wait(there, f"the guardsman at corner {index}, {corner}", {"seconds": 15})
+        driver.wait(there, f"the guardsman past corner {index}, {corner}", {"seconds": 15})
 
     def pose():
         driver.wait(lambda: (clip() is not None, "no pose"), "the guardsman to pose", {"seconds": 5})
@@ -1068,17 +1079,16 @@ def check_guard_travels(driver):
     assert "@ behaviors/playground.saga:" in trees, f"no source lines in {trees!r}"
 
     driver.mode("Play")
-    reach(0)
     reach(1)
+    reach(2)
+    reach(3)
     pose()
     driver.seconds(1)
     state = driver.get(f"{guard}/HumanoidArmature", STATE)
     assert state == "Pose", f"the guardsman's skeleton is in {state}, not Pose"
     driver.screenshot("guard")
-    reach(2)
-    reach(3)
-    pose()
     reach(0)
+    reach(1)
 
     driver.mode("Edit")
     driver.frames(5)
@@ -1100,15 +1110,19 @@ def door_open(driver, door):
 
 
 def check_lab_path(driver):
-    """The goal lab's path actor, its tree in `panoply_goals`: in play it patrols
-    `lab.path.square`, its route to the path's first point leaving its pen by the shut door, which
-    it stops at, opens (`DoorWork`), goes through and shuts behind it. It rounds the path's corners
+    """The goal lab's path actor, its package `PathWalker` in `behaviors/playground.saga`: in play
+    it patrols `lab.path.square`, its route to the path leaving its pen by the shut door, which it
+    stops at, opens (`DoorWork`), goes through and shuts behind it. It rounds the path's corners
     without stopping, and at its last point, by the sign, turns to face the sign (`LookAt`) and
     stands there with no route or pose (`Wait`), woken by its wake rather than an action's end,
-    then goes round again. Its goals' order, the wake, the door's stops and the work at them are
-    checked by `cargo test`. Checked by eye in `lab_door.png`: the actor at the door, reaching, the
-    leaf swinging open; in `lab_path.png`: the actor at the square's corner, facing the signpost;
-    and in `lab_patrol.png`: the actor beginning to round a corner, on an arc inside it."""
+    then goes round again. The player dropped beside its path within 2 m of it, a `when`'s
+    `proximity`, it stops and faces the player (`FaceToward`), a higher tree pre-empting its
+    patrol; once the player has gone, it walks on to the end of the leg it was on. Its goals'
+    order, the wake, pre-emption, the door's stops and the work at them are checked by
+    `cargo test`. Checked by eye in `lab_door.png`: the actor at the door, reaching, the leaf
+    swinging open; in `lab_path.png`: the actor at the square's corner, facing the signpost; in
+    `lab_patrol.png`: the actor beginning to round a corner, on an arc inside it; and in
+    `lab_face.png`: the actor stopped on its leg, facing the player."""
 
     driver.mode("Edit")
     driver.goto(LAB_CORNER, 16.0, azimuth=math.pi)
@@ -1200,6 +1214,35 @@ def check_lab_path(driver):
 
     driver.wait(round_corner, "the path actor round the square's corner", {"seconds": 30})
     assert min(speeds) > 0, f"the path actor stopped at the corner: speeds {speeds}"
+
+    # The player dropped ahead of it on its leg, beside the path: it stops within 2 m and faces
+    # the player, its patrol pre-empted.
+    on_leg = motion()["position"]
+    player_at = [on_leg[0] + 2.5, 0.2, LAB_SECOND[2] + 1.2]
+    place(driver, player_at)
+
+    def facing_player():
+        now = motion()
+        player = driver.get("Actor", MOTION)["position"]
+        toward = math.atan2(player[0] - now["position"][0], player[2] - now["position"][2])
+        off = angle_between(now["facing"], toward)
+        route = component(driver, LAB_ACTOR, ROUTE_TO)
+        return route is None and abs(off) < 0.35, lambda: f"{off:.3f} rad off, route {route}"
+
+    driver.wait(facing_player, "the path actor to stop and face the player", {"seconds": 10})
+    stopped = motion()["position"]
+    assert flat_distance(stopped, player_at) < 2.1, f"stopped at {stopped}, far from the player"
+    driver.screenshot("lab_face")
+
+    # The player gone, it walks on to the end of its leg, not back to the path's start.
+    place(driver, LAB_PLAYER)
+
+    def walks_on():
+        route = component(driver, LAB_ACTOR, ROUTE_TO)
+        goal = route and route["goal"]
+        return bool(goal) and flat_distance(goal, LAB_THIRD) < 0.1, lambda: f"route {route}"
+
+    driver.wait(walks_on, "the path actor to walk on along its leg", {"seconds": 10})
     # A second lap, to the sign again.
     driver.wait(at_corner, "the path actor at the corner by the sign again", {"seconds": 60})
     driver.wait(facing_sign, "the path actor to face the sign again", {"seconds": 5})

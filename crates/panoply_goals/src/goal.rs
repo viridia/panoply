@@ -3,11 +3,13 @@
 use bevy::prelude::*;
 use panoply_actors::{ActionFailed, ActionFinished, ActorIntent, PlayClip, RouteTo, TurnTo};
 use panoply_core::{screen_open, GameMode};
+use panoply_saga::Reactions;
 
 use crate::{
     node_fields::{after_node, before_node, reset_node_fields, BeforeNode},
     package::node_label,
     random::weight_problems,
+    GoalPriority, GoalWhen, GoalWhenState,
 };
 
 /// The root of a goal tree, and the actor whose goal it is. The tree despawns with the actor.
@@ -46,6 +48,13 @@ pub enum GoalOutcome {
     Act(BodyAction),
     /// Unavailable for now, which is not an error: its parent passes over it.
     Skipped,
+}
+
+impl GoalOutcome {
+    /// The goal is under way: it acts, or waits for its action or a wake.
+    pub fn running(&self) -> bool {
+        matches!(self, Self::Act(_) | Self::Waiting)
+    }
 }
 
 /// A body action a goal asks of its actor (R43).
@@ -232,8 +241,25 @@ fn playing(world: &World) -> bool {
         .is_some_and(|mode| *mode.get() == GameMode::Play)
 }
 
-/// Evaluates each of `actor`'s trees, and takes the action one asks for. While a screen is open,
-/// it waits for the screen to close, as a wake due at once.
+/// The root of the tree that last ran an actor's body: the first of its trees, by priority, whose
+/// evaluation acted or waited.
+#[derive(Component, Reflect, Debug, Clone, Copy, PartialEq)]
+#[reflect(Component)]
+pub struct ActiveGoal(pub Entity);
+
+/// The tree rooted here has failed, and been reported; gone as the tree resets.
+#[derive(Component, Debug)]
+pub(crate) struct GoalFailed;
+
+/// The priority of the tree rooted at `root`.
+fn priority(world: &World, root: Entity) -> GoalPriority {
+    world.get::<GoalPriority>(root).copied().unwrap_or_default()
+}
+
+/// Evaluates `actor`'s trees from the highest priority down, until one acts or waits, and takes
+/// the action it asks for. A tree that ran before and has lost to another is pre-empted: the
+/// actor's action stops and the tree resets, to start afresh when it next wins. While a screen is
+/// open, evaluation waits for the screen to close, as a wake due at once.
 fn evaluate_goals(world: &mut World, actor: Entity) {
     if !playing(world) {
         return;
@@ -248,18 +274,52 @@ fn evaluate_goals(world: &mut World, actor: Entity) {
         return;
     }
     entity.remove::<GoalWake>();
-    for root in roots(world, actor) {
+    let mut roots = roots(world, actor);
+    // Stable, so trees in one band keep their order.
+    roots.sort_by_key(|&root| std::cmp::Reverse(priority(world, root)));
+    let mut winner = None;
+    let mut evaluated = Vec::new();
+    for root in roots {
+        evaluated.push(root);
         let outcome = GoalContext { world, actor }.evaluate(root);
         match outcome {
             GoalOutcome::Act(action) => {
-                if let Ok(mut actor) = world.get_entity_mut(actor) {
-                    action.take(&mut actor);
+                winner = Some((root, Some(action)));
+                break;
+            }
+            GoalOutcome::Waiting => {
+                winner = Some((root, None));
+                break;
+            }
+            // Reported as it fails, not at each evaluation it stays failed.
+            GoalOutcome::Failed if !world.entity(root).contains::<GoalFailed>() => {
+                warn!("Goal {} of actor {actor} failed", node_label(world, root));
+                world.entity_mut(root).insert(GoalFailed);
+            }
+            GoalOutcome::Failed | GoalOutcome::Satisfied | GoalOutcome::Skipped => {}
+        }
+    }
+    // The tree that ran last is pre-empted if a tree above it won. One evaluated and not running
+    // ended, or was skipped, on its own; one despawned went with its package.
+    let active = world.get::<ActiveGoal>(actor).map(|active| active.0);
+    if let Some(lost) = active.filter(|active| !evaluated.contains(active)) {
+        if world.get_entity(lost).is_ok() {
+            debug!("Goal {} of actor {actor} pre-empted", node_label(world, lost));
+            BodyAction::stop(&mut world.entity_mut(actor));
+            GoalContext { world, actor }.reset(lost);
+        }
+    }
+    if let Ok(mut entity) = world.get_entity_mut(actor) {
+        match winner {
+            Some((root, action)) => {
+                entity.insert(ActiveGoal(root));
+                if let Some(action) = action {
+                    action.take(&mut entity);
                 }
             }
-            GoalOutcome::Failed => {
-                warn!("Goal {} of actor {actor} failed", node_label(world, root));
+            None => {
+                entity.remove::<ActiveGoal>();
             }
-            GoalOutcome::Satisfied | GoalOutcome::Waiting | GoalOutcome::Skipped => {}
         }
     }
     // An actor walks on from a corner it rounded (`RouteTo::then`) until its next route comes; if
@@ -283,11 +343,71 @@ pub(crate) fn evaluate_new_tree(
     let root = insert.entity;
     if let Ok(&GoalOf(actor)) = roots.get(root) {
         commands.queue(move |world: &mut World| {
-            for problem in weight_problems(world, root) {
+            let problems = weight_problems(world, root)
+                .into_iter()
+                .chain(priority_problems(world, root));
+            for problem in problems.collect::<Vec<_>>() {
                 warn!("{problem}, in the tree of actor {actor}");
             }
             evaluate_goals(world, actor);
         });
+    }
+}
+
+/// The nodes under `root` that carry a priority, which means nothing below a tree's root.
+pub(crate) fn priority_problems(world: &World, root: Entity) -> Vec<String> {
+    fn walk(world: &World, node: Entity, out: &mut Vec<String>) {
+        for child in subgoals(world, node) {
+            if world.get::<GoalPriority>(child).is_some() {
+                out.push(format!(
+                    "Goal {} has a priority, which only a tree's root takes",
+                    node_label(world, child)
+                ));
+            }
+            walk(world, child, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(world, root, &mut out);
+    out
+}
+
+/// The actor whose tree holds `node`, found up its tree.
+fn actor_of(world: &World, mut node: Entity) -> Option<Entity> {
+    loop {
+        if let Some(&GoalOf(actor)) = world.get::<GoalOf>(node) {
+            return Some(actor);
+        }
+        node = world.get::<SubgoalOf>(node)?.0;
+    }
+}
+
+/// Evaluates the trees of each actor a `when` of which has changed since it was last seen, after
+/// the reaction pass has brought the cells up to date. Every `when` is looked at, evaluated or
+/// not, so one in a tree that is not running never wakes its actor twice for one change.
+pub(crate) fn wake_on_when(world: &mut World) {
+    if !playing(world) || screen_open(world) || !world.contains_resource::<Reactions>() {
+        return;
+    }
+    let mut changed = Vec::new();
+    let mut whens = world.query::<(Entity, &GoalWhen, &mut GoalWhenState)>();
+    world.resource_scope(|world, reactions: Mut<Reactions>| {
+        for (node, when, mut state) in whens.iter_mut(world) {
+            let value = reactions.value(when.cell);
+            if value != state.seen {
+                state.seen = value;
+                changed.push(node);
+            }
+        }
+    });
+    let mut actors: Vec<Entity> = changed
+        .into_iter()
+        .filter_map(|node| actor_of(world, node))
+        .collect();
+    actors.sort();
+    actors.dedup();
+    for actor in actors {
+        evaluate_goals(world, actor);
     }
 }
 
@@ -339,7 +459,7 @@ pub(crate) fn stop_goals(world: &mut World) {
     for actor in actors_with_goals(world) {
         let mut entity = world.entity_mut(actor);
         BodyAction::stop(&mut entity);
-        entity.remove::<GoalWake>();
+        entity.remove::<(GoalWake, ActiveGoal)>();
         for root in roots(world, actor) {
             GoalContext { world, actor }.reset(root);
         }

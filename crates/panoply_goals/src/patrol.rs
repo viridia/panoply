@@ -12,7 +12,8 @@ use crate::{
 /// Go round the points of `path`, a `MarkerPath` fixture in the actor's precinct by its label, in
 /// order, at `pace`: a route to each in turn, rounding the corners between. Satisfied at the last
 /// point; failed if a route to one fails. The point it is heading for is its state, so it goes on
-/// from there however its route ends, and starts at the first only when reset.
+/// from there however its route ends. Reset, it starts at the end of the leg nearest the actor,
+/// or at the first point if the actor stands at the last (D147).
 #[derive(Component, Reflect, Debug, Clone, Default)]
 #[reflect(Component, Default)]
 #[require(PatrolState, GoalEval = GoalEval::of::<Patrol>())]
@@ -32,6 +33,9 @@ pub struct PatrolState {
     pub started: bool,
     /// It has reported its path missing.
     pub reported: bool,
+    /// `next` has been chosen, from where the actor stood when it started (`start_point`), or as
+    /// the first point if it did not stand yet.
+    pub placed: bool,
 }
 
 impl Goal for Patrol {
@@ -62,6 +66,12 @@ impl Goal for Patrol {
             .map(|motion| (motion.position, motion.facing));
         let mut next = state.next;
         let mut started = state.started;
+        // Placed once, at its first evaluation since a reset: an actor not standing yet, with no
+        // position, starts at the first point, and the route asked for it is never re-aimed.
+        let placed = true;
+        if let (false, Some((position, _))) = (state.placed, motion) {
+            next = start_point(&points, position);
+        }
         // Past each point reached, or each corner rounded on the way on.
         while let (Some(&point), Some((position, facing))) = (points.get(next), motion) {
             let then = points.get(next + 1).copied();
@@ -101,7 +111,35 @@ impl Goal for Patrol {
         if let Some(mut state) = cx.world.get_mut::<PatrolState>(node) {
             state.next = next;
             state.started = started;
+            state.placed = placed;
         }
         outcome
+    }
+}
+
+/// The point a patrol starts at from `position`: the end of the leg nearest it, across the
+/// ground, so a patrol resumed after a pre-emption goes on near where it stopped, never back. An
+/// actor short of the nearest leg's start, as one coming to the path from off it, starts at that
+/// start. At the last point already, it starts again from the first, so a looping patrol walks
+/// its next lap.
+fn start_point(points: &[Vec3], position: Vec3) -> usize {
+    let flat = position.xz();
+    let nearest = points
+        .windows(2)
+        .enumerate()
+        .map(|(leg, ends)| {
+            let (a, b) = (ends[0].xz(), ends[1].xz());
+            let along = (flat - a).dot(b - a) / (b - a).length_squared().max(f32::EPSILON);
+            let distance = flat.distance(a.lerp(b, along.clamp(0.0, 1.0)));
+            (distance, if along <= 0.0 { leg } else { leg + 1 })
+        })
+        .min_by(|(a, _), (b, _)| a.total_cmp(b))
+        .map_or(0, |(_, point)| point);
+    let at_last = nearest + 1 == points.len()
+        && Destination::at(points[nearest]).reached_from(position);
+    if at_last {
+        0
+    } else {
+        nearest
     }
 }

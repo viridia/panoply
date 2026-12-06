@@ -200,6 +200,6 @@ pub(crate) fn goto_player(
 }
 
 /// The signed angle from `from` to `to`, in (-PI, PI].
-pub(crate) fn angle_between(from: f32, to: f32) -> f32 {
+pub fn angle_between(from: f32, to: f32) -> f32 {
     PI - (from - to + PI).rem_euclid(2.0 * PI)
 }

@@ -56,9 +56,17 @@ pub(crate) fn find_marker<M: Component + Clone>(
     Some((found.position, marker))
 }
 
-/// What a goal on `node` does while its marker, a `kind` labelled `label`, is missing: a
-/// precinct's scenery takes its aspects a little after it spawns, so it reports it, once, as
-/// `reported` remembers, and looks again in a while.
+/// How long a goal's marker may be missing, in seconds, before the goal reports it: a precinct's
+/// scenery takes its aspects a little after it spawns, so a first miss is no mistake.
+const MARKER_PATIENCE: f64 = 3.0;
+
+/// When a goal first found its marker missing.
+#[derive(Component, Debug)]
+pub(crate) struct MarkerMissing(f64);
+
+/// What a goal on `node` does while its marker, a `kind` labelled `label`, is missing: it looks
+/// again in a while, and once it has been missing for `MARKER_PATIENCE`, reports it, once, as
+/// `reported` remembers.
 pub(crate) fn await_marker(
     cx: &mut GoalContext,
     node: Entity,
@@ -66,7 +74,15 @@ pub(crate) fn await_marker(
     label: &str,
     reported: &mut bool,
 ) -> GoalOutcome {
-    if !*reported {
+    let now = cx.now();
+    let since = match cx.world.get::<MarkerMissing>(node) {
+        Some(missing) => missing.0,
+        None => {
+            cx.world.entity_mut(node).insert(MarkerMissing(now));
+            now
+        }
+    };
+    if !*reported && now - since >= MARKER_PATIENCE {
         *reported = true;
         warn!(
             "No {kind} labelled {label:?} in actor {}'s precinct, for goal {}",
@@ -74,8 +90,7 @@ pub(crate) fn await_marker(
             node_label(cx.world, node)
         );
     }
-    let wake = cx.now() + MARKER_RETRY;
-    cx.wake_at(wake);
+    cx.wake_at(now + MARKER_RETRY);
     GoalOutcome::Waiting
 }
 

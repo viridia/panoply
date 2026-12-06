@@ -59,7 +59,7 @@ pub use compiler::{
     CompilationError, ModuleResolver, NoImports, compile_formula, compile_module, format_error,
 };
 pub use effect::EffectBuffer;
-pub use embed::{Formula, FormulaQueue, FormulaRef, ReflectFormula};
+pub use embed::{Formula, FormulaQueue, FormulaRef, ReflectFormula, set_goal_formula};
 pub use host::{
     AttributeBuild, FieldKind, GOAL_NODE_FIELDS, HostAttribute, HostGoal, HostState,
     InteractionField, Required,

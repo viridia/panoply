@@ -4,13 +4,13 @@
 use std::sync::Arc;
 
 use bevy::{
-    ecs::{component::Component, world::World},
+    ecs::{component::Component, entity::Entity, world::World},
     math::Vec3,
     reflect::{FromReflect, Reflect},
 };
 use futures_lite::future;
 use panoply_saga::{
-    CompilationError, HostState, NoImports, Required, ScriptModule, compile_module,
+    CompilationError, Formula, HostState, NoImports, Required, ScriptModule, compile_module,
     scripted::{self, GoalNodeDecl, ScriptedFields},
 };
 
@@ -66,6 +66,12 @@ struct Repeat {
 #[derive(Component, Reflect, Default, Debug, PartialEq)]
 struct Idle;
 
+#[derive(Component, Reflect, Default, Debug)]
+struct Face {
+    #[reflect(@Required)]
+    target: Formula<Entity>,
+}
+
 #[derive(Reflect, Debug, PartialEq)]
 enum Band {
     Idle,
@@ -80,6 +86,7 @@ fn host() -> HostState {
     host.add_goal::<Go>("Travel");
     host.add_goal::<Repeat>("Repeat");
     host.add_goal::<Idle>("Idle");
+    host.add_goal::<Face>("Face");
     host.set_goal_priority::<Band>();
     host
 }
@@ -233,7 +240,9 @@ fn a_when_compiles_as_a_formula_of_the_module() {
     )
     .unwrap();
     let decl = &module.aspects()[0];
-    let index = decl.goals[0].when.unwrap();
+    let when = decl.goals[0].when.clone().unwrap();
+    assert_eq!(when.source, "alert && !false");
+    let index = when.index;
     let host = host();
     // It runs on the actor, its package's fields named bare.
     let mut world = World::new();
@@ -245,6 +254,20 @@ fn a_when_compiles_as_a_formula_of_the_module() {
         scripted::insert(&mut world.entity_mut(actor), config);
         assert_eq!(when(&world), Some(alert));
     }
+}
+
+#[test]
+fn a_formula_field_compiles_as_a_function_of_the_module() {
+    let module = compiled(r#"aspect Guard for Actor { goals { Face { target: self } } }"#);
+    let node = &module.aspects()[0].goals[0];
+    let [(field, formula)] = node.formulas.as_slice() else {
+        panic!("{:?}", node.formulas);
+    };
+    assert_eq!((field.as_str(), formula.source.as_str()), ("target", "self"));
+    let mut world = World::new();
+    let actor = world.spawn_empty().id();
+    let target = Formula::<Entity>::in_module(module.clone(), formula.index, "self");
+    assert_eq!(target.evaluate(&world, &host(), actor), Some(actor));
 }
 
 /// The same module, `Bad`'s goals `goals`, with an aspect beside it that compiles.
@@ -313,8 +336,14 @@ fn an_error_disables_only_its_aspect() {
         (
             "task T(a: bool) { Idle { when: a } }",
             "T { a: true }",
-            "Not supported yet: a task's parameters in a when",
+            "Not supported yet: a task's parameters in a formula",
         ),
+        (
+            "task T(a: bool) { Face { target: a } }",
+            "T { a: true }",
+            "Not supported yet: a task's parameters in a formula",
+        ),
+        ("", "Face { target: true }", "Cannot assign type bool to Entity"),
     ];
     for (tasks, goals, message) in cases {
         let src = with_good(tasks, goals);
