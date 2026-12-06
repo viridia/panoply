@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D160.**
+**Next: D161.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -100,12 +100,12 @@ never reused.
   D20 shows only what can be seen through the opening. `spawn_parcels` loads only around the
   main viewpoint (its "including portals" TODO); a portal view needs its own load region, the
   ground under that small frustum out to a distance cap.
-- **D22** Physics stays on `rapier3d`, not `avian3d`. Realms need separate physics worlds (one
-  per realm, `RealmPhysics`), all within one Bevy ECS world, so actors can cross portals without
-  duplicating resources. Avian has one physics world per app; multiple worlds is open as avian
-  issue #935 (needs design; an unmerged prototype gave each world its own `Collisions` and
-  `SpatialQueryPipeline` as components). See X16. The three.js version's physics, read in full,
-  is summarized in [faery.md](faery.md).
+- **D22** Physics stays on `rapier3d`, not `avian3d`. Realms need separate physics worlds (one per
+  realm, `RealmPhysics`), all within one Bevy ECS world, so actors can cross portals without
+  duplicating resources. Avian has one physics world per app; multiple worlds is open as avian issue
+  #935 (needs design; an unmerged prototype gave each world its own `Collisions` and
+  `SpatialQueryPipeline` as components). The three.js version's physics, read in full, is summarized
+  in [faery.md](faery.md).
 - **D23** Panoply's modules were written before a full grasp of ECS, and the three.js version
   was not ECS at all, so parts may be mis-architected. When restoring a module, first review it
   for ECS fit (state in resources or caches that belongs on entities, objects passed between
@@ -127,8 +127,7 @@ never reused.
 - **D25** An aspect type no plugin has registered is skipped with a warning
   (`panoply_exemplar::aspect_list`), not an error that fails the whole catalog or precinct, so
   modules can be restored one at a time (the wall-tile catalog uses portals' `Portal`). Saving such
-  a precinct drops the skipped aspects; see X20. faery's, so dropped, come back with the precinct
-  converter's merge (X69).
+  a precinct drops the skipped aspects; see X20.
 - **D26** No pipeline compiles while scrolling. Bevy 0.20 creates render pipelines
   synchronously on macOS (`bevy_render` `create_pipeline_task`), about 35 ms each, the first
   time a material and mesh-layout combination is drawn. `panoply_render`'s warm-up loads the model folders
@@ -222,24 +221,23 @@ never reused.
   recompiles it in the running game. Shipped builds (no `editor`) do not watch. One
   exception: `FloorNoisyMaterialExt` loads `assets/shaders/floor_noise.wesl` as an asset (the
   app, not a crate, so it hot-reloads through `file_watcher`).
-- **D33** Terrain textures have mipmaps, made by `pipeline.ts` (D7). The PNGs exported from
-  Krita live in `artwork/terrain/textures/` beside their `.kra` sources; the
-  `terrain-textures` target writes `assets/terrain/textures/*.ktx2`: RGBA8, a full mip chain
-  averaged with a 2x2 box filter in linear light (so mips do not darken; edges wrap, since
-  the textures tile), zlib supercompression (Node's built-in `zlib`; Bevy's `zlib` feature).
-  Converter: `pngjs` and `ktx-parse`, written into `pipeline.ts` itself, because overrun runs
-  that one file in a VM and cannot import local modules. Every texture is stored as sRGB,
-  since Bevy loaded the PNGs as sRGB and the shaders were tuned against that, including the
-  water normal map's `- 0.25` (X11); Bevy takes sRGB-ness from `ImageLoaderSettings::is_srgb`,
-  not the file. Loaders use `panoply_terrain::load_tiling_texture` (or `tiling_sampler` in an
-  asset loader): repeat on every axis, linear mip filtering. The shaders no longer wrap UVs
-  with `fract`, which with mips would draw seams where UVs jump; this replaced the disabled
-  `config_textures_modes`, which set `Repeat` on U only and matched a folder no texture was
-  in. Alternatives: Bevy's asset processor (`CompressedImageSaver`) would run a second
-  processor beside overrun, and its block compression is lossy on painted textures; Bevy's
-  `MipGenerationJobs` is for render targets and has no sRGB formats; `sharp` needs native
-  libvips; zstd needs another npm package on Node 18. Size: 6.7 MB of KTX2 for 4.3 MB of PNG.
-  Textures inside glTFs (flora leaves, scenery) still lack mips (X27).
+- **D33** Terrain textures have mipmaps, made by `pipeline.ts` (D7). The PNGs exported from Krita
+  live in `artwork/terrain/textures/` beside their `.kra` sources; the `terrain-textures` target
+  writes `assets/terrain/textures/*.ktx2`: RGBA8, a full mip chain averaged with a 2x2 box filter in
+  linear light (so mips do not darken; edges wrap, since the textures tile), zlib supercompression
+  (Node's built-in `zlib`; Bevy's `zlib` feature). Converter: `pngjs` and `ktx-parse`, written into
+  `pipeline.ts` itself, because overrun runs that one file in a VM and cannot import local modules.
+  Every texture is stored as sRGB, since Bevy loaded the PNGs as sRGB and the shaders were tuned
+  against that, including the water normal map's `- 0.25` (X11); Bevy takes sRGB-ness from
+  `ImageLoaderSettings::is_srgb`, not the file. Loaders use `panoply_terrain::load_tiling_texture`
+  (or `tiling_sampler` in an asset loader): repeat on every axis, linear mip filtering. The shaders
+  no longer wrap UVs with `fract`, which with mips would draw seams where UVs jump; this replaced
+  the disabled `config_textures_modes`, which set `Repeat` on U only and matched a folder no texture
+  was in. Alternatives: Bevy's asset processor (`CompressedImageSaver`) would run a second processor
+  beside overrun, and its block compression is lossy on painted textures; Bevy's `MipGenerationJobs`
+  is for render targets and has no sRGB formats; `sharp` needs native libvips; zstd needs another
+  npm package on Node 18. Size: 6.7 MB of KTX2 for 4.3 MB of PNG. Textures inside glTFs (flora
+  leaves, scenery) lack mips, with no visible cost so far.
 - **D34** Bevy is git main, not releases (supersedes D1): Panoply will not ship before 0.21 (BSN
   assets), and main has what the editor needs (split pane, tabs, tree view, `bevy_inspector`). Every
   repo in the family names it exactly
@@ -286,7 +284,7 @@ never reused.
   items: picking an item closes a menu, and a checkbox takes the focus without closing it, so
   several views toggle in one visit.
 - **D38** Static scenery colliders come from the exemplars' `SceneryColliders` descriptors, not the
-  glTFs (X36). Each precinct has one fixed body at its origin (`Precinct::physics`, removed with the
+  glTFs. Each precinct has one fixed body at its origin (`Precinct::physics`, removed with the
   precinct); not one per tier, since elements are the precinct's children and cutaways (PAN76a) test
   each element anyway. Each element and floor region owns its colliders through
   `panoply_core::OwnedColliders`, an immutable component whose discard hook removes them, so a moved
@@ -1328,8 +1326,8 @@ never reused.
 - **D152** What an NPC or monster wields and what it drops are separate: its wielded items are
   config on its exemplar (the `WieldedItems` aspect), naming its model and its attacks, and its loot
   is authored apart, so a weapon is loot only where its author lists it. Only the player and
-  followers wield from an inventory (X42). The loot dialog shows only what is worth collecting, as
-  the genre does, and a creature can fight with what could never be loot (a branch, claws). Given
+  followers wield from an inventory (PAN182). The loot dialog shows only what is worth collecting,
+  as the genre does, and a creature can fight with what could never be loot (a branch, claws). Given
   up: dropping what a defeated enemy held, and its bags of rusty swords. Reversing it means every
   NPC's wielded items drawn from an inventory, and loot derived from it. (PAN134n)
 - **D153** An actor playing a clip cannot be pushed (`ActorFooting::now`), so a worker stays where
@@ -1359,8 +1357,8 @@ never reused.
   stands where it was, its route kept; the player's input and interaction probe. Clips, particles
   and physics run on, so the scene behind a dialog stays alive. A screen's dialog sets the state as
   it spawns and clears it as it despawns, after fading, unless another screen has replaced it.
-  Rejected: pausing `Time<Virtual>`, which freezes the scene (X184 keeps it for combat). Reversing
-  it means a run condition per held system to remove. (PAN176)
+  Rejected: pausing `Time<Virtual>`, which freezes the scene. Reversing it means a run condition per
+  held system to remove. (PAN176)
 - **D157** Everything read, sign, plaque, book or notice, is one native aspect, `Writing`, holding
   what it says, and one scripted aspect, `Readable`, declaring `read` and requiring `Writing`; the
   kinds are exemplars, and whether one is a fixture or an item is `Readable`'s `for` list. Its
@@ -1389,3 +1387,10 @@ never reused.
   would, its turn clip played slower by the square root of its rate, a leg swinging near its natural
   frequency (X191 for its stride). The head leading the body is PAN178. Reversing the refacing means
   a `TurnTo` that follows an entity, and `FaceToward` waiting on it. (PAN134b)
+- **D160** Exemplars stay in Panoply's own JSON, not BSN assets, because aspects are not components.
+  An override replaces a whole aspect, nearest first, and the editor and the files know an aspect by
+  its key, not its type ([Exemplars.md](Exemplars.md)); BSN holds one component per type and merges
+  patches by field. Encoding exemplars as BSN would mean an in-memory form of Panoply's own,
+  compiled to patches, for no gain over the JSON that D73's merge already saves. BSN asset files
+  still suit the game UI's scenes (X58, X145). Reversing it means converting every catalog and
+  precinct, and a BSN printer that keeps a file's formatting.

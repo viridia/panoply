@@ -3,8 +3,6 @@ use bevy::{
     camera::visibility::RenderLayers, input_focus::InputDispatchPlugin, prelude::*,
     settings::SettingsPlugin, window::ExitCondition,
 };
-// TODO(X5): restore
-// use bevy_inspector_egui::quick::WorldInspectorPlugin;
 use panoply_core::{HudCamera, PanoplyCorePlugin, PrimaryCamera, Realm, ReservedLayers, Viewpoint};
 use panoply_exemplar::ExemplarPlugin;
 use std::f32::consts::PI;
@@ -102,8 +100,6 @@ fn main() {
         PanoplyPortalsPlugin,
         PanoplyParticlesPlugin,
         GameUiPlugin,
-        // TODO(X5): restore
-        // WorldInspectorPlugin::new(),
     ));
 
     // The game's modal, a fork of Bevy's (D155), traps keys as Bevy's does.

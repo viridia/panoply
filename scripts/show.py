@@ -3,7 +3,7 @@
 
     scripts/show.py D12        an entry, with its continuation lines
     scripts/show.py PAN3       a chunk: its roadmap entry, or its changelog line once landed
-    scripts/show.py R29 X5     several at once
+    scripts/show.py R29 X6     several at once
     scripts/show.py --toc D    each entry's first line, for one prefix: D, X, I, R or PAN
 
 The prefixes are xref.py's `LEDGERS` and `CHUNK`. An entry runs from its id to the next line that

@@ -190,7 +190,7 @@ impl NativeAspect for Features {
 /// Items the actor holds as it is placed, as item exemplar paths, each shown on the bone its
 /// `EquipSlot` names: taken up as the aspect is applied, and again as leaving play puts the actor
 /// back.
-/// TODO(X42): replaced by what the actor has equipped from its inventory.
+/// TODO(PAN182): replaced by what the actor has equipped from its inventory.
 #[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
 #[reflect(Aspect, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/sword.png"))]

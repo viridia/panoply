@@ -329,8 +329,8 @@ is Panoply's Rust. Combat timing follows faery's combat clocks (`design/combat.m
 6. **Application and reactions.** *Native:* the buffer applies; `Health` changes, `Chilled` attaches
    with an expiry deadline. *Formula, reactive:* on the next pass the victims' speed cells recompute
    and locomotion reads them; `badly_hurt(ally)` flips for one victim, waking the healer's goal;
-   threat from the damage retargets the party's AI. *Native:* hit reactions (X108), damage numbers,
-   a frost tint from the status. A death wakes any quest condition watching it.
+   threat from the damage retargets the party's AI. *Native:* hit reactions (PAN187), damage
+   numbers, a frost tint from the status. A death wakes any quest condition watching it.
 7. **Six seconds later.** *Native:* `Chilled`'s deadline passes; the modifier goes and the speed
    cells recompute. The global clock moves on to the party's turn.
 

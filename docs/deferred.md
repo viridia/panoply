@@ -6,21 +6,6 @@ dropped, not deferred. Numbers are never reused.
 
 **Next: X192.**
 
-- **X1** Migrate exemplars to BSN. *Gate:* BSN assets released, and BSN supports shared
-  (non-instanced) templates. Includes updating the exemplar migration script, which lives in the
-  `faery` repo (the earlier TypeScript/three.js engine), to emit BSN. As of 2026-11, BSN assets wait
-  on an overhaul of Bevy's reflection. Consuming them, with `extends` as scene inheritance, looks
-  straightforward; editing is the hard part. Bevy's scene editor will edit an AST of the scene file
-  and serialize it to BSN, not the spawned entities, which lose imports, type names and loading
-  directives. Open: use that AST in Panoply's editor, or keep exemplars as an editor-only AST of our
-  own that the editor compiles to BSN. As of 2026-11 that AST does not exist, and nothing promises
-  it can be used from another editor; if it cannot, the second is forced: an in-memory form of the
-  BSN subset Panoply uses, and a serializer that keeps a file's formatting, as D73's merge does for
-  JSON. What Panoply needs to ask of asset BSN is in [asset-bsn.md](asset-bsn.md).
-- **X2** Synthesized shared assets (successor to D6). *Gate:* a restored module needs them. Consider
-  deterministic `AssetId`s from hashed params instead of a fake asset source.
-- **X5** `bevy-inspector-egui` (pinned bevy 0.15). Bevy main's `bevy_inspector` crate may
-  replace it. *Gate:* a compatible release is needed.
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
   catalogs are never split. Under Bevy, per-model files and labeled sub-assets may suit better.
@@ -65,13 +50,6 @@ dropped, not deferred. Numbers are never reused.
   old engine's extrusion (units, any distance scaling) with `outline.wesl` when tuning. Some models
   still put `outline` on objects instead of materials, which the game ignores; the author is moving
   it in Blender. *Gate:* scenery restored, for whole scenes to judge.
-- **X13** Sweep the old JavaScript/three.js engine (`../faery`) for design elements worth
-  carrying over. It was far more complete than this version; it was abandoned for jankiness,
-  not design. About 300k lines (TypeScript, GLSL) in 14 packages (`game`, `los-game`,
-  `los-editor`, `genmap-cli`, `server`, `game-ui`, ...) plus `design/` docs. Needs its own
-  session or several; produce a written catalog, not code. *Gate:* PAN3 landed, the last
-  restoration. A first-pass map, with pointers per roadmap chunk, is [faery.md](faery.md); read the relevant
-  section before restoring a module, and add to it rather than rescanning.
 - **X14** Herb picking: picking a herb hides that instance for a while, then it regrows. Pick by
   grid cell (at most one herb per 1 m cell; a ray hit gives the cell), not by entity. Picked cells
   live in a per-realm resource keyed by world cell with a regrow time, outside the parcel so
@@ -91,20 +69,20 @@ dropped, not deferred. Numbers are never reused.
   parcel). Removes about 5,000 transform-only scene entities, and with them their
   `Propagate<RenderLayers>` bookkeeping (D5). *Gate:* scenery restored and a full scene measured, to see
   whether the headroom is needed.
-- **X16** Revisit `avian3d` (D22). *Gate:* avian merges multiple physics worlds (issue #935)
-  with game entities kept in one ECS world, per-world spatial queries, and moving a body
-  between worlds (an actor crossing a portal); and a release supports the Bevy in use.
-- **X17** The goals after PAN134's, as [behavior.md](behavior.md) designs them: remarks, the
-  editor's goal inspector (R55) beyond the text dump, saves of goal state, and the testing tools.
-  *Gate:* PAN134j, the last of PAN134's parts.
+- **X17** What goals still lack after PAN134's parts, as [behavior.md](behavior.md) designs them:
+  the editor's goal inspector (R55) beyond the text dump, saves of goal state, and the testing
+  tools. Remarks are PAN120c's. *Gate:* PAN134j, the last of PAN134's parts.
 - **X20** Keep unknown aspects lossless (D25) in precincts: hold each as an opaque value that saves
   back unchanged, so the editor cannot drop data owned by a mod or module that is not loaded.
   Catalogs already keep them, since a save merges edits into the file (D73). faery's data does not
-  need it: the precinct converter's merge restores what a save drops (X69). *Gate:* the first mod or
-  optional module whose aspects sit on instances, or the first scripted aspect an instance keeps in
-  content (PAN135 allows them), whose module may be missing or fail to compile (D108).
-- **X21** A show set for precincts like D20 (scenery taller than D20's 4 m allowance also needs its
-  own). *Gate:* scenery restored; take it when it is needed.
+  need it: what remains of it comes over only with the chunk that registers its aspect
+  ([faery.md](faery.md), Migration scripts). *Gate:* the first mod or optional module whose aspects
+  sit on instances, or the first scripted aspect an instance keeps in content (PAN135 allows them),
+  whose module may be missing or fail to compile (D108).
+- **X21** Loaded precincts hidden while no camera can see them, as D20 hides parcels: a precinct's
+  scenery shown only while its bounds meet the frustum of an active camera whose render layers
+  include its realm. The bounds need a height allowance of their own, since scenery stands taller
+  than the 4 m D20 allows for flora. *Gate:* scenery restored; take it when it is needed.
 - **X22** A loading state: a game state (Bevy `States`) that holds until the scenery around the
   viewpoint has loaded, so a loading screen or other visual barrier covers the pop-in on entering
   the game. "Loaded" means the precincts in view have no `ReadPrecinctData`, their scenery scenes
@@ -114,15 +92,6 @@ dropped, not deferred. Numbers are never reused.
   instead of running under the first view. Low priority; the loading aesthetics come much later, but
   a placeholder (a plain loading indicator over a black screen) is fine before then. *Gate:* a
   game-entry flow (title screen or save loading) to put it in front of.
-- **X27** Mipmaps for textures inside glTFs (flora leaves, scenery), which D33 does not cover:
-  Bevy's glTF loader generates none. Bevy 0.20's loader takes D33's plain KTX2 either way, without
-  `KHR_texture_basisu`: an image URI loads through the asset server by extension, and an embedded
-  image decodes by its `mimeType` (`image/ktx2`); `gltf-json` does not check MIME types.
-  `arborDayTrees` embeds its leaf textures this way, through `pngToKtx2`, and they render. Embedded
-  is the choice: arbor_day textures are unique per tree, so a separate file gains no sharing. Left:
-  the other flora and scenery; alpha coverage per mip (averaged alpha thins cutouts at distance);
-  and clamping, not wrapping, at the edges when downsampling non-tiling textures. *Gate:* flora
-  shimmer or scenery texture aliasing worth fixing, judged once actors make whole scenes (X12).
 - **X29** Restore a maximized window as maximized. `window_settings.rs` saves the size and
   position a maximized window has, so a restart gives a window of that size that the OS does not
   treat as maximized (the macOS green button does not restore it). Save the state too (winit's
@@ -142,15 +111,6 @@ dropped, not deferred. Numbers are never reused.
   the outline width read from the node, its parent or the material and rounded to 0.001 first, so
   near-equal widths share one material. The same cache would serve Panoply's other generated
   materials. *Gate:* the first arbor_day species placed in the game.
-- **X36** Colliders authored in the glTF, beside the exemplar descriptors (D38): a model that
-  carries its own colliders uses them, and any other keeps its `SceneryColliders`, so old content
-  needs no rework, new models can be authored in Blender, and an old one moves when next touched.
-  Moving all of them would mean re-authoring every scenery model. Carrier undecided: Skein
-  components (untried here) or specially named collision meshes read by `pipeline.ts`. Descriptors
-  and Skein both become components once exemplars are BSN (X1). Placing descriptors by hand was
-  workable in faery; how well it goes here depends on the editor's property grid (translation and
-  scale of standard shapes, PAN28) with the F3 view live. *Gate:* the author tries Skein, or the
-  first model whose colliders are authored in Blender.
 - **X40** `docs/guidelines.md`, after `../ldd_template`: judgement a maintainer would otherwise
   learn by correction, for guidance that outgrows `AGENTS.md` or is project-specific enough to
   keep in git rather than the agent's memory. *Gate:* `AGENTS.md` grows long enough that its
@@ -159,22 +119,10 @@ dropped, not deferred. Numbers are never reused.
   bone and a draw clip of its own, played in step with the archer's, which the shared humanoid clips
   also lack (draw, aim, release). An arrow model too, held on the string while drawn, then a missile
   (PAN87). Until then the bow is wielded as a static prop (PAN3o). *Gate:* ranged combat.
-- **X42** Inventory and equipment: the player's and followers' items (R5), and the ones each has
-  equipped, shown on their slots' bones (R14) in place of the `WieldedItems` aspect, which other
-  NPCs keep (D152). Item exemplars keep only their model and slot; the rest of faery's item fields
-  (stats, price, weight, icon) are dropped ([faery.md](faery.md), Migration scripts). *Gate:* the
-  first feature that moves items: loot, trade, a quest item, or equipping a follower.
 - **X43** Choosing among interactions (PAN21): a radial menu on click, or a key hint per enabled
   interaction for E's probe. In faery no object ever had two enabled at once (an unlocked door could
   offer both close and lock, but nothing in the game calls for locking one), so E performs the one
   enabled. *Gate:* content with an object that has two interactions enabled at once.
-- **X45** Clips from outside sources, so the author's animation time stops limiting combat moves and
-  poses, as it has so far. Candidates: Mixamo (royalty-free in projects, but no redistribution of
-  the files, which a public repo or extractable assets may break) and CC0 sets such as Quaternius's;
-  check each licence's current terms. Each clip needs retargeting onto the humanoid skeleton (D28)
-  and a style check against the hand-keyed clips; layering in the animation graph (D44, R39) cuts
-  how many are needed. PAN24's trial measures the retargeting cost. *Gate:* combat design (PAN6 or
-  before) needs more moves or poses than are worth keying by hand.
 - **X46** The player's start: a new game offers four avatars (a limited customization), then an
   opening cut scene places the chosen one at the start. Until then `spawn_player` drops a fixed
   avatar into the playground. Not a precinct actor (D47). *Gate:* cut scenes.
@@ -249,7 +197,7 @@ dropped, not deferred. Numbers are never reused.
   keyboard navigation, which closes up the gap between it and the list. The author is fixing it
   upstream (bevy#26445). *Gate:* a Bevy bump that includes the fix; then check it in the dialog.
 - **X58** The game UI's font in assets, not code: `panoply_core::fonts` loads Corath and names its
-  family. *Gate:* BSN assets (X1); then a game UI scene names the font, and the module goes.
+  family. *Gate:* BSN assets released; then a game UI scene names the font, and the module goes.
 - **X59** Wide editors: data too unwieldy for the panel's narrow column gets an editor that replaces
   the 3D view while its entry is selected, as faery's dialogue state machine editor did
   ([faery.md](faery.md), Editor, `catalogs-dialogue.png`). *Gate:* the first catalog kind whose
@@ -270,19 +218,6 @@ dropped, not deferred. Numbers are never reused.
   dependency declared in its manifest (`wesl.toml`), and visibility (`public`, package, `private`)
   decides what a package exports, as PAN79's precinct exports do. SAGA's imports and asset ids would
   share one scheme. *Gate:* a second package loads beside the game.
-- **X69** Make faery's precinct converter merge, as the archetype converter does (D56), not
-  overwrite: once Panoply edits a precinct, a rerun would undo it, and faery's precincts hold much
-  Panoply has not taken ([faery.md](faery.md), Migration scripts). It matches an instance by label
-  where faery's name became one, otherwise by exemplar and position; adds the per-instance aspects
-  an instance lacks; and keeps what Panoply has, keys and labels included. So a save may drop
-  aspects no plugin registers (D25), and a rerun restores them. Like the key migration (PAN110), it
-  writes faery's other names nowhere, and gives a new instance a key only if it has a reason for one
-  ([instances.md](instances.md), Ids). *Gate:* the editor saves a precinct (PAN94), or one is edited
-  by hand.
-- **X70** Rebuild demorun's cottages. Demorun was made to film a character running through many
-  biomes and kinds of scenery; its cottages (`p002-p002`) are mangled and mostly roofless, since
-  they were built from wall tiles that faery's later rethink of the cottage set removed. *Gate:* the
-  editor places scenery (PAN94).
 - **X72** Undo of an edit that is off-screen: the camera does not move on undo, so the change can
   happen out of sight. Candidate: an action optionally reports where it happened, and the camera
   moves only if that is off-screen or in another realm. *Gate:* PAN38 or PAN94, the first edits with
@@ -290,16 +225,6 @@ dropped, not deferred. Numbers are never reused.
 - **X73** Undoing back to the saved state leaves the asset marked unsaved, so Save stays enabled.
   Harmless, since Save rewrites the same content, but PAN44's prompt would ask needlessly. The fix
   is a saved-at position per asset in the history. *Gate:* PAN44.
-- **X75** The look of the interaction prompt (PAN21): the decorative box around the key, which
-  should read as art nouveau, not as a modern rounded rectangle or circle, at a size too small for
-  detail. At that size the silhouette carries the period more than ornament does: a cartouche or
-  shield outline rather than a rectangle, an inked border of uneven weight, or the key as an
-  illuminated initial in a small framed square; colour helps too, as gold or verdigris on dark.
-  Drawn at twice its size and judged at its own. The key and the caption are both Corath. *Gate:*
-  the HUD's visual pass.
-- **X76** A layout for the HUD, so its on-screen controls have a place each and do not stomp on one
-  another; the interaction prompt is the first, centred at the bottom of the view. *Gate:* the
-  second on-screen control in play.
 - **X77** Localization. Player-facing text stays English in the assets, where it is authored: a
   catalog of ids would make dialogue trees unwritable. A script, as `asset_xref.py` is, extracts it
   into gettext `.po` catalogs, one per language, from a list of the fields that hold such text (an
@@ -332,7 +257,7 @@ dropped, not deferred. Numbers are never reused.
   underground level can be laid out against its overland counterpart without showing two realms at
   once. *Gate:* building a level that needs it; at the earliest, PAN36's overlays.
 - **X81** A switch for the selected parcel's overlay between the contour as edited, which it shows
-  now, and the smoothed ground the game draws, as faery had. *Gate:* sculpting (PAN38c) that needs
+  now, and the smoothed ground the game draws, as faery had. *Gate:* sculpting (PAN38d) that needs
   to see where the smoothed ground lies.
 - **X83** Bevy's math types handed to rapier directly. Bevy is on glam 0.34 and rapier on 0.33
   (through `glamx`), so each crossing converts with `panoply_core::rapier_math`'s `to_rapier` and
@@ -417,19 +342,12 @@ dropped, not deferred. Numbers are never reused.
   it. Candidates: dimension newtypes with sizable defaults (`Radius`, `HalfExtents`, D45), judged
   clutter for now; or marking a collider of no size where colliders are drawn. *Gate:* the editor
   draws colliders itself (X101, or PAN151's retained gizmos).
-- **X103** Style sheets for the game UI's widgets, as designed in
-  [widget-styles.md](widget-styles.md). *Gate:* the first game-UI widget beyond the interaction
-  prompt.
 - **X105** Sweep the game's per-frame systems for workarounds that satisfy the borrow checker at a
   cost: a query collected into a `Vec` before mutating, a cloned handle or asset, `mem::take` or
   `resource_scope` around a resource. Each is fine alone; many in a hot path stand in for a split of
   the data. The editor (`panoply_editor`) is exempt, as its performance matters little. Read only: a
   list for the author, ranked by how often each runs. *Gate:* game-side performance work begins, or
   a frame-time regression in `docs/perf.csv` that a profile does not explain.
-- **X108** R33's take damage, a one-shot clip on each hit that lands, and taking damage
-  re-evaluating goals (R37). Dying and dead came with health (PAN111a). Played from an event the
-  damage fires once applied, which threat (PAN111) also listens for (X149). *Gate:* goals that
-  taking damage re-evaluates: PAN111's henchmen.
 - **X109** Scenery phasing, by layers: scenery that appears with a quest stage, such as the harvest
   festival's booths. A realm has named layers, each with a reactive `when` formula (SAGA's cells,
   X7). A layer's content is a patch of walls, fixtures and floors, kept with the precinct or apart
@@ -548,16 +466,6 @@ dropped, not deferred. Numbers are never reused.
   combat and a quest's actions, end to end, once with only the keyboard and once with only the
   mouse, so that neither way of playing loses a feature. Long, so tagged `manual`, which a run of
   `plans/` leaves out unless asked for. *Gate:* PAN6, the first quest with combat end to end.
-- **X129** Route smoothing: a pass over a route's turns (`Route::turns`) that mitres corners sharper
-  than some angle and merges runs of small turns, as around a round trunk, keeping each change only
-  where it stays on the mesh, by the walk that lays a bend on it (`bend::lay`). Either cuts inside a
-  corner, toward what the route bends around, so the mesh's agent radius (`AGENT_RADIUS`) goes a
-  little above the capsule's first; today they are equal (D110). Along a footpath in walkable ground
-  the funnel's corners are the inside edge of each bend, not obstacles: cutting them is safe, a
-  winding path is where small turns pile up, and the taut line hugs the path's edge where a walker
-  keeps to its middle, so there the route may follow the path's middle, or the funnel run through
-  crossings narrowed by a margin, rather than be smoothed after. *Gate:* corners that look stiff in
-  play.
 - **X130** Cheaper portal views: about 1.6 ms a frame each on an M1 Pro ([notes.md](notes.md), a
   portal's cost), beyond what fewer entities (PAN112) saves; four on screen in the playground's lair
   cost 7.8 ms, a frame budget ([notes.md](notes.md), four portals on screen). Shadows stay: a portal
@@ -640,7 +548,7 @@ dropped, not deferred. Numbers are never reused.
   (`reader.rs`), so a new face is an asset: its frame as the scene, and its lettering (face, size,
   title scale, colour, the two shadows' colours), now `CarvedLook` constants, as a reflected
   component on the style, which the renderer reads in place of the constants; `ReaderStyle` then
-  names an asset, not a variant. *Gate:* BSN assets (X1).
+  names an asset, not a variant. *Gate:* BSN assets released.
 - **X146** Disposition: whether one combatant is hostile to another, as state that formulas read, so
   that `Combatant`'s Attack is offered only against the hostile, and a friendly NPC turns hostile
   when struck. faery's `enemy` and `combatant` aspects mixed up whether an actor can fight with
@@ -675,7 +583,7 @@ dropped, not deferred. Numbers are never reused.
   target's aspects and statuses; or a custom observer propagator, which is ordered from entity to
   entity, though not among one entity's observers, walking X53's statuses (`StatusOf`) and
   equipment, where mapping the pipeline's stages onto entities, and the relation and propagator it
-  takes, are the cost. Events for what follows damage (the take-damage clip, X108; threat, PAN111)
+  takes, are the cost. Events for what follows damage (the take-damage clip, PAN187; threat, PAN111)
   are separate, and observers suit them. *Gate:* the first interceptor: armor, parry or a
   resistance, in PAN111.
 - **X150** Additive blending for overlays, as faery drew many of its own: `AlphaMode::Add` beside
@@ -691,10 +599,11 @@ dropped, not deferred. Numbers are never reused.
   aspect's warning naming why it cannot attach at its defaults (D121), as the field with no default.
   The panes show the styles alone until then. *Gate:* tooltips in Bevy's editor widgets (the
   author's ticket upstream; jackdaw has them).
-- **X153** An asset path given a handle without a load, as a loaded asset
-  ([bevy#26692](https://github.com/bevyengine/bevy/issues/26692)), so PAN28g can add an exemplar to
-  a loaded catalog under its `file#Label` path. I103 has the other candidates. *Gate:* a Bevy bump
-  that includes it.
+- **X153** A path for an asset made in memory: Bevy cannot yet treat an asset that was added, not
+  loaded, as the one at a given path
+  ([bevy#26692](https://github.com/bevyengine/bevy/issues/26692)). PAN28g needs it to put a new
+  exemplar into a loaded catalog under its `file#Label` path, as though the catalog's file had held
+  it all along. I103 lists the other ways around it. *Gate:* a Bevy bump that includes the fix.
 - **X154** Bindings in goal trees, `Node { ... } as name [ ... ]`: a node publishes a value, a
   component on its entity set before its children run, which formulas in its subtree read as
   `name.field`, tracked as any component read is ([behavior.md](behavior.md), Format). faery's work
@@ -706,9 +615,6 @@ dropped, not deferred. Numbers are never reused.
   closes to shooting range without coming within reach of a blade; a follower keeps elbow room from
   the player and the other followers, so as not to be underfoot, while staying in conversation
   range. *Gate:* ranged combat's approach, or followers (R86).
-- **X156** Contour thumbnails in another biome than meadow, which shows a contour's shape best: a
-  group could name the biome its thumbnails render in, where its contours are meant for snow or
-  desert. *Gate:* PAN142, when groups become editable and can carry the setting.
 - **X157** Ivy's full day and night: PAN134j's day by daylight, and by night asleep in
   `tambry.ivy.bed`, as faery's `ivy` was (`behaviors/tambry.tsx`), the switch a condition on the
   clock. *Gate:* PAN121, PAN134b and PAN143a.
@@ -770,12 +676,6 @@ dropped, not deferred. Numbers are never reused.
   format); unmarked fields are forgotten, as a door's open state is. So a trap a quest needs
   disarmed stays disarmed. A scripted aspect has no Rust `save`, so the mark is how its author
   chooses. *Gate:* the first scripted state that must outlive eviction.
-- **X168** `TownDoor`, a third scripted door beside `ManualDoor` and PAN104d's `SelfClosingDoor`,
-  requiring `Door`: it shuts itself once the player has been farther than some distance for some
-  seconds (`proximity` and a deadline), as though someone closed it, so a town the player explores
-  does not fill with doors left open. Out of sight would read better than far away, but needs a
-  visibility test from the camera. NPCs closing doors behind them (PAN16j) cover only the doors
-  their routes pass. *Gate:* playtesting a town shows open doors piling up.
 - **X169** Upstream fixes to Bevy and feathers, each found in Panoply. Each item leaves when its fix
   reaches the locked Bevy, taking its workaround (`TODO(X169)`, beside the item's name) with it; the
   unfiled ones are the author's to file. *Gate:* a Bevy bump that brings one.
@@ -846,34 +746,6 @@ dropped, not deferred. Numbers are never reused.
   declarations, as TypeScript's `.d.ts` files are, so a script compiles or validates without the
   game. It needs the language to declare intrinsics, and every host type to be expressible in SAGA.
   *Gate:* a need to compile or validate scripts offline.
-- **X176** A player opening a door from within its leaf's swing first steps back out of it, so the
-  leaf never shoves them aside (push-out, R26, stays for others in the way). Split from PAN3t. The
-  trigger is a probe perform that turned the door's `DoorState` from shut to open, so only the
-  opener steps. The author prefers not to compute the leaf's swept area from the clip. Instead the
-  actor backs up and strafes to the door's use mark on its side, facing the door all the way, within
-  the transition's 0.5 s delay. `TravelTo` cannot do that: it turns the actor toward its target, and
-  an actor moves only along its facing (`ActorIntent`), so strafing is a new movement. Checked in
-  `plans/actors.py`'s `check_door`, from `IN_SWING`. *Gate:* PAN17b landed, if a player who opens a
-  door with E from within its swing is still shoved, rather than walked to a use mark by the click.
-- **X177** Snoring over a sleeping actor: the `Snoring` effect, which a test fixture shows today,
-  started while an actor is parked on a `sleep` mark and stopped as it gets out. `ParticleEmitters`
-  attaches only to walls and fixtures, so this is an emitter an actor's state starts, at its head.
-  *Gate:* PAN143a landed.
-- **X178** `panoply_overlays` in four variants, triangles, lines, points and billboards, each its
-  own builder, its primitive topology an associated constant; today's `ShapeBuilder` is the
-  triangles one. The lines builder draws Bevy's geometric primitives as wireframes from the gizmos'
-  outlines (`GizmoPrimitive3d`, which `GizmoAsset` also takes), since a `Meshable` mesh's triangle
-  edges would cross each face. Lines and points are a pixel wide on most backends. A line suits a
-  subtle overlay, where a quad that thin would alias, and reads well in a contrasting color, light
-  on dark above all; a stroke with width stays triangles, and a sized dot is a billboard. Terrain's
-  overlays move from retained gizmos to lines, gaining the underlay, and D66 is amended. *Gate:* an
-  overlay that a triangle stroke draws badly, or terrain wanting the underlay.
-- **X179** Upward-facing particles: a `facing` field on `ParticleEffect`, camera or world up, the
-  quad lying flat and spun by its rotation. A whirlwind is a column of swirl rings, each spinning at
-  its own rate (`rotation_speed_variance`), widening as they rise, with puffs of dust at the base;
-  the effect drifts so the column trails behind it. Shockwaves, ripples and magic circles take the
-  same facing. The camera never shows the horizon, so a ring is never seen edge-on. *Gate:* a swirl
-  ring texture that reads as a whirlwind when stacked.
 - **X180** Every actor's weapon state, drawn by the attack that needs it rather than by a goal's
   `Equip`, as a work tool is: each attack names its weapon, or none (a claw, a bite), and one whose
   weapon is not in hand starts with drawing it, or switching to it, which takes time. So a creature
@@ -893,10 +765,6 @@ dropped, not deferred. Numbers are never reused.
   resumes its clip, rather than its `Contingent` putting the tool away and travelling back; or one
   goal that travels, stands and works. Both are D153's alternatives. *Gate:* something moves a
   working actor that a clip's footing does not stop, as combat's knockback (PAN111).
-- **X184** Play pauses behind the system menu. Pausing `Time<Virtual>` leaves the game's dialogs
-  working: their transitions run on `Time<Real>`, and their focus waits on layout, not a clock
-  (`panoply_game_ui`'s `transition.rs`); what keeps running is the design. *Gate:* combat (PAN111),
-  where play going on behind the menu costs the player.
 - **X185** Options in the system menu, which faery's had. *Gate:* the first setting a player
   changes.
 - **X186** Resuming a composite where it was: `resumable: true` on a `Sequence` or `Contingent`

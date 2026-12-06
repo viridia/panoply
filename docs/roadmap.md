@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN179.**
+**Next: PAN189.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -202,8 +202,10 @@ the stack and moves the prompt into it.
   `../faery/packages/game-ui`): `button-border.png` nine-sliced over a fill, two inset borders with
   radial gradients (`BorderGradient`), and a focus ring, in five colour variants. faery blurred the
   inset borders (3 px and 0.3 px, a CSS `filter`), which Bevy's UI lacks; a `BoxShadow` may stand
-  in. Its hover, focus and disabled looks are a style sheet, so it meets X103's gate and builds
+  in. Its hover, focus and disabled looks are a style sheet, so it builds
   [widget-styles.md](widget-styles.md)'s first slice. Proved on PAN126's menu.
+- **PAN180 Widget style sheets.** *Needs:* PAN127. The rest of [widget-styles.md](widget-styles.md)
+  past PAN127's slice: style sheets for the game UI's other widgets.
 - **PAN175 Directional focus.** The arrows and the d-pad move focus between the game's widgets, and
   the gamepad's south button activates the focused one, as Enter does; Tab stays, for the keyboard.
   Proved on the system menu and the quit confirmation. Bevy's two navigators share `InputFocus` and
@@ -253,10 +255,9 @@ the stack and moves the prompt into it.
   interaction prompt (`update_interaction_key` in `actor_probe.rs`) asks with `PromptScope::ANY` and
   shows the first binding, so it always says E: here it shows the control of the device family used
   last, in the pad's own words ("A", "Cross"), switching as the player does. Whether the paired pad
-  reports a brand the crate recognizes over Bluetooth is checked and, if not, noted. The prompt's
-  look stays X75's. Proved in `plans/actors.py` with the driver's virtual gamepad: the stick walks
-  the player, the prompt changes to the pad's label once the pad is used, and the pad's button opens
-  the chest.
+  reports a brand the crate recognizes over Bluetooth is checked and, if not, noted. Proved in
+  `plans/actors.py` with the driver's virtual gamepad: the stick walks the player, the prompt
+  changes to the pad's label once the pad is used, and the pad's button opens the chest.
 
 ## Interaction
 
@@ -338,13 +339,19 @@ the stack and moves the prompt into it.
   down, so the follower on the plate can rejoin the party; the trap is then open while the plate is
   pressed or the switch is on, logic across three entities. Then PAN6's door opened by a button
   ([goals.md](goals.md), step 4).
+- **PAN181 Town doors.** *Needs:* PAN104d. `TownDoor`, a third scripted door beside `ManualDoor` and
+  PAN104d's `SelfClosingDoor`, requiring `Door`: it shuts itself once the player has been farther
+  than some distance for some seconds (`proximity` and a deadline), as though someone closed it, so
+  a town the player explores does not fill with doors left open. Out of sight would read better than
+  far away, but needs a visibility test from the camera. NPCs closing doors behind them (PAN16j)
+  cover only the doors their routes pass.
 - **PAN106 Containers.** *Needs:* PAN71, PAN125. What a container holds. An open chest shows its
   contents on an inventory screen whose style its container type names (`chest`, `stone` and
   `corpse` in `assets/modals/containers/`), with the container's name and its item list placed where
   the art leaves room for them, and items move between it and the player; a locked one opens for the
   key its instance names, and a corpse, now that combat kills (PAN111a), is looted the same way
   ([goals.md](goals.md), step 7). It or PAN120b, whichever comes first, moves the first items, and
-  so brings in X42's items. Built as D105 divides it: the scripted `Container`
+  so brings in the player's inventory (R5). Built as D105 divides it: the scripted `Container`
   (`scripts/container.saga`) already holds whether it is open; its Open now opens the screen rather
   than raising the lid, and it requires a native `Inventory`, the item list, which scripts reach
   through host functions (`has_item(actor, key)`), since a container makes no sense without
@@ -476,6 +483,15 @@ set an edit is one of (`EditKind`).
   Firava, Fira Sans, Key Symbols, since Firava holds about 450 characters to Fira Sans's 1,700.
   Checked first: the family name in its name table, and how Bevy's text picks a weight from a
   variable font. A new asset, so proposed before code.
+- **PAN188 Overlay variants.** `panoply_overlays` in four variants, triangles, lines, points and
+  billboards, each its own builder, its primitive topology an associated constant; today's
+  `ShapeBuilder` is the triangles one. The lines builder draws Bevy's geometric primitives as
+  wireframes from the gizmos' outlines (`GizmoPrimitive3d`, which `GizmoAsset` also takes), since a
+  `Meshable` mesh's triangle edges would cross each face. Lines and points are a pixel wide on most
+  backends. A line suits a subtle overlay, where a quad that thin would alias, and reads well in a
+  contrasting color, light on dark above all; a stroke with width stays triangles, and a sized dot
+  is a billboard. Terrain's overlays move from retained gizmos to lines, gaining the underlay, and
+  D66 is amended.
 
 ## Actors
 
@@ -518,6 +534,16 @@ components and every layer restartable from saved state (R104).
   probe's reach), facing it. A door is clicked the same way. W or S on the way cancels it, as for a
   ground click. An actor is clicked the same way: the skirmisher's Attack (PAN111a), within its
   reach, facing it.
+- **PAN183 Out of a door's swing.** *Needs:* PAN17b. A player opening a door from within its leaf's
+  swing first steps back out of it, so the leaf never shoves them aside (push-out, R26, stays for
+  others in the way). The trigger is a probe perform that turned the door's `DoorState` from shut to
+  open, so only the opener steps. The author prefers not to compute the leaf's swept area from the
+  clip. Instead the actor backs up and strafes to the door's use mark on its side, facing the door
+  all the way, within the transition's 0.5 s delay. `TravelTo` cannot do that: it turns the actor
+  toward its target, and an actor moves only along its facing (`ActorIntent`), so strafing is a new
+  movement. First checked: whether PAN17b's walk to a use mark already spares a player who opens
+  with E from within the swing; if so, the chunk ends there. Checked in `plans/actors.py`'s
+  `check_door`, from `IN_SWING`.
 - **PAN161 Sentient species' clips.** The reshari and the dabori, on rigs of their own, have the
   minimal set of clips a sentient actor plays, whatever the humanoids have that they lack: the reach
   to open a door or a chest (`StandPoint`), the poses goals play, and so on. The humanoids gain a
@@ -546,8 +572,7 @@ components and every layer restartable from saved state (R104).
 PAN134, Goals, in lettered parts: the goal trees of [behavior.md](behavior.md), a slice at a time,
 from poses to faery's first demo, a guardsman walking a patrol path (`Patrol.tsx` in
 `game/src/goals`). Travel, Pursue, Wander and Patrol are the goals that navigate, Travel the
-simplest. The goals that come after these (wander, fixture use, remarks, the goal inspector of R55)
-wait in X17.
+simplest. What comes after these (the goal inspector of R55, saves of goal state) waits in X17.
 
 The goal lab is the playground's flat ground several precincts out in +z, beyond the load radius of
 `plans/perf.py`'s spots and of `plans/actors.py`'s steps at (0, 0), so its actors cost neither. It
@@ -644,7 +669,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     so its `Workstation` is on a wall, as D131's `SceneryLabel` allows.
   - The grindstone (`tambry.bsmith.gs.wheel`) has use marks but no clip of its own yet, so its
     `Workstation` plays `Labor`, as faery's `UseGrindstone` did, with no tool. Its stool
-    (`tambry.bsmith.gs.stool`) waits for parking (PAN143a), so it is worked standing.
+    (`tambry.bsmith.gs.stool`) waits for parking (`PAN143a`), so it is worked standing.
   - Each worker's leaning to its own trade, which stations each favours, is config its formulas
     read, the author's to set.
   - Proved in `plans/actors.py`: the two are never at one station at once, and each works more than
@@ -661,11 +686,15 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     player standing at one side of the bed sends it out the other; with none free, the nearest point
     on the mesh beside the fixture that is free. A parked actor unparks before any other body action
     or speech (R57).
-  - Not yet: saving parking state (R58), with goal state's saves (X17); snoring (X177).
+  - Not yet: saving parking state (R58), with goal state's saves (X17); snoring (PAN184).
   - It serves Ivy's night (X157) and the grindstone's stool (PAN138).
   - Proved on the lab's park stage, a bed and a table with chairs: `lab.park.actor` alternates
     between a chair and the bed; with the player on the `enter` mark it would use, it gets out at
     another.
+- **PAN184 Snoring.** *Needs:* PAN143a. The `Snoring` effect, which a test fixture shows today, over
+  a sleeping actor: started while it is parked on a `sleep` mark and stopped as it gets out.
+  `ParticleEmitters` attaches only to walls and fixtures, so this is an emitter an actor's state
+  starts, at its head.
 - **PAN143 Talking to the parked.** *Needs:* PAN120a, PAN143a. Talked to, PAN120a's `Converse`
   pre-empts `Park`, whose exit stands the actor up, and the conversation is held standing; there are
   no seated conversations. It serves Sergeant Stone seated as "Up in Arms" begins (PAN6). Proved on
@@ -750,6 +779,12 @@ D111.
   `maxParticles` 1, a shot every 2 s); here launching is the trap's own, not a particle setting: a
   fixed period on its aspect for now, scripted in PAN79. Its fire damage waits for actors to have
   health, in PAN6's combat.
+- **PAN185 Upward-facing particles.** A `facing` field on `ParticleEffect`, camera or world up, the
+  quad lying flat and spun by its rotation. A whirlwind is a column of swirl rings, each spinning at
+  its own rate (`rotation_speed_variance`), widening as they rise, with puffs of dust at the base;
+  the effect drifts so the column trails behind it. Shockwaves, ripples and magic circles take the
+  same facing. The camera never shows the horizon, so a ring is never seen edge-on. It needs a swirl
+  ring texture from the author that reads as a whirlwind when stacked.
 - **PAN20 Outline width by distance.** An experiment: flatten the curve by which outlines thin with
   distance, without making them constant. `outline.wesl` extrudes in mesh-local units, so on screen
   the width falls as 1 / depth. Scale the extrusion by `(depth / reference)^k`: `k = 0` is today,
@@ -768,15 +803,21 @@ D111.
 
 ## Outlines and clips
 
-- **PAN24 Clip repairs.** `Punch` keys `upper_arm.R` rolled
-  about 140° from its roll in `Stand` (and 70-90° from the mirrored left arm), wringing the
-  shoulder; the keys hold no quaternion sign flips, so the poses themselves are wrong. A Blender
-  Python script rolls the bone back about its own axis on every key, by an angle judged in catwalk,
-  and counter-rotates `forearm.R`'s keys so the forearm and hand stay where they are. A clip audit
-  in `scripts/`, as `outlines.py`, lists clips whose bones' roll strays far from their mirror or
-  from `Stand`. The broken female clips are I6. A trial for X45: retarget one CC0 combat clip onto
-  `HumanoidArmature` and play it beside the hand-keyed ones, to measure the cost per clip and
-  whether the styles mix.
+- **PAN24 Clip repairs.** `Punch` keys `upper_arm.R` rolled about 140° from its roll in `Stand` (and
+  70-90° from the mirrored left arm), wringing the shoulder; the keys hold no quaternion sign flips,
+  so the poses themselves are wrong. A Blender Python script rolls the bone back about its own axis
+  on every key, by an angle judged in catwalk, and counter-rotates `forearm.R`'s keys so the forearm
+  and hand stay where they are. A clip audit in `scripts/`, as `outlines.py`, lists clips whose
+  bones' roll strays far from their mirror or from `Stand`. The broken female clips are I6. A trial
+  for PAN186: retarget one CC0 combat clip onto `HumanoidArmature` and play it beside the hand-keyed
+  ones, to measure the cost per clip and whether the styles mix.
+- **PAN186 Quaternius clips.** *Needs:* PAN24. Clips from Quaternius's CC0 sets, so the author's
+  animation time stops limiting combat moves and poses. First its licence's current terms, then a
+  list, chosen with the author, of the clips worth taking against [combat.md](combat.md)'s moves and
+  the goals' poses, likely many; then each retargeted onto the humanoid skeleton (D28) at the cost
+  PAN24's trial measured, and checked in style against the hand-keyed clips. Layering in the
+  animation graph (D44, R39) cuts how many are needed. Mixamo stays out: its files may not be
+  redistributed, which a public repo or extractable assets may break.
 - **PAN46 Blender procedures.** In the same Blender session as PAN24, so that new clips and
   characters are looked up rather than relearned. A section in `artwork/characters/Blender.md`, for
   Blender 5.2, click by click with the traps at their steps: a new character on the shared armature
@@ -892,8 +933,8 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
 - **PAN120b Quest and inventory.** *Needs:* PAN120a, PAN150. The `Quest` catalog kind and quest
   state: stages whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from
   dialogue by `gostage`, and a stage's entry taking the lunch from the player. A native `Inventory`
-  with `has_item` and host commands to give and remove items, X42's items. The lunch in a stone
-  sarcophagus near the guardsman. Settled in the chunk: whether a quest is JSON with embedded
+  with `has_item` and host commands to give and remove items, the player's (R5). The lunch in a
+  stone sarcophagus near the guardsman. Settled in the chunk: whether a quest is JSON with embedded
   formulas, as faery's were and as json-schema completion serves, or a SAGA module; whether taking
   the lunch uses PAN106's container screen or a plain Take; and X123, whose gate this quest meets.
 - **PAN120c Remarks and topics.** *Needs:* PAN120a. A remark is a `Speak` goal, not a `RemarkSet`
@@ -917,6 +958,12 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
 - **PAN120d Dialogue screen.** *Needs:* PAN120a, PAN127, PAN163. [dialogue.md](dialogue.md)'s Screen
   in place of PAN120a's bare list: portraits, the actor's line, the options with their icons,
   reading time, skipping and the continue mark. It takes the bottom stack (Game UI, above).
+- **PAN182 Equipment.** *Needs:* PAN120b. What the player and followers have equipped from their
+  inventories, shown on their slots' bones (R14) in place of the `WieldedItems` aspect, which other
+  NPCs keep (D152); the inventory itself comes with PAN106 or PAN120b. Item exemplars keep only
+  their model and slot; the rest of faery's item fields (stats, price, weight, icon) stay dropped
+  ([faery.md](faery.md), Migration scripts). Likely split in lettered parts once designed, such as
+  the player's equipment, then a follower's.
 
 ## Combat
 
@@ -940,6 +987,10 @@ ends with the author playing the arena. The arena's plan is `plans/combat.py`, m
   hold back and idle, and the next steps in when an engaged one falls ([combat.md](combat.md), The
   circle). Where the waiting stand is R86's open question. Proved with four henchmen, two engaged at
   a time.
+- **PAN187 Taking damage.** *Needs:* PAN111b. R33's take damage: a one-shot clip on each hit that
+  lands, and taking damage re-evaluating goals (R37), so a struck henchman reacts. Dying and dead
+  came with health (PAN111a). Played from an event the damage fires once applied, which threat also
+  listens for (X149). Proved in `plans/combat.py`: a struck henchman plays the clip.
 - **PAN111d Wind-ups.** *Needs:* PAN111b. An enemy banking for a heavy blow shows it by posture and
   outline ([combat.md](combat.md), Signals), and guard or step answers it: basic combat's first
   decision, to strike now or deal with the threat. Proved by a wind-up, guarded.
@@ -1172,4 +1223,4 @@ Passes over a whole document or module, a unit at a time, each unit small enough
   `sim/`, `ParticleDamage`, `PlayerDeath`, the HUD's `HealthGauge`, `PlanPreview` and `BuffGrid`;
   `stairs`, `encounter.ts`, `FollowerTeleport`, `OceanSounds`; `work.ts`, the `Sleep`, `Sit` and
   `Converse` goals, `parking.ts`, nameplates, portraits; `CutSceneSystem`, `pronouns.ts`; the shop,
-  and the character menu's inventory and quest panels. It closes X13.
+  and the character menu's inventory and quest panels.

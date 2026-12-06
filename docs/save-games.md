@@ -53,7 +53,7 @@ rarely matters.
 - **The logical state saves, and loads at its rest pose.** A lowered drawbridge loads lowered; a
   one-shot transition does not replay.
 - **Open and shut does not save.** A door or chest left open is shut again when its precinct leaves
-  the cache and comes back (X168 would shut town doors sooner), and while a chest is open its
+  the cache and comes back (PAN181 would shut town doors sooner), and while a chest is open its
   inventory has the player's attention, so the game does not save then. A door saved open loads
   shut; an actor standing in its doorway is freed as one spawned inside solid scenery is (PAN3q).
 - **A loop takes its phase from the world clock**, time modulo its period, so it saves nothing, and

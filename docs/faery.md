@@ -1,9 +1,9 @@
 # faery survey
 
 Pointers into `../faery`, the earlier TypeScript/three.js engine, for areas worth reading when the
-matching Panoply work starts. This is a map from a first-pass scan (2026-10-10), not the X13
-catalog: entries marked *read* have been read in full, the rest are directory listings only.
-Paths are relative to `../faery`.
+matching Panoply work starts. This is a map from a first-pass scan (2026-10-10), not PAN131's
+catalog: entries marked *read* have been read in full, the rest are directory listings only. Paths
+are relative to `../faery`.
 
 faery is not ECS-based: take its design (what the game needs), not its structure (classes
 wrapping handles and state, side maps from handles to objects). See D23.
@@ -26,7 +26,7 @@ An npm workspace (last touched 2024). Main packages under `packages/`:
 - `los-data`: realm maps (`realms/*.msgpack`), per-realm scenery, `world.json`.
 
 Also `design/` (notes), `scripts/convert_*.mts` (the converters that produce Panoply's data; see
-Migration scripts below, and X1), `artwork/`.
+Migration scripts below), `artwork/`.
 
 ## Physics (*read*)
 
@@ -354,7 +354,10 @@ precincts, which resolve names against the exemplars.
 | `convert_terrain_groups.mts` | `world.json`                     | `terrain/terrain.groups.json`         | frozen    |
 
 The frozen three warn and exit: they convert everything they read, and the editor edits their
-outputs (PAN37-PAN40, PAN94). The precinct converter runs again once it merges (X69). The archetype
+outputs (PAN37-PAN40, PAN94). The precinct converter stays frozen: what faery's precincts hold that
+Panoply has not taken (Dropped, below) comes over one aspect or property at a time, with the chunk
+that adds its feature, by a script that adds only what an instance lacks and leaves what has already
+come over alone, as `migrate_marker_values.py` (PAN102a) did for the markers. The archetype
 converter merges only the aspects a run names (D56), on exemplars Panoply already has, and never
 adds a catalog, an exemplar or a top-level field: `--aspect <Aspect>` adds that aspect where an
 exemplar lacks it, `--replace <Aspect>` rewrites it wherever it differs, and `--dry-run` reports
@@ -364,15 +367,14 @@ actors only; the rest is dialogue, quests and books. What it does not yet conver
 catalog the run changes is written back whole as `JSON.stringify` lays it out, which reformats one
 that keeps short arrays on one line (eight, the wall and fixture catalogs among them).
 
-The precinct converter overwrites, which is safe while nothing in Panoply edits a precinct (X69). It
-resolves each exemplar name against Panoply's catalogs: a name its catalog lacks moves to the one
-catalog that has it (faery's precincts named `wall-tiles` for `furnishings`' `Font`), and a name no
-catalog has is dropped with its instances. Precincts holding only tiers in faery's older layout
-(`walls` and `floors`, which Panoply does not read) are skipped, and their output deleted.
+The precinct converter, when it ran, overwrote its outputs. It resolved each exemplar name against
+Panoply's catalogs: a name its catalog lacked moved to the one catalog that had it (faery's
+precincts named `wall-tiles` for `furnishings`' `Font`), and a name no catalog had was dropped with
+its instances. Precincts holding only tiers in faery's older layout (`walls` and `floors`, which
+Panoply does not read) were skipped, and their output deleted.
 
 The realm map converter also wrote `terrain/maps/underworld.terrain`, a 3x3 placeholder for a realm
-that has no scenery in faery either; the map and the realm were deleted (PAN84). X1 needs the
-archetype converter (or a successor) to emit BSN.
+that has no scenery in faery either; the map and the realm were deleted (PAN84).
 
 Conversions baked into Panoply's data: wall and fixture facings from quarter turns to degrees
 (`* 90`); actor facings from radians to degrees, turned a quarter (faery's 0 faced +x, Panoply's
@@ -385,7 +387,7 @@ made by these scripts; `floor-tiles.json` is skipped).
 Dropped (the scripts log most of them), by the module that would want them. Some are features
 Panoply will not carry over because it has a better way; which is which is undecided per item.
 
-- Actor archetypes: `equipSlots` (with X42), `skills` (with combat), `gender` (with dialogue's
+- Actor archetypes: `equipSlots` (with PAN182), `skills` (with combat), `gender` (with dialogue's
   pronouns; clips already differ by prototype through `ClipNames`), `imposterHeight`/
   `imposterRadius` (three.js level of detail, not carried over), `portraitHeight`/`portraitOffset`
   (with dialogue portraits). `scale` was restored by hand as the `ActorScale` aspect (PAN3l).

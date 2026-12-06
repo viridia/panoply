@@ -10,8 +10,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
   Undecided whether a Bevy version is worth it. If so, a candidate home is the editor's catalogs
   mode, previewing an archetype as the game assembles it, colors and features included, rather than
-  a separate tool. PAN24's repairs and X45's outside clips make it more pressing. A smaller step: a
-  component that plays a named clip on an actor in the game, set through the remote protocol (as
+  a separate tool. PAN24's repairs and PAN186's outside clips make it more pressing. A smaller step:
+  a component that plays a named clip on an actor in the game, set through the remote protocol (as
   `TravelTo` is) or a debug key, which shows a clip with the game's outlines, crossfades and layers,
   which catwalk cannot. Held items are another use: whether one clears the body through a clip, as
   Sigrid's broom does not while walking (I124).

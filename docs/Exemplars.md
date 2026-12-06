@@ -306,18 +306,8 @@ quest UpInArms {
 
 ### BSN
 
-Stock BSN composes by mixins, which merge by field, and holds one component per type. Panoply's
-overrides replace a whole aspect, nearest first, so moving to BSN changes what an override means
-whichever alternative is chosen. Each alternative beyond that adds a list merge, a key, or an aspect
-that is not a component. Bevy's editor AST does not exist yet (X1), so Panoply owns the in-memory
-form of the BSN it uses, and that form can hold whichever model is chosen, compiling it to patches.
-The alternatives are judged on that basis.
-
-What owning the form costs does not depend on the model. D73's merge works on `serde_json`'s value
-tree, comparing the exemplars serialized as loaded and as now, and knows nothing of aspects. BSN has
-no such tree, so owning the form means one for the subset Panoply uses, with a parser and a printer
-that keeps a file's formatting, and a serializer from reflected values into it; the merge carries
-over.
+Exemplars stay in Panoply's own JSON (D160), so the alternatives are judged as JSON, not by how they
+would compile to BSN.
 
 ### Packages written in SAGA
 
@@ -354,7 +344,7 @@ Either way:
   for them.
 - A package is checked as it compiles, and find references covers what it names. The native goal
   runtime runs its trees, so scripts still hold no memory but the world's.
-- Behavior then needs no BSN (X1), and no formulas embedded in assets.
+- Behavior then needs no formulas embedded in assets.
 - A field declared in SAGA is a type declared in data, so setting one per actor goes through the
   editor's walk of its declaration (PAN104b) and an aspect of the instance's own (D121). Values that
   vary by placement are mostly references: a patrol path is a fixture, edited in the world, which a
