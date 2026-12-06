@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I130.**
+**Next: I131.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -151,3 +151,10 @@ confirmed by running something or only by reading. Numbers are never reused.
   clipboard, but Bevy's Wayland clipboard needs its `wayland` feature too, which forwards to
   `bevy_clipboard/wayland`; without it, paste may work only under X11 or XWayland. Read in Bevy's
   `bevy_internal/Cargo.toml`, not run on Aerdra.
+- **I130** A goal's missing marker can mean three things it cannot tell apart: the label's precinct
+  is not loaded yet, the label is in another precinct (the playground's copy of Sigrid, whose
+  package names `tambry.sigrid.sweep`), or no instance has it (a typo). Each wants its own answer:
+  wait quietly, say nothing, warn at once. `InstanceIndex` maps each label to its realm and
+  precinct, but it lives in `panoply_editor`, so reading it at runtime means moving it or what it
+  holds out of the editor. For now a missing marker warns after 3 s, whichever it is. Found by
+  reading, and by the warning in play.

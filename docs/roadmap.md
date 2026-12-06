@@ -596,6 +596,13 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   getting as near as possible where it cannot be reached. PAN111's henchmen close on the hero with
   it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd and follower
   scenarios share.
+- **PAN134s Missing markers skip.** A goal whose marker (a path, an area, a fixture) is not in its
+  actor's precinct is `Skipped`, not `Waiting`, still asking for its retry wake, so the trees below
+  it run, and the tree wins again once the marker turns up. As it is, a waiting tree wins the
+  priority walk (D159) and holds the body: the playground's copy of Sigrid, whose package is on her
+  exemplar and names `tambry.sigrid.sweep`, would never run a lower tree there. Telling a label in
+  another precinct from one that does not exist is I130's. Proved by `cargo test`: a lower tree runs
+  under a tree whose marker is missing, and gives way to it once the marker comes.
 - **PAN178 Gaze.** An actor turns its head to look at something, not only its body, for drama as
   much as for life: a guard's eyes following the hero, a speaker looking from one listener to the
   next. Procedural, not a clip: each frame, after the clips have posed the skeleton and before
