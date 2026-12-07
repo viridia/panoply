@@ -598,7 +598,7 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   (`tambry.ivy.sweep`, UseBroom in `behaviors/tambry.saga`) and standing at the counter
   (`tambry.ivy.counter`) for 10 s, then a 2 s wait. The counter is a Travel to a fixture named by
   its label, and an `Unequip` first, since sweeping leaves the broom in her hand. Her night is
-  X157's, and her conversation PAN120a's.
+  X157's, and her conversation PAN120a's `Converse`, given lines of her own.
 - **PAN134q Poul's day.** *Needs:* PAN134p. `poul` works the Ryba smithy as faery's did by day
   (`behaviors/tambry.tsx`, `UseForge` and `UseAnvil` in `work.ts`): a looping Sequence of a
   no-repeat Random between the forge (`tambry.bsmith.forge`, a wall, `WorkForge`, tongs) and the
@@ -697,11 +697,11 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   a sleeping actor: started while it is parked on a `sleep` mark and stopped as it gets out.
   `ParticleEmitters` attaches only to walls and fixtures, so this is an emitter an actor's state
   starts, at its head.
-- **PAN143 Talking to the parked.** *Needs:* PAN120a, PAN143a. Talked to, PAN120a's `Converse`
-  pre-empts `Park`, whose exit stands the actor up, and the conversation is held standing; there are
-  no seated conversations. It serves Sergeant Stone seated as "Up in Arms" begins (PAN6). Proved on
-  the park stage: talked to while parked, the actor gets out at a free `enter` mark and the
-  conversation opens.
+- **PAN143 Talking to the parked.** *Needs:* PAN143a. Talked to, PAN120a's `Converse` pre-empts
+  `Park`, whose exit stands the actor up, and the conversation is held standing; there are no seated
+  conversations. It serves Sergeant Stone seated as "Up in Arms" begins (PAN6). Proved on the park
+  stage: talked to while parked, the actor gets out at a free `enter` mark and the conversation
+  opens.
 
 ## Spooksy
 
@@ -916,37 +916,28 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   aspects, or shares them with things that do". A carried book or notice adds `Item` to `Readable`'s
   `for` list (D157).
 
-- **PAN120a Dialogue.** Dialogue sets, in [dialogue.md](dialogue.md)'s text format (D143), checked
-  as they load, and a native conversation controller on faery's rules ([behavior.md](behavior.md),
-  Behavior packages), shown as a bare list of the actor's line and the options until PAN120d and
-  PAN120e. The list always offers a way out, which a set shadows by `id`, as `Guardsman.Lunch` does:
-  in faery the exit came from whichever set held a `goodbye` (one in `village.json`), so a
-  conversation could lose its exit with no error. A Talk interaction on an actor (D114), its effect
-  a host command that asks the actor to talk. The actor's `Converse` tree
-  ([behavior.md](behavior.md), Format), `when` asked, puts away what it holds, faces the player, and
-  runs `Conversation`, a native scoped goal that makes it the one speaking, opens the screen,
-  gestures while it is open, and ends its part however the conversation ends. Being the one speaking
-  is holding the speech floor, a world resource naming the single actor who may speak, which
-  PAN120c's remarks wait on. Its screen holds every actor's goals and body actions (D156), so it
-  exempts the speaker's. Where the line between native and scripted steps falls is this chunk's to
-  find. The guardsman, on his patrol, stops for it, and walks on after, greeting the player by
-  gender: a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale`, the first line
-  variants ([dialogue.md](dialogue.md), Variants). Option conditions are on-demand formulas (D116).
-- **PAN120b Quest and inventory.** *Needs:* PAN120a, PAN150. The `Quest` catalog kind and quest
-  state: stages whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from
-  dialogue by `gostage`, and a stage's entry taking the lunch from the player. A native `Inventory`
-  with `has_item` and host commands to give and remove items, the player's (R5). The lunch in a
-  stone sarcophagus near the guardsman. Settled in the chunk: whether a quest is JSON with embedded
-  formulas, as faery's were and as json-schema completion serves, or a SAGA module; whether taking
-  the lunch uses PAN106's container screen or a plain Take; and X123, whose gate this quest meets.
-- **PAN120f Pacing.** *Needs:* PAN120a. [dialogue.md](dialogue.md)'s Advancing, in PAN120a's bare
-  list: a reply's lines one at a time, the options only with the last, each line kept for its
-  reading time, scaled by the reading speed setting, and skipped by Space or a click.
-- **PAN120d Bottom stack.** *Needs:* PAN120a. The stack (Game UI, above): its slots, the prompt
-  moved into its own, and the speech card that both remarks and conversations show a line in, as
-  faery's `SpeechCard.tsx` (`game-ui/src/speech/`, `docs/faery-screenshots/dialogue-*.png`). The
-  card is the speaker's name and the line on a dark band fading at its ends, ruled above and below
-  by `assets/modals/speech/cap-side.png` four times, mirrored so the curls meet at the center, each
+- **PAN120b Quest and inventory.** *Needs:* PAN150. The `Quest` catalog kind and quest state: stages
+  whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from dialogue by
+  `gostage`, and a stage's entry taking the lunch from the player. A native `Inventory` with
+  `has_item` and host commands to give and remove items, the player's (R5). The lunch in a stone
+  sarcophagus near the guardsman. `Guardsman.Lunch` is the guardsman's second set, so `Dialogues`
+  gains `inherit` and the walk up the exemplar chain ([Exemplars.md](Exemplars.md), Dialogue and
+  remarks); its "Goodbye." takes `id: @exit`. Settled in the chunk: whether a quest is JSON with
+  embedded formulas, as faery's were and as json-schema completion serves, or a SAGA module; whether
+  taking the lunch uses PAN106's container screen or a plain Take; and X123, whose gate this quest
+  meets.
+- **PAN120f Pacing.** [dialogue.md](dialogue.md)'s Advancing, in PAN120a's bare list: a reply's
+  lines one at a time, the options only with the last, each line kept for its reading time, scaled
+  by the reading speed setting, and skipped by Space or a click.
+- **PAN120h Variants.** [dialogue.md](dialogue.md)'s Variants: control lines and their checks (a
+  group left open, a reply that could speak no line), and the guardsman greeting the player by
+  gender, a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale` read as
+  `player().gender`.
+- **PAN120d Bottom stack.** The stack (Game UI, above): its slots, the prompt moved into its own,
+  and the speech card that both remarks and conversations show a line in, as faery's
+  `SpeechCard.tsx` (`game-ui/src/speech/`, `docs/faery-screenshots/dialogue-*.png`). The card is the
+  speaker's name and the line on a dark band fading at its ends, ruled above and below by
+  `assets/modals/speech/cap-side.png` four times, mirrored so the curls meet at the center, each
   half the card's width and stretched between curl and tip, with `cap-middle.png` at the center of
   each rule. A line fades out before the next fades in. PAN120a's actor line moves into the card,
   placed as a conversation's (Game UI, above); its options stay a bare list.
@@ -965,9 +956,10 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
     lines and acts is a Body tree; a root may state `lane: Voice`, a compile error naming the leaf
     if its leaves say Body, so a stray `Pose` cannot take a remark tree off the voice. Revises R48's
     concurrent actions, which faery merged by walking every goal in priority order.
-  - The speech floor (PAN120a): a `Speak` that finds it taken waits, woken as it frees, and drops if
-    its `when` no longer holds, with no queue. A short pause after each release keeps lines from
-    running together.
+  - The speech floor, a world resource naming the single actor who may speak, held by a remark's
+    speaker and by a conversation's while it is open: a `Speak` that finds it taken waits, woken as
+    it frees, and drops if its `when` no longer holds, with no queue. A short pause after each
+    release keeps lines from running together.
   - Revises behavior.md's remark sets, D86's remarks aspect and R53. The gesture and the turn to the
     player (R53) are an upper-body clip and a head turn while the body walks, if the animation
     layers allow; otherwise the first remarks go without them.

@@ -56,7 +56,8 @@ pub mod vm;
 pub use asset::{ScriptModuleAsset, ScriptModuleLoader};
 pub use codegen::instr::disassemble;
 pub use compiler::{
-    CompilationError, ModuleResolver, NoImports, compile_formula, compile_module, format_error,
+    CompilationError, ModuleResolver, NoImports, compile_effect, compile_formula, compile_module,
+    format_error, format_span,
 };
 pub use effect::EffectBuffer;
 pub use embed::{Formula, FormulaQueue, FormulaRef, ReflectFormula, set_goal_formula};

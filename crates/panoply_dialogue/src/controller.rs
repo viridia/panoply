@@ -1,0 +1,473 @@
+//! A conversation on faery's rules ([behavior.md](../../../docs/behavior.md), Behavior packages):
+//! the greeting, the options of each state pooled across the speaker's sets, and the screen's way
+//! out, which a set may shadow.
+
+use std::collections::HashSet;
+
+use bevy::prelude::*;
+use panoply_actors::Talk;
+use panoply_core::ScreenExempt;
+use panoply_saga::HostState;
+
+use crate::{
+    format::{Next, OptionIcon, END, EXIT, START},
+    DialogueOption, DialogueSet, Dialogues,
+};
+
+/// What the player has chosen and heard, by key: chosen options are dimmed, and a chosen `once`
+/// option or a heard `once` intro is not offered again. Not saved until saves land (PAN82).
+#[derive(Resource, Debug, Default)]
+pub struct DialogueMemory {
+    pub chosen: HashSet<String>,
+}
+
+/// An option as the screen lists it.
+#[derive(Clone)]
+pub struct ShownOption {
+    pub option: DialogueOption,
+    /// Chosen before, and not `repeat`: shown dimmed.
+    pub chosen: bool,
+}
+
+/// The conversation under way, one at a time.
+#[derive(Resource)]
+pub struct OpenConversation {
+    pub speaker: Entity,
+    sets: Vec<Handle<DialogueSet>>,
+    /// The state whose options are listed.
+    pub state: String,
+    /// What the speaker said last, a line to an entry.
+    pub lines: Vec<String>,
+    pub options: Vec<ShownOption>,
+}
+
+/// The conversation has changed: opened, or an option chosen. The screen follows it.
+#[derive(Event, Debug, Clone, Copy)]
+pub struct ConversationChanged;
+
+/// The conversation with `speaker` has ended.
+#[derive(Event, Debug, Clone, Copy)]
+pub struct ConversationEnded {
+    pub speaker: Entity,
+}
+
+/// The screen's way out, offered last in every state unless a set's option takes its `id`.
+fn way_out() -> DialogueOption {
+    DialogueOption {
+        key: EXIT.into(),
+        caption: Some("Goodbye.".into()),
+        reply: Vec::new(),
+        when: None,
+        effect: None,
+        next: Next::End,
+        icon: OptionIcon::Say,
+        topic: None,
+        note: None,
+        id: Some(EXIT.into()),
+        once: false,
+        repeat: true,
+    }
+}
+
+/// The speaker's sets, as loaded.
+fn sets<'a>(world: &'a World, handles: &[Handle<DialogueSet>]) -> Vec<&'a DialogueSet> {
+    let Some(assets) = world.get_resource::<Assets<DialogueSet>>() else {
+        return Vec::new();
+    };
+    handles
+        .iter()
+        .filter_map(|handle| assets.get(handle))
+        .collect()
+}
+
+/// Opens a conversation with `speaker` on its [`Dialogues`]: its greeting, the first intro whose
+/// `when` holds that it has not spoken if `once`, a later set's before an earlier's, then the
+/// options of the state it goes to. False, with nothing opened, if one is open already or the
+/// speaker has no sets.
+pub fn open_conversation(world: &mut World, host: &HostState, speaker: Entity) -> bool {
+    if world.contains_resource::<OpenConversation>() {
+        return false;
+    }
+    let Some(handles) = world.get::<Dialogues>(speaker).map(|d| d.handles.clone()) else {
+        warn!("Actor {speaker} has no dialogue to talk with");
+        return false;
+    };
+    let memory = world
+        .get_resource_or_init::<DialogueMemory>()
+        .chosen
+        .clone();
+    let intro = sets(world, &handles)
+        .iter()
+        .rev()
+        .flat_map(|set| &set.intros)
+        .find(|intro| {
+            !(intro.once && memory.contains(&intro.key)) && intro.enabled(world, host, speaker)
+        })
+        .cloned();
+    let (lines, state) = match intro {
+        Some(intro) => {
+            world
+                .resource_mut::<DialogueMemory>()
+                .chosen
+                .insert(intro.key.clone());
+            let state = match intro.next {
+                Next::State(name) => name,
+                Next::End => END.into(),
+                Next::Stay => START.into(),
+            };
+            (intro.reply, state)
+        }
+        None => (Vec::new(), START.into()),
+    };
+    let options = list_options(world, host, speaker, &handles, &state);
+    world.insert_resource(OpenConversation {
+        speaker,
+        sets: handles,
+        state,
+        lines,
+        options,
+    });
+    world.entity_mut(speaker).insert(ScreenExempt);
+    world.trigger(ConversationChanged);
+    true
+}
+
+/// The options of `state` offered now: pooled across the sets in order, those whose `when` fails
+/// and spent `once` options left out, the first with a given `id` hiding the rest, then the way
+/// out last, a set's own if one takes its `id`.
+fn list_options(
+    world: &World,
+    host: &HostState,
+    speaker: Entity,
+    handles: &[Handle<DialogueSet>],
+    state: &str,
+) -> Vec<ShownOption> {
+    let memory = world.get_resource::<DialogueMemory>();
+    let chosen = |key: &str| memory.is_some_and(|memory| memory.chosen.contains(key));
+    let mut ids = HashSet::new();
+    let mut options: Vec<ShownOption> = sets(world, handles)
+        .iter()
+        .filter_map(|set| set.state(state))
+        .flat_map(|state| &state.options)
+        .filter(|option| !(option.once && chosen(&option.key)))
+        .filter(|option| option.enabled(world, host, speaker))
+        .filter(|option| option.id.as_ref().is_none_or(|id| ids.insert(id.clone())))
+        .map(|option| ShownOption {
+            option: option.clone(),
+            chosen: !option.repeat && chosen(&option.key),
+        })
+        .collect();
+    let exit = match options
+        .iter()
+        .position(|shown| shown.option.id.as_deref() == Some(EXIT))
+    {
+        Some(index) => options.remove(index),
+        None => ShownOption {
+            option: way_out(),
+            chosen: false,
+        },
+    };
+    options.push(exit);
+    options
+}
+
+/// Chooses the option listed at `index`: it is remembered, its effect runs, its reply is shown,
+/// keeping the last line if it has none, and the conversation goes where it says.
+pub fn choose(world: &mut World, host: &HostState, index: usize) {
+    let Some((speaker, option)) = world
+        .get_resource::<OpenConversation>()
+        .and_then(|open| Some((open.speaker, open.options.get(index)?.option.clone())))
+    else {
+        return;
+    };
+    world
+        .get_resource_or_init::<DialogueMemory>()
+        .chosen
+        .insert(option.key.clone());
+    option.perform(world, host, speaker);
+    let Some(open) = world.get_resource::<OpenConversation>() else {
+        return;
+    };
+    let state = match option.next {
+        Next::End => {
+            end_conversation(world);
+            return;
+        }
+        Next::Stay => open.state.clone(),
+        Next::State(name) => name,
+    };
+    let handles = open.sets.clone();
+    let options = list_options(world, host, speaker, &handles, &state);
+    let mut open = world.resource_mut::<OpenConversation>();
+    if !option.reply.is_empty() {
+        open.lines = option.reply;
+    }
+    open.state = state;
+    open.options = options;
+    world.trigger(ConversationChanged);
+}
+
+/// Chooses the way out, or the option of a set that took its place.
+pub fn choose_exit(world: &mut World, host: &HostState) {
+    let index = world.get_resource::<OpenConversation>().and_then(|open| {
+        open.options
+            .iter()
+            .position(|shown| shown.option.id.as_deref() == Some(EXIT))
+    });
+    match index {
+        Some(index) => choose(world, host, index),
+        None => end_conversation(world),
+    }
+}
+
+/// Ends the conversation under way: the speaker is no longer asked to talk, and its goals hold
+/// behind a screen again.
+pub fn end_conversation(world: &mut World) {
+    let Some(open) = world.remove_resource::<OpenConversation>() else {
+        return;
+    };
+    let speaker = open.speaker;
+    if let Ok(mut entity) = world.get_entity_mut(speaker) {
+        entity.remove::<ScreenExempt>();
+        if let Some(mut talk) = entity.get_mut::<Talk>() {
+            talk.asked = false;
+        }
+    }
+    world.trigger(ConversationEnded { speaker });
+}
+
+#[cfg(test)]
+mod tests {
+    use futures_lite::future::block_on;
+    use panoply_saga::{ExprType, HostParam, InvocationContext, VMError};
+
+    use super::*;
+    use crate::read_sets;
+
+    /// What formulas read: `self.alert.on`.
+    #[derive(Component, Reflect, Default)]
+    struct Alert {
+        on: bool,
+    }
+
+    /// What `ring(target)` has done.
+    #[derive(Component, Default)]
+    struct Rung(u32);
+
+    fn ring(ctx: &mut InvocationContext) -> Result<(), VMError> {
+        let target: Entity = ctx.arg()?;
+        ctx.queue(move |world: &mut World| {
+            if let Some(mut rung) = world.get_mut::<Rung>(target) {
+                rung.0 += 1;
+            }
+        })
+    }
+
+    fn host() -> HostState {
+        let mut host = HostState::new();
+        host.add_component::<Alert>("alert");
+        host.add_command(
+            "ring",
+            ring,
+            vec![HostParam {
+                name: "target".into(),
+                ty: ExprType::Entity,
+            }],
+        );
+        host
+    }
+
+    /// A speaker whose sets are the files' sets, in order.
+    fn speaker(world: &mut World, host: &HostState, files: &[&str]) -> Entity {
+        world.init_resource::<Assets<DialogueSet>>();
+        let mut handles = Vec::new();
+        for (index, text) in files.iter().enumerate() {
+            let path = format!("dialogue/t{index}.dialogue.md");
+            for (_, set) in block_on(read_sets(&path, text, host)) {
+                handles.push(world.resource_mut::<Assets<DialogueSet>>().add(set));
+            }
+        }
+        world
+            .spawn((
+                Dialogues {
+                    sets: Vec::new(),
+                    handles,
+                },
+                Talk { asked: true },
+                Alert::default(),
+                Rung::default(),
+            ))
+            .id()
+    }
+
+    fn captions(world: &World) -> Vec<String> {
+        world
+            .resource::<OpenConversation>()
+            .options
+            .iter()
+            .map(|shown| {
+                let caption = shown.option.caption.clone().unwrap_or_default();
+                if shown.chosen {
+                    format!("({caption})")
+                } else {
+                    caption
+                }
+            })
+            .collect()
+    }
+
+    fn lines(world: &World) -> Vec<String> {
+        world.resource::<OpenConversation>().lines.clone()
+    }
+
+    const BASE: &str = "# Guard {#Guard}
+
+## @intro
+
+Something I can do for you?
+
+## @start
+
+> Who are you?
+
+A guard.
+
+> Ring the bell.
+
+```
+effect: ring(self)
+next: bell
+```
+
+It rings.
+
+> Only when alert.
+
+```
+when: self.alert.on
+```
+
+## bell
+
+> Again.
+
+```
+once
+effect: ring(self)
+```
+
+> Back.
+
+```
+next: @start
+```
+";
+
+    const QUEST: &str = "# Lunch {#Lunch}
+
+## @intro
+
+```
+when: self.alert.on
+```
+
+Did you find my lunch?
+
+## @start
+
+> Goodbye.
+
+```
+id: @exit
+next: lunch
+```
+
+Actually, before you go...
+
+## lunch
+
+> What is it?
+
+```
+next: @end
+```
+";
+
+    #[test]
+    fn a_conversation_greets_lists_and_chooses() {
+        let host = host();
+        let mut world = World::new();
+        let guard = speaker(&mut world, &host, &[BASE]);
+        assert!(open_conversation(&mut world, &host, guard));
+        assert!(world.entity(guard).contains::<ScreenExempt>());
+        assert_eq!(lines(&world), ["Something I can do for you?"]);
+        // The `when` that fails leaves its option out; the way out comes last.
+        assert_eq!(
+            captions(&world),
+            ["Who are you?", "Ring the bell.", "Goodbye."]
+        );
+
+        choose(&mut world, &host, 0);
+        assert_eq!(lines(&world), ["A guard."]);
+        // Staying in the state, the chosen option is dimmed.
+        assert_eq!(
+            captions(&world),
+            ["(Who are you?)", "Ring the bell.", "Goodbye."]
+        );
+
+        // The effect runs as it is chosen.
+        choose(&mut world, &host, 1);
+        assert_eq!(world.get::<Rung>(guard).unwrap().0, 1);
+        assert_eq!(lines(&world), ["It rings."]);
+        assert_eq!(captions(&world), ["Again.", "Back.", "Goodbye."]);
+
+        // A `once` option goes once chosen, and one with no reply keeps the last line.
+        choose(&mut world, &host, 0);
+        assert_eq!(world.get::<Rung>(guard).unwrap().0, 2);
+        assert_eq!(captions(&world), ["Back.", "Goodbye."]);
+        assert_eq!(lines(&world), ["It rings."]);
+
+        choose_exit(&mut world, &host);
+        assert!(!world.contains_resource::<OpenConversation>());
+        assert!(!world.get::<Talk>(guard).unwrap().asked);
+        assert!(!world.entity(guard).contains::<ScreenExempt>());
+    }
+
+    #[test]
+    fn a_later_sets_intro_comes_first_and_its_option_shadows_the_way_out() {
+        let host = host();
+        let mut world = World::new();
+        let guard = speaker(&mut world, &host, &[BASE, QUEST]);
+        world.get_mut::<Alert>(guard).unwrap().on = true;
+        assert!(open_conversation(&mut world, &host, guard));
+        assert_eq!(lines(&world), ["Did you find my lunch?"]);
+        assert_eq!(
+            captions(&world),
+            [
+                "Who are you?",
+                "Ring the bell.",
+                "Only when alert.",
+                "Goodbye."
+            ]
+        );
+
+        // The way out is the quest's, which goes on to `lunch`.
+        choose_exit(&mut world, &host);
+        assert!(world.contains_resource::<OpenConversation>());
+        assert_eq!(lines(&world), ["Actually, before you go\u{2026}"]);
+        assert_eq!(captions(&world), ["What is it?", "Goodbye."]);
+        choose(&mut world, &host, 0);
+        assert!(!world.contains_resource::<OpenConversation>());
+    }
+
+    #[test]
+    fn a_failing_when_skips_its_intro() {
+        let host = host();
+        let mut world = World::new();
+        let guard = speaker(&mut world, &host, &[BASE, QUEST]);
+        assert!(open_conversation(&mut world, &host, guard));
+        assert_eq!(lines(&world), ["Something I can do for you?"]);
+        // Only one conversation at a time.
+        assert!(!open_conversation(&mut world, &host, guard));
+    }
+}

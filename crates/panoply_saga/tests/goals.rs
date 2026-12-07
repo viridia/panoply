@@ -263,7 +263,10 @@ fn a_formula_field_compiles_as_a_function_of_the_module() {
     let [(field, formula)] = node.formulas.as_slice() else {
         panic!("{:?}", node.formulas);
     };
-    assert_eq!((field.as_str(), formula.source.as_str()), ("target", "self"));
+    assert_eq!(
+        (field.as_str(), formula.source.as_str()),
+        ("target", "self")
+    );
     let mut world = World::new();
     let actor = world.spawn_empty().id();
     let target = Formula::<Entity>::in_module(module.clone(), formula.index, "self");
@@ -343,7 +346,11 @@ fn an_error_disables_only_its_aspect() {
             "T { a: true }",
             "Not supported yet: a task's parameters in a formula",
         ),
-        ("", "Face { target: true }", "Cannot assign type bool to Entity"),
+        (
+            "",
+            "Face { target: true }",
+            "Cannot assign type bool to Entity",
+        ),
     ];
     for (tasks, goals, message) in cases {
         let src = with_good(tasks, goals);

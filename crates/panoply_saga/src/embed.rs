@@ -17,8 +17,7 @@ use bevy::{
     math::Vec3,
     reflect::{
         CreateTypeData, PartialReflect, Reflect, ReflectSerialize, TypePath, TypeRegistration,
-        std_traits::ReflectDefault,
-        TypeRegistry, Typed, serde::ReflectDeserializerProcessor,
+        TypeRegistry, Typed, serde::ReflectDeserializerProcessor, std_traits::ReflectDefault,
     },
 };
 use serde::{Deserialize, Deserializer, Serialize, Serializer};

@@ -24,6 +24,7 @@ use crate::{
     widget_keys::WidgetKeysPlugin,
 };
 use panoply_actors::ActorsPlugin;
+use panoply_dialogue::PanoplyDialoguePlugin;
 use panoply_game_ui::GameUiPlugin;
 use panoply_goals::PanoplyGoalsPlugin;
 use panoply_nav::PanoplyNavPlugin;
@@ -96,6 +97,7 @@ fn main() {
         PanoplySceneryPlugin,
         ActorsPlugin,
         PanoplyGoalsPlugin,
+        PanoplyDialoguePlugin,
         PanoplyNavPlugin,
         PanoplyPortalsPlugin,
         PanoplyParticlesPlugin,

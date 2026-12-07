@@ -10,13 +10,14 @@ use crate::{
 
 /// Turn in place to face `target`, a point or a fixture; a mark is no place to face. Satisfied
 /// while the actor faces it, which is checked before anything else at every evaluation; failed if
-/// its turn ends without facing it.
+/// its turn ends without facing it. `brisk` turns promptly rather than at ease (`TurnTo`).
 #[derive(Component, Reflect, Debug, Clone, Default)]
 #[reflect(Component, Default)]
 #[require(LookAtState, GoalEval = GoalEval::of::<LookAt>())]
 pub struct LookAt {
     #[reflect(@Required)]
     pub target: GoalTarget,
+    pub brisk: bool,
 }
 
 #[derive(Component, Reflect, Debug, Clone, Default)]
@@ -80,7 +81,10 @@ impl Goal for LookAt {
         };
         if !state.started {
             state.started = true;
-            GoalOutcome::Act(BodyAction::TurnTo(TurnTo { heading }))
+            GoalOutcome::Act(BodyAction::TurnTo(TurnTo {
+                heading,
+                brisk: look.brisk,
+            }))
         } else if turning {
             GoalOutcome::Waiting
         } else {

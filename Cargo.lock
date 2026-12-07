@@ -4815,6 +4815,7 @@ dependencies = [
  "bevy_action_map",
  "panoply_actors",
  "panoply_core",
+ "panoply_dialogue",
  "panoply_editor",
  "panoply_exemplar",
  "panoply_game_ui",
@@ -4857,6 +4858,23 @@ dependencies = [
  "rapier3d",
  "serde",
  "serde_json",
+ "thiserror 1.0.69",
+]
+
+[[package]]
+name = "panoply_dialogue"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "futures-lite",
+ "panoply_actors",
+ "panoply_core",
+ "panoply_exemplar",
+ "panoply_game_ui",
+ "panoply_goals",
+ "panoply_saga",
+ "pulldown-cmark",
+ "serde",
  "thiserror 1.0.69",
 ]
 

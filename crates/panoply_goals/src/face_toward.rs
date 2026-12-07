@@ -11,13 +11,15 @@ const SLACK: f32 = 0.3;
 /// Turn in place to face `target`, an entity a formula names, as `player`. Satisfied once the
 /// actor faces it, and from then on until it is `SLACK` off; checked first at every evaluation, so
 /// a Contingent returns to it once the target has moved. A turn that ends short of a target that
-/// moved meanwhile is followed by another. Failed only when there is no target to face.
+/// moved meanwhile is followed by another. Failed only when there is no target to face. `brisk`
+/// turns promptly, as to one who speaks to the actor, rather than at ease (`TurnTo`).
 #[derive(Component, Reflect, Debug, Clone, Default)]
 #[reflect(Component, Default)]
 #[require(FaceTowardState, GoalEval = GoalEval::of::<FaceToward>())]
 pub struct FaceToward {
     #[reflect(@Required)]
     pub target: Formula<Entity>,
+    pub brisk: bool,
 }
 
 #[derive(Component, Reflect, Debug, Clone, Default)]
@@ -82,7 +84,10 @@ impl Goal for FaceToward {
             GoalOutcome::Waiting
         } else {
             // First, or again for a target that moved on while it turned or since it faced it.
-            GoalOutcome::Act(BodyAction::TurnTo(TurnTo { heading }))
+            GoalOutcome::Act(BodyAction::TurnTo(TurnTo {
+                heading,
+                brisk: face.brisk,
+            }))
         }
     }
 }

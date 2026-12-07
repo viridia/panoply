@@ -165,6 +165,7 @@ pub(crate) fn probe_interaction(
                 if let Some(center) = hit_center {
                     actor.insert(TurnTo {
                         heading: heading_toward(motion.position, center),
+                        brisk: false,
                     });
                 }
             }

@@ -230,7 +230,7 @@ aspect ToggleSwitch for Wall, Fixture {
   `.saga` module that the formula calls.
 - A formula embedded in an asset is read-only: it binds a native aspect's config to state, as an
   animation's `when` or a dialogue option's condition does (D116). Anything with an effect lives in
-  a module.
+  a module, but for a dialogue option's `effect:`, which calls host commands only (D162).
 - It compiles as its asset loads, against one host, `SagaHost`. Plugins register types and functions
   on `SagaHostBuilder` while they build, and `SagaPlugin` freezes it when the app finishes building.
   A loader deserializes aspects through a `FormulaQueue`, a reflection processor that collects every

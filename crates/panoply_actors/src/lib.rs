@@ -29,6 +29,7 @@ mod health;
 mod item_aspect;
 mod precinct_actors;
 mod script_player;
+mod talk;
 mod world_pick;
 
 pub use actor_animation::{ActorAnimationState, ActorArmature, ActorIdle, PlayClip};
@@ -50,6 +51,7 @@ pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
 pub use health::{Health, HealthMax, HealthState};
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
+pub use talk::{add_talk, Talk};
 
 use self::actor_animation::{animate_actor_state, bind_actor_skeleton, build_actor_graph};
 use self::actor_bump::bump_actors;
@@ -238,13 +240,14 @@ impl Plugin for ActorsPlugin {
             .add_observer(take_up_wielded_items)
             .add_observer(color_actor_part);
         script_player::add_script_player(app);
-        health::add_damage_command(
-            &mut app
-                .world_mut()
-                .get_resource_mut::<SagaHostBuilder>()
-                .expect("ActorsPlugin builds after SagaPlugin")
-                .0,
-        );
+        app.register_type::<Talk>();
+        let host = &mut app
+            .world_mut()
+            .get_resource_mut::<SagaHostBuilder>()
+            .expect("ActorsPlugin builds after SagaPlugin")
+            .0;
+        health::add_damage_command(host);
+        talk::add_talk(host);
     }
 }
 

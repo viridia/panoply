@@ -10,7 +10,7 @@ use bevy::{
 use futures_lite::future;
 use panoply_saga::{
     CompilationError, ExprType, FieldKind, HostParam, HostState, InvocationContext, NoImports,
-    ScriptModule, VMError, compile_module,
+    ScriptModule, VMError, compile_effect, compile_module,
     scripted::{self, AspectDecl, InteractionDecl, ScriptedFields},
 };
 
@@ -381,4 +381,40 @@ fn bad_interactions_are_errors() {
         let err = module(&src, &host).unwrap_err();
         assert_eq!(err.to_string(), message, "{src}");
     }
+}
+
+/// An effect embedded in an asset, as a dialogue option's `effect:` (D162).
+fn embedded_effect(src: &str, host: &HostState) -> Result<ScriptModule, CompilationError> {
+    future::block_on(compile_effect(
+        "dialogue/test.dialogue.md",
+        src,
+        host,
+        &NoImports,
+        &[],
+    ))
+}
+
+#[test]
+fn an_embedded_effect_calls_commands_and_writes_components() {
+    let mut host = host_with_ring();
+    host.add_writable_component::<Hatch>("hatch");
+    let module = embedded_effect(
+        "ring(self, 2); self.hatch.open = true; ring(self, 3)",
+        &host,
+    )
+    .unwrap();
+    let mut world = World::new();
+    let owner = world.spawn((Rung::default(), Hatch::default())).id();
+    let effects = module.run_effect(&world, &host, owner, 0).unwrap();
+    assert_eq!(effects.len(), 3);
+    effects.apply(&mut world);
+    assert_eq!(world.get::<Rung>(owner).unwrap().0, 5);
+    assert!(world.get::<Hatch>(owner).unwrap().open);
+}
+
+#[test]
+fn an_embedded_effect_has_no_state_of_its_own() {
+    let host = host_with_ring();
+    let err = embedded_effect("on = true", &host).unwrap_err();
+    assert_eq!(err.to_string(), "Cannot assign to this expression");
 }

@@ -8,7 +8,7 @@ use panoply_actors::{
     heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, HomePrecinct, Pace,
     PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
 };
-use panoply_core::{GameMode, GameScreen};
+use panoply_core::{GameMode, GameScreen, ScreenExempt};
 use panoply_exemplar::{Aspect, ScriptedAspect};
 use panoply_nav::{NavAreaKind, NavEdge, NavMesh, NavPolygon, PrecinctNavMesh};
 use panoply_saga::{
@@ -25,7 +25,8 @@ use crate::{
     goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalClock, GoalContext,
     GoalCooldown, GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalPriority, GoalRng,
     GoalTarget, GoalTimeout, GoalWake, GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState,
-    Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel, Unequip, Wait, Wander, WanderState,
+    Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel, Unequip, Wait, Wander,
+    WanderState,
 };
 
 /// What `alert` reads in a test's formulas.
@@ -65,7 +66,8 @@ fn world_with_actor(mode: GameMode) -> (App, Entity) {
     .insert_state(mode)
     .add_sub_state::<GameScreen>();
     let mut host = app.world_mut().resource_mut::<SagaHostBuilder>();
-    host.0.add_global_prop("alert", read_alert, ExprType::Boolean);
+    host.0
+        .add_global_prop("alert", read_alert, ExprType::Boolean);
     host.0.add_global_prop("mark", read_mark, ExprType::Entity);
     app.finish();
     app.world_mut().run_schedule(StateTransition);
@@ -164,6 +166,16 @@ fn an_open_screen_holds_evaluation_until_it_closes() {
     set_screen(&mut app, GameScreen::None);
     advance(&mut app, 0.0);
     assert_eq!(playing(&app, actor), gesture());
+}
+
+#[test]
+fn an_exempt_actor_runs_on_behind_a_screen() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    app.world_mut().entity_mut(actor).insert(ScreenExempt);
+    root(&mut app, actor, guard_tree());
+    set_screen(&mut app, GameScreen::Conversation);
+    finish(&mut app, actor);
+    assert_eq!(playing(&app, actor), gesture(), "held behind the screen");
 }
 
 #[test]
@@ -871,7 +883,13 @@ fn look_at_turns_to_its_target() {
     );
     let heading = heading_toward(Vec3::ZERO, THERE);
     let turn = app.world().get::<TurnTo>(actor).cloned();
-    assert_eq!(turn, Some(TurnTo { heading }));
+    assert_eq!(
+        turn,
+        Some(TurnTo {
+            heading,
+            brisk: false
+        })
+    );
     // As the body turns it, and ends its turn.
     let world = app.world_mut();
     world
@@ -1543,7 +1561,13 @@ fn look_at_turns_to_a_fixture() {
         Vec3::new(PRECINCT_SIZE_F, 0.0, 0.0),
     );
     let turn = app.world().get::<TurnTo>(actor).cloned();
-    assert_eq!(turn, Some(TurnTo { heading }));
+    assert_eq!(
+        turn,
+        Some(TurnTo {
+            heading,
+            brisk: false
+        })
+    );
 }
 
 /// A package as `behaviors/test.saga` declares it: a looping sequence using a task, and a timed
@@ -1768,7 +1792,11 @@ fn face_toward_turns_and_turns_again_once_its_target_moves_off() {
         .entity_mut(mark)
         .insert(GlobalTransform::from_translation(near));
     advance(&mut app, 0.3);
-    assert_eq!(turning(&app, actor), None, "turned for a step within its slack");
+    assert_eq!(
+        turning(&app, actor),
+        None,
+        "turned for a step within its slack"
+    );
     // A long one is not: the Contingent goes back to it.
     let far = Vec3::new(0.0, 0.0, -5.0);
     app.world_mut()
@@ -1877,32 +1905,4 @@ fn trees_dump_as_text() {
          timeout 5 s @ behaviors/test.saga:12:9",
     ];
     assert_eq!(lines, expected);
-}
-
-/// Every module in `assets/behaviors/` compiles against the goal types, disabling none of its
-/// packages.
-#[test]
-fn the_behavior_modules_compile() {
-    let mut host = panoply_saga::HostState::new();
-    panoply_saga::natives::add_natives(&mut host);
-    crate::add_goals(&mut host);
-    // As the actors' plugin registers it.
-    host.add_global_prop("player", read_mark, ExprType::Entity);
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/behaviors");
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        let src = std::fs::read_to_string(&path).unwrap();
-        let name = format!("behaviors/{}", path.file_name().unwrap().to_string_lossy());
-        let module = futures_lite::future::block_on(compile_module(&name, &src, &host, &NoImports))
-            .unwrap_or_else(|err| panic!("{}", panoply_saga::format_error(&name, &src, &err)));
-        assert!(
-            module.disabled_aspects().is_empty(),
-            "{name}: {:?}",
-            module.disabled_aspects()
-        );
-        assert!(module
-            .aspects()
-            .iter()
-            .all(|aspect| !aspect.goals.is_empty()));
-    }
 }

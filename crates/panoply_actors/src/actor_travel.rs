@@ -116,27 +116,32 @@ pub fn faces(facing: f32, heading: f32) -> bool {
 
 /// Turn in place to face `heading`. Removed once the actor faces it, which triggers
 /// `ActionFinished`, or when something pre-empts it, which does not (R45).
-#[derive(Component, Reflect, Debug, Clone, PartialEq)]
-#[reflect(Component)]
+#[derive(Component, Reflect, Debug, Clone, Default, PartialEq)]
+#[reflect(Component, Default)]
 pub struct TurnTo {
     pub heading: f32,
+    /// Turn promptly, as to one who speaks to the actor, rather than at ease, as to glance at
+    /// someone passing.
+    pub brisk: bool,
 }
 
 /// How fast a turn in place goes for each radian it has left, per second: a small one slowly, its
 /// turn clip played slower to match, and a large one up to the full turn rate, slowing as it
-/// closes.
+/// closes. At ease, then brisk.
 const TURN_EASE: f32 = 3.0;
+const BRISK_TURN_EASE: f32 = 12.0;
 
 /// The slowest a turn in place goes, in radians per second, so it ends.
 const TURN_MIN_RATE: f32 = 0.3;
 
 /// How fast a turn in place may speed up, in radians per second per second, so it starts gently
-/// rather than at its fastest, its clip with it.
+/// rather than at its fastest, its clip with it. At ease, then brisk.
 const TURN_ACCELERATION: f32 = 10.0;
+const BRISK_TURN_ACCELERATION: f32 = 40.0;
 
 /// Turns actors toward their `TurnTo` headings, one fixed tick at a time, before they move: the
 /// heading they are given each tick is only as far as their eased rate takes them, a rate that
-/// grows from standing by `TURN_ACCELERATION` and falls with the angle left.
+/// grows from standing by its acceleration and falls with the angle left.
 pub(crate) fn turn_actors(
     mut commands: Commands,
     mut actors: Query<(Entity, &TurnTo, &ActorMotion, &mut ActorIntent)>,
@@ -152,8 +157,13 @@ pub(crate) fn turn_actors(
         let left = angle_between(motion.facing, turn.heading);
         // Up from its rate over the last tick, then down as it closes.
         let current = angle_between(motion.previous_facing, motion.facing).abs() / dt;
-        let rate = (TURN_EASE * left.abs())
-            .min(current + TURN_ACCELERATION * dt)
+        let (ease, acceleration) = if turn.brisk {
+            (BRISK_TURN_EASE, BRISK_TURN_ACCELERATION)
+        } else {
+            (TURN_EASE, TURN_ACCELERATION)
+        };
+        let rate = (ease * left.abs())
+            .min(current + acceleration * dt)
             .clamp(TURN_MIN_RATE, TURN_RATE);
         let step = left.clamp(-rate * dt, rate * dt);
         *intent = ActorIntent {
@@ -360,8 +370,18 @@ mod tests {
         assert!(!faces(0.0, 0.1));
     }
 
-    /// An app that turns actors, with an actor facing `facing`, turning to `heading`.
+    /// An app that turns actors, with an actor facing `facing`, turning to `heading` at ease.
     fn turning(facing: f32, heading: f32) -> (App, Entity) {
+        turning_as(
+            facing,
+            TurnTo {
+                heading,
+                brisk: false,
+            },
+        )
+    }
+
+    fn turning_as(facing: f32, turn: TurnTo) -> (App, Entity) {
         let mut app = App::new();
         app.init_resource::<Time<Fixed>>()
             .add_systems(Update, turn_actors);
@@ -373,7 +393,7 @@ mod tests {
                     heading: facing,
                     speed: 0.0,
                 },
-                TurnTo { heading },
+                turn,
             ))
             .id();
         (app, actor)
@@ -411,7 +431,14 @@ mod tests {
     /// The rate, in radians per second, of each tick of a turn from 0 to `heading`, the actor
     /// turned to each tick's heading as `move_actors` would, until the turn ends.
     fn rates(heading: f32) -> Vec<f32> {
-        let (mut app, actor) = turning(0.0, heading);
+        rates_as(TurnTo {
+            heading,
+            brisk: false,
+        })
+    }
+
+    fn rates_as(turn: TurnTo) -> Vec<f32> {
+        let (mut app, actor) = turning_as(0.0, turn);
         let dt = app
             .world()
             .resource::<Time<Fixed>>()
@@ -463,5 +490,19 @@ mod tests {
         assert!(rates(0.06)
             .iter()
             .all(|&rate| (rate - TURN_MIN_RATE).abs() < 1e-3));
+    }
+
+    #[test]
+    fn a_brisk_turn_ends_sooner_and_still_eases() {
+        let brisk = rates_as(TurnTo {
+            heading: 1.6,
+            brisk: true,
+        });
+        let at_ease = rates(1.6);
+        assert!(brisk.len() * 3 < at_ease.len() * 2, "{brisk:?}");
+        let peak = brisk.iter().copied().fold(0.0, f32::max);
+        let at = brisk.iter().position(|&rate| rate == peak).unwrap();
+        assert!(brisk[at..].windows(2).all(|w| w[0] >= w[1]), "{brisk:?}");
+        assert!(peak <= TURN_RATE, "{peak}");
     }
 }

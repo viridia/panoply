@@ -1,0 +1,10 @@
+// An actor the player can talk with. What it says is the native `Dialogues`'; its `Converse` tree
+// waits for `self.talk.asked`, which the conversation's end clears.
+#[require(Dialogues)]
+aspect Talker for Actor {
+    interaction talk {
+        caption: "Talk",
+        when: !self.talk.asked,
+        perform: { self.talk.asked = true },
+    }
+}

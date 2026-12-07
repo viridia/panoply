@@ -245,9 +245,15 @@
         "Legs": "#222255",
         "Tunic": "#225599"
       },
+      "Dialogues": {
+        "sets": [
+          "dialogue/playground.dialogue.md#Guardsman"
+        ]
+      },
       "Features": {
         "HairMediumCut": true
-      }
+      },
+      "scripts::talker::Talker": {}
     },
     "extends": "#Proto.HumanMaleTunic"
   },

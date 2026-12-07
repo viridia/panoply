@@ -11,9 +11,9 @@ use panoply_saga::{
 };
 
 use crate::{
-    goal::exit_tree, BodyAction, Contingent, Equip, FaceToward, GoalCooldown, GoalOf,
-    GoalPriority, GoalTimeout, GoalWeight, GoalWhen, Goals, LookAt, Patrol, Pose, Random, Repeat,
-    Sequence, SubgoalOf, Travel, Unequip, Wait, Wander,
+    goal::exit_tree, BodyAction, Contingent, Equip, FaceToward, GoalCooldown, GoalOf, GoalPriority,
+    GoalTimeout, GoalWeight, GoalWhen, Goals, LookAt, Patrol, Pose, Random, Repeat, Sequence,
+    SubgoalOf, Travel, Unequip, Wait, Wander,
 };
 
 /// Registers the goal types, which a package's trees name, and their priorities on `host`.
@@ -86,7 +86,10 @@ pub(crate) fn attach_package(attached: On<PackageAttached>, mut commands: Comman
             return;
         }
         let Some(module) = package.module() else {
-            error!("Package {} has no module, so its trees do not spawn", package.key);
+            error!(
+                "Package {} has no module, so its trees do not spawn",
+                package.key
+            );
             return;
         };
         for root in &package.goals {

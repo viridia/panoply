@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN120a** Actors talk: the lair's guardsman stops his patrol for a conversation of options.
 - **PAN127a** Widget style sheets are designed against Bevy's standard widgets, ready to build.
 - **PAN134b** Goal trees take priorities and `when`; the lab's path actor stops to face the player.
 - **PAN177** The interaction prompt leads with the interaction's icon, the cursor shown over it.

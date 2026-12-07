@@ -128,7 +128,10 @@ pub(crate) fn before_node(cx: &mut GoalContext, node: Entity) -> BeforeNode {
             .unwrap_or_default();
         if !open {
             if state.holding {
-                debug!("Goal {node}'s `when` turned false, stopping actor {}", cx.actor);
+                debug!(
+                    "Goal {node}'s `when` turned false, stopping actor {}",
+                    cx.actor
+                );
                 BodyAction::stop(&mut cx.world.entity_mut(cx.actor));
             }
             if state.started {

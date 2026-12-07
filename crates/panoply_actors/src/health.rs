@@ -139,6 +139,7 @@ mod tests {
         host.add_component::<HealthState>("health");
         host.add_component::<HealthMax>("health_max");
         add_damage_command(&mut host);
+        crate::add_talk(&mut host);
         panoply_scenery::add_read_command(&mut host);
         host
     }

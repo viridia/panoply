@@ -135,12 +135,14 @@ fn build_interaction_body<'e>(
 }
 
 /// The typed tree of a formula, which reads the scripted aspects of `scripted` through their
-/// accessors.
+/// accessors. An `effect` may also call host commands and write the components the host lets
+/// scripts write; having no aspect of its own, it has no state to write bare.
 pub(crate) fn build_formula_exprs<'e>(
     host: &HostState,
     module: &mut ScriptModule,
     ast: &ASTNode,
     ret_type: ExprType,
+    effect: bool,
     scripted: &[Arc<AspectDecl>],
     arena: &'e Bump,
 ) -> Result<ModuleExprs<'e>, CompilationError> {
@@ -162,6 +164,7 @@ pub(crate) fn build_formula_exprs<'e>(
     };
 
     let mut builder = FunctionBuilder::new(host, scripted, arena, &mut exprs.types);
+    builder.effect = effect;
     let body = builder.build_block(ast, &module_scope, stmts, result)?;
     builder.take_self_components(module);
     module.scripted_reads = core::mem::take(&mut builder.scripted_reads);

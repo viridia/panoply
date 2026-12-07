@@ -55,8 +55,8 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `Travel { to, pace, distance }` | Goes to within `distance` (0 without one) of `to` at a `Pace` (R17), by a `RouteTo`. A `Point` is gone to as it is. For a fixture or its marks, which no one stands on, it chooses once where to stand: the end of the shortest route that comes within `distance` of the fixture or of one of the marks, the walkable place nearest it. A mark within a metre of its fixture's base, as a table top's, is taken at the fixture's floor; a higher one, as a stair's top, at its own height. Satisfied on arrival, checked first at every evaluation: within 0.25 m of a point beyond `distance`, or 0.1 m of a place to stand, across the ground, height counting for nothing within a metre and for 5 m more beyond it, faery's floor test; then until pushed 0.5 m beyond `distance` (D153). Fails if no route comes near enough, or the route gives up blocked. Waits while the fixture, its marks or the mesh are missing. |
 | `Wander { area, pace }` | Goes to a random point within `area`, a `MarkerArea` fixture in the actor's precinct by its label, at a `Pace`, by a `RouteTo`. The point is sampled uniformly in the shape at the fixture's height and put on the navigation mesh beneath it, on the polygon nearest in height. A point off the mesh, or whose route does not reach it or gives up blocked, is put aside and another sampled, as a `Random` picks again; the fifth fails it. Satisfied on arrival, as `Travel`. Waits while the area is missing or its mesh unbuilt. |
 | `Patrol { path, pace }` | Goes round the points of `path`, a `MarkerPath` fixture in the actor's precinct by its label, in order, at a `Pace`, a `RouteTo` per leg, rounding the corners (D147). Satisfied at the last point; fails if a route to one fails. Reset, it starts at the end of the leg nearest the actor, across the ground, or at that leg's start if the actor is short of it, as one coming from off the path; at the last point already, at the first. Waits while the path is missing. |
-| `LookAt { target }` | Turns in place to face `target`, a `Point` or a fixture by `Scenery`, not a `Mark`, through `TurnTo`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
-| `FaceToward { target }` | Turns in place to face `target`, an entity, a formula (`player`), through `TurnTo`. Satisfied once the actor faces it within 0.05 rad, and from then on until the target is 0.3 rad off, checked first at every evaluation, so a `Contingent` goes back to it once the target has moved and not for every step. A turn that ends short of a target that moved meanwhile is followed by another. Fails only with no target. |
+| `LookAt { target, brisk }` | Turns in place to face `target`, a `Point` or a fixture by `Scenery`, not a `Mark`, through `TurnTo`, at ease, or promptly if `brisk`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
+| `FaceToward { target, brisk }` | Turns in place to face `target`, an entity, a formula (`player`), through `TurnTo`, at ease, as to glance at someone passing, or promptly if `brisk`, as to one who speaks to the actor. Satisfied once the actor faces it within 0.05 rad, and from then on until the target is 0.3 rad off, checked first at every evaluation, so a `Contingent` goes back to it once the target has moved and not for every step. A turn that ends short of a target that moved meanwhile is followed by another. Fails only with no target. |
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
 | `Equip { item }` | Takes up `item`, an item exemplar's path, on the bone its `EquipSlot` names, unless the actor holds it, putting away what that hand held. It stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away. Satisfied once it has run, until it is reset, whatever the actor holds since. |
 | `Unequip` | Puts away whatever the actor holds, the `WieldedItems` aspect's items too, at once; satisfied then. |
@@ -131,15 +131,16 @@ aspect Workstation for Fixture, Wall {
 and `CuttingBoard` the knife and `KitchenWork`.
 
 Talking with the player, which every speaking character's package uses as
-`Converse { when: self.targeted_by_player, priority: Social }`, its lines from the actor's
-`Dialogues` (Behavior packages, above):
+`Converse { when: self.talk.asked, priority: Social }`, its lines from the actor's `Dialogues`
+(Behavior packages, above). The `Talker` aspect's Talk interaction (`scripts/talker.saga`) sets
+`self.talk.asked`, and the conversation's end clears it:
 
 ```rust
 // behaviors/standard.saga
 task Converse {
     Sequence [
         Unequip,
-        FaceToward { target: player },
+        FaceToward { target: player, brisk: true },
         Conversation [ Repeat [ Pose { clip: "StandGesture" } ] ],
     ]
 }
@@ -272,8 +273,11 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
   The undoing is the goal type's `exit`, which a reset calls on a node that has started. So a
   character called into a fight from a conversation never keeps the dialogue screen. When a scoped
   goal ends is its type's:
-  - `Conversation` makes the actor the one speaking and opens the dialogue screen; it ends when the
-    screen closes, its child running meanwhile, and its exit ends the actor's part.
+  - `Conversation` opens a conversation with the actor as speaker, and the dialogue screen; it is
+    satisfied when the conversation ends, its child running meanwhile, and its exit ends the
+    conversation. It fails if the actor has no `Dialogues`, or another conversation is open. The
+    speaker is `ScreenExempt` while it lasts, so its goals run on behind the screen that holds
+    everyone else's (D156); its child should need no `Wait`, since the goal clock stays held.
 - **Bindings.** `Node { ... } as name [ ... ]` would let formulas in its subtree read a value the
   node publishes, as `name.field`; no tree needs one yet (X154).
 

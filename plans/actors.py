@@ -21,7 +21,8 @@ on its two lines, which Escape closes. Facing the skirmisher shows Attack, and f
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman patrols his path in play,
 posing at its end, as his goals say, holds still while editing, and is back where he was placed
-when play ends. The goal lab's path actor opens the door of its pen on its route, goes through
+when play ends; faced, he offers Talk, and E opens a conversation that a click and Escape go
+through, after which he walks on. The goal lab's path actor opens the door of its pen on its route, goes through
 and shuts it behind, then walks its square and, at the corner by the sign, faces the sign and
 waits. Approached within 2 m on its square, it stops and faces the player, and once the player
 leaves, walks on to the end of its leg. The lab's smith works at the nearer side of its anvil and is not pushed while it works;
@@ -40,7 +41,8 @@ not the file's default materials; the hair, outlined, sits on the head. Its hair
 in the view's center facing away from the camera; in `slope.png`, at the foot of the hill's
 face. In `creatures.png` (kreekin, feral dogs, bears, bandits; the alpha dog and the black bear
 larger than the rest), `townsfolk.png` and `avatars.png`, each group's actors face as placed.
-In `guard.png`, the guardsman poses at his path's last corner; in `lab_path.png`, the lab's path
+In `guard.png`, the guardsman poses at his path's last corner; in `conversation.png`, his
+greeting over four options; in `lab_path.png`, the lab's path
 actor faces the signpost from the square's corner; in `lab_face.png`, it faces the player who
 stopped it on its square; in `lab_fixture.png`, the lab's smith works
 at its anvil's west side.
@@ -120,6 +122,7 @@ GUARD = [7.86, 0.02, 4.6]
 # The corners of `playground.path.test`, round him, which his tree travels to in turn.
 GUARD_CORNERS = [[5.5, 0.02, 6.5], [10.5, 0.1, 6.5], [10.5, 0.1, 2.5], [5.5, 0.1, 2.5]]
 ROUTE_TO = "panoply_actors::actor_route::RouteTo"
+TALK = "panoply_actors::talk::Talk"
 TURN_TO = "panoply_actors::actor_travel::TurnTo"
 # The goal lab's path stage, in precinct (0, 3): `lab.path.actor` where it is placed, in a fenced
 # pen, the door in the pen's west fence, the last point of `lab.path.square`, by
@@ -500,6 +503,7 @@ def run(driver):
     check_combatant(driver)
     check_spears(driver)
     check_guard_travels(driver)
+    check_guard_talks(driver)
     check_lab_path(driver)
     check_lab_wander(driver)
     check_lab_fixture(driver)
@@ -1101,6 +1105,48 @@ def check_guard_travels(driver):
     )
     back = position()
     assert flat_distance(back, GUARD) < 0.1, f"the guardsman is at {back}, not put back at {GUARD}"
+
+
+def check_guard_talks(driver):
+    """Facing the test guardsman as play starts, the prompt offers Talk, and E asks him: he stops
+    his patrol and the conversation opens on his greeting and `@start`'s options with the way out
+    last. A click on the first option goes to `bumbee`, which has one option and the way out.
+    Escape takes the way out: the screen closes, he is no longer asked, and he walks on. The
+    controller's rules are checked by `cargo test`. Checked by eye in `conversation.png`: his
+    greeting, then four buttons, Goodbye last."""
+    guard = "Actor:playground.guard.test"
+    # A metre south of where he stands, facing him (-z).
+    at = [GUARD[0], GUARD[1] + 0.2, GUARD[2] + 1.0]
+    driver.mode("Edit")
+    driver.goto(at, 12.0, azimuth=math.pi)
+    place(driver, at)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    motion = driver.get("Actor", MOTION)
+    motion.update(facing=math.pi)
+    driver.set("Actor", MOTION, motion)
+    driver.mode("Play")
+    driver.frames(5)
+    assert prompt(driver) == "[E] Talk", f"prompt {prompt(driver)!r} facing the guardsman"
+    driver.key("KeyE")
+    driver.present("Conversation")
+    driver.expect(guard, TALK, {"asked": True})
+    driver.seconds(OPENED)
+    for index in range(4):
+        driver.present(f"Option{index}")
+    driver.absent("Option4")
+    driver.screenshot("conversation")
+    driver.click("Option0")
+    driver.absent("Option2")
+    driver.present("Option1")
+    driver.key("Escape")
+    driver.absent("Conversation")
+    driver.expect(guard, TALK, {"asked": False})
+    driver.wait(
+        lambda: (component(driver, guard, ROUTE_TO) is not None, "no route"),
+        "the guardsman to walk on",
+        {"seconds": 5},
+    )
+    driver.mode("Edit")
 
 
 def door_open(driver, door):

@@ -23,7 +23,15 @@ pub enum GameScreen {
     QuitConfirmation,
     /// A sign, plaque or book, open to read.
     Reader,
+    /// A conversation with an actor.
+    Conversation,
 }
+
+/// An actor whose goals run on behind an open screen, as the one speaking in a conversation
+/// gestures while it is open.
+#[derive(Component, Reflect, Debug, Clone, Copy, Default)]
+#[reflect(Component, Default)]
+pub struct ScreenExempt;
 
 /// A run condition: true unless a screen is open, in editing too.
 pub fn no_screen(screen: Option<Res<State<GameScreen>>>) -> bool {

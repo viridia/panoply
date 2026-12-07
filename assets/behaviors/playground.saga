@@ -10,10 +10,21 @@ task Flourish {
     ]
 }
 
+// Talks with the player who asked, hands empty and facing them, gesturing while the conversation
+// is open. Here until modules import tasks (PAN71); behavior.md, Format, has it in `standard.saga`.
+task Converse {
+    Sequence [
+        Unequip,
+        FaceToward { target: player, brisk: true },
+        Conversation [ Repeat [ Pose { clip: "StandGesture" } ] ],
+    ]
+}
+
 // The lair's test guardsman, `playground.guard.test`: patrols `playground.path.test`, and poses
-// at its end, a pose at random.
+// at its end, a pose at random. Asked to talk, he stops for it, and walks on after.
 aspect Guardsman for Actor {
     goals {
+        Converse { when: self.talk.asked, priority: Social },
         Sequence { looping: true } [
             Patrol { path: "playground.path.test" },
             Flourish,

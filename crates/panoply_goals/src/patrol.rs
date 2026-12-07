@@ -135,8 +135,8 @@ fn start_point(points: &[Vec3], position: Vec3) -> usize {
         })
         .min_by(|(a, _), (b, _)| a.total_cmp(b))
         .map_or(0, |(_, point)| point);
-    let at_last = nearest + 1 == points.len()
-        && Destination::at(points[nearest]).reached_from(position);
+    let at_last =
+        nearest + 1 == points.len() && Destination::at(points[nearest]).reached_from(position);
     if at_last {
         0
     } else {

@@ -42,14 +42,18 @@ quoted, and the actor answers in plain paragraphs.
 - In `@intro`, an option has no caption, so each `## @intro` section is one intro: its properties,
   if any, and its greeting.
 - A property is a key, a colon and a value, one to a line: `when:` and a formula, `effect:` and an
-  effect, `next:` and a state, `icon:` (`ask`; `say` if none), `topic:`, `note:` (for the
-  translator), `id:` (Translation, below). A flag is a bare word: `once`, `repeat`.
+  effect calling host commands (D162), `next:` and a state, `icon:` (`ask`; `say` if none),
+  `topic:`, `note:` (for the translator), `id:` (Translation, below). A flag is a bare word: `once`,
+  `repeat`.
 - Properties declare facts about their option; they are not steps run in the order written, so where
   one stands in the span changes nothing. The format says when each takes effect: `when:` as the
   menu opens, `effect:` as the option is chosen, before its reply, and `next:` after the reply's
   last line. `next: @end` ends the conversation.
-- A name beginning `@` is the engine's: `@intro`, `@start` and `@end`. Any other such name is an
-  error, and every bare name is the author's.
+- A name beginning `@` is the engine's: `@intro`, `@start` and `@end`, and `@exit`, an `id:`. Any
+  other such name is an error, and every bare name is the author's.
+- The way out is the screen's, not the set's: every state lists "Goodbye." last, going to `@end`. An
+  option with `id: @exit` takes its place, last in the list, and Escape chooses whichever holds it,
+  so a quest's "Actually, before you go…" catches the player leaving (D163).
 
 faery's `Guardsman.Dialogue` (`los-data/meta/regional/village.json`), its greeting varied by the
 player's gender, with the lunch quest's greeting before it:
@@ -109,9 +113,9 @@ next: @start
 ```
 ````
 
-The way out is the screen's, not the set's (PAN120a), so neither state lists a "Goodbye.". "Let's
-talk about something else" has no reply: the guardsman's last line stays while `@start`'s options
-replace the others.
+The way out is the screen's, not the set's, so neither state lists a "Goodbye.". "Let's talk about
+something else" has no reply: the guardsman's last line stays while `@start`'s options replace the
+others.
 
 ## Conditions
 
@@ -202,10 +206,12 @@ the options only with the last.
 
 ## Checks
 
-Mistakes in the state machine are caught as the set loads, not by reading a diagram:
+Mistakes in the state machine are caught as the set loads, not by reading a diagram. A set with an
+error is not loaded, and the file's other sets are. States reach across a file's sets, not across
+files, so a set adding options to a state only another file reaches is reported unreachable.
 
 - Errors:
-  - a state other than `@intro` that no option reaches
+  - a state other than `@intro` and `@start` that no option reaches
   - a name beginning `@` that the engine does not define
   - a `next:` that names no state
   - an intro's greeting or a reply that could speak no line: every line is in a group without
@@ -215,11 +221,13 @@ Mistakes in the state machine are caught as the set loads, not by reading a diag
   - a group left open, or an `else`, `else if` or `endif` outside one
   - a `once` intro without an `id:`
   - two options in one state with the same key
-  - a formula that fails to compile, reported at its line and column in the file
-- Warnings:
-  - a group of states from which no option reaches an end, even with every condition true. The
-    screen's own way out keeps it from trapping the player, so it is not an error.
-  - an intro after one with no `when:`, which is always taken first.
+  - a formula or effect that fails to compile, reported at its line and column in the file
+  - a property set twice, an unknown property or flag, a line outside an option, and Markdown the
+    format has no place for, such as a list
+- Warning: an intro after one with no `when:`, which is always taken first.
+
+States from which no option reaches `@end` are not reported: with the screen's way out in every
+state, a set needs no `@end` of its own, and most have none.
 
 The graph comes after, read-only (X166).
 

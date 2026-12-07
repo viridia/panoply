@@ -12,6 +12,7 @@ editor = ["dep:panoply_editor", "bevy/embedded_watcher"]
 members = [
   "crates/panoply_actors",
   "crates/panoply_core",
+  "crates/panoply_dialogue",
   "crates/panoply_editor",
   "crates/panoply_exemplar",
   "crates/panoply_game_ui",
@@ -56,6 +57,7 @@ i_triangle = "0.51.0"
 lru = "0.11.0"
 panoply_actors = { path = "crates/panoply_actors" }
 panoply_core = { path = "crates/panoply_core" }
+panoply_dialogue = { path = "crates/panoply_dialogue" }
 panoply_editor = { path = "crates/panoply_editor" }
 panoply_exemplar = { path = "crates/panoply_exemplar" }
 panoply_game_ui = { path = "crates/panoply_game_ui" }
@@ -90,6 +92,7 @@ bevy = { workspace = true }
 bevy_action_map = { workspace = true }
 panoply_actors = { workspace = true }
 panoply_core = { workspace = true }
+panoply_dialogue = { workspace = true }
 panoply_editor = { workspace = true, optional = true }
 panoply_exemplar = { workspace = true }
 panoply_game_ui = { workspace = true }

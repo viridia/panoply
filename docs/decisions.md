@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D162.**
+**Next: D164.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1403,3 +1403,15 @@ never reused.
   is an expression tree of declared state types, not bitmasks or query filters: it is evaluated only
   when a sheet resolves, and query filters are static types an asset can't hold. A look that follows
   a value stays in the widget's code.
+- **D162** A dialogue option's `effect:` is written in the set, an exception to D116's rule that
+  anything with an effect lives in a module ([saga.md](saga.md), Formulas in assets). It calls host
+  commands only, a set having no state of its own to write. Conversations are how actors give items
+  and open shops, actors offering no interaction but Talk, so effects are common; a module function
+  for each would be a file of one-line wrappers. D116's reason, that a JSON string holds one line,
+  does not hold in a text format. Reversing it means moving every effect into a module. (PAN120a)
+- **D163** A conversation's way out is the screen's: every state lists "Goodbye." last, and a set's
+  option takes its place by `id: @exit` ([dialogue.md](dialogue.md), Format). Escape chooses
+  whichever option holds it, so a quest's "Actually, before you go…" catches a player leaving by key
+  as by click. In faery the exit came from whichever set held a `goodbye`, so a conversation could
+  lose its exit with no error; and Escape closing the screen outright would skip the quest's hook.
+  Reversing it means a `Goodbye.` in every set. (PAN120a)

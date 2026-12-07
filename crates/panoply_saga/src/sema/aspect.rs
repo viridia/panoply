@@ -371,16 +371,19 @@ pub(crate) fn build_aspects<'a>(
             }
         }));
         // A goal's formulas run on the actor, as an interaction's run on its entity.
-        interaction_fields.extend(goal_builder.formulas.into_iter().map(|(index, value, ret)| {
-            InteractionFieldFn {
-                aspect: aspect.clone(),
-                index,
-                value,
-                ret,
-                effect: false,
-                goal: true,
-            }
-        }));
+        interaction_fields.extend(
+            goal_builder
+                .formulas
+                .into_iter()
+                .map(|(index, value, ret)| InteractionFieldFn {
+                    aspect: aspect.clone(),
+                    index,
+                    value,
+                    ret,
+                    effect: false,
+                    goal: true,
+                }),
+        );
         module.aspects.push(aspect);
     }
     Ok(interaction_fields)

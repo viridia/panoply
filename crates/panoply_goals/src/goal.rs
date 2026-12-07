@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 use panoply_actors::{ActionFailed, ActionFinished, ActorIntent, PlayClip, RouteTo, TurnTo};
-use panoply_core::{screen_open, GameMode};
+use panoply_core::{screen_open, GameMode, ScreenExempt};
 use panoply_saga::Reactions;
 
 use crate::{
@@ -259,16 +259,18 @@ fn priority(world: &World, root: Entity) -> GoalPriority {
 /// Evaluates `actor`'s trees from the highest priority down, until one acts or waits, and takes
 /// the action it asks for. A tree that ran before and has lost to another is pre-empted: the
 /// actor's action stops and the tree resets, to start afresh when it next wins. While a screen is
-/// open, evaluation waits for the screen to close, as a wake due at once.
+/// open, evaluation waits for the screen to close, as a wake due at once, unless the actor is
+/// [`ScreenExempt`].
 fn evaluate_goals(world: &mut World, actor: Entity) {
     if !playing(world) {
         return;
     }
     let now = goal_time(world);
-    let held = screen_open(world);
+    let screen = screen_open(world);
     let Ok(mut entity) = world.get_entity_mut(actor) else {
         return;
     };
+    let held = screen && !entity.contains::<ScreenExempt>();
     if held {
         entity.insert(GoalWake(now));
         return;
@@ -304,7 +306,10 @@ fn evaluate_goals(world: &mut World, actor: Entity) {
     let active = world.get::<ActiveGoal>(actor).map(|active| active.0);
     if let Some(lost) = active.filter(|active| !evaluated.contains(active)) {
         if world.get_entity(lost).is_ok() {
-            debug!("Goal {} of actor {actor} pre-empted", node_label(world, lost));
+            debug!(
+                "Goal {} of actor {actor} pre-empted",
+                node_label(world, lost)
+            );
             BodyAction::stop(&mut world.entity_mut(actor));
             GoalContext { world, actor }.reset(lost);
         }

@@ -213,7 +213,7 @@ pub fn format_error(path: &str, src: &str, err: &CompilationError) -> String {
 
 /// `err`, located at `start..end` in `text`, the file at `path`, with the line and the span
 /// underlined.
-pub(crate) fn format_span(
+pub fn format_span(
     path: &str,
     text: &str,
     start: usize,
@@ -336,6 +336,30 @@ pub async fn compile_formula(
     result_type: ExprType,
     scripted: &[Arc<AspectDecl>],
 ) -> Result<ScriptModule, CompilationError> {
+    compile_embedded(path, src, host, result_type, false, scripted)
+}
+
+/// Compile an effect embedded in an asset, as a dialogue option's (D162): statements run as the
+/// module's [`ScriptModule::DEFAULT`] function, which may call host commands and write the
+/// components the host lets scripts write. It has no aspect, so no state of its own to write.
+pub async fn compile_effect(
+    path: &str,
+    src: &str,
+    host: &HostState,
+    _resolver: &impl ModuleResolver,
+    scripted: &[Arc<AspectDecl>],
+) -> Result<ScriptModule, CompilationError> {
+    compile_embedded(path, src, host, ExprType::Void, true, scripted)
+}
+
+fn compile_embedded(
+    path: &str,
+    src: &str,
+    host: &HostState,
+    result_type: ExprType,
+    effect: bool,
+    scripted: &[Arc<AspectDecl>],
+) -> Result<ScriptModule, CompilationError> {
     let mut module = ScriptModule {
         path: path.to_string(),
         ..Default::default()
@@ -344,7 +368,15 @@ pub async fn compile_formula(
     let ast_arena = Bump::new();
     let ast = formula_parser::formula(src, &ast_arena).map_err(transform_parse_error)?;
     let expr_arena = Bump::new();
-    let exprs = build_formula_exprs(host, &mut module, ast, result_type, scripted, &expr_arena)?;
+    let exprs = build_formula_exprs(
+        host,
+        &mut module,
+        ast,
+        result_type,
+        effect,
+        scripted,
+        &expr_arena,
+    )?;
     gen_code(&mut module, &exprs, host)?;
     Ok(module)
 }
