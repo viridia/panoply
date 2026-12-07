@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="128"
+   height="13"
+   viewBox="0 0 33.866666 3.4395835"
+   version="1.1"
+   id="svg1157"
+   inkscape:version="1.2.2 (b0a84865, 2022-12-01)"
+   sodipodi:docname="speech-cap-side.svg"
+   inkscape:export-filename="speech-cap-side.png"
+   inkscape:export-xdpi="192"
+   inkscape:export-ydpi="192"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <defs
+     id="defs1151">
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient1083"
+       id="linearGradient1050"
+       x1="110.59584"
+       y1="163.08257"
+       x2="143.42899"
+       y2="163.11563"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(-1,0,0,1,143.56128,-161.35157)" />
+    <linearGradient
+       inkscape:collect="always"
+       id="linearGradient1083">
+      <stop
+         style="stop-color:#7aa343;stop-opacity:1"
+         offset="0"
+         id="stop1077" />
+      <stop
+         style="stop-color:#bacf39;stop-opacity:1;"
+         offset="0.84165305"
+         id="stop1079" />
+      <stop
+         style="stop-color:#dfe9a4;stop-opacity:1"
+         offset="1"
+         id="stop1081" />
+    </linearGradient>
+  </defs>
+  <sodipodi:namedview
+     id="base"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageopacity="0.0"
+     inkscape:pageshadow="2"
+     inkscape:zoom="2.8"
+     inkscape:cx="58.75"
+     inkscape:cy="57.321429"
+     inkscape:document-units="mm"
+     inkscape:current-layer="layer1"
+     inkscape:document-rotation="0"
+     showgrid="false"
+     units="px"
+     inkscape:window-width="1252"
+     inkscape:window-height="779"
+     inkscape:window-x="0"
+     inkscape:window-y="38"
+     inkscape:window-maximized="0"
+     inkscape:showpageshadow="2"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1" />
+  <metadata
+     id="metadata1154">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <path
+       style="fill:url(#linearGradient1050);fill-opacity:1;stroke:#3d5c13;stroke-width:0.264583;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:0.645161"
+       d="m 32.965443,1.7309885 c 0,0.79375 -0.458948,1.48827 -0.990038,1.48827 H 0.9085215 c -0.44097,0 -0.77623,-0.33711 -0.77623,-0.77808 0,-0.4097 0.87628,-0.80942 1.3111,-0.99498 0.8268,-0.35284 1.09494,-1.13735001 1.09494,-1.13735001 0,0 0.48686,0.79375001 0.0241,1.45268001 -0.15375,0.21889 -0.76531,0.36618 -1.0907,0.44501 -0.19781,0.0479 -0.40267,0.3300123 -0.092,0.32989 l 29.7238535,-0.0117 c 1.068067,-4.204e-4 1.597234,-0.52917 1.861818,-0.79375 z"
+       id="path1038"
+       sodipodi:nodetypes="csssscsssscc" />
+  </g>
+</svg>

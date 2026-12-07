@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="28"
+   height="27.820137"
+   viewBox="0 0 28 27.820137"
+   version="1.1"
+   id="svg41019"
+   inkscape:version="1.2.2 (b0a84865, 2022-12-01)"
+   sodipodi:docname="button-glow.svg"
+   inkscape:export-filename="../../assets/widgets/button-glow.png"
+   inkscape:export-xdpi="192"
+   inkscape:export-ydpi="192"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview41021"
+     pagecolor="#4e4e4e"
+     bordercolor="#666666"
+     borderopacity="0"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#5a5a5a"
+     inkscape:document-units="mm"
+     showgrid="true"
+     inkscape:zoom="19.02887"
+     inkscape:cx="18.077794"
+     inkscape:cy="16.448691"
+     inkscape:window-width="1512"
+     inkscape:window-height="866"
+     inkscape:window-x="0"
+     inkscape:window-y="38"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="layer1">
+    <inkscape:grid
+       type="xygrid"
+       id="grid26589"
+       originx="0"
+       originy="0" />
+  </sodipodi:namedview>
+  <defs
+     id="defs41016">
+    <filter
+       inkscape:collect="always"
+       style="color-interpolation-filters:sRGB"
+       id="filter28524"
+       x="-0.24715695"
+       y="-0.24715695"
+       width="1.4943139"
+       height="1.4943139">
+      <feGaussianBlur
+         inkscape:collect="always"
+         stdDeviation="1.2310463"
+         id="feGaussianBlur28526" />
+    </filter>
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <rect
+       style="opacity:0.70121951;fill:none;stroke:#ffffff;stroke-linecap:round;stroke-opacity:1;filter:url(#filter28524);stroke-width:2;stroke-dasharray:none"
+       id="rect26599"
+       width="16"
+       height="16"
+       x="6"
+       y="6" />
+    <rect
+       style="opacity:0.29065041;fill:none;stroke:#ffffff;stroke-width:1;stroke-linecap:round;stroke-dasharray:none;stroke-opacity:1"
+       id="rect29279"
+       width="16"
+       height="16"
+       x="6"
+       y="6" />
+  </g>
+</svg>

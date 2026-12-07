@@ -25,9 +25,9 @@
      inkscape:deskcolor="#d1d1d1"
      inkscape:document-units="mm"
      showgrid="true"
-     inkscape:zoom="2.3786088"
-     inkscape:cx="480.53299"
-     inkscape:cy="299.54484"
+     inkscape:zoom="3.3638608"
+     inkscape:cx="462.861"
+     inkscape:cy="313.1818"
      inkscape:window-width="1512"
      inkscape:window-height="867"
      inkscape:window-x="0"
@@ -162,5 +162,10 @@
        d="m 127,86.254166 v -1.05833 h 0.26458 v 0.92604 c 0,0.26459 0.13229,0.39688 0.39688,0.39688 h 0.92604 v 0.26458 h -1.05833 C 127.26458,86.783346 127,86.518756 127,86.254166 Z"
        id="path10962-6-9"
        sodipodi:nodetypes="ccccccccc" />
+    <path
+       style="fill:#d2d2d2;fill-opacity:1;stroke:none;stroke-width:0.264583px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="m 114.03542,60.589585 c 0.33904,-0.07754 1.05833,-0.132292 1.05833,-0.132292 v 0.264584 c 0,0 -0.63731,0.09116 -0.92604,0.132291 -0.18522,0.02638 -0.35381,0.21481 -0.39688,0.396875 -0.0706,0.298559 -0.13229,0.926042 -0.13229,0.926042 h -0.26458 c 0,0 0.0646,-0.709466 0.13229,-1.058333 0.0475,-0.244882 0.286,-0.473548 0.52917,-0.529167 z"
+       id="path10962-1"
+       sodipodi:nodetypes="sccssccss" />
   </g>
 </svg>
