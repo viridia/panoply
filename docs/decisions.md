@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D164.**
+**Next: D165.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1415,3 +1415,9 @@ never reused.
   as by click. In faery the exit came from whichever set held a `goodbye`, so a conversation could
   lose its exit with no error; and Escape closing the screen outright would skip the quest's hook.
   Reversing it means a `Goodbye.` in every set. (PAN120a)
+- **D164** The speech card fades each of its parts by its own alpha, the text's shadow at the cube
+  of the text's, rather than as one picture through a `CompositeLayer`, which works only on a UI
+  root (X161), while the card sits in a slot of the stack or in the conversation's dialog. Mid-fade
+  the rules' curls show through the caps, and the band faintly through the glyphs, for 0.2 s.
+  Rejected: the card as a root of its own placed over its slot each frame, more machinery for a
+  difference few would see. Reversing it means that placement, or X161. (PAN120d)

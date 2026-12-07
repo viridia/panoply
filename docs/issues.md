@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I131.**
+**Next: I133.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -158,3 +158,17 @@ confirmed by running something or only by reading. Numbers are never reused.
   precinct, but it lives in `panoply_editor`, so reading it at runtime means moving it or what it
   holds out of the editor. For now a missing marker warns after 3 s, whichever it is. Found by
   reading, and by the warning in play.
+- **I131** A run of PAN120a's build logged
+  `behaviors/playground.saga: self.talk.asked failed on 1987v0: No component panoply_actors::talk::Talk`.
+  The one instance with `Guardsman`, whose `Converse` reads `self.talk.asked`, is
+  `playground.guard.test` (`TestChar2`, which has `Talker`, the aspect giving `Talk`), so the likely
+  cause is order: the goal's `when` read before `Talker` attached, at spawn or as the aspects were
+  rebuilt. Unchecked: which entity 1987v0 was, and whether the guardsman then talked. The same run's
+  `Goal ... (behaviors/playground.saga:83:9) ... failed` is the cook's failure, which `ShortReach`
+  provokes on purpose (I111). Seen in the author's run, not reproduced.
+- **I132** Bevy's sliced UI image mirrors its texture under `flip_x` or `flip_y` but not its
+  `TextureSlicer` border (`ui_texture_slice_pipeline.rs`, the atlas corners swapped before
+  `compute_texture_slices`), so a flipped image with unequal insets draws each end's art in the
+  other end's slice, squeezed and stretched. The speech card's mirrored rule halves swap their
+  insets themselves (`rule_half` in `speech.rs`), which goes once Bevy mirrors the border too. An
+  upstream report for the author. Seen in the speech card's left halves, confirmed by reading.

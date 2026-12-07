@@ -645,7 +645,8 @@ dropped, not deferred. Numbers are never reused.
   (`propagate_ui_target_cameras`), so it is a change to `bevy_ui_render`: extraction sends the
   subtree to an image of its size, and one composite item takes its place in the stacking order.
   PAN128's premultiplied composite and lifecycle carry over. A proof of concept upstream at most.
-  *Gate:* a layer wanted below a root (a HUD panel), after PAN128.
+  The speech card wanted one, and fades its parts one by one instead (D164). *Gate:* a layer wanted
+  below a root (a HUD panel), after PAN128.
 - **X162** Upstream tickets from PAN128, for `bevy_ui_widgets`, whose game UIs want transitions;
   feathers keeps its scene and despawns at once. Panoply's modal fork (D155) is the prototype for
   the first three: Escape handled on the `ModalDialog`, which helps any structure

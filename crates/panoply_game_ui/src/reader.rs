@@ -17,7 +17,10 @@ use panoply_core::{GameScreen, CARVED_FONT};
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 use serde::{Deserialize, Serialize};
 
-use crate::{styles::modal, CloseDialogExt, ScreenDialog};
+use crate::{
+    styles::{modal, BARRIER_COLOR},
+    CloseDialogExt, ScreenDialog,
+};
 
 /// How a writing is shown: the face it is lettered on.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Reflect, Serialize, Deserialize)]
@@ -191,7 +194,7 @@ fn reader(look: &'static CarvedLook, blocks: Vec<Block>, scale: f32) -> impl Sce
         .map(|block| carved(look, block, &offsets))
         .collect();
     bsn! {
-        @modal()
+        @modal(BARRIER_COLOR)
         #Reader
         ScreenDialog({GameScreen::Reader})
         on(close_requested)

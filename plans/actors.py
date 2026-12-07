@@ -1112,8 +1112,9 @@ def check_guard_talks(driver):
     his patrol and the conversation opens on his greeting and `@start`'s options with the way out
     last. A click on the first option goes to `bumbee`, which has one option and the way out.
     Escape takes the way out: the screen closes, he is no longer asked, and he walks on. The
-    controller's rules are checked by `cargo test`. Checked by eye in `conversation.png`: his
-    greeting, then four buttons, Goodbye last."""
+    controller's rules are checked by `cargo test`. Checked by eye in `conversation.png`: at the
+    bottom of the view, his greeting on the speech card, "Guardsman:" before it, and right of it
+    four buttons, Goodbye last."""
     guard = "Actor:playground.guard.test"
     # A metre south of where he stands, facing him (-z).
     at = [GUARD[0], GUARD[1] + 0.2, GUARD[2] + 1.0]

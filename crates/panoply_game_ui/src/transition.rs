@@ -20,14 +20,16 @@ use crate::{
 const OPEN_SECS: f32 = 0.18;
 /// How long closing takes, from fully open, in seconds.
 const CLOSE_SECS: f32 = 0.14;
-/// The dialog's scale when it starts to open, and as it finishes closing.
+/// A dialog's usual scale when it starts to open, and as it finishes closing.
 const START_SCALE: f32 = 0.92;
 
 /// Makes a modal dialog open and close by fading and scaling. Spawn the dialog and its barriers
 /// hidden; the transition shows them.
-#[derive(Component, Default, Clone, Reflect)]
+#[derive(Component, Clone, Reflect)]
 #[reflect(Component, Clone, Default)]
 pub struct DialogTransition {
+    /// The dialog's scale when it starts to open, and as it finishes closing; 1 only fades it.
+    pub start_scale: f32,
     phase: Phase,
     /// From 0, closed, to 1, open.
     progress: f32,
@@ -36,6 +38,18 @@ pub struct DialogTransition {
     /// Whether focus has moved inside, which waits until its contents are visible, as tab
     /// navigation skips hidden entities.
     focused: bool,
+}
+
+impl Default for DialogTransition {
+    fn default() -> Self {
+        Self {
+            start_scale: START_SCALE,
+            phase: Phase::default(),
+            progress: 0.,
+            barrier_alpha: 0.,
+            focused: false,
+        }
+    }
 }
 
 #[derive(Default, Clone, Copy, PartialEq, Debug, Reflect)]
@@ -83,7 +97,7 @@ fn show_laid_out(
         commands.entity(dialog).insert(CompositeLayer {
             active: true,
             opacity: 0.,
-            scale: START_SCALE,
+            scale: transition.start_scale,
         });
     }
 }
@@ -133,7 +147,7 @@ fn animate(
         // One curve both ways: run backwards, it starts slowly and leaves quickly.
         let eased = EaseFunction::CubicOut.sample_clamped(transition.progress);
         layer.opacity = eased;
-        layer.scale = START_SCALE.lerp(1., eased);
+        layer.scale = transition.start_scale.lerp(1., eased);
         for barrier in dialog_barriers.into_iter().flat_map(|b| b.iter()) {
             if let Ok(mut color) = barriers.get_mut(barrier) {
                 color.0.set_alpha(transition.barrier_alpha * eased);
@@ -225,6 +239,7 @@ mod tests {
                     progress: if phase == Phase::Open { 1. } else { 0.5 },
                     barrier_alpha: 0.33,
                     focused: phase == Phase::Open,
+                    ..default()
                 },
                 CompositeLayer::default(),
                 Visibility::Inherited,

@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use bevy_action_map::prelude::*;
 use panoply_core::{
     realm_physics::{collision_groups, group_filter},
-    GameScreen, OwnedColliders, RealmPhysics, ToBevy, ToRapier, ViewOverlay, GAME_UI_FONT,
+    GameScreen, OwnedColliders, RealmPhysics, StackSlot, ToBevy, ToRapier, GAME_UI_FONT,
 };
 use panoply_exemplar::{
     first_enabled, OwnedAspects, ScriptedInteraction, DEFAULT_INTERACTION_CURSOR,
@@ -32,9 +32,6 @@ const PROBE_REACH: f32 = 1.5;
 const PROBE_HALF_WIDTH: f32 = 0.1;
 const PROBE_HALF_DEPTH: f32 = 0.02;
 
-/// Distance above the bottom of the screen of the prompt, in pixels.
-const PROMPT_BOTTOM: f32 = 24.;
-
 /// Height of the keycap behind the key's name, and its least width, in pixels.
 const KEYCAP_SIZE: f32 = 32.;
 
@@ -57,7 +54,7 @@ pub(crate) struct ProbedInteraction(Option<Probed>);
 pub(crate) struct InteractionKey(Option<String>);
 
 /// The row showing the probed interaction, hidden when there is none: its icon, a keycap, when the
-/// interaction's control is bound, then the caption.
+/// interaction's control is bound, then the caption. It sits in the bottom stack's prompt slot.
 #[derive(Component)]
 pub(crate) struct InteractionPrompt;
 
@@ -209,13 +206,11 @@ pub(crate) fn spawn_interaction_prompt(mut commands: Commands, asset_server: Res
     commands.spawn((
         Name::new("InteractionPrompt"),
         InteractionPrompt,
-        ViewOverlay,
+        StackSlot::Prompt,
         Visibility::Hidden,
+        // As tall as the keycap with or without it, so its slot keeps its height.
         Node {
-            position_type: PositionType::Absolute,
-            bottom: Val::Px(PROMPT_BOTTOM),
-            left: Val::Px(0.),
-            right: Val::Px(0.),
+            min_height: Val::Px(KEYCAP_SIZE),
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             column_gap: Val::Px(4.),

@@ -1,15 +1,20 @@
-//! The conversation's screen, bare until PAN120d and PAN120e: the speaker's last lines, then the
-//! options, each a button, dimmed once chosen. Escape and a click outside choose the way out.
+//! The conversation's screen, taking play's bottom stack: the speaker's last lines on a speech
+//! card, and right of it the options, each a button, dimmed once chosen, a bare list until
+//! PAN120e. Escape and a click outside choose the way out.
 
 use bevy::{
     input_focus::{FocusCause, InputFocus},
     prelude::*,
     scene::{bsn, bsn_list, on, Scene, SceneList},
-    text::FontSourceTemplate,
     ui_widgets::{Activate, RequestClose},
 };
-use panoply_core::{GameScreen, GAME_UI_FONT};
-use panoply_game_ui::{styles::ColumnDialogStyle, CloseDialogExt, DialogButton, ScreenDialog};
+use panoply_actors::Actor;
+use panoply_core::GameScreen;
+use panoply_exemplar::Exemplar;
+use panoply_game_ui::{
+    speech_card, styles::StackDialogStyle, CloseDialogExt, DialogButton, ScreenDialog,
+    SpeechCard, SpokenLine,
+};
 use panoply_saga::SagaHost;
 
 use crate::{choose, choose_exit, ConversationChanged, ConversationEnded, OpenConversation};
@@ -19,22 +24,28 @@ use crate::{choose, choose_exit, ConversationChanged, ConversationEnded, OpenCon
 #[reflect(Component, Default)]
 pub struct ConversationDialog;
 
-/// What the dialog shows, rebuilt when the conversation changes.
+/// The column of options, rebuilt when the conversation changes.
 #[derive(Component, Default, Clone, Reflect)]
 #[reflect(Component, Default)]
 pub struct ConversationContents {
     built: bool,
 }
 
+/// The card the speaker's lines show on, which stays while the conversation changes, so a line
+/// fades out before the next fades in.
+#[derive(Component, Default, Clone, Reflect)]
+#[reflect(Component, Default)]
+pub struct ConversationCard;
+
 /// The button of the option listed at this index.
 #[derive(Component, Default, Clone, Copy, Reflect)]
 #[reflect(Component, Default)]
 pub struct OptionButton(pub usize);
 
-const LINE_SIZE: f32 = 20.;
-const LINE_COLOR: Color = Color::srgb(0.95, 0.92, 0.85);
 /// A chosen option's fill, darker than a button's.
 const CHOSEN_FILL: Color = Color::srgb(0.1, 0.18, 0.15);
+/// Between the card and the options.
+const CARD_GAP: f32 = 24.;
 
 pub(crate) struct ConversationScreenPlugin;
 
@@ -42,6 +53,7 @@ impl Plugin for ConversationScreenPlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<ConversationDialog>()
             .register_type::<ConversationContents>()
+            .register_type::<ConversationCard>()
             .register_type::<OptionButton>()
             .add_observer(conversation_changed)
             .add_observer(conversation_ended)
@@ -76,7 +88,7 @@ fn conversation_ended(
 
 fn dialog() -> impl Scene {
     bsn! {
-        @ColumnDialogStyle {
+        @StackDialogStyle {
             @contents: {Box::new(contents()) as Box<dyn SceneList>},
         }
         #Conversation
@@ -86,23 +98,42 @@ fn dialog() -> impl Scene {
     }
 }
 
+/// Two halves: the card, against the centre, and the options. Each takes the clicks over it, so
+/// only a click beside them chooses the way out.
 fn contents() -> impl SceneList {
     bsn_list! {
         Node {
+            flex_grow: 1.,
+            flex_basis: px(0),
+            justify_content: JustifyContent::FlexEnd,
+            margin: UiRect::right(px(CARD_GAP / 2.)),
+        }
+        Children [
+            @speech_card()
+            ConversationCard
+        ]
+        --
+        Node {
+            flex_grow: 1.,
+            flex_basis: px(0),
             flex_direction: FlexDirection::Column,
-            align_items: AlignItems::Stretch,
+            align_items: AlignItems::FlexStart,
             row_gap: px(6),
+            margin: UiRect::left(px(CARD_GAP / 2.)),
         }
         ConversationContents
     }
 }
 
-/// Fills the contents with the speaker's lines and a button per option. Focus goes back to the
-/// dialog, since the button that had it, as the one just clicked, goes with the old contents, and
-/// Escape reaches the dialog only from what has focus inside it.
+/// Puts the speaker's lines on the card and fills the column with a button per option. Focus goes
+/// back to the dialog, since the button that had it, as the one just clicked, goes with the old
+/// contents, and Escape reaches the dialog only from what has focus inside it.
 fn build_contents(
     mut contents: Query<(Entity, &mut ConversationContents)>,
+    mut cards: Query<&mut SpeechCard, With<ConversationCard>>,
     dialogs: Query<Entity, With<ConversationDialog>>,
+    actors: Query<&Actor>,
+    exemplars: Res<Assets<Exemplar>>,
     open: Option<Res<OpenConversation>>,
     mut focus: ResMut<InputFocus>,
     mut commands: Commands,
@@ -118,12 +149,19 @@ fn build_contents(
         if let Ok(dialog) = dialogs.single() {
             focus.set(dialog, FocusCause::Navigated);
         }
-        commands.entity(entity).despawn_related::<Children>();
-        for line in &open.lines {
-            commands
-                .spawn_scene(line_text(line.clone()))
-                .insert(ChildOf(entity));
+        let speaker = actors
+            .get(open.speaker)
+            .ok()
+            .and_then(|actor| display_name(&exemplars, &actor.exemplar))
+            .unwrap_or_default();
+        for mut card in &mut cards {
+            // One line at a time is PAN120f's.
+            card.line = Some(SpokenLine {
+                speaker: speaker.clone(),
+                text: open.lines.join("\n"),
+            });
         }
+        commands.entity(entity).despawn_related::<Children>();
         for (index, shown) in open.options.iter().enumerate() {
             let caption = shown.option.caption.clone().unwrap_or_default();
             let button = commands.spawn_scene(option_button(caption, index)).id();
@@ -138,16 +176,16 @@ fn build_contents(
     }
 }
 
-fn line_text(line: String) -> impl Scene {
-    bsn! {
-        Node { margin: UiRect::bottom(px(6)) }
-        Text(line)
-        TextFont {
-            font: {FontSourceTemplate::Family(GAME_UI_FONT.into())},
-            font_size: FontSize::Px(LINE_SIZE),
+/// The nearest display name up the exemplar's chain.
+fn display_name(exemplars: &Assets<Exemplar>, exemplar: &Handle<Exemplar>) -> Option<String> {
+    let mut next = Some(exemplar);
+    while let Some(exemplar) = next.and_then(|handle| exemplars.get(handle)) {
+        if let Some(name) = &exemplar.0.display_name {
+            return Some(name.clone());
         }
-        TextColor(LINE_COLOR)
+        next = exemplar.0.extends.as_ref();
     }
+    None
 }
 
 fn option_button(caption: String, index: usize) -> impl Scene {

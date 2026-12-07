@@ -1,4 +1,5 @@
-//! The game's dialogs, menus and reader, on the art in `assets/modals/`.
+//! The game's dialogs, menus and reader, on the art in `assets/modals/`, and play's bottom stack.
+//! Dialogs and the stack sit in the game's view, beside the editor's panel when it shows.
 //!
 //! A dialog's look is a style, a scene holding its frame's art, how that is sliced, and where its
 //! parts sit ([`styles`]); a dialog gives the style its contents. The engine never names an image
@@ -10,6 +11,8 @@ mod confirm;
 mod modal;
 mod reader;
 mod screen;
+mod speech;
+mod stack;
 pub mod styles;
 mod system_menu;
 mod transition;
@@ -22,6 +25,8 @@ pub use confirm::{ConfirmDialog, ConfirmDialogProps, Confirmed};
 pub use modal::{ModalBarrierOf, ModalBarriers, ModalDialog};
 pub use reader::{parse_writing, Block, OpenReader, ReaderStyle};
 pub use screen::ScreenDialog;
+pub use speech::{speech_card, SpeechCard, SpokenLine};
+pub use stack::{BottomStack, RemarkCard};
 pub use system_menu::{GameMenuControl, OpenSystemMenu};
 pub use transition::{CloseDialogExt, DialogTransition};
 
@@ -34,6 +39,8 @@ impl Plugin for GameUiPlugin {
             composite::CompositePlugin,
             transition::TransitionPlugin,
             screen::ScreenPlugin,
+            speech::SpeechPlugin,
+            stack::StackPlugin,
             system_menu::SystemMenuPlugin,
         ));
     }

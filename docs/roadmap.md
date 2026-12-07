@@ -194,8 +194,7 @@ Play's own UI is a stack at the bottom of the screen, below the action, each par
 own, kept whether or not it is showing, so a part never moves while it is open and the player learns
 where each is: from the bottom, the combat action bar (PAN111e), the interaction prompt, and the
 remark line (PAN120c). Out of combat the bar's slot stays empty. A remark's card is centered and
-wide. A conversation takes the whole stack, its actor's card narrower, left of the options. PAN120d
-builds the stack.
+wide. A conversation takes the whole stack, its actor's card narrower, left of the options.
 
 - **PAN127b Dialog button.** faery's dialog button (`DialogControls.css.ts` in
   `../faery/packages/game-ui`) in dullgreen, its layers as parts
@@ -933,23 +932,12 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   group left open, a reply that could speak no line), and the guardsman greeting the player by
   gender, a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale` read as
   `player().gender`.
-- **PAN120d Bottom stack.** The stack (Game UI, above): its slots, the prompt moved into its own,
-  and the speech card that both remarks and conversations show a line in, as faery's
-  `SpeechCard.tsx` (`game-ui/src/speech/`, `docs/faery-screenshots/dialogue-*.png`). The card is the
-  speaker's name and the line on a dark band fading at its ends, ruled above and below by
-  `assets/modals/speech/cap-side.png` four times, mirrored so the curls meet at the center, each
-  half the card's width and stretched between curl and tip, with `cap-middle.png` at the center of
-  each rule. A line fades out before the next fades in. PAN120a's actor line moves into the card,
-  placed as a conversation's (Game UI, above); its options stay a bare list.
-  - The stack and the modal dialogs sit in the game's view, not the window: today a modal is
-    centered on the whole window, the editor's panel included. `ViewOverlay`
-    (`panoply_core::viewport`) already moves play's overlays into the view.
-- **PAN120c Remarks and topics.** *Needs:* PAN120d. A remark is a `Speak` goal, not a `RemarkSet`
-  with weights in JSON: the guardsman's remark tree runs as he passes the player (the `proximity`
-  memo, a cooldown after each line), picks a line by SAGA logic, a seeded roll, and speaks it on the
-  remark line of the bottom stack (Game UI, above). The lines stay in JSON, by id, for localization
-  (X77), each with the topic it teaches; the topics the player knows unlock dialogue options ("You
-  mentioned a festival?").
+- **PAN120c Remarks and topics.** A remark is a `Speak` goal, not a `RemarkSet` with weights in
+  JSON: the guardsman's remark tree runs as he passes the player (the `proximity` memo, a cooldown
+  after each line), picks a line by SAGA logic, a seeded roll, and speaks it on the remark line of
+  the bottom stack (Game UI, above). The lines stay in JSON, by id, for localization (X77), each
+  with the topic it teaches; the topics the player knows unlock dialogue options ("You mentioned a
+  festival?").
   - Lanes: an actor's goals run in two, Body and Voice, each choosing its own highest enabled root,
     so a guard remarks on his patrol and a maid at her chores. A speech is an action of its own,
     beside the body's. A root's lane follows from its leaves, Body over Voice, so a tree alternating
@@ -963,13 +951,13 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   - Revises behavior.md's remark sets, D86's remarks aspect and R53. The gesture and the turn to the
     player (R53) are an upper-body clip and a head turn while the body walks, if the animation
     layers allow; otherwise the first remarks go without them.
-- **PAN120e Options.** *Needs:* PAN120d, PAN120f, PAN175. [dialogue.md](dialogue.md)'s options in
-  place of PAN120a's bare list: a column right of the card, each with its icon (faery's
-  `opt-ask.svg` and `opt-excl.svg` in `game-ui/src/icons/menus/`, the virtues' beside them), growing
-  under the pointer, dimmed once chosen, the focus ring on its icon; Enter or a click chooses, Esc
-  leaves. The options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing).
-  A line other than the last carries the continue mark and its ring on the card, then the skip key's
-  glyph once the player has used the keyboard (dialogue.md, Teaching the keys).
+- **PAN120e Options.** *Needs:* PAN120f, PAN175. [dialogue.md](dialogue.md)'s options in place of
+  PAN120a's bare list: a column right of the card, each with its icon (faery's `opt-ask.svg` and
+  `opt-excl.svg` in `game-ui/src/icons/menus/`, the virtues' beside them), growing under the
+  pointer, dimmed once chosen, the focus ring on its icon; Enter or a click chooses, Esc leaves. The
+  options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing). A line
+  other than the last carries the continue mark and its ring on the card, then the skip key's glyph
+  once the player has used the keyboard (dialogue.md, Teaching the keys).
 - **PAN120g Portraits.** *Needs:* PAN120e, PAN163. The player's portrait in the top left corner and
   the actor's in the top right, each over a banner bearing its name, as faery's.
 - **PAN182 Equipment.** *Needs:* PAN120b. What the player and followers have equipped from their
@@ -1008,12 +996,13 @@ ends with the author playing the arena. The arena's plan is `plans/combat.py`, m
 - **PAN111d Wind-ups.** *Needs:* PAN111b. An enemy banking for a heavy blow shows it by posture and
   outline ([combat.md](combat.md), Signals), and guard or step answers it: basic combat's first
   decision, to strike now or deal with the threat. Proved by a wind-up, guarded.
-- **PAN111e The bar.** *Needs:* PAN111b, PAN120d. The action bar's constant actions on hotkeys,
-  hovering one previewing its tempo price ([combat.md](combat.md), Signals). Its look is plain until
-  the author redesigns it: faery's (`docs/faery-screenshots/combat.png`) falls short of its other
-  UI, and resized with its background pattern unstretched, which its SVG did; Bevy's nine-slice can
-  tile its edges and center (`SliceScaleMode::Tile`) rather than stretch them. It sits in the bottom
-  stack's lowest slot (Game UI).
+- **PAN111e The bar.** *Needs:* PAN111b. The action bar's constant actions on hotkeys, hovering one
+  previewing its tempo price ([combat.md](combat.md), Signals). Its look is plain until the author
+  redesigns it: faery's (`docs/faery-screenshots/combat.png`) falls short of its other UI, and
+  resized with its background pattern unstretched, which its SVG did; Bevy's nine-slice can tile its
+  edges and center (`SliceScaleMode::Tile`) rather than stretch them. It sits in the bottom stack's
+  lowest slot (Game UI), spawned with `StackSlot::ActionBar`; the slot is empty and has no height
+  until then.
 - **PAN168 Combat simulator.** *Needs:* PAN111d. Combat resolved headless, without presentation, an
   encounter run thousands of times by two bots, one greedy and one searching a few beats ahead,
   reporting win rates and how often each action is chosen and used ([combat.md](combat.md), The

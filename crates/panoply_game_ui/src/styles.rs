@@ -1,5 +1,6 @@
-//! Dialog styles: each a modal scene, its frame centred on the window over a barrier dimming the
-//! game, the contents a dialog gives laid out inside the frame.
+//! Dialog styles: each a modal scene, its frame centred on the game's view over a barrier dimming
+//! the game, the contents a dialog gives laid out inside the frame; or, for the stack's style, no
+//! frame and no dimming.
 //!
 //! The art is exported at 192 dpi, twice the logical pixel, so each piece is drawn at half its size
 //! in pixels, and a sliced frame's corners at half scale (`max_corner_scale`). Each piece carries
@@ -12,13 +13,16 @@ use bevy::{
     ui::widget::NodeImageMode,
 };
 
-use crate::{DialogTransition, ModalBarriers, ModalDialog};
+use crate::{
+    stack::{STACK_BOTTOM, STACK_SIDE},
+    DialogTransition, ModalBarriers, ModalDialog,
+};
 
 /// Logical pixels per pixel of the art.
 const ART_SCALE: f32 = 0.5;
 
 /// Dims the game behind a dialog.
-const BARRIER_COLOR: Color = Color::srgba(0., 0., 0., 0.33);
+pub(crate) const BARRIER_COLOR: Color = Color::srgba(0., 0., 0., 0.33);
 
 /// Above the game's UI, and one below feathers' menus, as feathers' own dialogs are.
 const DIALOG_Z: i32 = 99;
@@ -81,7 +85,7 @@ impl ColumnDialogStyle {
         let top = COLUMN_TOP_SIZE * ART_SCALE;
         let bottom = COLUMN_BOTTOM_SIZE * ART_SCALE;
         bsn! {
-            @modal()
+            @modal(BARRIER_COLOR)
             Children [
                 // The frame is never smaller than its art, which would shrink its corners.
                 Node {
@@ -150,7 +154,7 @@ impl ConfirmDialogStyle {
     pub fn scene(props: DialogStyleProps) -> impl Scene {
         let size = CONFIRM_FRAME_SIZE * ART_SCALE;
         bsn! {
-            @modal()
+            @modal(BARRIER_COLOR)
             Children [
                 Node {
                     flex_direction: FlexDirection::Column,
@@ -166,10 +170,46 @@ impl ConfirmDialogStyle {
     }
 }
 
-/// The root of every style: sized to the window (`modal`), centring the frame, letting clicks
-/// outside the frame through to its barrier, which dims the game and closes the dialog when
-/// clicked. Both start hidden; the transition shows them.
-pub(crate) fn modal() -> impl Scene {
+/// No frame: the contents take play's bottom stack, laid out in a row across it, over a barrier
+/// that dims nothing but still closes the dialog when clicked: the conversation's. It fades in and
+/// out without scaling, as the stack's parts sit still.
+#[derive(SceneComponent, Default, Clone, Reflect)]
+#[scene(DialogStyleProps)]
+#[reflect(Component, Clone, Default)]
+pub struct StackDialogStyle;
+
+impl StackDialogStyle {
+    pub fn scene(props: DialogStyleProps) -> impl Scene {
+        bsn! {
+            @modal(Color::NONE)
+            Node {
+                flex_direction: FlexDirection::Column,
+                justify_content: JustifyContent::FlexEnd,
+                align_items: AlignItems::Stretch,
+                padding: UiRect {
+                    left: px(STACK_SIDE),
+                    right: px(STACK_SIDE),
+                    bottom: px(STACK_BOTTOM),
+                    top: px(0),
+                },
+            }
+            DialogTransition { start_scale: 1. }
+            Children [
+                Node {
+                    flex_direction: FlexDirection::Row,
+                    align_items: AlignItems::Center,
+                }
+                Pickable::IGNORE
+                Children [ {props.contents} ]
+            ]
+        }
+    }
+}
+
+/// The root of every style: sized to the game's view (`modal`), centring the frame, letting clicks
+/// outside the frame through to its barrier, which dims the game with `barrier` and closes the
+/// dialog when clicked. Both start hidden; the transition shows them.
+pub(crate) fn modal(barrier: Color) -> impl Scene {
     bsn! {
         Node {
             position_type: PositionType::Absolute,
@@ -190,7 +230,7 @@ pub(crate) fn modal() -> impl Scene {
                 bottom: px(0),
             }
             GlobalZIndex(BARRIER_Z)
-            BackgroundColor(BARRIER_COLOR)
+            BackgroundColor(barrier)
             Visibility::Hidden
         ]
     }

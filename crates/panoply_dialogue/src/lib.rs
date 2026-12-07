@@ -19,7 +19,7 @@ pub use controller::{
     ConversationEnded, DialogueMemory, OpenConversation, ShownOption,
 };
 pub use goal::{Conversation, ConversationState};
-pub use screen::{ConversationContents, ConversationDialog, OptionButton};
+pub use screen::{ConversationCard, ConversationContents, ConversationDialog, OptionButton};
 pub use set::{
     read_sets, DialogueFile, DialogueLoader, DialogueLoaderError, DialogueOption, DialogueSet,
     DialogueState,

@@ -19,6 +19,19 @@ pub struct ViewportInset {
 #[require(Pickable = Pickable::IGNORE)]
 pub struct ViewOverlay;
 
+/// Marks a UI node, spawned as a root, that is a part of play's bottom stack: `panoply_game_ui`
+/// moves it into its slot. The slots run from the top of the stack down.
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug, Reflect)]
+#[reflect(Component)]
+pub enum StackSlot {
+    /// The speech card a remark shows its line in.
+    Remark,
+    /// The interaction the player could perform.
+    Prompt,
+    /// The combat action bar.
+    ActionBar,
+}
+
 /// Marks the UI node that stands for the 3D view in a layout around it (the editor's view pane):
 /// pointer input over what it holds is meant for the game. The node itself ignores the pointer, so
 /// input over it reaches the world, as does input with no such layout.

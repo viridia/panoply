@@ -3,9 +3,10 @@
 //! dialog handles Escape and the barrier's clicks itself, so both meet the owner's `RequestClose`
 //! observer on the dialog. Bevy's `RequestClose` is reused.
 //!
-//! A dialog is a UI root sized to the window, so that it lays out the same against any target and
-//! can be drawn offscreen while it animates (`transition`); it centres its frame. Its barrier is a
-//! root of its own, which stays in the window, unscaled, blocking clicks while the frame shrinks.
+//! A dialog is a UI root sized to the game's view, so that it lays out the same against any target
+//! and can be drawn offscreen while it animates (`transition`); it centres its frame. Its barrier
+//! is a root of its own over the view, which stays in the window, unscaled, blocking clicks while
+//! the frame shrinks.
 
 use bevy::{
     input::keyboard::KeyboardInput,
@@ -19,6 +20,7 @@ use bevy::{
     ui_widgets::RequestClose,
     window::PrimaryWindow,
 };
+use panoply_core::ViewportInset;
 
 /// A modal dialog's root. Unlike Bevy's, it carries no `Dialog`, whose stack would take it for a
 /// floating window and set its z.
@@ -78,20 +80,38 @@ fn on_escape(
     }
 }
 
-/// Keeps each dialog the window's logical size, in pixels, so that it centres its frame and lays
-/// out the same in the window and offscreen.
+/// Keeps each dialog over the game's view, in pixels, so that it centres its frame there and lays
+/// out the same in the window and offscreen; and each barrier over the view, so the editor's
+/// panel stays undimmed and in reach.
 fn size_dialogs(
     windows: Query<&Window, With<PrimaryWindow>>,
-    mut dialogs: Query<&mut Node, With<ModalDialog>>,
+    inset: Option<Res<ViewportInset>>,
+    mut dialogs: Query<&mut Node, (With<ModalDialog>, Without<ModalBarrierOf>)>,
+    mut barriers: Query<&mut Node, With<ModalBarrierOf>>,
 ) {
     let Ok(window) = windows.single() else {
         return;
     };
-    let (width, height) = (px(window.width()), px(window.height()));
+    let none = ViewportInset::default();
+    let inset = inset.as_deref().unwrap_or(&none);
+    let (left, top) = (px(inset.left), px(inset.top));
+    let width = px((window.width() - inset.left - inset.right).max(0.));
+    let height = px((window.height() - inset.top - inset.bottom).max(0.));
     for mut node in &mut dialogs {
-        if node.width != width || node.height != height {
+        if node.left != left || node.top != top || node.width != width || node.height != height {
+            node.left = left;
+            node.top = top;
             node.width = width;
             node.height = height;
+        }
+    }
+    let (right, bottom) = (px(inset.right), px(inset.bottom));
+    for mut node in &mut barriers {
+        if node.left != left || node.top != top || node.right != right || node.bottom != bottom {
+            node.left = left;
+            node.top = top;
+            node.right = right;
+            node.bottom = bottom;
         }
     }
 }
