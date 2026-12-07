@@ -2,7 +2,7 @@
 
 A dialogue set's text format and the checks run as it loads. Which sets an actor draws on is
 [Exemplars.md](Exemplars.md)'s (Dialogue and remarks, D86); the controller is PAN120a's, its screen
-PAN120a, PAN120d and PAN120e to PAN120g's.
+PAN120a, PAN120d and PAN120e to PAN120g's, exchanges PAN120i's.
 
 ## Model
 
@@ -206,6 +206,61 @@ bottoms, each growing upward, so neither moves with the other's height.
   actions of PAN33's mapper, so a glyph follows the player's binding, and the controls settings list
   them all.
 
+## Exchanges
+
+An exchange is talk among actors that the player overhears: two guards at a gate trading gossip, two
+followers needling each other on the road. It is a remark (PAN120c) spread across a cast, shown on
+the remark line, with no screen and no options. A cutscene would be an exchange with staging and the
+player's control taken, and would keep its lines and its hold on the floor.
+
+````markdown
+# Gate gossip {#GateGossip}
+
+```
+cast: Guardsman, Sentry
+when: is_night()
+```
+
+Guardsman: Quiet tonight.
+
+Sentry: Too quiet. The Kallan boy went up the barrow road at dusk.
+
+Guardsman: Then he's a fool, and someone else will fetch him back.
+````
+
+- **Format.** An entry with a `cast:` property holds an exchange, not states. Each paragraph is a
+  line, opened by a role from the cast and a colon, as in a screenplay; the remark line shows the
+  speaker's display name, not the role. Variants work as in a reply, a control line naming no role.
+  The other properties are `when:`, `effect:` (run after the last line), `note:`, and the flags
+  `once` and `prompt` (Followers, below).
+- **Cast.** Roles are bound as the exchange starts: by an `Exchange { with, lines }` goal, the first
+  to the actor running it and the second to `with`; by the party, each to the follower of that name.
+  A role named for an exemplar gives the extractor its speaker and the speaker's gender (X77); a
+  line is keyed by the entry and its ordinal (`tambry.dialogue#GateGossip/2`), as a reply's lines
+  are.
+- **Running.** An exchange holds the speech floor for its cast, so only they speak, and anyone
+  else's remark waits or drops as PAN120c has it. It takes each cast member's Voice lane and leaves
+  the bodies alone: the cook keeps stirring as she gossips, a follower keeps following. Each speaker
+  looks at the one they answer (PAN178's `ActorGaze`, set without a goal). Lines are paced as
+  remarks are. It starts only with the player in earshot, and then runs to its last line.
+- **Ending early.** A cast member's voice pre-empted (the player's Talk, combat) or a cast member
+  leaving play ends it. It does not resume, and a `once` exchange cut off is not counted as played:
+  it may come again, from its first line.
+
+### Followers
+
+The followers' chemistry is told in exchanges, pair by pair, as Dragon Age: Inquisition and Mass
+Effect: Andromeda tell their parties': several dozen for each pair, most of them `once`, some keyed
+to a situation and the rest drawn at random.
+
+- The party starts them, not a follower's goal: one scheduler over the followers present, reading
+  every pair's exchanges.
+- An exchange flagged `prompt` starts as soon as its `when:` holds and the floor is free: a place, a
+  quest's stage. The rest are drawn by a seeded roll among those whose `when:` holds, after a
+  cooldown since the last exchange. `played(file#Label)` in a `when:` orders an arc.
+- None starts in combat, and combat's start ends one.
+- A save keeps the `once` exchanges played, by key.
+
 ## Checks
 
 Mistakes in the state machine are caught as the set loads, not by reading a diagram. A set with an
@@ -222,6 +277,7 @@ files, so a set adding options to a state only another file reaches is reported 
     line on screen.
   - a group left open, or an `else`, `else if` or `endif` outside one
   - a `once` intro without an `id:`
+  - in an exchange, a line not opened by one of its cast's roles, or states beside its lines
   - two options in one state with the same key
   - a formula or effect that fails to compile, reported at its line and column in the file
   - a property set twice, an unknown property or flag, a line outside an option, and Markdown the
@@ -264,6 +320,10 @@ Ruled out (D148):
   the order written serves. Whether merged sets need `order` waits on a second set's options landing
   in the same state.
 - **Intros' `once`.**
+- **A moment as a situation.** `when:` reads state, so a follower exchange keyed to a moment (just
+  entering a ruin, just winning a fight) needs a memo that expires, or a trigger property of its
+  own.
+- **An exchange's pace.** Whether two voices need a slower reading time than a remark's.
 
 ## Appendix: a translator's view
 

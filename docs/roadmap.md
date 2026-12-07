@@ -948,6 +948,10 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   - Revises behavior.md's remark sets, D86's remarks aspect and R53. The gesture and the turn to the
     player (R53) are an upper-body clip and a head turn while the body walks, if the animation
     layers allow; otherwise the first remarks go without them.
+- **PAN120i Exchanges.** *Needs:* PAN120c. [dialogue.md](dialogue.md)'s Exchanges: the format and
+  its checks, the `Exchange` goal, the speech floor held by an exchange for its cast rather than by
+  one actor, the cast's Voice lanes taken and their bodies left alone, earshot, and the early end.
+  Proved on two guards at Tambry's gate; the party's scheduler is X193.
 - **PAN120e Options.** *Needs:* PAN175. [dialogue.md](dialogue.md)'s options in place of PAN120a's
   bare list: a column right of the card, each with its icon (faery's `opt-ask.svg` and
   `opt-excl.svg` in `game-ui/src/icons/menus/`, the virtues' beside them), growing under the

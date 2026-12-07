@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X193.**
+**Next: X194.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -800,3 +800,6 @@ dropped, not deferred. Numbers are never reused.
   a file that resolves more than once, and list values ([widget-styles.md](widget-styles.md), Sheets
   in files). Drafted for the author to post as a HackMD or gist. *Gate:* Bevy's BSN asset loader
   under design (X145), or sooner if a design discussion for it opens.
+- **X193** The followers' exchanges ([dialogue.md](dialogue.md), Followers): the party's scheduler,
+  `prompt`, the cooldown and seeded draw, `played()`, none in combat, and the played `once`
+  exchanges in the save. *Gate:* two followers travel with the party (X131) and PAN120i has landed.
