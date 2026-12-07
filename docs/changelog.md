@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN127a** Widget style sheets are designed against Bevy's standard widgets, ready to build.
 - **PAN134b** Goal trees take priorities and `when`; the lab's path actor stops to face the player.
 - **PAN177** The interaction prompt leads with the interaction's icon, the cursor shown over it.
 - **PAN78d** Signs and stone plaques open to their carved text; text fields paste from other apps.

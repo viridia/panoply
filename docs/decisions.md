@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D161.**
+**Next: D162.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1394,3 +1394,12 @@ never reused.
   compiled to patches, for no gain over the JSON that D73's merge already saves. BSN asset files
   still suit the game UI's scenes (X58, X145). Reversing it means converting every catalog and
   precinct, and a BSN printer that keeps a file's formatting.
+- **D161** Widget style sheets are BSN, in Rust now and in files once BSN assets land, with no
+  variables and no language of their own (PAN127a, [widget-styles.md](widget-styles.md)). A file is
+  a BSN scene loaded by Bevy's loader, not one parsed by a loader of ours: `bevy_bsn` is unreleased
+  and its parser serves Bevy's loader, so Panoply asks Bevy for what files need (X192) rather than
+  depending on the parser's internals. Variables fit BSN poorly, and their one customer, faery's
+  five button colours, is five sheets, which in Rust are one function called five ways. A condition
+  is an expression tree of declared state types, not bitmasks or query filters: it is evaluated only
+  when a sheet resolves, and query filters are static types an asset can't hold. A look that follows
+  a value stays in the widget's code.

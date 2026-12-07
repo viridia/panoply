@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X192.**
+**Next: X193.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -795,3 +795,7 @@ dropped, not deferred. Numbers are never reused.
   the square root of the rate (`TURN_NOMINAL`). `AnimationTransitions` sets the clips' weights each
   frame, so a steady partial blend is weighting of our own beside it. *Gate:* slow turns reading as
   too big a step for how little the actor turns.
+- **X192** Ask Bevy for what widget style sheet files need from BSN asset files: a scene loaded from
+  a file that resolves more than once, and list values ([widget-styles.md](widget-styles.md), Sheets
+  in files). Drafted for the author to post as a HackMD or gist. *Gate:* Bevy's BSN asset loader
+  under design (X145), or sooner if a design discussion for it opens.

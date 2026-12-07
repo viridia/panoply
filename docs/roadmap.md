@@ -198,14 +198,17 @@ takes the whole stack, its actor's line on the remark line's baseline, so a rema
 conversation stays where the player was reading. Whichever of PAN120c and PAN111e comes first builds
 the stack and moves the prompt into it.
 
-- **PAN127 Dialog button.** faery's dialog button (`DialogControls.css.ts` in
-  `../faery/packages/game-ui`): `button-border.png` nine-sliced over a fill, two inset borders with
-  radial gradients (`BorderGradient`), and a focus ring, in five colour variants. faery blurred the
-  inset borders (3 px and 0.3 px, a CSS `filter`), which Bevy's UI lacks; a `BoxShadow` may stand
-  in. Its hover, focus and disabled looks are a style sheet, so it builds
-  [widget-styles.md](widget-styles.md)'s first slice. Proved on PAN126's menu.
-- **PAN180 Widget style sheets.** *Needs:* PAN127. The rest of [widget-styles.md](widget-styles.md)
-  past PAN127's slice: style sheets for the game UI's other widgets.
+- **PAN127b Dialog button.** faery's dialog button (`DialogControls.css.ts` in
+  `../faery/packages/game-ui`) in dullgreen, its layers as parts
+  ([widget-styles.md](widget-styles.md), Layers): the fill, `button-border.png` nine-sliced
+  (exported again at 192 dpi; today's is 13 by 12), the author's two glows, and a focus ring. Its
+  hover, visible-focus and disabled looks are a sheet in Rust, building widget-styles.md's first
+  slice: states (the built-ins, and declared ones), conditions, parts, the deduplicated table,
+  applying on a change of state, components a state requires, `StylePreview`, diagnostics as values,
+  and the dead-rule check. Transitions, sheet files and the other widgets are PAN180's. Proved on
+  PAN126's menu.
+- **PAN180 Widget style sheets.** *Needs:* PAN127b. The rest of [widget-styles.md](widget-styles.md)
+  past PAN127b's slice: transitions, and style sheets for the game UI's other widgets.
 - **PAN175 Directional focus.** The arrows and the d-pad move focus between the game's widgets, and
   the gamepad's south button activates the focused one, as Enter does; Tab stays, for the keyboard.
   Proved on the system menu and the quit confirmation. Bevy's two navigators share `InputFocus` and
@@ -216,7 +219,7 @@ the stack and moves the prompt into it.
   only menus take focus and the HUD takes none; scoping is X187.
   - A dialog names the widget it starts on, in place of the last focusable, which is Quit in both
     dialogs today. When focus is visible (always in game menus, or once a key or the d-pad has moved
-    it) is decided in the chunk; the focused `DialogButton` shows a plain outline until PAN127's
+    it) is decided in the chunk; the focused `DialogButton` shows a plain outline until PAN127b's
     focus ring.
 - **PAN167 Map generator.** A tool that draws a realm's map image offline from its precincts, as
   faery's `genmap-cli` drew `holm-overland.map.png` from faery's map data, which Panoply no longer
@@ -955,8 +958,8 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   - Revises behavior.md's remark sets, D86's remarks aspect and R53. The gesture and the turn to the
     player (R53) are an upper-body clip and a head turn while the body walks, if the animation
     layers allow; otherwise the first remarks go without them.
-- **PAN120d Dialogue screen.** *Needs:* PAN120a, PAN127, PAN163. [dialogue.md](dialogue.md)'s Screen
-  in place of PAN120a's bare list: portraits, the actor's line, the options with their icons,
+- **PAN120d Dialogue screen.** *Needs:* PAN120a, PAN127b, PAN163. [dialogue.md](dialogue.md)'s
+  Screen in place of PAN120a's bare list: portraits, the actor's line, the options with their icons,
   reading time, skipping and the continue mark. It takes the bottom stack (Game UI, above).
 - **PAN182 Equipment.** *Needs:* PAN120b. What the player and followers have equipped from their
   inventories, shown on their slots' bones (R14) in place of the `WieldedItems` aspect, which other
