@@ -289,3 +289,18 @@ calls for work becomes an issue in [issues.md](issues.md).
   one-frame gap at a dialog's close and a doubled frame at the end of its open, until its system was
   ordered `.before(VisibilitySystems::VisibilityPropagate)`. Seen in a screen capture and in
   per-frame logs of `InheritedVisibility` (2026-12-04).
+- Portrait cost, `Falryn`, `plans/perf.py` with `PORTRAITS=` (2026-12-07), mean of its seven stops:
+  baseline 8.69 ms/frame, four portraits drawn once 8.71, drawn every frame 11.70. With the cascade
+  fix below: baseline 8.39, every frame 11.50, shared (one portrait camera a frame) 9.39. At one
+  stop (scratch plan): every frame 3.5 ms over none; with the copies hidden, 2.9 ms of it remains,
+  and drawing at a sixteenth of the pixels costs the same. So a camera costs about 0.7 ms however
+  little it sees, and its pixels nothing. All four copies were of the player, as no other actor had
+  loaded near it at the start.
+- Bevy builds a shadow-mapped `DirectionalLight`'s cascades for every active camera, ignoring
+  `RenderLayers`, and `check_dir_light_mesh_visibility` culls every mesh on the light's layers
+  against each camera's cascades; the render world then draws the shadows only for views sharing the
+  light's layers. With a sun per realm, that was a pass over the world's meshes per camera per sun
+  for nothing. `panoply_render::cascade_layers` drops the cascades of cameras outside a light's
+  layers: 0.3 ms off the baseline above (2026-12-07). An upstream filter in
+  `build_directional_light_cascades` would do the same
+  ([bevy#26867](https://github.com/bevyengine/bevy/issues/26867)).

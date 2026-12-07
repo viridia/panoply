@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X194.**
+**Next: X196.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -803,3 +803,11 @@ dropped, not deferred. Numbers are never reused.
 - **X193** The followers' exchanges ([dialogue.md](dialogue.md), Followers): the party's scheduler,
   `prompt`, the cooldown and seeded draw, `played()`, none in combat, and the played `once`
   exchanges in the save. *Gate:* two followers travel with the party (X131) and PAN120i has landed.
+- **X194** Animated portraits, as a quality option: a portrait clip made for the close view (the
+  stand clip looks twitchy there), and either the portraits taking turns at one camera a frame
+  (`PortraitUpdates::Shared`, about 1 ms for four) or one orthographic camera drawing every copy
+  into a cell of one image, so one camera's cost covers all (D165). *Gate:* a portrait clip exists.
+- **X195** Remove `panoply_render::cascade_layers`, which drops a directional light's cascades for
+  cameras outside its layers, once Bevy builds them only for cameras that share them
+  ([bevy#26867](https://github.com/bevyengine/bevy/issues/26867)). *Gate:* a Bevy bump that includes
+  the fix; then `perf.py` with and without it.

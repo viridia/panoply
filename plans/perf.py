@@ -20,6 +20,15 @@ other SSAO quality, and the line records them in its settings column:
     SSAO_QUALITY=Low
                     ScreenSpaceAmbientOcclusion::quality_level: Low (4 samples a pixel), Medium
                     (8), High (18, the default) or Ultra (54)
+
+Others add to the frame, and the line records them too:
+
+    PORTRAITS=every_frame
+                    the portrait trial (`PortraitTrial`): four portraits drawn `once`, on
+                    `every_frame`, or `shared`, one a frame
+    PORTRAIT_QUALITY=msaa
+                    portraits drawn at the window's scale with 4x MSAA, rather than at 4 pixels a
+                    point without
 """
 
 import csv
@@ -52,6 +61,10 @@ SETTINGS = {
     "SMAA": {"off": [SMAA]},
 }
 QUALITIES = ["Low", "Medium", "High", "Ultra"]
+PORTRAIT_TRIAL = "panoply_actors::portrait_trial::PortraitTrial"
+PORTRAIT_STYLE = "panoply_actors::portrait::PortraitStyle"
+PORTRAIT_UPDATES = {"once": "Once", "every_frame": "EveryFrame", "shared": "Shared"}
+PORTRAIT_QUALITIES = ["msaa"]
 ROOT = Path(__file__).resolve().parent.parent
 LOG = ROOT / "docs" / "perf.csv"
 # The game's camera distance (`CAMERA_DISTANCE`, `src/main.rs`), and a zoomed-out editor's.
@@ -95,12 +108,22 @@ def settings():
         if SSAO in removed:
             raise ValueError("SSAO_QUALITY has no SSAO to set with SSAO=off or SSAO=prepass")
         names.append(f"SSAO_QUALITY={quality}")
-    return " ".join(names), removed, quality
+    portraits = os.environ.get("PORTRAITS")
+    if portraits is not None:
+        if portraits not in PORTRAIT_UPDATES:
+            raise ValueError(f"PORTRAITS={portraits}: expected one of {', '.join(PORTRAIT_UPDATES)}")
+        names.append(f"PORTRAITS={portraits}")
+    portrait_quality = os.environ.get("PORTRAIT_QUALITY")
+    if portrait_quality is not None:
+        if portrait_quality not in PORTRAIT_QUALITIES or portraits is None:
+            raise ValueError(f"PORTRAIT_QUALITY={portrait_quality}: expected msaa, with PORTRAITS")
+        names.append(f"PORTRAIT_QUALITY={portrait_quality}")
+    return " ".join(names), removed, quality, portraits, portrait_quality
 
 
 def run(driver):
     driver.present("PrimaryCamera")
-    setting, removed, quality = settings()
+    setting, removed, quality, portraits, portrait_quality = settings()
     if removed:
         driver.call(
             "world.remove_components", {"entity": driver.camera(), "components": removed}
@@ -124,6 +147,15 @@ def run(driver):
             "value": "AutoNoVsync",
         },
     )
+    if portrait_quality == "msaa":
+        scale = driver.call(
+            "world.get_components", {"entity": driver.window, "components": [WINDOW]}
+        )["components"][WINDOW]["resolution"]["scale_factor"]
+        driver.set_resource(PORTRAIT_STYLE, scale, at="pixels_per_point")
+        driver.set_resource(PORTRAIT_STYLE, True, at="msaa")
+    if portraits is not None:
+        driver.set_resource(PORTRAIT_TRIAL, {"updates": PORTRAIT_UPDATES[portraits]})
+        driver.present("PortraitTrialSlot")
     driver.frames(60)
     driver.screenshot("start")
     times = []

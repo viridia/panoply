@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN190.**
+**Next: PAN191.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -229,12 +229,6 @@ wide. A conversation takes the whole stack, its actor's card narrower, left of t
   cave, ruin and camp, in `game-ui/src/icons/map-icons/`). Each realm names its map, so realms can
   differ; `holm-underground` names `holm-overland`'s, as faery's did, and a realm naming none has no
   map. Travel from the map is X56.
-- **PAN163 Portrait cost.** What a character portrait costs, measured before dialogue or a party
-  panel depends on one: an actor's face drawn by a camera to an image (`RenderTarget::Image`, as the
-  portal views and D134's contour thumbnails are), from a copy of the actor in a hidden realm, as
-  D134 renders a contour. faery's `ActorCloseUp.tsx` drew once per showing, a 10° camera at head
-  height with its own sun; measured both once and every frame, so the portrait can animate if that
-  is cheap. The numbers go in [notes.md](notes.md), the choice in a decision.
 - **PAN132 Application icon.** The game's icon in the Dock and the taskbar, from faery's
   `artwork/icons/menus/magic.svg` (copied to `artwork/icons/`; 48 px, its glow a Gaussian blur, so
   rendered by `rsvg-convert`, which `lucide_icons.sh` already needs), with nothing installed. Bevy
@@ -794,7 +788,10 @@ D111.
   for every outline material, tuned by eye in the editor at several zooms; in play the camera
   distance is fixed (11), so there it only evens out the near and far rows of the view. Divide the
   extrusion by the model's scale too, so an actor's outline keeps its width under `ActorScale`,
-  which today thickens it.
+  which today thickens it. Portraits (`portrait.rs`) draw outlines of their own width through a 10°
+  lens at a fixed distance: scaling by pixels per meter at the model's origin, which takes in the
+  lens and the viewport, rather than by depth alone, would cover them too, and they could drop their
+  own width; scaling by depth thins them, and their width is retuned once.
 
 - **PAN121 Game clock and day/night.** A game clock and the hour scripts read, a `GameHour` resource
   changing once per game hour, with saga.md's hour predicate (`isHourBetween(a, b)`, Memos) as a
@@ -959,8 +956,15 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing). A line
   other than the last carries the continue mark and its ring on the card, then the skip key's glyph
   once the player has used the keyboard (dialogue.md, Teaching the keys).
-- **PAN120g Portraits.** *Needs:* PAN120e, PAN163. The player's portrait in the top left corner and
-  the actor's in the top right, each over a banner bearing its name, as faery's.
+- **PAN163a Portrait look.** *Needs:* PAN190. The author tunes `PortraitStyle` (lights, ambient,
+  band, rim, grading, outline width and color, framing) in the inspector, with `PORTRAITS=once` or
+  `every_frame`, over the trial's teal; the values chosen become its defaults. On Aerdra, four
+  `perf.py` runs, without portraits and with `PORTRAITS=once`, `every_frame` and `shared`, whose
+  means join the portrait cost note in [notes.md](notes.md).
+- **PAN120g Portraits.** *Needs:* PAN120e. The player's portrait in the top left corner and the
+  actor's in the top right, each over a banner bearing its name, as faery's: an `ActorPortrait`
+  each, drawn once (D165), the player's on the left side. The portrait trial (`portrait_trial.rs`)
+  goes once this shows portraits, and `actors.py` checks them here.
 - **PAN182 Equipment.** *Needs:* PAN120b. What the player and followers have equipped from their
   inventories, shown on their slots' bones (R14) in place of the `WieldedItems` aspect, which other
   NPCs keep (D152); the inventory itself comes with PAN106 or PAN120b. Item exemplars keep only
@@ -1154,6 +1158,12 @@ Code that works but stands in the way: a pattern the rest of the code has moved 
 workaround for what should be fixed at its cause. Each is taken when its area is next touched, or
 sooner when it bites.
 
+- **PAN190 Bevy update and inspector.** Move `Cargo.lock` to the latest Bevy main, and enable Bevy's
+  entity inspector in development builds, so resources such as `PortraitStyle` are tuned in a window
+  rather than over BRP by hand. First read in the new checkout's source what the inspector covers
+  (resources, colors, nested structs) and what it needs, and propose the dependency with a decision.
+  Then check each deferral gated on a Bevy bump that includes a fix (`*Gate:* a Bevy bump`) and
+  route those it opens. Run every plan, and `perf.py` for its line.
 - **PAN103 Tools on picking events.** The editor's world tools read the mouse by polling
   `PointerState`, which passes by picking's routing: what a widget or dialog in front of the view
   does with a press does not reach them. So closing a dialog by clicking outside it, which despawns

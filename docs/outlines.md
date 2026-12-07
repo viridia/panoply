@@ -16,6 +16,8 @@ Which objects have outlines:
 - Actors and scenery: yes, by a GLTF material extra, `"outline": <width>`.
 - Terrain contours: no.
 - Flora: the leaf textures have outlines baked in; trunks use the outline material.
+- Portraits: the copy of an actor a portrait draws has its outlines replaced by a thinner one of the
+  portraits' own (`PortraitStyle`, D165).
 
 ## Implementation
 

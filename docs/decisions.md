@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D165.**
+**Next: D166.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1421,3 +1421,12 @@ never reused.
   the rules' curls show through the caps, and the band faintly through the glyphs, for 0.2 s.
   Rejected: the card as a root of its own placed over its slot each frame, more machinery for a
   difference few would see. Reversing it means that placement, or X161. (PAN120d)
+- **D165** A portrait is drawn once (`PortraitUpdates::Once`), from a copy of the actor posed in its
+  idle clip on a render layer of its own, and kept as an image; it is drawn again when what it shows
+  changes. A camera drawing every frame costs about 0.7 ms however little it sees (notes.md), so
+  four live portraits cost 3 ms, and the stand clip looks twitchy that close. The copy's materials
+  are `PortraitMaterial`s: each light lights a band with a soft edge, the rest is the ambient light
+  times a shade tint, with a rim at the silhouette, and no shadows; its outline is thinner, and its
+  lights, ambient light and grading are the portraits' own, all in `PortraitStyle`. The camera, a
+  10° lens as faery's, frames the `head` bone, which every humanoid file has, rather than an
+  authored height. Given up: animated portraits, X194. (PAN163)

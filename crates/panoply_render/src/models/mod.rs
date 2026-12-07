@@ -19,10 +19,17 @@ pub struct ModelsPlugin;
 
 impl Plugin for ModelsPlugin {
     fn build(&self, app: &mut bevy::app::App) {
-        app.add_plugins(warmup::WarmupPlugin)
-            .add_systems(Update, process_material_extras);
+        app.add_plugins(warmup::WarmupPlugin).add_systems(
+            Update,
+            process_material_extras.in_set(MaterialExtrasSystems),
+        );
     }
 }
+
+/// Where a model's glTF material extras give its meshes their materials and outlines, the frame
+/// its scene spawns; what replaces a model's materials runs after it.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct MaterialExtrasSystems;
 
 #[derive(Debug, Clone, Deserialize)]
 struct MaterialOptions {

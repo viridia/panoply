@@ -8,6 +8,7 @@ up a curb's height. Travel (`TravelTo`) takes it to a point, and W pre-empts it.
 Its clip follows its speed: stand, walk (backward when backing up), fast walk and run. Dropped,
 it plays falling, landing, then standing; it turns on the spot toward a target behind it; and
 its idle is the one its aspects choose.
+Its portrait and its neighbours' draw from copies of them, every frame or once.
 Precincts place their actors, facing as placed, and a precinct's actors despawn with it. Standing
 actors rest (`ActorResting`), and wake when sent travelling or when a precinct's colliders go.
 Fallen into a hole or off the map, the actor is put back where it last stood. Its character file
@@ -83,6 +84,7 @@ POINTER_INTERACTION = "bevy_picking::pointer::PointerInteraction"
 PLANNED_ROUTE = "panoply_nav::route::PlannedRoute"
 NAV_MESH = "panoply_nav::mesh::PrecinctNavMesh"
 DEBUG_VIEWS = "panoply_editor::debug_views::DebugViews"
+PORTRAIT_TRIAL = "panoply_actors::portrait_trial::PortraitTrial"
 # Under the player's spot, `PLAYER_POSITION` in `panoply_actors`.
 SPOT = [37.0, 0.0, 47.0]
 # South of the small hill whose top is near 41, 74, on flat ground; and over its south face,
@@ -264,6 +266,7 @@ def run(driver):
     # Standing, it rests: the controller no longer moves it.
     wait_resting(driver, "Actor", True)
     driver.screenshot("actor")
+    check_portraits(driver)
 
     # In editing, W moves the free camera, not the actor.
     driver.goto(SPOT, 20.0, azimuth=math.pi / 2)
@@ -550,6 +553,31 @@ def run(driver):
     moved = driver.get("Actor", MOTION)["position"]
     assert moved == stood, f"moved from {stood} to {moved} without ground"
     driver.exits("Escape")
+
+
+def check_portraits(driver):
+    """The portrait trial (`PortraitTrial`) draws four portraits, the player's first, each from a
+    copy of its actor, every frame; then once, after which the copies are gone and the images
+    stay. Checked by eye in `portraits.png` and `portraits_once.png`: four heads and shoulders
+    along the top, thin brown outlines, banded light, the player's, first, turned to the
+    right and the rest to the left."""
+    driver.set_resource(PORTRAIT_TRIAL, {"updates": "EveryFrame"})
+
+    def copies(n):
+        found = driver.select("PortraitCopy")
+        return len(found) == n, lambda: f"{len(found)} portrait copies"
+
+    driver.wait(lambda: copies(4), "four portrait copies", WAIT)
+    driver.present("PortraitCopy/ActorBody/HumanoidArmature", timeout=WAIT)
+    driver.seconds(2.0)
+    driver.screenshot("portraits")
+    driver.set_resource(PORTRAIT_TRIAL, {"updates": "Once"})
+    driver.wait(lambda: copies(4), "four new portrait copies", WAIT)
+    driver.wait(lambda: copies(0), "the once-drawn portraits' copies to go", WAIT)
+    assert len(driver.select("PortraitTrialSlot")) == 4, "the portraits went with their copies"
+    driver.screenshot("portraits_once")
+    driver.set_resource(PORTRAIT_TRIAL, {"updates": None})
+    driver.absent("PortraitTrial")
 
 
 def capture_nav_input(driver, x, z):

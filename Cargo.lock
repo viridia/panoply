@@ -4842,6 +4842,7 @@ dependencies = [
  "panoply_exemplar",
  "panoply_nav",
  "panoply_precinct",
+ "panoply_render",
  "panoply_saga",
  "panoply_scenery",
  "panoply_terrain",
