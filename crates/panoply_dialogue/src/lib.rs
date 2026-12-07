@@ -6,6 +6,7 @@ mod aspect;
 mod controller;
 pub mod format;
 mod goal;
+mod pacing;
 mod screen;
 mod set;
 
@@ -15,10 +16,11 @@ use panoply_saga::{SagaHost, SagaHostBuilder};
 
 pub use aspect::Dialogues;
 pub use controller::{
-    choose, choose_exit, end_conversation, open_conversation, ConversationChanged,
+    choose, choose_exit, end_conversation, next_line, open_conversation, ConversationChanged,
     ConversationEnded, DialogueMemory, OpenConversation, ShownOption,
 };
 pub use goal::{Conversation, ConversationState};
+pub use pacing::{reading_time, DialogueControl, DialogueSettings, SkipLine};
 pub use screen::{ConversationCard, ConversationContents, ConversationDialog, OptionButton};
 pub use set::{
     read_sets, DialogueFile, DialogueLoader, DialogueLoaderError, DialogueOption, DialogueSet,
@@ -44,6 +46,6 @@ impl Plugin for PanoplyDialoguePlugin {
             .register_type::<ConversationState>()
             .register_type::<ScreenExempt>()
             .init_resource::<DialogueMemory>()
-            .add_plugins(screen::ConversationScreenPlugin);
+            .add_plugins((screen::ConversationScreenPlugin, pacing::PacingPlugin));
     }
 }

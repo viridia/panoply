@@ -38,7 +38,21 @@ pub struct OpenConversation {
     pub state: String,
     /// What the speaker said last, a line to an entry.
     pub lines: Vec<String>,
+    /// The line of `lines` being spoken; the options are offered with the last.
+    pub line: usize,
     pub options: Vec<ShownOption>,
+}
+
+impl OpenConversation {
+    /// The line being spoken, if the speaker has said any.
+    pub fn spoken(&self) -> Option<&str> {
+        self.lines.get(self.line).map(String::as_str)
+    }
+
+    /// Whether the line spoken is the reply's last, or there is none, so the options are offered.
+    pub fn at_last_line(&self) -> bool {
+        self.line + 1 >= self.lines.len()
+    }
 }
 
 /// The conversation has changed: opened, or an option chosen. The screen follows it.
@@ -125,6 +139,7 @@ pub fn open_conversation(world: &mut World, host: &HostState, speaker: Entity) -
         sets: handles,
         state,
         lines,
+        line: 0,
         options,
     });
     world.entity_mut(speaker).insert(ScreenExempt);
@@ -201,9 +216,22 @@ pub fn choose(world: &mut World, host: &HostState, index: usize) {
     let mut open = world.resource_mut::<OpenConversation>();
     if !option.reply.is_empty() {
         open.lines = option.reply;
+        open.line = 0;
     }
     open.state = state;
     open.options = options;
+    world.trigger(ConversationChanged);
+}
+
+/// Goes on to the reply's next line, if the one spoken is not its last.
+pub fn next_line(world: &mut World) {
+    let Some(mut open) = world.get_resource_mut::<OpenConversation>() else {
+        return;
+    };
+    if open.at_last_line() {
+        return;
+    }
+    open.line += 1;
     world.trigger(ConversationChanged);
 }
 
@@ -318,6 +346,13 @@ mod tests {
 
     fn lines(world: &World) -> Vec<String> {
         world.resource::<OpenConversation>().lines.clone()
+    }
+
+    fn spoken(world: &World) -> Option<String> {
+        world
+            .resource::<OpenConversation>()
+            .spoken()
+            .map(String::from)
     }
 
     const BASE: &str = "# Guard {#Guard}
@@ -458,6 +493,48 @@ next: @end
         assert_eq!(captions(&world), ["What is it?", "Goodbye."]);
         choose(&mut world, &host, 0);
         assert!(!world.contains_resource::<OpenConversation>());
+    }
+
+    #[test]
+    fn a_reply_is_spoken_a_line_at_a_time() {
+        const TALKER: &str = "# Talker {#Talker}
+
+## @intro
+
+Well met.
+
+## @start
+
+> Tell me a story.
+
+Once upon a time.
+
+The end.
+
+> Go on.
+";
+        let host = host();
+        let mut world = World::new();
+        let talker = speaker(&mut world, &host, &[TALKER]);
+        assert!(open_conversation(&mut world, &host, talker));
+        // A single line is the last at once.
+        assert!(world.resource::<OpenConversation>().at_last_line());
+        next_line(&mut world);
+        assert_eq!(spoken(&world).as_deref(), Some("Well met."));
+
+        choose(&mut world, &host, 0);
+        assert_eq!(spoken(&world).as_deref(), Some("Once upon a time."));
+        assert!(!world.resource::<OpenConversation>().at_last_line());
+        next_line(&mut world);
+        assert_eq!(spoken(&world).as_deref(), Some("The end."));
+        assert!(world.resource::<OpenConversation>().at_last_line());
+        next_line(&mut world);
+        assert_eq!(spoken(&world).as_deref(), Some("The end."));
+
+        // An option with no reply keeps the last line, still the last.
+        choose(&mut world, &host, 1);
+        assert_eq!(spoken(&world).as_deref(), Some("The end."));
+        assert!(world.resource::<OpenConversation>().at_last_line());
     }
 
     #[test]

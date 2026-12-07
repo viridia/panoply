@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN189.**
+**Next: PAN190.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -925,9 +925,6 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   embedded formulas, as faery's were and as json-schema completion serves, or a SAGA module; whether
   taking the lunch uses PAN106's container screen or a plain Take; and X123, whose gate this quest
   meets.
-- **PAN120f Pacing.** [dialogue.md](dialogue.md)'s Advancing, in PAN120a's bare list: a reply's
-  lines one at a time, the options only with the last, each line kept for its reading time, scaled
-  by the reading speed setting, and skipped by Space or a click.
 - **PAN120h Variants.** [dialogue.md](dialogue.md)'s Variants: control lines and their checks (a
   group left open, a reply that could speak no line), and the guardsman greeting the player by
   gender, a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale` read as
@@ -951,8 +948,8 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   - Revises behavior.md's remark sets, D86's remarks aspect and R53. The gesture and the turn to the
     player (R53) are an upper-body clip and a head turn while the body walks, if the animation
     layers allow; otherwise the first remarks go without them.
-- **PAN120e Options.** *Needs:* PAN120f, PAN175. [dialogue.md](dialogue.md)'s options in place of
-  PAN120a's bare list: a column right of the card, each with its icon (faery's `opt-ask.svg` and
+- **PAN120e Options.** *Needs:* PAN175. [dialogue.md](dialogue.md)'s options in place of PAN120a's
+  bare list: a column right of the card, each with its icon (faery's `opt-ask.svg` and
   `opt-excl.svg` in `game-ui/src/icons/menus/`, the virtues' beside them), growing under the
   pointer, dimmed once chosen, the focus ring on its icon; Enter or a click chooses, Esc leaves. The
   options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing). A line
@@ -1138,6 +1135,14 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   `PANOPLY_HITCH_LOG` in `os.environ` when it is imported, and a directory run imports every plan
   into one process, so each plan after it logs hitches too. Set it only for `scroll.py`'s own
   launch, if the driver takes a per-plan environment, or for every plan.
+- **PAN189 Clean plan logs.** Every plan's `app.log` without an ERROR line, before the driver's
+  chunk 47 fails a plan on any that no step of the plan expects. Bevy colours the log, so search it
+  with the colour stripped. On 2026-12-07, `realm.py` logged 4 and `scenery.py` 3, all
+  `bevy_asset::server: Path not found`, for files the plans delete (`plan-realm.realm.json` and its
+  terrain map, the `p002-p002` precinct). Each error is either the game's to fix, as loading an
+  asset it has just deleted would be, or the plan's own doing, which gets chunk 47's `expect_error`
+  step where the plan provokes it. Every plan runs once to find the rest. WARN lines are left as
+  they are.
 
 ## Technical debt
 

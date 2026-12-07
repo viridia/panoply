@@ -73,6 +73,9 @@ impl<B: Bundle> EntityCommand for UpdateAspects<B> {
         for aspect in resolved.iter() {
             aspect.attach(&mut entity);
         }
+        for aspect in resolved.iter() {
+            aspect.attached(&mut entity);
+        }
 
         entity.insert((OwnedAspects(resolved), self.finish));
     }
@@ -413,6 +416,46 @@ mod tests {
         let (mut world, exemplar, entity) = registered(module, Vec::new());
         update(&mut world, &exemplar, entity);
         assert!(keys(&world, entity).is_empty());
+    }
+
+    /// An aspect that notes, once attached, whether the entity has `Height`.
+    #[derive(Reflect, Clone)]
+    struct SeesHeight;
+
+    #[derive(Component)]
+    struct SawHeight(bool);
+
+    impl Aspect for SeesHeight {
+        fn key(&self) -> &str {
+            "test::SeesHeight"
+        }
+
+        fn can_attach(&self, _kind: InstanceKind) -> bool {
+            true
+        }
+
+        fn attach(&self, _entity: &mut EntityWorldMut) {}
+
+        fn attached(&self, entity: &mut EntityWorldMut) {
+            let saw = entity.contains::<Height>();
+            entity.insert(SawHeight(saw));
+        }
+
+        fn detach(&self, _entity: &mut EntityWorldMut) {}
+
+        fn clone_boxed(&self) -> Box<dyn Aspect> {
+            Box::new(self.clone())
+        }
+    }
+
+    #[test]
+    fn an_aspect_attached_first_sees_those_attached_after() {
+        // The instance's own aspect attaches before its exemplar's.
+        let (mut world, exemplar, entity) =
+            world_with(vec![Arc::new(Height(2.))], vec![Arc::new(SeesHeight)]);
+        update(&mut world, &exemplar, entity);
+        assert_eq!(keys(&world, entity), ["test::SeesHeight", "Height"]);
+        assert!(world.get::<SawHeight>(entity).unwrap().0);
     }
 
     #[test]

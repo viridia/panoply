@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN120f** A reply's lines come one at a time, each for its reading time; Space or a click skips.
 - **PAN120d** Speech shows on a ruled card at the foot of the view; dialogs keep to the game's view.
 - **PAN120a** Actors talk: the lair's guardsman stops his patrol for a conversation of options.
 - **PAN127a** Widget style sheets are designed against Bevy's standard widgets, ready to build.

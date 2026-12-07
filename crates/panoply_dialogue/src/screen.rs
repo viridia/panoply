@@ -1,6 +1,6 @@
-//! The conversation's screen, taking play's bottom stack: the speaker's last lines on a speech
-//! card, and right of it the options, each a button, dimmed once chosen, a bare list until
-//! PAN120e. Escape and a click outside choose the way out.
+//! The conversation's screen, taking play's bottom stack: the line spoken on a speech card, which a
+//! click skips, and right of it, a moment after a reply's last line, the options, each a button,
+//! dimmed once chosen, a bare list until PAN120e. Escape and a click outside choose the way out.
 
 use bevy::{
     input_focus::{FocusCause, InputFocus},
@@ -17,18 +17,24 @@ use panoply_game_ui::{
 };
 use panoply_saga::SagaHost;
 
-use crate::{choose, choose_exit, ConversationChanged, ConversationEnded, OpenConversation};
+use crate::{
+    choose, choose_exit, pacing::ReadingClock, ConversationChanged, ConversationEnded,
+    OpenConversation,
+};
 
 /// The dialog's root.
 #[derive(Component, Default, Clone, Reflect)]
 #[reflect(Component, Default)]
 pub struct ConversationDialog;
 
-/// The column of options, rebuilt when the conversation changes.
+/// The column of options, emptied when the conversation changes and filled again a moment after a
+/// reply's last line is shown.
 #[derive(Component, Default, Clone, Reflect)]
 #[reflect(Component, Default)]
 pub struct ConversationContents {
     built: bool,
+    /// The seconds still to wait, once the card shows its line in full, before the options show.
+    options_in: Option<f32>,
 }
 
 /// The card the speaker's lines show on, which stays while the conversation changes, so a line
@@ -46,6 +52,9 @@ pub struct OptionButton(pub usize);
 const CHOSEN_FILL: Color = Color::srgb(0.1, 0.18, 0.15);
 /// Between the card and the options.
 const CARD_GAP: f32 = 24.;
+/// How long the options wait after a reply's last line has faded in, in seconds, so the line is
+/// read before the choice.
+const OPTIONS_DELAY: f32 = 0.5;
 
 pub(crate) struct ConversationScreenPlugin;
 
@@ -57,7 +66,7 @@ impl Plugin for ConversationScreenPlugin {
             .register_type::<OptionButton>()
             .add_observer(conversation_changed)
             .add_observer(conversation_ended)
-            .add_systems(Update, build_contents);
+            .add_systems(Update, (build_contents, show_options).chain());
     }
 }
 
@@ -110,7 +119,11 @@ fn contents() -> impl SceneList {
         }
         Children [
             @speech_card()
+            #ConversationCard
             ConversationCard
+            // Unlike a remark's, it takes the pointer, for a click to skip its line.
+            Pickable
+            on(card_clicked)
         ]
         --
         Node {
@@ -125,9 +138,10 @@ fn contents() -> impl SceneList {
     }
 }
 
-/// Puts the speaker's lines on the card and fills the column with a button per option. Focus goes
-/// back to the dialog, since the button that had it, as the one just clicked, goes with the old
-/// contents, and Escape reaches the dialog only from what has focus inside it.
+/// Puts the line spoken on the card and empties the column, which, with a reply's last line, waits
+/// to show the options. Focus goes back to the dialog, since the button that had it, as the one
+/// just clicked, goes with the old contents, and Escape reaches the dialog only from what has
+/// focus inside it.
 fn build_contents(
     mut contents: Query<(Entity, &mut ConversationContents)>,
     mut cards: Query<&mut SpeechCard, With<ConversationCard>>,
@@ -146,6 +160,7 @@ fn build_contents(
             continue;
         }
         built.built = true;
+        built.options_in = open.at_last_line().then_some(OPTIONS_DELAY);
         if let Ok(dialog) = dialogs.single() {
             focus.set(dialog, FocusCause::Navigated);
         }
@@ -155,13 +170,39 @@ fn build_contents(
             .and_then(|actor| display_name(&exemplars, &actor.exemplar))
             .unwrap_or_default();
         for mut card in &mut cards {
-            // One line at a time is PAN120f's.
-            card.line = Some(SpokenLine {
+            card.line = open.spoken().map(|text| SpokenLine {
                 speaker: speaker.clone(),
-                text: open.lines.join("\n"),
+                text: text.into(),
             });
         }
         commands.entity(entity).despawn_related::<Children>();
+    }
+}
+
+/// Fills the column with a button per option, once the card shows the reply's last line in full
+/// and the delay after it has passed.
+fn show_options(
+    mut contents: Query<(Entity, &mut ConversationContents)>,
+    cards: Query<&SpeechCard, With<ConversationCard>>,
+    open: Option<Res<OpenConversation>>,
+    time: Res<Time<Real>>,
+    mut commands: Commands,
+) {
+    let Some(open) = open else {
+        return;
+    };
+    if !cards.iter().all(SpeechCard::is_settled) {
+        return;
+    }
+    for (entity, mut built) in &mut contents {
+        let Some(wait) = built.options_in.as_mut() else {
+            continue;
+        };
+        *wait -= time.delta_secs();
+        if *wait > 0. {
+            continue;
+        }
+        built.options_in = None;
         for (index, shown) in open.options.iter().enumerate() {
             let caption = shown.option.caption.clone().unwrap_or_default();
             let button = commands.spawn_scene(option_button(caption, index)).id();
@@ -204,6 +245,14 @@ fn option_chosen(activate: On<Activate>, buttons: Query<&OptionButton>, mut comm
         let host = world.resource::<SagaHost>().clone();
         choose(world, host.get(), index);
     });
+}
+
+/// A click on the card skips its line, if another follows, by running out its clock.
+fn card_clicked(mut click: On<PointerClick>, mut clock: ResMut<ReadingClock>) {
+    click.propagate(false);
+    if click.button == PointerButton::Primary {
+        clock.0 = 0.;
+    }
 }
 
 /// Escape or a click outside chooses the way out, which a set's option may have taken.

@@ -1,6 +1,6 @@
 //! The speech card, which remarks and conversations show a line in: the speaker's name and the
 //! line on a dark band fading at its ends, ruled above and below. A new line waits for the shown one
-//! to fade out, then fades in.
+//! to fade out and a short pause, then fades in.
 //!
 //! Each part fades by its own alpha, as Bevy draws no subtree as one picture below a root (X161);
 //! where parts overlap, the caps over the rules' curls, the one below shows through mid-fade. The
@@ -54,6 +54,9 @@ const SHADOW_OFFSET: Vec2 = Vec2::new(0., 2.);
 
 /// How long a line takes to fade in, or out, in seconds.
 const FADE_SECS: f32 = 0.2;
+/// How long the card stays empty between one line and the next, in seconds, so they read as
+/// spoken apart.
+const PAUSE_SECS: f32 = 0.25;
 
 /// A line spoken, as a card shows it.
 #[derive(Clone, PartialEq, Debug, Default, Reflect)]
@@ -72,6 +75,16 @@ pub struct SpeechCard {
     shown: Option<SpokenLine>,
     /// The shown line's alpha, from 0 to 1.
     alpha: f32,
+    /// How long the card has stood empty between two lines.
+    paused: f32,
+}
+
+impl SpeechCard {
+    /// Whether the card shows its line in full, or is empty without one: no fade or pause under
+    /// way.
+    pub fn is_settled(&self) -> bool {
+        self.shown == self.line && (self.line.is_none() || self.alpha >= 1.)
+    }
 }
 
 /// A part of a speech card that fades with it.
@@ -231,8 +244,8 @@ fn band(alpha: f32) -> Vec<Gradient> {
     .into()]
 }
 
-/// Fades each card's line out when its line changes, then the new one in; a card without a line
-/// hides.
+/// Fades each card's line out when its line changes, pauses, then fades the new one in; a card
+/// without a line hides.
 fn fade_cards(
     time: Res<Time<Real>>,
     mut cards: Query<(Entity, &mut SpeechCard, &mut Visibility)>,
@@ -252,8 +265,13 @@ fn fade_cards(
         let mut swap = false;
         let alpha = if card.shown != card.line {
             if card.shown.is_some() && card.alpha > 0. {
+                card.paused = 0.;
                 (card.alpha - step).max(0.)
+            } else if card.shown.is_some() && card.line.is_some() && card.paused < PAUSE_SECS {
+                card.paused += time.delta_secs();
+                continue;
             } else {
+                card.paused = 0.;
                 swap = true;
                 0.
             }
@@ -367,13 +385,20 @@ mod tests {
             app.world().get::<Visibility>(entity),
             Some(&Visibility::Inherited)
         );
+        assert!(!card(&app, entity).is_settled());
         tick(&mut app, FADE_SECS);
         assert_eq!(card(&app, entity).alpha, 1.);
+        assert!(card(&app, entity).is_settled());
 
         app.world_mut().get_mut::<SpeechCard>(entity).unwrap().line = line("Move along.");
         tick(&mut app, FADE_SECS / 2.);
         assert_eq!(card(&app, entity).shown, line("Halt."));
         tick(&mut app, FADE_SECS);
+        assert_eq!(card(&app, entity).alpha, 0.);
+        // Faded out, the card pauses empty before the next line.
+        tick(&mut app, PAUSE_SECS / 2.);
+        assert_eq!(card(&app, entity).shown, line("Halt."));
+        tick(&mut app, PAUSE_SECS);
         tick(&mut app, 0.);
         assert_eq!(card(&app, entity).shown, line("Move along."));
         assert_eq!(card(&app, entity).alpha, 0.);

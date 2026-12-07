@@ -246,10 +246,6 @@ impl Aspect for ScriptedAspect {
 
     fn attach(&self, entity: &mut EntityWorldMut) {
         let decl = self.decl().clone();
-        if !decl.goals.is_empty() {
-            let package = decl.clone();
-            entity.trigger(|entity| PackageAttached { entity, package });
-        }
         if decl.fields_of(false).next().is_some() {
             match self.config.try_clone() {
                 Some(config) => scripted::insert(entity, config),
@@ -261,6 +257,15 @@ impl Aspect for ScriptedAspect {
                 Some(state) => scripted::insert(entity, state),
                 None => error!("{}: a state value cannot be cloned", decl.key),
             }
+        }
+    }
+
+    /// Its goals' trees spawn, and are first evaluated, only now: a `when` reads the state of
+    /// aspects attached after this one.
+    fn attached(&self, entity: &mut EntityWorldMut) {
+        if !self.decl().goals.is_empty() {
+            let package = self.decl().clone();
+            entity.trigger(|entity| PackageAttached { entity, package });
         }
     }
 

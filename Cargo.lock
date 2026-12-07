@@ -4866,6 +4866,7 @@ name = "panoply_dialogue"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "bevy_action_map",
  "futures-lite",
  "panoply_actors",
  "panoply_core",

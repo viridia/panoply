@@ -43,12 +43,13 @@ const WORLD_CURSOR: &str = "pointer";
 /// Each cursor's name, its image, and the pixel of the image that points. The interaction prompt
 /// shows the same image as its icon. Faery's other cursors wait in `artwork/cursors/`, each to move
 /// to `assets/cursors/` with the interaction that first names it.
-const CURSORS: [(&str, &str, (u16, u16)); 5] = [
+const CURSORS: [(&str, &str, (u16, u16)); 6] = [
     (WORLD_CURSOR, "cursors/pointer.png", (2, 2)),
     (DEFAULT_INTERACTION_CURSOR, "cursors/hand.png", (5, 2)),
     ("open-chest", "cursors/chest-open.png", (16, 12)),
     ("open-door", "cursors/door-open.png", (12, 16)),
     ("read", "cursors/read.png", (16, 15)),
+    ("speak", "cursors/speak.png", (16, 12)),
 ];
 
 /// The image of the cursor called `name`, or of the default interaction cursor when no cursor has

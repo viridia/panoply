@@ -4,6 +4,7 @@
 aspect Talker for Actor {
     interaction talk {
         caption: "Talk",
+        cursor: "speak",
         when: !self.talk.asked,
         perform: { self.talk.asked = true },
     }

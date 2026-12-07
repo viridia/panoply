@@ -30,6 +30,10 @@ const START_SCALE: f32 = 0.92;
 pub struct DialogTransition {
     /// The dialog's scale when it starts to open, and as it finishes closing; 1 only fades it.
     pub start_scale: f32,
+    /// Whether opening moves focus to the dialog's last focusable, warning if it has none. Off for
+    /// a dialog that keeps focus on itself, its contents coming and going, as the conversation's
+    /// options do.
+    pub focus_last: bool,
     phase: Phase,
     /// From 0, closed, to 1, open.
     progress: f32,
@@ -44,6 +48,7 @@ impl Default for DialogTransition {
     fn default() -> Self {
         Self {
             start_scale: START_SCALE,
+            focus_last: true,
             phase: Phase::default(),
             progress: 0.,
             barrier_alpha: 0.,
@@ -123,14 +128,14 @@ fn animate(
             Phase::Opening => {
                 // Shown a frame after the layer went offscreen, so never drawn directly before.
                 visibility.set_if_neq(Visibility::Inherited);
-                if !transition.focused {
+                if transition.focus_last && !transition.focused {
                     transition.focused = focus_last(dialog, &navigation, &mut focus).is_ok();
                 }
                 transition.progress = (transition.progress + dt / OPEN_SECS).min(1.);
                 if transition.progress == 1. {
                     transition.phase = Phase::Open;
                     layer.active = false;
-                    if !transition.focused {
+                    if transition.focus_last && !transition.focused {
                         warn!("Nothing to focus in modal dialog {dialog}");
                     }
                 }

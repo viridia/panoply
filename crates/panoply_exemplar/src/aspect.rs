@@ -36,6 +36,11 @@ where
     /// Attach or apply this aspect to the given entity.
     fn attach(&self, entity: &mut EntityWorldMut);
 
+    /// Runs once every aspect resolved for the entity has attached, so what this one starts sees
+    /// the entity whole: a goal's `when` reading another aspect's state finds it.
+    #[allow(unused_variables)]
+    fn attached(&self, entity: &mut EntityWorldMut) {}
+
     /// Remove from the given entity what [`attach`](Aspect::attach) inserted, its state aside.
     fn detach(&self, entity: &mut EntityWorldMut);
 

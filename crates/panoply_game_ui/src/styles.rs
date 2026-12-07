@@ -193,11 +193,14 @@ impl StackDialogStyle {
                     top: px(0),
                 },
             }
-            DialogTransition { start_scale: 1. }
+            // Focus stays on the dialog, which takes Escape, while its contents change.
+            DialogTransition { start_scale: 1., focus_last: false }
             Children [
+                // Aligned at the bottom, so each part grows upward and none moves with another's
+                // height: a taller card or more options leave the rest where it was.
                 Node {
                     flex_direction: FlexDirection::Row,
-                    align_items: AlignItems::Center,
+                    align_items: AlignItems::FlexEnd,
                 }
                 Pickable::IGNORE
                 Children [ {props.contents} ]

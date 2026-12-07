@@ -1613,10 +1613,17 @@ fn package_of(app: &App, src: &str) -> (std::sync::Arc<ScriptModule>, ScriptedAs
     (module, aspect)
 }
 
+/// Attaches `package` to `actor` as `UpdateAspects` does, the trees spawning once it has.
+fn attach_whole(package: &ScriptedAspect, app: &mut App, actor: Entity) {
+    let mut entity = app.world_mut().entity_mut(actor);
+    package.attach(&mut entity);
+    package.attached(&mut entity);
+}
+
 /// Attaches the package `src` declares to `actor`.
 fn attach(app: &mut App, actor: Entity, src: &str) -> std::sync::Arc<ScriptModule> {
     let (module, package) = package_of(app, src);
-    package.attach(&mut app.world_mut().entity_mut(actor));
+    attach_whole(&package, app, actor);
     app.world_mut().flush();
     module
 }
@@ -1847,7 +1854,7 @@ fn roots(app: &App, actor: Entity) -> Vec<Entity> {
 fn a_package_spawns_its_trees_where_it_attaches() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
     let (_module, package) = package(&app);
-    package.attach(&mut app.world_mut().entity_mut(actor));
+    attach_whole(&package, &mut app, actor);
     app.world_mut().flush();
     let first = roots(&app, actor);
     assert_eq!(first.len(), 2);
@@ -1865,7 +1872,7 @@ fn a_package_spawns_its_trees_where_it_attaches() {
     );
 
     // Attached again, as when the actor's aspects are applied again, it replaces its trees.
-    package.attach(&mut app.world_mut().entity_mut(actor));
+    attach_whole(&package, &mut app, actor);
     app.world_mut().flush();
     let second = roots(&app, actor);
     assert_eq!(second.len(), 2);
@@ -1884,7 +1891,7 @@ fn a_package_spawns_its_trees_where_it_attaches() {
 fn trees_dump_as_text() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
     let (_module, package) = package(&app);
-    package.attach(&mut app.world_mut().entity_mut(actor));
+    attach_whole(&package, &mut app, actor);
     app.world_mut().flush();
     react(&mut app);
     let dump = crate::dump_trees(app.world(), actor);

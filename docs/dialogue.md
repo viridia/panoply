@@ -187,11 +187,13 @@ recovers what a shifted place loses by matching text, as gettext's `msgmerge` do
 
 The screen is faery's ([faery.md](faery.md), Dialogue screen): portraits, the actor's line, and the
 player's options, each with its icon, dimmed once chosen. A reply's lines are shown one at a time,
-the options only with the last.
+the options only a moment after the last has faded in. The card and the options are aligned at their
+bottoms, each growing upward, so neither moves with the other's height.
 
 - **Advancing.** A line stays for a reading time, `max(2, characters / 20)` seconds as in faery,
-  scaled by a reading speed setting; a line with a voice file stays for the file's length instead.
-  Space or a click on the line skips it.
+  scaled by a reading speed setting (`dialogue.reading_speed`, a divisor); a line with a voice file
+  stays for the file's length instead. The time runs from when the line is given, the old line's
+  fade, a short pause and the new one's fade included. Space or a click on the line skips it.
 - **Choosing.** Enter or a click on an option chooses it; Esc is the screen's way out. The options
   take no input until their fade-in ends, and a key already down then is ignored, so a player
   skipping lines quickly cannot choose an option by accident.

@@ -21,8 +21,8 @@ on its two lines, which Escape closes. Facing the skirmisher shows Attack, and f
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman patrols his path in play,
 posing at its end, as his goals say, holds still while editing, and is back where he was placed
-when play ends; faced, he offers Talk, and E opens a conversation that a click and Escape go
-through, after which he walks on. The goal lab's path actor opens the door of its pen on its route, goes through
+when play ends; faced, he offers Talk, and E opens a conversation whose lines come one at a
+time, timed or skipped, that clicks and Escape go through, after which he walks on. The goal lab's path actor opens the door of its pen on its route, goes through
 and shuts it behind, then walks its square and, at the corner by the sign, faces the sign and
 waits. Approached within 2 m on its square, it stops and faces the player, and once the player
 leaves, walks on to the end of its leg. The lab's smith works at the nearer side of its anvil and is not pushed while it works;
@@ -123,6 +123,7 @@ GUARD = [7.86, 0.02, 4.6]
 GUARD_CORNERS = [[5.5, 0.02, 6.5], [10.5, 0.1, 6.5], [10.5, 0.1, 2.5], [5.5, 0.1, 2.5]]
 ROUTE_TO = "panoply_actors::actor_route::RouteTo"
 TALK = "panoply_actors::talk::Talk"
+SPEECH_CARD = "panoply_game_ui::speech::SpeechCard"
 TURN_TO = "panoply_actors::actor_travel::TurnTo"
 # The goal lab's path stage, in precinct (0, 3): `lab.path.actor` where it is placed, in a fenced
 # pen, the door in the pen's west fence, the last point of `lab.path.square`, by
@@ -1107,14 +1108,33 @@ def check_guard_travels(driver):
     assert flat_distance(back, GUARD) < 0.1, f"the guardsman is at {back}, not put back at {GUARD}"
 
 
+def spoken(driver):
+    """The line the conversation's card is given, or None. The dialogue format's smart punctuation
+    curls apostrophes, which are straightened back, to compare with the lines as the file has
+    them."""
+    line = driver.get("ConversationCard", SPEECH_CARD, at="line")
+    if isinstance(line, dict) and "Some" in line:
+        line = line["Some"]
+    return line["text"].replace("’", "'") if line else None
+
+
+def wait_spoken(driver, text):
+    driver.wait(
+        lambda: (spoken(driver) == text, lambda: spoken(driver)),
+        f"the card to speak {text!r}",
+    )
+
+
 def check_guard_talks(driver):
     """Facing the test guardsman as play starts, the prompt offers Talk, and E asks him: he stops
     his patrol and the conversation opens on his greeting and `@start`'s options with the way out
-    last. A click on the first option goes to `bumbee`, which has one option and the way out.
-    Escape takes the way out: the screen closes, he is no longer asked, and he walks on. The
-    controller's rules are checked by `cargo test`. Checked by eye in `conversation.png`: at the
-    bottom of the view, his greeting on the speech card, "Guardsman:" before it, and right of it
-    four buttons, Goodbye last."""
+    last. A click on the first option goes to `bumbee`: its two lines are spoken in turn, the
+    first leaving as its reading time runs out, the options only with the second. `bumbee`'s
+    first option goes back to `@start` on four lines, skipped by Space, a click on the card and
+    Space. Escape takes the way out: the screen closes, he is no longer asked, and he walks on.
+    The controller's rules are checked by `cargo test`. Checked by eye in `conversation.png`: at
+    the bottom of the view, his greeting on the speech card, "Guardsman:" before it, and right of
+    it four buttons, Goodbye last."""
     guard = "Actor:playground.guard.test"
     # A metre south of where he stands, facing him (-z).
     at = [GUARD[0], GUARD[1] + 0.2, GUARD[2] + 1.0]
@@ -1137,8 +1157,26 @@ def check_guard_talks(driver):
     driver.absent("Option4")
     driver.screenshot("conversation")
     driver.click("Option0")
+    driver.absent("Option0")
+    wait_spoken(driver, "Indeed! The annual bumbee grower's faire is nearly upon us.")
+    # Its reading time, about 3 s, runs out.
+    driver.present("Option1", {"seconds": 6})
     driver.absent("Option2")
-    driver.present("Option1")
+    assert spoken(driver) == "It's the high point of the year around here.", spoken(driver)
+    driver.click("Option0")
+    driver.absent("Option0")
+    wait_spoken(driver, "You've never heard of bumbees? You must really not be from around here.")
+    driver.key("Space")
+    wait_spoken(driver, "Anyway, a bumbee is a kind of vegetable that grows around here.")
+    driver.click("ConversationCard")
+    wait_spoken(
+        driver,
+        "You can do all kinds of things with them. Make bumbee stew, bumbee pie, bumbee wine, "
+        "even bumbee candy!",
+    )
+    driver.key("Space")
+    wait_spoken(driver, "Anyway, you'll find out about it soon enough.")
+    driver.present("Option3")
     driver.key("Escape")
     driver.absent("Conversation")
     driver.expect(guard, TALK, {"asked": False})
