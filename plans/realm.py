@@ -146,7 +146,7 @@ def create_and_change_realm(driver):
     files = [
         ASSETS / "realms" / f"{REALM}.realm.json",
         ASSETS / f"terrain/maps/{REALM}.terrain",
-        precincts / "index.json",
+        precincts / "index.precincts.json",
     ]
     try:
         # Create Realm refuses a name in use.

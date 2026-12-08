@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I133.**
+**Next: I134.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -86,9 +86,10 @@ confirmed by running something or only by reading. Numbers are never reused.
   inserted under it and kept by the catalog; a later load of the file matches the label to it. As
   proposed it leaves the handle `NotLoaded`, and `load` requests a load in that state (`info.rs`,
   `HandleLoadingMode::Request`), which reloads the whole catalog, so the reservation must also
-  record the asset as loaded. Filed as
-  [bevy#26692](https://github.com/bevyengine/bevy/issues/26692). Also: PAN28f and PAN28g are reused
-  ids in the roadmap, both landed (changelog); letters from n on are free.
+  record the asset as loaded. Landed as `AssetServer::add_with_path`
+  ([bevy#26696](https://github.com/bevyengine/bevy/pull/26696)), which sends the asset through a
+  loader's path, so it should read as loaded; unchecked at runtime (PAN190). Also: PAN28f and PAN28g
+  are reused ids in the roadmap, both landed (changelog); letters from n on are free.
 - **I104** A marker's pins hide behind walls and floors, though its other overlays show through,
   fainter, as the overlay crate draws them where hidden. The pins are `StandardMaterial` quads,
   depth-tested, while a path's points are handles picked in screen space since PAN102c, so a hidden
@@ -164,3 +165,10 @@ confirmed by running something or only by reading. Numbers are never reused.
   other end's slice, squeezed and stretched. The speech card's mirrored rule halves swap their
   insets themselves (`rule_half` in `speech.rs`), which goes once Bevy mirrors the border too. An
   upstream report for the author. Seen in the speech card's left halves, confirmed by reading.
+- **I133** PAN190's Bevy bump (`a35f1b5` to `d2a69a4`, 188 commits) made `perf.py`'s stops 80 to 128
+  and townsfolk about 0.2 to 0.4 ms slower on Falryn: 128 at 8.08 ms against 7.70 and 7.66 in the
+  day's two runs before. Not the inspector: with it off, the stops came within 0.1 ms of the run
+  with it on, the editor stop 0.17 ms faster without it (9.29 against 9.46). Candidates among the
+  commits: Taffy 16 (#26647), parley 0.13 (#26512), contiguous batching and indexed change tracking
+  (#26643), subpixel text positioning (#26010). The run that settles it: `perf.py` against Bevy at a
+  midpoint of the range, bisecting while the stop at 128 stays over 7.9 ms.

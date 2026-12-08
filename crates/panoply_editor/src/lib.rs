@@ -1,19 +1,20 @@
 //! The map editor and its aids, development-only (D13, D37). The app adds [`EditorPlugins`] when
 //! its `editor` feature is on. The editor sees only the engine crates: it sets their resources and
 //! spawns entities of its own, and the engine does not know it exists.
+//!
+//! Feathers comes from Bevy's inspector overlay, which `DefaultPlugins` adds under the `inspector`
+//! feature that the app's `editor` feature turns on (D166): the overlay adds `FeathersPlugins`
+//! whether or not the app has, and adding them twice panics.
 
 use bevy::{
     app::PluginGroupBuilder,
     feathers::{
-        controls::{ColorInputValue, ColorSwatchValue},
         dark_theme::create_dark_theme,
         palette,
         theme::{SemanticToken, SurfaceLevel, ThemeProps, UiTheme},
-        tokens, FeathersPlugins,
+        tokens,
     },
     prelude::*,
-    ui::FixedNode,
-    ui_widgets::popover::Popover,
 };
 
 pub mod actor_tool;
@@ -74,10 +75,7 @@ pub struct EditorPlugins;
 impl PluginGroup for EditorPlugins {
     fn build(self) -> PluginGroupBuilder {
         PluginGroupBuilder::start::<Self>()
-            .add_group(FeathersPlugins)
             .add(EditorThemePlugin)
-            .add(FixedPopoversPlugin)
-            .add(ColorSwatchesPlugin)
             .add(shell::EditorShellPlugin)
             .add(debug_views::DebugViewsPlugin)
             .add(diagnostics::EditorDiagnosticsPlugin)
@@ -135,54 +133,6 @@ impl Plugin for EditorThemePlugin {
         let mut theme = create_dark_theme();
         raise_input_labels(&mut theme);
         app.insert_resource(UiTheme(theme));
-    }
-}
-
-/// Every popover (a menu's or a select's popup) laid out as a root of its own, a `FixedNode`,
-/// rather than inside its parent's layout: an absolutely positioned popup still counts toward its
-/// containing block's scrollable overflow, so one below the last select in a scrolling panel
-/// stretched the panel's scroll range, open or closed. It keeps its place in the hierarchy,
-/// so picking, despawning and inherited theme and font still follow its parent; `Popover` places
-/// it from its parent's on-screen rect, which a `FixedNode` does not change.
-// TODO(X169): drop once `Popover` requires `FixedNode` upstream.
-struct FixedPopoversPlugin;
-
-impl Plugin for FixedPopoversPlugin {
-    fn build(&self, app: &mut App) {
-        app.register_required_components::<Popover, FixedNode>();
-    }
-}
-
-/// Every color input's swatch shows its color. Feathers' color input sends its color to an entity
-/// it names `#swatch` from a scene other than the one that spawns the swatch it draws, so the two
-/// are separate entities and the drawn swatch stays white. The drawn one keeps the name, so
-/// the color is copied to it, its own swatch only: the picker's recent colors are swatches too.
-// TODO(X169): drop once feathers' color input reaches its own swatch.
-struct ColorSwatchesPlugin;
-
-impl Plugin for ColorSwatchesPlugin {
-    fn build(&self, app: &mut App) {
-        app.add_systems(PostUpdate, show_color_input_swatches);
-    }
-}
-
-fn show_color_input_swatches(
-    inputs: Query<(Entity, &ColorInputValue)>,
-    children: Query<&Children>,
-    mut swatches: Query<(&Name, &mut ColorSwatchValue)>,
-) {
-    for (input, value) in &inputs {
-        for descendant in children.iter_descendants(input) {
-            let Ok((name, mut swatch)) = swatches.get_mut(descendant) else {
-                continue;
-            };
-            if name.as_str() == "swatch" {
-                if swatch.0 != value.0 {
-                    swatch.0 = value.0;
-                }
-                break;
-            }
-        }
     }
 }
 

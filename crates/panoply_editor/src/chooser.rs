@@ -22,7 +22,7 @@ use bevy::{
     prelude::*,
     text::{EditableText, FontSize, FontSourceTemplate, FontStyle, Placeholder},
     ui::{
-        InteractionDisabled, OverflowClipMargin, ScrollIntoView, ScrollIntoViewContainer, Selected,
+        InteractionDisabled, ScrollIntoView, ScrollIntoViewContainer, Selected,
     },
     ui_widgets::{listbox_update_selection, Activate, ListBox, RequestClose, ValueChange},
 };
@@ -137,8 +137,7 @@ impl Plugin for ChooserPlugin {
                 (highlight_selected, scroll_to_row).chain(),
             ),
         )
-        .add_observer(name_row)
-        .add_observer(hint_filter);
+        .add_observer(name_row);
     }
 }
 
@@ -206,11 +205,24 @@ pub fn chooser(
     }
 }
 
+/// The filter box, its hint italic and dimmed by `Placeholder`'s default alpha, as feathers has no
+/// placeholder style of its own.
 fn filter_input(autofocus: bool) -> Box<dyn Scene> {
     if autofocus {
-        Box::new(bsn! { @FeathersTextInput #Filter ChooserFilter AutoFocus })
+        Box::new(bsn! {
+            @FeathersTextInput
+            #Filter
+            ChooserFilter
+            Placeholder { text: {"Filter…".to_string()}, font_style: {Some(FontStyle::Italic)} }
+            AutoFocus
+        })
     } else {
-        Box::new(bsn! { @FeathersTextInput #Filter ChooserFilter })
+        Box::new(bsn! {
+            @FeathersTextInput
+            #Filter
+            ChooserFilter
+            Placeholder { text: {"Filter…".to_string()}, font_style: {Some(FontStyle::Italic)} }
+        })
     }
 }
 
@@ -234,16 +246,6 @@ fn clear_filter(
     {
         filters.get_mut(filter).unwrap().clear();
     }
-}
-
-/// Gives the filter box its hint, dim and italic, from an observer since `bsn!` needs a `Default`
-/// that `Placeholder` lacks.
-// TODO(X85): spawned in `bsn!`, in feathers' own placeholder style.
-fn hint_filter(add: On<Add<ChooserFilter>>, mut commands: Commands) {
-    commands.entity(add.entity).insert(Placeholder {
-        font_style: Some(FontStyle::Italic),
-        ..Placeholder::new("Filter…")
-    });
 }
 
 /// A modal dialog choosing one of `items`. Esc, Cancel or a click outside closes it; the confirm
@@ -438,12 +440,7 @@ fn row(name: String, italic: bool) -> impl Scene {
     };
     bsn! {
         @FeathersListRow
-        // The list view clips only vertically, and a name on one line can be wider than the row:
-        // clip it at the row's content box.
-        // TODO(X169): drop once feathers' list view clips horizontally too.
         Node {
-            overflow: Overflow::clip_x(),
-            overflow_clip_margin: OverflowClipMargin::content_box(),
             padding: UiRect {
                 left: px(6),
                 right: px(0),

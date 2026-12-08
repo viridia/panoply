@@ -84,7 +84,7 @@ SPOT_PRECINCT_ENTITY = "Precinct:playground:1:2"
 EMPTY_SPOT = [160.0, 0.0, 160.0]
 EMPTY_PRECINCT = "scenery/precincts/playground/p002-p002.msgpack"
 # The realm's precinct index, which saving the precinct with no file lists it in.
-PLAYGROUND_INDEX = "scenery/precincts/playground/index.json"
+PLAYGROUND_INDEX = "scenery/precincts/playground/index.precincts.json"
 EMPTY_PRECINCT_ENTITY = "Precinct:playground:2:2"
 # Inside the house in the playground's precinct (0, 0), under its upper floor on tier 2.
 HOUSE = [53.0, 0.0, 41.0]

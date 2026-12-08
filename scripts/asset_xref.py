@@ -27,7 +27,7 @@ Instances' identities are checked too: no two instances share a key or a label, 
 index (`assets/scenery/precincts/instances.json`) lists exactly the labelled instances. A copied
 precinct file or a git merge can duplicate a key, which only this check finds.
 
-Each realm's precinct index (`assets/scenery/precincts/<realm>/index.json`) lists exactly the
+Each realm's precinct index (`assets/scenery/precincts/<realm>/index.precincts.json`) lists exactly the
 precinct files in its folder, sorted, one to a line, as the editor writes it. The game loads only
 the precincts it lists, so a file added by hand and not listed never shows.
 """
@@ -368,7 +368,7 @@ def check_precinct_indices():
     realms = {file.name.split(".")[0] for file in REALMS.glob("*.realm.json")}
     folders = {folder.name for folder in PRECINCTS.iterdir() if folder.is_dir()}
     for realm in sorted(realms | folders):
-        index = PRECINCTS / realm / "index.json"
+        index = PRECINCTS / realm / "index.precincts.json"
         name = asset_name(index)
         if realm not in realms:
             failures.append(f"{asset_name(PRECINCTS / realm)} is the folder of no realm")

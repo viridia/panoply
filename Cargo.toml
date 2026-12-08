@@ -5,8 +5,9 @@ edition = "2021"
 
 [features]
 default = ["editor"]
-# The editor (`panoply_editor`, D37) and hot reload of embedded shaders.
-editor = ["dep:panoply_editor", "bevy/embedded_watcher"]
+# The editor (`panoply_editor`, D37), hot reload of embedded shaders, and Bevy's entity inspector,
+# shown with F12 (D166).
+editor = ["dep:panoply_editor", "bevy/embedded_watcher", "bevy/inspector"]
 
 [workspace]
 members = [
@@ -78,7 +79,6 @@ pulldown-cmark = { version = "0.13", default-features = false }
 rand = { version = "0.10", default-features = false }
 rapier3d = { version = "0.36.1", features = ["debug-render"] }
 rmp-serde = "1.1.2"
-ron = "0.8.1"
 serde = "1.0.217"
 # `preserve_order`: a `Value` keeps its file's key order, so a catalog saved through one changes
 # only what was edited.

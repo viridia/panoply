@@ -292,9 +292,9 @@ pub enum PaneAction {
 pub struct InheritedRows;
 
 /// Disables each widget in an inherited aspect's body, the chevrons of nested headings aside, so
-/// they still open. `Propagate` cannot carry `InteractionDisabled`, which has no `PartialEq`. A
-/// text input is made read-only too: feathers means to on `InteractionDisabled`, but its system
-/// asks the input for `InheritableThemeTextColor`, which only its container holds.
+/// they still open, which `Propagate` would disable too. A text input is made read-only too:
+/// feathers means to on `InteractionDisabled`, but its system asks the input for
+/// `InheritableThemeTextColor`, which only its container holds.
 pub fn disable_inherited_rows(
     bodies: Query<Entity, With<InheritedRows>>,
     children: Query<&Children>,

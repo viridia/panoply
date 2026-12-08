@@ -17,7 +17,7 @@ first, but the order is preference: what a chunk cannot start without is its `*N
 title, naming each open chunk, deferral or issue it waits for directly (what those wait for is
 theirs to name). `xref.py` checks that each is still open. Work waiting on something outside the
 roadmap, such as an upstream fix, is a deferral with that gate, not a chunk; a chunk that turns out
-to wait on one keeps its id and names a new deferral in its `*Needs:*`, as PAN28g names X153.
+to wait on one keeps its id and names a new deferral in its `*Needs:*`.
 
 ## Terrain
 
@@ -420,15 +420,18 @@ set an edit is one of (`EditKind`).
   property editor picks the widget by type (D45). Neither faery nor arbor_day has one.
 - **PAN28f Nav points.** A root for the realm panel's selected nav point (faery's `NavPointEditor`),
   saved as the realm's `NavPointsAsset` is now.
-- **PAN28g New, Clone and Rename.** *Needs:* X153. The scenery panel's New… and Clone…
-  (`TODO(PAN28g)`), which add exemplars to a catalog: saving merges edits into the file (D73), so a
-  new exemplar needs an insert beside it. Renaming an exemplar, whose old name joins its `alias`
-  list, so that precincts naming it keep working until they are saved again. And Make Exemplar on a
-  selected instance: a New whose `extends` is the instance's exemplar and whose aspects are its
-  overrides, after which the instance names the new exemplar and its overrides are cleared, as one
-  undoable edit (Unreal's Blueprint from selection, Unity's prefab variant). Until then,
-  `precinct.py show --label` prints an instance's overrides as catalog JSON. Catalogs mode's New…
-  and Clone… (`TODO(PAN28g)` in `catalogs_panel.rs`) add catalog entries the same way.
+- **PAN28g New, Clone and Rename.** The scenery panel's New… and Clone… (`TODO(PAN28g)`), which add
+  exemplars to a catalog: saving merges edits into the file (D73), so a new exemplar needs an insert
+  beside it. A new exemplar goes into the loaded catalog under its `file#Label` path through
+  `AssetServer::add_with_path` (bevy#26696), as though the file had held it all along; I103 lists
+  the alternatives, and the label's later load must not reload the catalog. Renaming an exemplar,
+  whose old name joins its `alias` list, so that precincts naming it keep working until they are
+  saved again. And Make Exemplar on a selected instance: a New whose `extends` is the instance's
+  exemplar and whose aspects are its overrides, after which the instance names the new exemplar and
+  its overrides are cleared, as one undoable edit (Unreal's Blueprint from selection, Unity's prefab
+  variant). Until then, `precinct.py show --label` prints an instance's overrides as catalog JSON.
+  Catalogs mode's New… and Clone… (`TODO(PAN28g)` in `catalogs_panel.rs`) add catalog entries the
+  same way.
 - **PAN152 Editor fixes.** Small fixes found in use, each proved by `cargo test` or the editor plan
   of its area; split by letter if it runs long.
   - Removing an aspect checks again the formulas of its exemplar and those extending it:
@@ -956,11 +959,11 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing). A line
   other than the last carries the continue mark and its ring on the card, then the skip key's glyph
   once the player has used the keyboard (dialogue.md, Teaching the keys).
-- **PAN163a Portrait look.** *Needs:* PAN190. The author tunes `PortraitStyle` (lights, ambient,
-  band, rim, grading, outline width and color, framing) in the inspector, with `PORTRAITS=once` or
-  `every_frame`, over the trial's teal; the values chosen become its defaults. On Aerdra, four
-  `perf.py` runs, without portraits and with `PORTRAITS=once`, `every_frame` and `shared`, whose
-  means join the portrait cost note in [notes.md](notes.md).
+- **PAN163a Portrait look.** The author tunes `PortraitStyle` (lights, ambient, band, rim, grading,
+  outline width and color, framing) in the inspector, with `PORTRAITS=once` or `every_frame`, over
+  the trial's teal; the values chosen become its defaults. On Aerdra, four `perf.py` runs, without
+  portraits and with `PORTRAITS=once`, `every_frame` and `shared`, whose means join the portrait
+  cost note in [notes.md](notes.md).
 - **PAN120g Portraits.** *Needs:* PAN120e. The player's portrait in the top left corner and the
   actor's in the top right, each over a banner bearing its name, as faery's: an `ActorPortrait`
   each, drawn once (D165), the player's on the left side. The portrait trial (`portrait_trial.rs`)
@@ -1158,12 +1161,6 @@ Code that works but stands in the way: a pattern the rest of the code has moved 
 workaround for what should be fixed at its cause. Each is taken when its area is next touched, or
 sooner when it bites.
 
-- **PAN190 Bevy update and inspector.** Move `Cargo.lock` to the latest Bevy main, and enable Bevy's
-  entity inspector in development builds, so resources such as `PortraitStyle` are tuned in a window
-  rather than over BRP by hand. First read in the new checkout's source what the inspector covers
-  (resources, colors, nested structs) and what it needs, and propose the dependency with a decision.
-  Then check each deferral gated on a Bevy bump that includes a fix (`*Gate:* a Bevy bump`) and
-  route those it opens. Run every plan, and `perf.py` for its line.
 - **PAN103 Tools on picking events.** The editor's world tools read the mouse by polling
   `PointerState`, which passes by picking's routing: what a widget or dialog in front of the view
   does with a press does not reach them. So closing a dialog by clicking outside it, which despawns

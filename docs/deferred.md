@@ -269,13 +269,6 @@ dropped, not deferred. Numbers are never reused.
   meshes. Not confirmed by reverting it. Reported on Discord (2026-11-10); Bevy is tracking an
   alternate fix, with no PR yet. *Gate:* that fix in the Bevy we build against; then compare
   townsfolk in `perf.py`.
-- **X85** Placeholders through feathers (PAN69). Bevy's `Placeholder` has no `Default`
-  ([bevy#26532](https://github.com/bevyengine/bevy/issues/26532)), so `bsn!` cannot spawn it and the
-  chooser's filter box gets its hint from an observer (`hint_filter`), and feathers has no
-  placeholder style, so the hint sets its own: dim, by `Placeholder`'s default alpha, and italic.
-  The text-entry dialog's box has no hint yet; its openers would pass one. Follow-up PRs to the
-  placeholder are under discussion. *Gate:* a `Default` or a feathers style in the Bevy we build
-  against; then spawn the hint in `bsn!` with the theme's style.
 - **X86** Dynamic lists in SAGA, beyond fixed-size arrays ([saga.md](saga.md), Values). Open: how
   one lives on a stack that holds no owned data, and whether lists weaken the rule that sets of
   entities are native aggregates. *Gate:* a helper module that needs a list whose length is not
@@ -599,11 +592,6 @@ dropped, not deferred. Numbers are never reused.
   aspect's warning naming why it cannot attach at its defaults (D121), as the field with no default.
   The panes show the styles alone until then. *Gate:* tooltips in Bevy's editor widgets (the
   author's ticket upstream; jackdaw has them).
-- **X153** A path for an asset made in memory: Bevy cannot yet treat an asset that was added, not
-  loaded, as the one at a given path
-  ([bevy#26692](https://github.com/bevyengine/bevy/issues/26692)). PAN28g needs it to put a new
-  exemplar into a loaded catalog under its `file#Label` path, as though the catalog's file had held
-  it all along. I103 lists the other ways around it. *Gate:* a Bevy bump that includes the fix.
 - **X154** Bindings in goal trees, `Node { ... } as name [ ... ]`: a node publishes a value, a
   component on its entity set before its children run, which formulas in its subtree read as
   `name.field`, tracked as any component read is ([behavior.md](behavior.md), Format). faery's work
@@ -680,11 +668,8 @@ dropped, not deferred. Numbers are never reused.
 - **X169** Upstream fixes to Bevy and feathers, each found in Panoply. Each item leaves when its fix
   reaches the locked Bevy, taking its workaround (`TODO(X169)`, beside the item's name) with it; the
   unfiled ones are the author's to file. *Gate:* a Bevy bump that brings one.
-  - `Selected` (`bevy_ui::interaction_states`) does not derive `Reflect`, so a plan cannot read
-    which list row is highlighted ([bevy#26499](https://github.com/bevyengine/bevy/issues/26499)).
-  - List view: `Overflow::scroll_y()` leaves x visible, so a row's text wider than the row draws
-    past the list's edge. The chooser clips each row itself (`chooser.rs`)
-    ([bevy#26754](https://github.com/bevyengine/bevy/issues/26754)).
+  - Bevy's inspector overlay adds `FeathersPlugins` itself, so an app that adds them too panics; it
+    should add them only when they are missing. `EditorPlugins` leaves them out (D166).
   - Number input: no Up and Down keys to nudge by the step, a hundred steps with Cmd, as faery's had
     ([bevy#26535](https://github.com/bevyengine/bevy/issues/26535)).
   - Number input: at `SurfaceLevel::Higher` the field fill is raised to `GRAY_3`, the label's fill,
@@ -696,31 +681,10 @@ dropped, not deferred. Numbers are never reused.
   - Number input: chevrons stick on some `f32` values snapped to their step, `step_snapped_f64`
     allowing 1e-9 of a step where a widened `f32` is off by 1e-7
     ([bevy#26536](https://github.com/bevyengine/bevy/issues/26536)); `shown_f32`.
-  - Tree view: `FeathersTreeView` puts rows under an inner scrolling node, but the headless tree
-    looks for rows only among the `TreeView` entity's children, so nested rows would not indent and
-    the arrow keys do nothing. The model picker puts `TreeView` on its scrolling node. Fixed on Bevy
-    main by [bevy#26549](https://github.com/bevyengine/bevy/pull/26549).
-  - Popups stretch a scroll area, open or closed, since taffy counts every absolutely positioned box
-    in its containing block's overflow. `Popover` should require `FixedNode`
-    ([bevy#26541](https://github.com/bevyengine/bevy/issues/26541)); `FixedPopoversPlugin`.
-  - Color input: the swatch stays white, the color going to a `#swatch` in a nested `bsn!` that is a
-    separate entity since bevy#26314. Fix in review,
-    [bevy#26741](https://github.com/bevyengine/bevy/pull/26741); `ColorSwatchesPlugin`.
-  - Color swatch: `update_swatch_color` sets its children's `BackgroundColor` by a command `insert`,
-    so a swatch whose value changes in the frame something despawns it panics, as it depends on
-    which command applies first. It should write through a query, or `try_insert`. Panoply avoids
-    the case it hit, a mode switch showing the old mode's rows for a frame (`forget_inspected`)
-    ([bevy#26755](https://github.com/bevyengine/bevy/issues/26755)).
   - A mesh whose `Mesh3d` was removed and inserted again draws nothing: its material instance is
     swept and taken back only on a change of `ViewVisibility` or `MeshMaterial3d<M>` (`bevy_pbr`'s
     `material.rs`). `panoply_overlays` hides the entity instead
     ([bevy#26756](https://github.com/bevyengine/bevy/issues/26756)).
-  - A click inside a modal dialog that its target does not consume escapes it: the barrier stops
-    `PointerPress` only (`modal_dialog_barrier_on_click`), and the text input handles no
-    `PointerClick` ([bevy#26757](https://github.com/bevyengine/bevy/issues/26757)).
-  - Checkbox: the outline keeps the default `flex_shrink`, so a wide caption squeezes the box
-    ([bevy#26630](https://github.com/bevyengine/bevy/issues/26630)). Panoply cannot set it, the
-    marker being private.
   - A camera's `is_active` turned on from a plan panics in `prepare_lights`, which unwraps cascades
     built only for cameras already active. `plans/ablate.py`'s `camera inactive` hits it, and once
     ended the app silently at (23, 23) in the lair

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D166.**
+**Next: D167.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1092,17 +1092,17 @@ never reused.
   means a slot kind for reflected values again, with the type of what it refers to checked where it
   is read. (PAN124)
 - **D125** The game loads only the precincts a realm's index lists
-  (`scenery/precincts/<realm>/index.json`, `PrecinctIndex`), rather than reading the folder, which
-  packaged and web builds may not allow, or asking for every precinct in view. A precinct with no
-  file is spawned with no asset (`Precinct::asset` is `None`), and counts as built. The index is
-  loaded by its type and its loader claims no extension, since `.json` is the exemplar catalogs'.
-  The editor gives such a precinct a handle at its first edit by loading its path, which fails and
-  logs once, as Bevy has no public way to make a path's handle without loading it; saving writes the
-  file and lists it in the index. A new realm starts with an empty index. The game reads an index
-  only when it spawns a precinct, and nothing reacts to one changing: a save writes several files
-  with no transaction, so nothing should hang on the order the watcher reports them in. A precinct
-  whose file appears while the game runs shows once the cache spawns it again. Reversing it means
-  folder loads, or a request per precinct in view again. (PAN100)
+  (`scenery/precincts/<realm>/index.precincts.json`, `PrecinctIndex`), rather than reading the
+  folder, which packaged and web builds may not allow, or asking for every precinct in view. A
+  precinct with no file is spawned with no asset (`Precinct::asset` is `None`), and counts as built.
+  The index is loaded by its type and its loader claims no extension, since `.json` is the exemplar
+  catalogs'. The editor gives such a precinct a handle at its first edit by loading its path, which
+  fails and logs once, as Bevy has no public way to make a path's handle without loading it; saving
+  writes the file and lists it in the index. A new realm starts with an empty index. The game reads
+  an index only when it spawns a precinct, and nothing reacts to one changing: a save writes several
+  files with no transaction, so nothing should hang on the order the watcher reports them in. A
+  precinct whose file appears while the game runs shows once the cache spawns it again. Reversing it
+  means folder loads, or a request per precinct in view again. (PAN100)
 - **D126** The selected instance's gizmo is the editor's own (`instance_gizmo.rs`), drawn as
   overlays, not Bevy's `TransformGizmoPlugin`. Instances turn only about y, as a precinct holds
   their facing: a tilt, such as a wagon wheel leaning on a wall, is built into the exemplar. So the
@@ -1430,3 +1430,8 @@ never reused.
   lights, ambient light and grading are the portraits' own, all in `PortraitStyle`. The camera, a
   10° lens as faery's, frames the `head` bone, which every humanoid file has, rather than an
   authored height. Given up: animated portraits, X194. (PAN163)
+- **D166** Bevy's entity inspector comes with the `editor` feature (`bevy/inspector`), so a build
+  without the editor has none: F12 shows it over the game or the editor, F9 pauses and F10 steps.
+  Resources such as `PortraitStyle` are tuned in its details panel, not over BRP by hand. Its
+  overlay adds `FeathersPlugins` whether or not the app has, so `EditorPlugins` leaves them out.
+  (PAN190)

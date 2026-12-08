@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN190** F12 opens Bevy's entity inspector in development builds, for any entity or resource.
 - **PAN163** Portraits: an actor's head and shoulders, in banded light with thin sepia lines.
 - **PAN120f** A reply's lines come one at a time, each for its reading time; Space or a click skips.
 - **PAN120d** Speech shows on a ruled card at the foot of the view; dialogs keep to the game's view.

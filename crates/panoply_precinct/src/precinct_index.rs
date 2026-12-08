@@ -27,7 +27,7 @@ pub fn precinct_path(realm: &str, coords: IVec2) -> String {
 
 /// The index of the precincts of `realm`, in the assets folder.
 pub fn precinct_index_path(realm: &str) -> String {
-    format!("scenery/precincts/{realm}/index.json")
+    format!("scenery/precincts/{realm}/index.precincts.json")
 }
 
 /// The coordinates of a realm's precincts that have files.
@@ -74,8 +74,8 @@ pub enum PrecinctIndexLoaderError {
     Decode(#[from] serde_json::Error),
 }
 
-/// Loads a [`PrecinctIndex`]. It claims no extension, since `.json` is the exemplar catalogs':
-/// an index is always loaded by its type.
+/// Loads a [`PrecinctIndex`], by an extension of its own: Bevy picks a loader by extension alone,
+/// and `.json` is the exemplar catalogs'.
 #[derive(Default, TypePath)]
 pub struct PrecinctIndexLoader;
 
@@ -96,7 +96,7 @@ impl AssetLoader for PrecinctIndexLoader {
     }
 
     fn extensions(&self) -> &[&str] {
-        &[]
+        &["precincts.json"]
     }
 }
 
@@ -112,7 +112,7 @@ mod tests {
         );
         assert_eq!(
             precinct_index_path("playground"),
-            "scenery/precincts/playground/index.json"
+            "scenery/precincts/playground/index.precincts.json"
         );
     }
 

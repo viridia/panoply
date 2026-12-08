@@ -52,7 +52,7 @@ BIN = "panoply"
 DRIVER = PanoplyDriver
 TAGS = ["editor"]
 PRECISION = "bevy_feathers::controls::number_input::NumberInputPrecision"
-SWATCH = "bevy_feathers::controls::color_swatch::ColorSwatchValue"
+COLOR = "bevy_feathers::controls::color_input::ColorInputValue"
 SCROLL = "bevy_ui::ui_node::ScrollPosition"
 CHARACTERS = ASSETS / "exemplars" / "characters.exem.json"
 FURNISHINGS = ASSETS / "exemplars" / "furnishings.exem.json"
@@ -210,7 +210,7 @@ def exemplar_properties(driver):
     driver.expect(scale, NUMERIC, loaded)
     # Its `Precision` rounds a drag to two places.
     expect_marker(driver, scale, PRECISION, True, ("rounded", "unrounded"))
-    # A color's swatch shows it (X169's workaround): Fur is #a68d6b, its channels as `f32`s.
+    # A color's input holds it: Fur is #a68d6b, its channels as `f32`s.
     fur = {
         "Srgba": {
             "red": 0.6509804129600525,
@@ -219,7 +219,7 @@ def exemplar_properties(driver):
             "alpha": 1.0,
         }
     }
-    driver.expect("Properties/Colors/Fur/value/input/swatch", SWATCH, fur)
+    driver.expect("Properties/Colors/Fur/value/input", COLOR, fur)
     driver.screenshot("exemplar_properties")
     driver.click(scale)
     driver.key("End")
