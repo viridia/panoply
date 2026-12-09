@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN193.**
+**Next: PAN194.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -490,6 +490,13 @@ set an edit is one of (`EditKind`).
   contrasting color, light on dark above all; a stroke with width stays triangles, and a sized dot
   is a billboard. Terrain's overlays move from retained gizmos to lines, gaining the underlay, and
   D66 is amended.
+- **PAN193 Unused slot keys.** The property panel shows a map whose type gives its keys
+  (`PropertyMapKeys`) as a row per given key only, so `Colors` and `Features` keys naming no slot of
+  the actor's skin go unseen. Changing an exemplar's prototype to one with another skin keeps the
+  old skin's keys, which is right, since it keeps the work, but nothing shows them; only
+  `asset_xref.py` does, later. They become rows after the slots, marked as unused, each with a ×
+  that removes it. To make some: color a follower's tunic, then extend another prototype whose skin
+  has no `Tunic` slot. `cargo test` checks the rows; no plan.
 
 ## Actors
 
@@ -966,20 +973,6 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   its base: a banded highlight, its edge set by the portrait's `threshold` and `softness`. Metal
   waits in X196. On Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`,
   `every_frame` and `shared`, whose means join the portrait cost note in [notes.md](notes.md).
-- **PAN191 Portrait framing.** A species' portrait framing, as faery's `portraitHeight` and
-  `portraitOffset` ([faery.md](faery.md)): a native aspect on its exemplar, inherited by every actor
-  of the species, overriding `PortraitStyle`'s `aim` (from the `head` bone, in the actor's space),
-  `distance`, `rise` and `turn`, each falling back to the style's when unset. The distance scales
-  with `ActorScale`, so a scaled actor fills the frame as its species does. A change to it frames
-  its portraits again, so it is tuned live in the inspector on the targeted actor, its portrait
-  beside it, and then written into the exemplar. Set for the reshari, dabori, kreekin, wasp and
-  canine; every new species gets one when its model lands. `DEFAULT_HEAD_HEIGHT` stays for a model
-  with no `head` bone.
-  - Quadrupeds are staged apart: faery shot humanoids nearly level (offset `[0, 0.2, -2.5]` from a
-    target 1.35 up) but the canine and the bears from well above and aside (`[0.85, 1.4, -3]` from
-    0.5 up), looking down on the head with the back running away behind it. faery's values
-    (`los-data/meta/archetypes/characters.json`) are the starting point, and the quadrupeds' shared
-    framing goes on the exemplar they extend.
 - **PAN120g Portraits.** *Needs:* PAN120e. The player's portrait and the actor's, framed and laid
   out as [portraits.md](portraits.md) says: an `ActorPortrait` each, drawn once (D165). The portrait
   trial (`portrait_trial.rs`) goes once this shows portraits, and `actors.py` checks them here.

@@ -309,12 +309,12 @@ fn trial_actors(
     )
 }
 
-/// Shows each portrait, once drawn, through a mask material of its own.
+/// Shows each portrait, once drawn, through a mask material of its own, made again for a new image.
 fn show_trial_portraits(
     mut commands: Commands,
     art: Res<MockupArt>,
     mut materials: ResMut<Assets<PortraitMaskMaterial>>,
-    slots: Query<(&PortraitImage, &Children), (With<PortraitTrialSlot>, Added<PortraitImage>)>,
+    slots: Query<(&PortraitImage, &Children), (With<PortraitTrialSlot>, Changed<PortraitImage>)>,
     images: Query<(), With<TrialImage>>,
 ) {
     for (image, children) in &slots {

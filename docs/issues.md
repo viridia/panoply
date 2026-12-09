@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I137.**
+**Next: I140.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -180,3 +180,17 @@ confirmed by running something or only by reading. Numbers are never reused.
   asks. It passed alone minutes before on the same code. Candidates, neither checked: the plan
   counts as a spot where a failed route ended (`RouteTo` gone, the actor barely moved) before the
   tree's next try; or two random samples landing that close. Run.
+- **I138** Bevy's render debug overlay (`bevy_dev_tools`'s `render_debug.rs`, `update_overlay`, in
+  `Update`) panics when a camera is despawned on the frame it first sees it: it queues
+  `insert(RenderDebugOverlay)` on every camera lacking one, and the default error handler panics
+  when the despawn applies first. The portrait trial does it at launch with `PORTRAITS=once`,
+  replacing its row as actors load, before its cameras draw. `main.rs` disables the plugin, which
+  nothing uses (its keys are off by default), until Bevy fixes it. An upstream report for the
+  author: `try_insert` there. Confirmed by running, with a probe naming the despawning path
+  (PAN191).
+- **I139** Portraits misjudge some creatures' values: the green kreekin comes out blown out and the
+  dark slate kreekin a light gray. Candidates: per-species lighting or exposure, beside
+  `PortraitFraming`; or the portrait's tone itself, its strong ambient (350) and wrapped bands
+  lifting darks and its post-saturation pushing brights, which would show on any very light or dark
+  skin. Trying the slate kreekin at a lower ambient would tell them apart. The author leans to a
+  chunk next. Seen by the author (PAN191).

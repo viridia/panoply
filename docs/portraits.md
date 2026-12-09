@@ -72,8 +72,8 @@ A portrait is three layers, back to front:
 
 The figure is cut at the bottom and never at the top; the head may cross the scrollwork. The camera
 aims at the `head` bone and stands far enough back to leave the nameplate room below the face. Each
-species has its own framing (PAN191), since its head joint, head size and stance differ: a new
-species' model is not done until its portrait is framed.
+species has its own framing (the `PortraitFraming` aspect), since its head joint, head size and
+stance differ: a new species' model is not done until its portrait is framed.
 
 The halo is busy and understated at once: its detail is in line, in close values, held by firm
 contours, so that it reads as one band at the size it is shown, and the disc behind the face stays

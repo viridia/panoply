@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D169.**
+**Next: D170.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1445,3 +1445,8 @@ never reused.
   opens the system menu: `TargetControl` sits above the game menus' context, active in play while
   there is a target, and below a dialog's claim on every key, so a screen's Escape never reaches it.
   Leaving play clears the target. Reversing it means sides as data, read by the ring. (PAN192)
+- **D169** A species' `PortraitFraming` scales with `ActorScale` in all its lengths (aim, distance
+  and rise), not the distance alone: a scaled actor is its species scaled, so its portrait is the
+  same picture. A `Once` portrait keeps its `ActorPortrait` once drawn, its image kept, and is drawn
+  again from a new copy when the style or its actor's framing or scale changes; one still drawing
+  moves its camera in place, so dragging a value in the inspector shows each step. (PAN191)

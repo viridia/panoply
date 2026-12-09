@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 use bevy::{
-    camera::visibility::RenderLayers, input_focus::InputDispatchPlugin, prelude::*,
-    settings::SettingsPlugin, window::ExitCondition,
+    camera::visibility::RenderLayers, dev_tools::render_debug::RenderDebugOverlayPlugin,
+    input_focus::InputDispatchPlugin, prelude::*, settings::SettingsPlugin, window::ExitCondition,
 };
 use panoply_core::{HudCamera, PanoplyCorePlugin, PrimaryCamera, Realm, ReservedLayers, Viewpoint};
 use panoply_exemplar::ExemplarPlugin;
@@ -61,7 +61,10 @@ fn main() {
             })
             .set(AssetPlugin::default())
             // Widgets get their keys from the mapper (`widget_keys`).
-            .disable::<InputDispatchPlugin>(),
+            .disable::<InputDispatchPlugin>()
+            // Never shown (its keys are off), it inserts into every camera the frame it first
+            // sees it, and panics when the camera was despawned that frame, as a portrait's can be.
+            .disable::<RenderDebugOverlayPlugin>(),
         // Plans run with `BEVY_SETTINGS_DIR` set to a directory of their own, so a plan run never
         // changes the developer's saved window position or zoom.
         SettingsPlugin::new("org.viridia.panoply"),

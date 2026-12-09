@@ -53,16 +53,14 @@ pub use actor_travel::{
 pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
 pub use health::{Health, HealthMax, HealthState};
 pub use portrait::{
-    ActorPortrait, PortraitCopy, PortraitImage, PortraitLight, PortraitSide, PortraitStyle,
-    PortraitUpdates,
+    ActorPortrait, PortraitCopy, PortraitFraming, PortraitImage, PortraitLight, PortraitSide,
+    PortraitStyle, PortraitUpdates,
 };
 pub use portrait_trial::{PortraitMockup, PortraitTrial};
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
 pub use talk::{add_talk, Talk};
-pub use target::{
-    ClearTarget, PlayerTarget, TargetControl, ATTACK_INTERACTION, TARGET_RANGE,
-};
+pub use target::{ClearTarget, PlayerTarget, TargetControl, ATTACK_INTERACTION, TARGET_RANGE};
 
 use self::actor_animation::{animate_actor_state, bind_actor_skeleton, build_actor_graph};
 use self::actor_bump::bump_actors;

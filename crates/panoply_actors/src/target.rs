@@ -147,7 +147,13 @@ fn spawn_target_rings(
                 "TargetRingInner"
             }),
             TargetRing { outer },
-            Mesh3d(meshes.add(Annulus::new(inner_radius, outer_radius).mesh().resolution(32))),
+            Mesh3d(
+                meshes.add(
+                    Annulus::new(inner_radius, outer_radius)
+                        .mesh()
+                        .resolution(32),
+                ),
+            ),
             MeshMaterial3d(materials.add(StandardMaterial {
                 base_color: RING_COLOR.into(),
                 unlit: true,
@@ -199,10 +205,7 @@ fn show_target_ring(
             *layers = layer.clone();
         }
         let (alpha, scale) = if ring.outer {
-            (
-                (t * 4.0).sin() * 0.1 + 0.2,
-                (t * 2.0).sin() * 0.04 + 1.0,
-            )
+            ((t * 4.0).sin() * 0.1 + 0.2, (t * 2.0).sin() * 0.04 + 1.0)
         } else {
             ((t * 3.0).sin() * 0.1 + 0.4, 1.0)
         };

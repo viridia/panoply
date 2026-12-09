@@ -86,6 +86,7 @@ PLANNED_ROUTE = "panoply_nav::route::PlannedRoute"
 NAV_MESH = "panoply_nav::mesh::PrecinctNavMesh"
 DEBUG_VIEWS = "panoply_editor::debug_views::DebugViews"
 PORTRAIT_TRIAL = "panoply_actors::portrait_trial::PortraitTrial"
+PORTRAIT_FRAMING = "panoply_actors::portrait::PortraitFraming"
 PLAYER_TARGET = "panoply_actors::target::PlayerTarget"
 RENDER_LAYERS = "bevy_camera::visibility::render_layers::RenderLayers"
 # Under the player's spot, `PLAYER_POSITION` in `panoply_actors`.
@@ -561,7 +562,7 @@ def run(driver):
 def check_portraits(driver):
     """The portrait trial (`PortraitTrial`) draws four portraits, the player's first, each from a
     copy of its actor, every frame; then once, after which the copies are gone and the images
-    stay. Checked by eye in `portraits.png` and `portraits_once.png`: four heads and shoulders
+    stay, until the player's framing changes and its portrait is drawn again. Checked by eye in `portraits.png` and `portraits_once.png`: four heads and shoulders
     along the top, thin black outlines, banded light, the player's, first, turned to the
     right and the rest to the left."""
     driver.set_resource(PORTRAIT_TRIAL, {"updates": "EveryFrame"})
@@ -579,6 +580,15 @@ def check_portraits(driver):
     driver.wait(lambda: copies(0), "the once-drawn portraits' copies to go", WAIT)
     assert len(driver.select("PortraitTrialSlot")) == 4, "the portraits went with their copies"
     driver.screenshot("portraits_once")
+    # A framing given to the player draws its portrait again, from a new copy.
+    framing = {"aim": None, "distance": 3.0, "rise": None, "turn": None}
+    driver.set("Actor", PORTRAIT_FRAMING, framing)
+    driver.wait(
+        lambda: (len(driver.select("PortraitCopy")) > 0, lambda: "no portrait copies"),
+        "the player's portrait to be drawn again",
+        WAIT,
+    )
+    driver.wait(lambda: copies(0), "the redrawn portrait's copy to go", WAIT)
     driver.set_resource(PORTRAIT_TRIAL, {"updates": None})
     driver.absent("PortraitTrial")
 

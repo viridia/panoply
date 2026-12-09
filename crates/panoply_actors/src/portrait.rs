@@ -4,13 +4,15 @@
 //! Its materials are replaced by `PortraitMaterial`s and its outlines by a thinner one, and its
 //! lights, ambient light and color grading are the portraits' own, all set by [`PortraitStyle`].
 //!
-//! The camera frames the copy's `head` bone once the idle clip has posed it, and stays there.
+//! The camera frames the copy's `head` bone once the idle clip has posed it, and stays there, as
+//! the style and the actor's [`PortraitFraming`] say.
 
 use bevy::{
-    annotations::{Step, Unit, ValueRange},
+    annotations::{DisplayName, Step, Unit, ValueRange},
     app::Propagate,
     asset::UntypedAssetId,
     camera::{visibility::RenderLayers, RenderTarget},
+    ecs::{change_detection::Tick, system::SystemChangeTick},
     platform::collections::HashMap,
     prelude::*,
     render::{
@@ -20,6 +22,7 @@ use bevy::{
     },
 };
 use panoply_core::ReservedLayers;
+use panoply_exemplar::{annotations::AspectIcon, InstanceKind, NativeAspect, ReflectAspect};
 use panoply_render::{
     HairMaterial, MaterialExtrasSystems, MetalMaterial, OutlineMaterial, PortraitExtension,
     PortraitMaterial,
@@ -30,6 +33,7 @@ use crate::{
     actor_aspect::{Armature, ClipNames, Colors, Features},
     ActorRebuildModels, ActorScale, Skin,
 };
+use serde::{Deserialize, Serialize};
 
 /// Distance between portrait copies, so that none shows in another's view.
 const SLOT_SPACING: f32 = 20.;
@@ -60,7 +64,8 @@ pub enum PortraitSide {
 /// How often a portrait is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
 pub enum PortraitUpdates {
-    /// Once; then its copy and camera are despawned, and the image stays.
+    /// Once; then its copy and camera are despawned, and the image stays, to be drawn again when
+    /// the style, or the actor's framing or scale, changes.
     #[default]
     Once,
     /// Every frame, its copy playing its idle clip.
@@ -73,9 +78,9 @@ pub enum PortraitUpdates {
 #[derive(Component, Debug, Clone)]
 pub struct PortraitImage(pub Handle<Image>);
 
-/// Everything a portrait's look is made of, tuned live over BRP. A change applies to the
+/// Everything a portrait's look is made of, tuned live in the inspector. A change applies to the
 /// portraits there are, except `size`, `pixels_per_point` and `msaa`, which apply to those started
-/// after.
+/// after. A species' [`PortraitFraming`] overrides the camera's place.
 #[derive(Resource, Reflect, Debug, Clone)]
 #[reflect(Resource)]
 pub struct PortraitStyle {
@@ -86,7 +91,8 @@ pub struct PortraitStyle {
     pub pixels_per_point: f32,
     /// 4x MSAA, in place of drawing larger.
     pub msaa: bool,
-    /// The camera's vertical field of view, in degrees; narrow, which flattens the face.
+    /// The camera's vertical field of view, in degrees; narrow, which flattens the face. A change
+    /// of `size.y` keeps the framing when `tan(fov / 2)` changes in proportion.
     #[reflect(@Unit("°"))]
     pub fov: f32,
     /// How far the camera stands from what it looks at, in meters.
@@ -138,6 +144,51 @@ pub struct PortraitStyle {
     pub saturation: f32,
 }
 
+/// How a species' portraits frame it, as faery's `portraitHeight` and `portraitOffset`: each
+/// field set overrides [`PortraitStyle`]'s. Its lengths are the species', times the actor's
+/// [`ActorScale`], so a scaled actor fills the frame as its species does.
+#[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
+// `Component`, for the inspector and BRP to edit it on an actor while it is tuned.
+#[reflect(Aspect, Component, Default, Serialize, Deserialize)]
+#[reflect(@AspectIcon("editor/icons/lucide/scan-face.png"))]
+#[serde(default)]
+pub struct PortraitFraming {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[reflect(@DisplayName("Aim"), @Step(0.01))]
+    pub aim: Option<Vec3>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[reflect(@DisplayName("Distance"), @Step(0.1), @Unit("m"))]
+    pub distance: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[reflect(@DisplayName("Rise"), @Step(0.02), @Unit("m"))]
+    pub rise: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[reflect(@DisplayName("Turn"), @Unit("°"))]
+    pub turn: Option<f32>,
+}
+
+impl NativeAspect for PortraitFraming {
+    type Config = Self;
+
+    fn config(&self) -> Self {
+        self.clone()
+    }
+
+    fn can_attach(&self, kind: InstanceKind) -> bool {
+        kind == InstanceKind::Actor
+    }
+}
+
+/// Where a portrait's camera stands, as [`PortraitStyle`]'s fields of the same names, once an
+/// actor's [`PortraitFraming`] and [`ActorScale`] are applied.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Framing {
+    aim: Vec3,
+    distance: f32,
+    rise: f32,
+    turn: f32,
+}
+
 /// A directional light of the portraits', in the actor's space: the actor faces +z.
 #[derive(Reflect, Debug, Clone)]
 pub struct PortraitLight {
@@ -152,11 +203,14 @@ pub struct PortraitLight {
 impl Default for PortraitStyle {
     fn default() -> Self {
         Self {
-            size: Vec2::new(82.0, 80.0),
+            // Covers the halo's mask, 95 by 96 in a halo 120 wide.
+            size: Vec2::new(96.0, 97.0),
             pixels_per_point: 4.0,
             msaa: false,
-            fov: 10.0,
-            // About 0.46 m of height in view: crown to shoulders.
+            // faery's 10° over its 80 high, widened with the height, `tan(fov / 2)` in proportion,
+            // so what is framed keeps its size: a taller portrait shows more around it.
+            fov: 12.11,
+            // About 0.55 m of height in view.
             distance: 2.6,
             rise: 0.2,
             turn: 27.0,
@@ -237,15 +291,29 @@ impl PortraitStyle {
         }
     }
 
-    fn projection(&self) -> Projection {
+    fn projection(&self, framing: &Framing) -> Projection {
         Projection::Perspective(PerspectiveProjection {
             fov: self.fov.to_radians(),
             near: 0.1,
-            far: self.distance * 2.0,
+            far: framing.distance * 2.0,
             ..default()
         })
     }
 
+    /// The framing of an actor with `own` framing and `scale`.
+    fn framing(&self, own: Option<&PortraitFraming>, scale: Option<&ActorScale>) -> Framing {
+        let own = own.cloned().unwrap_or_default();
+        let scale = scale.map_or(1.0, |scale| scale.0);
+        Framing {
+            aim: own.aim.unwrap_or(self.aim) * scale,
+            distance: own.distance.unwrap_or(self.distance) * scale,
+            rise: own.rise.unwrap_or(self.rise) * scale,
+            turn: own.turn.unwrap_or(self.turn),
+        }
+    }
+}
+
+impl Framing {
     /// The camera's place, for a copy at `origin` whose head bone is at `head`. A camera to the
     /// actor's right (-x, as it faces +z) sees it turned to the screen's right.
     fn camera_transform(&self, origin: Vec3, head: Vec3, side: PortraitSide) -> Transform {
@@ -299,6 +367,10 @@ struct PortraitParts {
     drawn: u32,
 }
 
+/// Marks a `Once` portrait that has been drawn, its copy and camera gone.
+#[derive(Component, Debug)]
+struct PortraitDrawn;
+
 /// The root of a portrait's copy of an actor.
 #[derive(Component, Debug)]
 pub struct PortraitCopy;
@@ -308,6 +380,7 @@ pub(crate) struct PortraitPlugin;
 impl Plugin for PortraitPlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<PortraitStyle>()
+            .register_type::<PortraitFraming>()
             .init_resource::<PortraitStyle>()
             .init_resource::<PortraitMaterials>()
             .init_resource::<PortraitPipelinesReady>()
@@ -317,10 +390,12 @@ impl Plugin for PortraitPlugin {
                 (
                     shade_portrait_copies.after(MaterialExtrasSystems),
                     (
+                        restart_portraits,
                         start_portraits,
                         frame_portraits,
                         draw_portraits,
                         apply_portrait_style,
+                        place_portrait_cameras,
                     )
                         .chain(),
                 ),
@@ -338,10 +413,69 @@ fn report_pipelines_ready(mut main_world: ResMut<MainWorld>, pipelines: Res<Pipe
     }
 }
 
-/// Spawns a copy and a camera for each new portrait, once its actor's aspects are applied.
+/// Starts a portrait again: a drawn one when the style or its actor's framing or scale changes, and
+/// one being drawn when its actor's scale changes, which its copy must take. One being drawn is
+/// reframed where it stands for the rest (`place_portrait_cameras`).
+///
+/// Only a change since the portrait started, or was drawn, counts: one made before, such as its
+/// actor's aspects applied the frame it started, is in its copy already. A portrait taken down on
+/// its first frame would leave its copy's body scene spawning under nothing, and Bevy's render debug
+/// overlay inserting into its camera.
+#[allow(clippy::type_complexity)]
+fn restart_portraits(
+    mut commands: Commands,
+    portraits: Query<(
+        Entity,
+        &ActorPortrait,
+        Option<Ref<PortraitParts>>,
+        Option<Ref<PortraitDrawn>>,
+    )>,
+    actors: Query<(Option<Ref<PortraitFraming>>, Option<Ref<ActorScale>>)>,
+    style: Res<PortraitStyle>,
+    ticks: SystemChangeTick,
+) {
+    for (entity, portrait, parts, drawn) in &portraits {
+        let Ok((framing, scale)) = actors.get(portrait.actor) else {
+            continue;
+        };
+        let since = |state: Tick, change: Tick| change.is_newer_than(state, ticks.this_run());
+        let restart = match (&parts, &drawn) {
+            (_, Some(drawn)) => {
+                let after = |change| since(drawn.added(), change);
+                after(style.last_changed())
+                    || framing.is_some_and(|framing| after(framing.last_changed()))
+                    || scale.is_some_and(|scale| after(scale.last_changed()))
+            }
+            (Some(parts), None) => {
+                scale.is_some_and(|scale| since(parts.added(), scale.last_changed()))
+            }
+            (None, None) => false,
+        };
+        if restart {
+            if let Some(parts) = parts {
+                take_down(&mut commands, entity, &parts);
+            }
+            commands.entity(entity).remove::<PortraitDrawn>();
+        }
+    }
+}
+
+/// Despawns a portrait's copy and camera, keeping its image.
+fn take_down(commands: &mut Commands, entity: Entity, parts: &PortraitParts) {
+    commands.entity(parts.copy).try_despawn();
+    commands.entity(parts.camera).try_despawn();
+    commands.entity(entity).try_remove::<PortraitParts>();
+}
+
+/// Spawns a copy and a camera for each new portrait, once its actor's aspects are applied. A
+/// portrait started again draws into its image, if its size is still the style's.
+#[allow(clippy::type_complexity)]
 fn start_portraits(
     mut commands: Commands,
-    portraits: Query<(Entity, &ActorPortrait), Without<PortraitParts>>,
+    portraits: Query<
+        (Entity, &ActorPortrait, Option<&PortraitImage>),
+        (Without<PortraitParts>, Without<PortraitDrawn>),
+    >,
     actors: Query<(
         &Skin,
         Option<&Armature>,
@@ -364,7 +498,7 @@ fn start_portraits(
         commands.insert_resource(stage);
         return;
     };
-    for (entity, portrait) in &portraits {
+    for (entity, portrait, image) in &portraits {
         let Ok((skin, armature, clip_names, scale, colors, features)) = actors.get(portrait.actor)
         else {
             continue;
@@ -397,12 +531,22 @@ fn start_portraits(
         }
         let copy = copy.id();
         let pixels = (style.size * style.pixels_per_point).round().as_uvec2();
-        let image = images.add(Image::new_target_texture(
-            pixels.x,
-            pixels.y,
-            TextureFormat::Bgra8UnormSrgb,
-            None,
-        ));
+        let kept = image
+            .filter(|image| {
+                images
+                    .get(&image.0)
+                    .is_some_and(|kept| kept.size() == pixels)
+            })
+            .map(|image| image.0.clone());
+        let new_image = kept.is_none();
+        let image = kept.unwrap_or_else(|| {
+            images.add(Image::new_target_texture(
+                pixels.x,
+                pixels.y,
+                TextureFormat::Bgra8UnormSrgb,
+                None,
+            ))
+        });
         let camera = commands
             .spawn((
                 Name::new("PortraitCamera"),
@@ -416,7 +560,8 @@ fn start_portraits(
                     ..default()
                 },
                 RenderTarget::Image(image.clone().into()),
-                style.projection(),
+                // `frame_portraits` sets its framing.
+                style.projection(&style.framing(None, None)),
                 Transform::default(),
                 stage.layer.clone(),
                 // As the primary camera: painted textures as they are (D30).
@@ -438,7 +583,10 @@ fn start_portraits(
         // camera with it, as `end_portrait` does for one that started.
         commands.queue(move |world: &mut World| {
             if let Ok(mut portrait) = world.get_entity_mut(entity) {
-                portrait.insert((parts, PortraitImage(image)));
+                portrait.insert(parts);
+                if new_image {
+                    portrait.insert(PortraitImage(image));
+                }
             } else {
                 world.despawn(copy);
                 world.despawn(camera);
@@ -483,13 +631,15 @@ fn spawn_stage(
 
 /// Frames each copy once its idle clip has posed it and its features have bound: the camera looks
 /// at the head bone, and starts drawing.
+#[allow(clippy::type_complexity)]
 fn frame_portraits(
     mut portraits: Query<(&ActorPortrait, &mut PortraitParts)>,
     armatures: Query<&ActorArmature, With<ActorClips>>,
     children: Query<&Children>,
     names: Query<&Name>,
     transforms: Query<&GlobalTransform>,
-    mut cameras: Query<(&mut Camera, &mut Transform)>,
+    actors: Query<(Option<&PortraitFraming>, Option<&ActorScale>)>,
+    mut cameras: Query<(&mut Camera, &mut Transform, &mut Projection)>,
     style: Res<PortraitStyle>,
 ) {
     for (portrait, mut parts) in &mut portraits {
@@ -506,16 +656,20 @@ fn frame_portraits(
         if parts.posed < FRAMING_DELAY {
             continue;
         }
+        let (own, scale) = actors.get(portrait.actor).unwrap_or_default();
         let head = children
             .iter_descendants(parts.copy)
             .find(|entity| names.get(*entity).is_ok_and(|name| name.as_str() == "head"))
             .and_then(|entity| transforms.get(entity).ok())
-            .map_or(Vec3::Y * DEFAULT_HEAD_HEIGHT, |head| {
-                head.translation() - parts.origin
-            });
+            .map_or(
+                Vec3::Y * DEFAULT_HEAD_HEIGHT * scale.map_or(1.0, |scale| scale.0),
+                |head| head.translation() - parts.origin,
+            );
         parts.head = Some(head);
-        if let Ok((mut camera, mut transform)) = cameras.get_mut(parts.camera) {
-            *transform = style.camera_transform(parts.origin, head, portrait.side);
+        if let Ok((mut camera, mut transform, mut projection)) = cameras.get_mut(parts.camera) {
+            let framing = style.framing(own, scale);
+            *transform = framing.camera_transform(parts.origin, head, portrait.side);
+            *projection = style.projection(&framing);
             camera.is_active = true;
         }
     }
@@ -543,9 +697,9 @@ fn draw_portraits(
         }
         match portrait.updates {
             PortraitUpdates::Once => {
-                // `end_portrait` despawns the copy and camera; the image stays.
                 if parts.drawn >= 2 && ready.0 {
-                    commands.entity(entity).remove::<ActorPortrait>();
+                    take_down(&mut commands, entity, &parts);
+                    commands.entity(entity).insert(PortraitDrawn);
                 }
             }
             PortraitUpdates::EveryFrame => {}
@@ -567,17 +721,16 @@ fn draw_portraits(
     }
 }
 
-/// A portrait taken away, or finished, despawns its copy and camera, if they are still there.
+/// A portrait taken away despawns its copy and camera, if they are still there.
 fn end_portrait(
     remove: On<Remove<ActorPortrait>>,
     portraits: Query<&PortraitParts>,
     mut commands: Commands,
 ) {
     if let Ok(parts) = portraits.get(remove.entity) {
-        commands.entity(parts.copy).try_despawn();
-        commands.entity(parts.camera).try_despawn();
-        commands.entity(remove.entity).try_remove::<PortraitParts>();
+        take_down(&mut commands, remove.entity, parts);
     }
+    commands.entity(remove.entity).try_remove::<PortraitDrawn>();
 }
 
 /// Replaces the materials of each copy's meshes as they spawn: a `PortraitMaterial` from the base
@@ -656,21 +809,14 @@ fn shade_portrait_copies(
     }
 }
 
-/// Applies a changed [`PortraitStyle`] to the portraits' lights, cameras, outline and materials.
+/// Applies a changed [`PortraitStyle`] to the portraits' lights, cameras, outline and materials;
+/// `place_portrait_cameras` places the cameras.
 fn apply_portrait_style(
     style: Res<PortraitStyle>,
     stage: Option<Res<PortraitStage>>,
-    portraits: Query<(&ActorPortrait, &PortraitParts)>,
+    portraits: Query<&PortraitParts>,
     mut lights: Query<(&mut DirectionalLight, &mut Transform), Without<Camera>>,
-    mut cameras: Query<
-        (
-            &mut Transform,
-            &mut Projection,
-            &mut AmbientLight,
-            &mut ColorGrading,
-        ),
-        With<Camera>,
-    >,
+    mut cameras: Query<(&mut AmbientLight, &mut ColorGrading), With<Camera>>,
     mut outlines: ResMut<Assets<OutlineMaterial>>,
     mut materials: ResMut<Assets<PortraitMaterial>>,
 ) {
@@ -691,16 +837,10 @@ fn apply_portrait_style(
             *transform = Transform::default().looking_to(light.direction, Vec3::Y);
         }
     }
-    for (portrait, parts) in &portraits {
-        let Ok((mut transform, mut projection, mut ambient, mut grading)) =
-            cameras.get_mut(parts.camera)
-        else {
+    for parts in &portraits {
+        let Ok((mut ambient, mut grading)) = cameras.get_mut(parts.camera) else {
             continue;
         };
-        if let Some(head) = parts.head {
-            *transform = style.camera_transform(parts.origin, head, portrait.side);
-        }
-        *projection = style.projection();
         *ambient = style.ambient_light();
         *grading = style.grading();
     }
@@ -713,6 +853,30 @@ fn apply_portrait_style(
         if let Some(mut material) = materials.get_mut(id) {
             material.extension = extension.clone();
         }
+    }
+}
+
+/// Places each framed portrait's camera again when the style or its actor's framing changes.
+fn place_portrait_cameras(
+    style: Res<PortraitStyle>,
+    portraits: Query<(&ActorPortrait, &PortraitParts)>,
+    actors: Query<(Option<Ref<PortraitFraming>>, Option<&ActorScale>)>,
+    mut cameras: Query<(&mut Transform, &mut Projection), With<Camera>>,
+) {
+    for (portrait, parts) in &portraits {
+        let Some(head) = parts.head else {
+            continue;
+        };
+        let (own, scale) = actors.get(portrait.actor).unwrap_or_default();
+        if !style.is_changed() && !own.as_ref().is_some_and(|own| own.is_changed()) {
+            continue;
+        }
+        let Ok((mut transform, mut projection)) = cameras.get_mut(parts.camera) else {
+            continue;
+        };
+        let framing = style.framing(own.as_deref(), scale);
+        *transform = framing.camera_transform(parts.origin, head, portrait.side);
+        *projection = style.projection(&framing);
     }
 }
 
@@ -729,7 +893,9 @@ mod tests {
         };
         let origin = Vec3::new(40.0, 0.0, 0.0);
         let head = Vec3::new(0.0, 1.6, 0.0);
-        let camera = style.camera_transform(origin, head, PortraitSide::Left);
+        let camera = style
+            .framing(None, None)
+            .camera_transform(origin, head, PortraitSide::Left);
         assert!(
             camera.translation.z > 2.0,
             "in front of the actor, which faces +z"
@@ -743,12 +909,34 @@ mod tests {
 
     #[test]
     fn each_side_turns_toward_the_middle() {
-        let style = PortraitStyle::default();
+        let framing = PortraitStyle::default().framing(None, None);
         // The way the actor faces, +z, as the camera sees it: right of the screen on the left.
         let facing = |camera: Transform| Vec3::Z.dot(*camera.right());
-        let left = style.camera_transform(Vec3::ZERO, Vec3::Y, PortraitSide::Left);
-        let right = style.camera_transform(Vec3::ZERO, Vec3::Y, PortraitSide::Right);
+        let left = framing.camera_transform(Vec3::ZERO, Vec3::Y, PortraitSide::Left);
+        let right = framing.camera_transform(Vec3::ZERO, Vec3::Y, PortraitSide::Right);
         assert!(facing(left) > 0.0 && facing(right) < 0.0);
         assert!((left.translation.x + right.translation.x).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_species_framing_overrides_the_style_and_scales_with_the_actor() {
+        let style = PortraitStyle::default();
+        let own = PortraitFraming {
+            distance: Some(3.0),
+            turn: Some(40.0),
+            ..default()
+        };
+        let framing = style.framing(Some(&own), Some(&ActorScale(2.0)));
+        assert_eq!(framing.distance, 6.0);
+        assert_eq!(framing.rise, style.rise * 2.0);
+        assert_eq!(framing.aim, style.aim * 2.0);
+        assert_eq!(framing.turn, 40.0);
+        // A copy twice the size, from twice as far: the same picture.
+        let species = style.framing(Some(&own), None);
+        let head = Vec3::new(0.0, 0.8, 0.1);
+        let near = species.camera_transform(Vec3::ZERO, head, PortraitSide::Right);
+        let far = framing.camera_transform(Vec3::ZERO, head * 2.0, PortraitSide::Right);
+        assert!(far.translation.distance(near.translation * 2.0) < 1e-4);
+        assert!(far.forward().distance(*near.forward()) < 1e-4);
     }
 }

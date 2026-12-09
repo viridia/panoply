@@ -389,8 +389,8 @@ Panoply will not carry over because it has a better way; which is which is undec
 
 - Actor archetypes: `equipSlots` (with PAN182), `skills` (with combat), `gender` (with dialogue's
   pronouns; clips already differ by prototype through `ClipNames`), `imposterHeight`/
-  `imposterRadius` (three.js level of detail, not carried over), `portraitHeight`/`portraitOffset`
-  (with dialogue portraits). `scale` was restored by hand as the `ActorScale` aspect (PAN3l).
+  `imposterRadius` (three.js level of detail, not carried over). `scale` was restored by hand as the
+  `ActorScale` aspect (PAN3l); `portraitHeight`/`portraitOffset` as `PortraitFraming` (PAN191).
   Aspects: `combatant` (some with `healthMax`, `attackPower`), `enemy` (with `loot` tables, e.g.
   `loot:Wolf`), `conversant`, `shopkeeper`, `follower`, `aggressive`, `territorial`.
 - Actor instances in precincts: `combatant` is kept on two playground Kreekin, by mistake: it

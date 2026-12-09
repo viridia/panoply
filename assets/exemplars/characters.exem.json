@@ -51,7 +51,12 @@
     "aspects": {
       "Armature": {},
       "Skin": "characters/canine.glb#Canine",
-      "Colors": {}
+      "Colors": {},
+      "PortraitFraming": {
+        "distance": 3.7,
+        "rise": 1.65,
+        "turn": 43
+      }
     },
     "extends": "#Proto.NPC"
   },
@@ -60,7 +65,10 @@
     "abstract": true,
     "aspects": {
       "Armature": {},
-      "Skin": "characters/dabori.glb#Dabori"
+      "Skin": "characters/dabori.glb#Dabori",
+      "PortraitFraming": {
+        "distance": 3
+      }
     },
     "extends": "#Proto.NPC"
   },
@@ -70,7 +78,11 @@
     "aspects": {
       "Armature": {},
       "Skin": "characters/reshari.glb#Reshari",
-      "Colors": {}
+      "Colors": {},
+      "PortraitFraming": {
+        "aim": [0, -0.06, 0],
+        "distance": 2.4
+      }
     },
     "extends": "#Proto.NPC"
   },
@@ -799,7 +811,13 @@
     "aspects": {
       "Armature": {},
       "Skin": "characters/canine.glb#Canine",
-      "Colors": {}
+      "Colors": {},
+      "PortraitFraming": {
+        "aim": [0.15, 0.04, 0],
+        "distance": 3,
+        "rise": 1.65,
+        "turn": 28.805077
+      }
     },
     "extends": "#Proto.Monster"
   },
@@ -809,7 +827,12 @@
     "aspects": {
       "Armature": {},
       "Skin": "characters/ursine.glb#Ursine",
-      "Colors": {}
+      "Colors": {},
+      "PortraitFraming": {
+        "distance": 3.7,
+        "rise": 1.65,
+        "turn": 43
+      }
     },
     "extends": "#Proto.Monster"
   },
@@ -819,18 +842,28 @@
     "aspects": {
       "Armature": {},
       "Skin": "characters/wasp.glb#Wasp",
-      "Colors": {}
+      "Colors": {},
+      "PortraitFraming": {
+        "aim": [0.05, -0.06, 0],
+        "rise": 1.88,
+        "turn": 29.943632
+      }
     },
     "extends": "#Proto.Monster"
   },
   "Proto.Kreekin": {
     "kind": "Actor",
+    "display_name": "Kreekin",
     "abstract": true,
     "aspects": {
       "Armature": {},
       "Skin": "characters/kreekin.glb#Kreekin",
       "Colors": {
         "Chitin": "#cdf037"
+      },
+      "PortraitFraming": {
+        "aim": [0, -0.16, 0],
+        "distance": 3.5
       },
       "scripts::combatant::Combatant": {}
     },
@@ -1496,7 +1529,6 @@
     "display_name": "Teliander K'Teran",
     "aspects": {
       "Colors": {
-        "Belt": "#323673",
         "BeltChain": "#3E387C",
         "Corset": "#060415",
         "Face": "#BA9E89",
@@ -1506,11 +1538,7 @@
         "Petticoat": "#0D0A1C",
         "Robe": "#26196E",
         "RobeTrim": "#3A2664",
-        "Skirt": "#3d3fcd",
-        "SkirtTrim": "#1d3457",
-        "Sleeves": "#0F0838",
-        "Tunic": "#2e48c8",
-        "TunicTrim": "#1c3a44"
+        "Sleeves": "#0F0838"
       },
       "Features": {
         "HairVeryLong": true
@@ -1529,12 +1557,8 @@
         "Boots": "#602A2A",
         "Face": "#c89167",
         "Gauntlets": "#8D6E57",
-        "Gloves": "#c89167",
         "Hair": "#924D0D",
         "Legs": "#8A5133",
-        "Skirt": "#3d3fcd",
-        "SkirtTrim": "#1d3457",
-        "Sleeves": "#2e3194",
         "Tunic": "#40322C",
         "TunicTrim": "#90431A"
       },
@@ -1552,22 +1576,12 @@
         "Armor": "#3D2110",
         "Arms": "#7C3A3A",
         "Belt": "#600A0E",
-        "BeltChain": "#3E387C",
         "Boots": "#542826",
-        "Corset": "#060415",
         "Face": "#967256",
         "Gauntlets": "#340E07",
-        "Gloves": "#412BC1",
-        "Gorget": "#0F0838",
         "Hair": "#340E07",
         "HatPrimary": "#FFFFFF",
         "Legs": "#750F0F",
-        "Petticoat": "#0D0A1C",
-        "Robe": "#26196E",
-        "RobeTrim": "#3A2664",
-        "Skirt": "#3d3fcd",
-        "SkirtTrim": "#1d3457",
-        "Sleeves": "#0F0838",
         "Tunic": "#631100",
         "TunicTrim": "#420B15"
       },
@@ -1584,30 +1598,18 @@
     "aspects": {
       "Colors": {
         "Belt": "#323673",
-        "BeltChain": "#3E387C",
         "Boots": "#10101E",
         "Coat": "#8997C2",
         "CoatTrim": "#616C98",
-        "Corset": "#060415",
         "Face": "#674A35",
-        "Gloves": "#412BC1",
-        "Gorget": "#0F0838",
         "Hair": "#827B6D",
         "Legs": "#252764",
-        "Petticoat": "#0D0A1C",
-        "Robe": "#26196E",
-        "RobeTrim": "#3A2664",
         "Shirt": "#252764",
-        "Skirt": "#3d3fcd",
-        "SkirtTrim": "#1d3457",
-        "Sleeves": "#0F0838",
-        "Tunic": "#111230",
-        "TunicTrim": "#1c3a44"
+        "Tunic": "#111230"
       },
       "Features": {
         "FacialHairBeard": true,
-        "HairThinning": true,
-        "HairVeryLong": true
+        "HairThinning": true
       }
     },
     "extends": "#Proto.HumanMaleLongCoat"
@@ -1619,28 +1621,17 @@
       "Colors": {
         "Arms": "#8E793B",
         "Belt": "#3D2110",
-        "BeltChain": "#3E387C",
         "Boots": "#3D2110",
-        "Corset": "#060415",
         "Face": "#BA9E89",
         "Gauntlets": "#674A35",
-        "Gloves": "#412BC1",
-        "Gorget": "#0F0838",
         "Hair": "#8E793B",
         "HatFurTrim": "#FFFFFF",
         "Legs": "#674A35",
-        "Petticoat": "#0D0A1C",
-        "Robe": "#26196E",
-        "RobeTrim": "#3A2664",
-        "Skirt": "#3d3fcd",
-        "SkirtTrim": "#1d3457",
-        "Sleeves": "#0F0838",
         "Tunic": "#696150",
         "TunicTrim": "#8E793B"
       },
       "Features": {
-        "HairMediumCut": true,
-        "HairVeryLong": true
+        "HairMediumCut": true
       },
       "ActorScale": 0.89
     },
