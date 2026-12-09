@@ -28,6 +28,40 @@ failed. Clicking an actor that can be talked to also starts the conversation. Cl
 be attacked only targets it; a second click, or an attack, attacks it, so a stray click starts no
 fight. A target that is not friendly is marked by a reticle on the ground.
 
+## Target ring
+
+The reticle conveys slow urgency: a measured, building tension rather than alarm. It is drawn
+procedurally by one shader on a quad lying on the ground, in layers, whose values are in
+`artwork/vfx/target-rings.json` (the [Target Ring
+Bench](https://claude.ai/artifact/Pf21d7v63MpmqVhqGWgfX3), which draws them over a screenshot from
+play, reads and writes that form):
+
+- **Dial:** a band, ticks overlapping it, and segmented arcs inside it, the ticks and arcs turning
+  slowly in opposite directions.
+- **Lock,** when a target is set: the ring closes in from well outside the target, unwinding as it
+  comes, overshoots slightly, settles and flares.
+- **Pulse:** a heartbeat, slow, with a sharp rise and a long fall, and a weaker second beat just
+  after the first.
+- **Ripples:** on each beat a thin ring starts outside the dial and shrinks toward the target,
+  fading: motion inward reads as closing in.
+- **Countdown:** as the player closes on the target, the beat quickens and the ring tightens and
+  brightens, so the tension builds rather than loops.
+- **Release,** when the target is cleared: the ring opens out and fades.
+- **Shadow pool:** the ground darkened under the ring, for contrast.
+
+Its colour is yellow. It is quiet at rest, its intensity spent on the lock.
+
+Each follower will have a ring of their own, to show which enemy each is attacking. Those rings are
+quieter: no pulse, no ripples, a short lock. Each is a segmented ring with its own segment count,
+turning rate and colour, and the rings nest without overlapping, sized by the follower's offensive
+power, from Darvi's, the smallest, to Teliander's, the largest; the player's is outside them all.
+The two mages add a shape: an orange triangle for Lydia, and a violet nine-pointed star for
+Teliander.
+
+Where the scene hides the ring, a rise in the ground, foliage or the target's legs, it is drawn
+again fainter, as editor overlays' underlay is (`panoply_overlays`): two passes with opposite depth
+tests. The ground poking through the quad then dims the ring rather than cutting it.
+
 ## Composition
 
 A portrait is three layers, back to front:
@@ -68,6 +102,18 @@ Stone"), an optional field written where the display name is.
 - **Color schemes:** the halo's colors by relationship (the player, allies, neutrals, hostiles),
   with faction shown by an emblem on the nameplate, or a scheme per faction.
 - **The nameplate:** one design for all, or one per scheme.
+- **The target ring's timing:** the lock's flare lands on the first beat, so the two stack. Either
+  the flare is the first beat, or the ring holds still for a moment after it before the beat starts.
+  The thin ring the lock sends outward may go.
+- **The target ring and telegraphs:** the ring dims while the target winds up an attack, so the
+  wind-up owns the screen.
+- **The target ring's size:** the target's footprint plus each ring's offset, so the rings suit a
+  large creature as they do a kreekin. Checked in play, on a 1080p display too: the followers'
+  rings, 2 to 3 cm apart, and their thin lines; whether a ring reads as around one enemy when
+  another stands close; the underlay through the target's legs.
+- **The followers' rings in the values:** Teliander's arcs fall inside Lydia's ring and his band
+  between the player's arcs and band, and Javier's ring is inside Shekku's; Javier's blue is at full
+  intensity, where a lighter blue would need less. They need followers that choose targets.
 - **The health gauge:** a vessel set into the halo behind the head, its liquid's level the health,
   in two layers of sine waves sliding at different rates: the front layer's level drops at once on a
   hit, the back layer's after a pause, so the band between them shows what was lost.

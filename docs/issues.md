@@ -173,8 +173,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   (#26643), subpixel text positioning (#26010). The run that settles it: `perf.py` against Bevy at a
   midpoint of the range, bisecting while the stop at 128 stays over 7.9 ms.
 - **I135** The target's ring (`target.rs`) is faery's `TargetingCircle` as it was, two flat yellow
-  rings pulsing in opacity and size, unlit and blended, a stand-in: its visual design is not
-  settled. Seen by the author (PAN192).
+  rings pulsing in opacity and size, unlit and blended, a stand-in for the design in
+  [portraits.md](portraits.md), Target ring. Seen by the author (PAN192).
 - **I136** `plans/actors.py`'s `check_lab_wander` failed in PAN192's directory run: the wander actor's
   last two spots were 0.37 m apart (`[2.66, 231.04]`, `[2.87, 230.73]`), under the 0.5 m it
   asks. It passed alone minutes before on the same code. Candidates, neither checked: the plan
