@@ -12,8 +12,8 @@ use panoply_actors::Actor;
 use panoply_core::GameScreen;
 use panoply_exemplar::Exemplar;
 use panoply_game_ui::{
-    speech_card, styles::StackDialogStyle, CloseDialogExt, DialogButton, ScreenDialog,
-    SpeechCard, SpokenLine,
+    speech_card, styles::StackDialogStyle, CloseDialogExt, DialogButton, ScreenDialog, SpeechCard,
+    SpokenLine,
 };
 use panoply_saga::SagaHost;
 
@@ -167,7 +167,7 @@ fn build_contents(
         let speaker = actors
             .get(open.speaker)
             .ok()
-            .and_then(|actor| display_name(&exemplars, &actor.exemplar))
+            .and_then(|actor| Exemplar::display_name_of(&exemplars, &actor.exemplar))
             .unwrap_or_default();
         for mut card in &mut cards {
             card.line = open.spoken().map(|text| SpokenLine {
@@ -215,18 +215,6 @@ fn show_options(
             }
         }
     }
-}
-
-/// The nearest display name up the exemplar's chain.
-fn display_name(exemplars: &Assets<Exemplar>, exemplar: &Handle<Exemplar>) -> Option<String> {
-    let mut next = Some(exemplar);
-    while let Some(exemplar) = next.and_then(|handle| exemplars.get(handle)) {
-        if let Some(name) = &exemplar.0.display_name {
-            return Some(name.clone());
-        }
-        next = exemplar.0.extends.as_ref();
-    }
-    None
 }
 
 fn option_button(caption: String, index: usize) -> impl Scene {

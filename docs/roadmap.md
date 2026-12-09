@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN191.**
+**Next: PAN193.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -392,6 +392,12 @@ wide. A conversation takes the whole stack, its actor's card narrower, left of t
   and its open, page and close sounds. `parchment` is in Felipa (OFL, Google Fonts), the free face
   nearest faery's Quill, a handwriting still legible; the sounds are faery's `book-page-turn.ogg`
   and `scroll-page-turn.ogg`, in `los-assets/src/sfx/`.
+- **PAN192 Target.** The player's target, as [portraits.md](portraits.md) (Targeting) sets and
+  clears it: a resource holding one actor, written by the click on an actor and by the start of a
+  conversation (`OpenConversation`), read by the portraits and by a reticle on the ground under a
+  target that is not friendly, a pulsing ring as faery's. Being hit sets it with combat; until then
+  a click and a conversation are its writers. A load check warns of an actor exemplar that can be
+  neither talked to nor attacked. Checked in `plans/actors.py`.
 
 ## Editor
 
@@ -959,15 +965,31 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing). A line
   other than the last carries the continue mark and its ring on the card, then the skip key's glyph
   once the player has used the keyboard (dialogue.md, Teaching the keys).
-- **PAN163a Portrait look.** The author tunes `PortraitStyle` (lights, ambient, band, rim, grading,
-  outline width and color, framing) in the inspector, with `PORTRAITS=once` or `every_frame`, over
-  the trial's teal; the values chosen become its defaults. On Aerdra, four `perf.py` runs, without
-  portraits and with `PORTRAITS=once`, `every_frame` and `shared`, whose means join the portrait
-  cost note in [notes.md](notes.md).
-- **PAN120g Portraits.** *Needs:* PAN120e. The player's portrait in the top left corner and the
-  actor's in the top right, each over a banner bearing its name, as faery's: an `ActorPortrait`
-  each, drawn once (D165), the player's on the left side. The portrait trial (`portrait_trial.rs`)
-  goes once this shows portraits, and `actors.py` checks them here.
+- **PAN163a Portrait look.** The author tunes `PortraitStyle` (lights, ambient, band, rim, grading)
+  in the inspector, with `PORTRAITS=once` or `every_frame`, in the trial's frame (`PortraitMockup`);
+  the values chosen become its defaults, and the halo's palette may give `shade` and `rim`. Hair
+  keeps its shine (D29), which `shade_portrait_copies` now drops with the rest of `HairMaterial` but
+  its base: a banded highlight, its edge set by the portrait's `threshold` and `softness`. Metal
+  waits in X196. On Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`,
+  `every_frame` and `shared`, whose means join the portrait cost note in [notes.md](notes.md).
+- **PAN191 Portrait framing.** *Needs:* PAN192. A species' portrait framing, as faery's
+  `portraitHeight` and `portraitOffset` ([faery.md](faery.md)): a native aspect on its exemplar,
+  inherited by every actor of the species, overriding `PortraitStyle`'s `aim` (from the `head` bone,
+  in the actor's space), `distance`, `rise` and `turn`, each falling back to the style's when unset.
+  The distance scales with `ActorScale`, so a scaled actor fills the frame as its species does. A
+  change to it frames its portraits again, so it is tuned live in the inspector on the targeted
+  actor, its portrait beside it, and then written into the exemplar. Set for the reshari, dabori,
+  kreekin, wasp and canine; every new species gets one when its model lands. `DEFAULT_HEAD_HEIGHT`
+  stays for a model with no `head` bone.
+  - Quadrupeds are staged apart: faery shot humanoids nearly level (offset `[0, 0.2, -2.5]` from a
+    target 1.35 up) but the canine and the bears from well above and aside (`[0.85, 1.4, -3]` from
+    0.5 up), looking down on the head with the back running away behind it. faery's values
+    (`los-data/meta/archetypes/characters.json`) are the starting point, and the quadrupeds' shared
+    framing goes on the exemplar they extend.
+- **PAN120g Portraits.** *Needs:* PAN120e, PAN192. The player's portrait and the actor's, framed and
+  laid out as [portraits.md](portraits.md) says: an `ActorPortrait` each, drawn once (D165). The
+  portrait trial (`portrait_trial.rs`) goes once this shows portraits, and `actors.py` checks them
+  here.
 - **PAN182 Equipment.** *Needs:* PAN120b. What the player and followers have equipped from their
   inventories, shown on their slots' bones (R14) in place of the `WieldedItems` aspect, which other
   NPCs keep (D152); the inventory itself comes with PAN106 or PAN120b. Item exemplars keep only

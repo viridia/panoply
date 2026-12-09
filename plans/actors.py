@@ -559,7 +559,7 @@ def check_portraits(driver):
     """The portrait trial (`PortraitTrial`) draws four portraits, the player's first, each from a
     copy of its actor, every frame; then once, after which the copies are gone and the images
     stay. Checked by eye in `portraits.png` and `portraits_once.png`: four heads and shoulders
-    along the top, thin brown outlines, banded light, the player's, first, turned to the
+    along the top, thin black outlines, banded light, the player's, first, turned to the
     right and the rest to the left."""
     driver.set_resource(PORTRAIT_TRIAL, {"updates": "EveryFrame"})
 

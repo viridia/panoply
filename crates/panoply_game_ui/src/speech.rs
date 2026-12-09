@@ -294,8 +294,7 @@ fn fade_cards(
         }
         let shown = card.shown.as_ref();
         for part in std::iter::once(entity).chain(children.iter_descendants(entity)) {
-            let Ok((part, gradient, image, text, span, color, shadow)) = parts.get_mut(part)
-            else {
+            let Ok((part, gradient, image, text, span, color, shadow)) = parts.get_mut(part) else {
                 continue;
             };
             match part {
@@ -322,7 +321,8 @@ fn fade_cards(
                         color.0 = SPEAKER_COLOR.with_alpha(alpha);
                     }
                     if let Some(mut shadow) = shadow {
-                        shadow.color = SHADOW_COLOR.with_alpha(SHADOW_COLOR.alpha() * alpha.powi(3));
+                        shadow.color =
+                            SHADOW_COLOR.with_alpha(SHADOW_COLOR.alpha() * alpha.powi(3));
                     }
                 }
                 CardPart::Line => {

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D167.**
+**Next: D168.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1435,3 +1435,7 @@ never reused.
   Resources such as `PortraitStyle` are tuned in its details panel, not over BRP by hand. Its
   overlay adds `FeathersPlugins` whether or not the app has, so `EditorPlugins` leaves them out.
   (PAN190)
+- **D167** The smallest window the layout is designed for is 1280 × 720 logical pixels: the game's
+  screens and the editor fit it, and portraits (figure, halo and gauges) are sized against it. It
+  covers the Steam Deck (1280 × 800) and the author's machines; a 16:10 window gets more height, not
+  another layout. A smaller window is allowed, not prevented, and what it shows is not supported.

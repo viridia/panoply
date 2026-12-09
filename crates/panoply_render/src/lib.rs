@@ -7,7 +7,7 @@ use bevy::app::{App, Plugin};
 pub use materials::{
     BlackMaterialHandle, FlameMaterial, FlameMaterialHandle, FloorNoisyMaterial,
     FloorNoisyMaterialExt, HairMaterial, MetalMaterial, OutlineMaterial, OutlineMaterialHandle,
-    PortraitExtension, PortraitMaterial,
+    PortraitExtension, PortraitMaskMaterial, PortraitMaterial,
 };
 pub use models::{MaterialExtrasSystems, ModelsPending};
 

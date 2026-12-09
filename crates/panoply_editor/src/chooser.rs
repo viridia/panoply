@@ -21,9 +21,7 @@ use bevy::{
     picking::{events::PointerClick, pointer::PointerButton},
     prelude::*,
     text::{EditableText, FontSize, FontSourceTemplate, FontStyle, Placeholder},
-    ui::{
-        InteractionDisabled, ScrollIntoView, ScrollIntoViewContainer, Selected,
-    },
+    ui::{InteractionDisabled, ScrollIntoView, ScrollIntoViewContainer, Selected},
     ui_widgets::{listbox_update_selection, Activate, ListBox, RequestClose, ValueChange},
 };
 use bevy_action_map::prelude::*;

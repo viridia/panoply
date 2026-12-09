@@ -38,6 +38,21 @@ pub struct ExemplarData {
 pub struct Exemplar(pub Arc<ExemplarData>);
 
 impl Exemplar {
+    /// The nearest display name up `exemplar`'s chain, among the exemplars loaded.
+    pub fn display_name_of(
+        exemplars: &Assets<Exemplar>,
+        exemplar: &Handle<Exemplar>,
+    ) -> Option<String> {
+        let mut next = Some(exemplar);
+        while let Some(exemplar) = next.and_then(|handle| exemplars.get(handle)) {
+            if let Some(name) = &exemplar.0.display_name {
+                return Some(name.clone());
+            }
+            next = exemplar.0.extends.as_ref();
+        }
+        None
+    }
+
     /// Changes the exemplar `id` through `change`, which gets a copy of its data, and keeps the
     /// copy only if `change` succeeds. The data is shared, with the exemplar's aliases and with
     /// instances being realized, so it is never changed in place; every exemplar that shared it

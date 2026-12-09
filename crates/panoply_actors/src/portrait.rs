@@ -7,6 +7,7 @@
 //! The camera frames the copy's `head` bone once the idle clip has posed it, and stays there.
 
 use bevy::{
+    annotations::{Step, Unit, ValueRange},
     app::Propagate,
     asset::UntypedAssetId,
     camera::{visibility::RenderLayers, RenderTarget},
@@ -29,9 +30,6 @@ use crate::{
     actor_aspect::{Armature, ClipNames, Colors, Features},
     ActorRebuildModels, ActorScale, Skin,
 };
-
-/// A portrait's size on screen in logical pixels, as faery's were.
-pub const PORTRAIT_SIZE: Vec2 = Vec2::new(82., 80.);
 
 /// Distance between portrait copies, so that none shows in another's view.
 const SLOT_SPACING: f32 = 20.;
@@ -76,49 +74,67 @@ pub enum PortraitUpdates {
 pub struct PortraitImage(pub Handle<Image>);
 
 /// Everything a portrait's look is made of, tuned live over BRP. A change applies to the
-/// portraits there are, except `pixels_per_point` and `msaa`, which apply to those started after.
+/// portraits there are, except `size`, `pixels_per_point` and `msaa`, which apply to those started
+/// after.
 #[derive(Resource, Reflect, Debug, Clone)]
 #[reflect(Resource)]
 pub struct PortraitStyle {
-    /// Image pixels per logical pixel of [`PORTRAIT_SIZE`]; faery drew at 4 and scaled down.
+    /// A portrait's size on screen in logical pixels; faery's were 82 by 80.
+    #[reflect(@Step(1.0))]
+    pub size: Vec2,
+    /// Image pixels per logical pixel of `size`; faery drew at 4 and scaled down.
     pub pixels_per_point: f32,
     /// 4x MSAA, in place of drawing larger.
     pub msaa: bool,
     /// The camera's vertical field of view, in degrees; narrow, which flattens the face.
+    #[reflect(@Unit("°"))]
     pub fov: f32,
     /// How far the camera stands from what it looks at, in meters.
+    #[reflect(@Step(0.1), @Unit("m"))]
     pub distance: f32,
     /// How far above what it looks at the camera stands, in meters.
+    #[reflect(@Step(0.02), @Unit("m"))]
     pub rise: f32,
     /// How far round from the actor's front the camera stands, toward the screen's middle, in
     /// degrees.
+    #[reflect(@Unit("°"))]
     pub turn: f32,
     /// What the camera looks at, from the head bone, in the actor's space and meters.
+    #[reflect(@Step(0.01))]
     pub aim: Vec3,
     pub key: PortraitLight,
     pub fill: PortraitLight,
     pub back: PortraitLight,
     pub ambient: Color,
+    #[reflect(@Step(25.0))]
     pub ambient_brightness: f32,
     /// What the ambient light is multiplied by: the color of the side no light reaches.
     pub shade: Color,
     pub rim: Color,
     /// The rim's strength at the silhouette: it is added to the lit color, not lit itself.
+    #[reflect(@Step(0.01))]
     pub rim_strength: f32,
     /// How fast the rim falls off from the silhouette inward: higher is thinner.
+    #[reflect(@Step(0.1))]
     pub rim_power: f32,
     /// How far past the terminator a light reaches, in `N·L`.
+    #[reflect(@Step(0.01), @ValueRange(0.0..=1.0))]
     pub wrap: f32,
     /// Where on the wrapped `N·L` a light's band ends.
+    #[reflect(@Step(0.01), @ValueRange(0.0..=1.0))]
     pub threshold: f32,
     /// Half the width of a band's soft edge: 0 is a hard cel edge.
+    #[reflect(@Step(0.005), @ValueRange(0.0..=1.0))]
     pub softness: f32,
     pub outline: Color,
     /// In the mesh's units, as `OutlineMaterial::width`.
+    #[reflect(@Step(0.0005))]
     pub outline_width: f32,
     /// Added to the dark end of every color grading section: raises blacks toward the paper.
+    #[reflect(@Step(0.01))]
     pub lift: f32,
     /// Saturation after grading: below 1 toward pastel.
+    #[reflect(@Step(0.01))]
     pub saturation: f32,
 }
 
@@ -126,14 +142,17 @@ pub struct PortraitStyle {
 #[derive(Reflect, Debug, Clone)]
 pub struct PortraitLight {
     pub color: Color,
+    #[reflect(@Step(50.0))]
     pub illuminance: f32,
     /// The way the light travels.
+    #[reflect(@Step(0.05))]
     pub direction: Vec3,
 }
 
 impl Default for PortraitStyle {
     fn default() -> Self {
         Self {
+            size: Vec2::new(82.0, 80.0),
             pixels_per_point: 4.0,
             msaa: false,
             fov: 10.0,
@@ -142,7 +161,7 @@ impl Default for PortraitStyle {
             rise: 0.2,
             turn: 27.0,
             // The head bone is at the base of the skull.
-            aim: Vec3::new(0.0, 0.04, 0.0),
+            aim: Vec3::new(0.0, -0.00489, 0.0),
             key: PortraitLight {
                 color: Srgba::hex("fff0d8").unwrap().into(),
                 illuminance: 1400.0,
@@ -167,8 +186,8 @@ impl Default for PortraitStyle {
             wrap: 0.5,
             threshold: 0.4,
             softness: 0.05,
-            outline: Srgba::hex("3a2618").unwrap().into(),
-            outline_width: 0.004,
+            outline: Color::BLACK,
+            outline_width: 0.0065,
             lift: 0.0,
             saturation: 1.1,
         }
@@ -377,7 +396,7 @@ fn start_portraits(
             copy.insert(features.clone());
         }
         let copy = copy.id();
-        let pixels = (PORTRAIT_SIZE * style.pixels_per_point).round().as_uvec2();
+        let pixels = (style.size * style.pixels_per_point).round().as_uvec2();
         let image = images.add(Image::new_target_texture(
             pixels.x,
             pixels.y,
@@ -407,17 +426,24 @@ fn start_portraits(
                 style.grading(),
             ))
             .id();
-        commands.entity(entity).insert((
-            PortraitParts {
-                copy,
-                camera,
-                origin,
-                posed: 0,
-                head: None,
-                drawn: 0,
-            },
-            PortraitImage(image),
-        ));
+        let parts = PortraitParts {
+            copy,
+            camera,
+            origin,
+            posed: 0,
+            head: None,
+            drawn: 0,
+        };
+        // A portrait taken away this frame, before these commands apply, takes its copy and
+        // camera with it, as `end_portrait` does for one that started.
+        commands.queue(move |world: &mut World| {
+            if let Ok(mut portrait) = world.get_entity_mut(entity) {
+                portrait.insert((parts, PortraitImage(image)));
+            } else {
+                world.despawn(copy);
+                world.despawn(camera);
+            }
+        });
     }
 }
 
@@ -704,7 +730,10 @@ mod tests {
         let origin = Vec3::new(40.0, 0.0, 0.0);
         let head = Vec3::new(0.0, 1.6, 0.0);
         let camera = style.camera_transform(origin, head, PortraitSide::Left);
-        assert!(camera.translation.z > 2.0, "in front of the actor, which faces +z");
+        assert!(
+            camera.translation.z > 2.0,
+            "in front of the actor, which faces +z"
+        );
         let ray = Ray3d::new(camera.translation, camera.forward());
         let distance = ray
             .intersect_plane(origin + head, InfinitePlane3d::new(Vec3::Z))

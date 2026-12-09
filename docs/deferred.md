@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X196.**
+**Next: X197.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -775,3 +775,6 @@ dropped, not deferred. Numbers are never reused.
   cameras outside its layers, once Bevy builds them only for cameras that share them
   ([bevy#26867](https://github.com/bevyengine/bevy/issues/26867)). *Gate:* a Bevy bump that includes
   the fix; then `perf.py` with and without it.
+- **X196** Metal in portraits: `shade_portrait_copies` keeps only a `MetalMaterial`'s base, so its
+  painted-sky reflection (D132) is lost; a banded version, as PAN163a gives hair its shine. *Gate:*
+  a character whose head or shoulders wear metal.

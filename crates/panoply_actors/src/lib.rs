@@ -53,9 +53,9 @@ pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
 pub use health::{Health, HealthMax, HealthState};
 pub use portrait::{
     ActorPortrait, PortraitCopy, PortraitImage, PortraitLight, PortraitSide, PortraitStyle,
-    PortraitUpdates, PORTRAIT_SIZE,
+    PortraitUpdates,
 };
-pub use portrait_trial::PortraitTrial;
+pub use portrait_trial::{PortraitMockup, PortraitTrial};
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
 pub use talk::{add_talk, Talk};
@@ -246,7 +246,10 @@ impl Plugin for ActorsPlugin {
             .add_observer(bind_actor_feature)
             .add_observer(take_up_wielded_items)
             .add_observer(color_actor_part);
-        app.add_plugins((portrait::PortraitPlugin, portrait_trial::PortraitTrialPlugin));
+        app.add_plugins((
+            portrait::PortraitPlugin,
+            portrait_trial::PortraitTrialPlugin,
+        ));
         script_player::add_script_player(app);
         app.register_type::<Talk>();
         let host = &mut app
