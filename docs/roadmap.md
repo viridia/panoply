@@ -966,16 +966,17 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing). A line
   other than the last carries the continue mark and its ring on the card, then the skip key's glyph
   once the player has used the keyboard (dialogue.md, Teaching the keys).
-- **PAN163a Portrait look.** The author tunes `PortraitStyle` (lights, ambient, band, rim, grading)
-  in the inspector, with `PORTRAITS=once` or `every_frame`, in the trial's frame (`PortraitMockup`);
-  the values chosen become its defaults, and the halo's palette may give `shade` and `rim`. Hair
-  keeps its shine (D29), which `shade_portrait_copies` now drops with the rest of `HairMaterial` but
-  its base: a banded highlight, its edge set by the portrait's `threshold` and `softness`. Metal
-  waits in X196. On Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`,
-  `every_frame` and `shared`, whose means join the portrait cost note in [notes.md](notes.md).
-- **PAN120g Portraits.** *Needs:* PAN120e. The player's portrait and the actor's, framed and laid
-  out as [portraits.md](portraits.md) says: an `ActorPortrait` each, drawn once (D165). The portrait
-  trial (`portrait_trial.rs`) goes once this shows portraits, and `actors.py` checks them here.
+- **PAN120g Portraits.** The player's portrait and the target's, framed and laid out as
+  [portraits.md](portraits.md) says: an `ActorPortrait` each, drawn once (D165), in play only.
+  `actors.py` checks them here.
+- **PAN163a Portrait look.** *Needs:* PAN120g. The author tunes `PortraitStyle` (lights, ambient,
+  band, rim, grading) in the inspector, on PAN120g's portraits, using the portrait trial
+  (`portrait_trial.rs`) only to compare four actors side by side; the values chosen become its
+  defaults, and the halo's palette may give `shade` and `rim`. Hair keeps its shine (D29), which
+  `shade_portrait_copies` now drops with the rest of `HairMaterial` but its base: a banded
+  highlight, its edge set by the portrait's `threshold` and `softness`. Metal waits in X196. On
+  Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`, `every_frame` and
+  `shared`, whose means join the portrait cost note in [notes.md](notes.md). Then the trial goes.
 - **PAN182 Equipment.** *Needs:* PAN120b. What the player and followers have equipped from their
   inventories, shown on their slots' bones (R14) in place of the `WieldedItems` aspect, which other
   NPCs keep (D152); the inventory itself comes with PAN106 or PAN120b. Item exemplars keep only

@@ -83,7 +83,10 @@ calm.
 
 The frame's art is in `assets/widgets/`, drawn in Inkscape and exported as PNG:
 
-- `portrait-halo-<scheme>.png`, one per color scheme (`tan`, `slate`).
+- `portrait-halo-<scheme>.png`, one per color scheme, by who the actor is to the player: `tan` for
+  the player, `bronze` for followers, `silver` for neutrals, and for enemies one of three by kind of
+  monster: `slate`, `slate-crimson` and `slate-lime`. Until combat gives actors sides, an enemy is
+  an actor that is not friendly (D168).
 - `portrait-mask.png`, whose alpha is the figure's mask, centered on the halo as drawn.
 - `portrait-nameplate.png`.
 
@@ -99,8 +102,8 @@ Stone"), an optional field written where the display name is.
 
 ## Open
 
-- **Color schemes:** the halo's colors by relationship (the player, allies, neutrals, hostiles),
-  with faction shown by an emblem on the nameplate, or a scheme per faction.
+- **The enemies' schemes:** which kinds of monster take which slate, and where an actor's kind is
+  written; faction, if shown, as an emblem on the nameplate.
 - **The nameplate:** one design for all, or one per scheme.
 - **The target ring's timing:** the lock's flare lands on the first beat, so the two stack. Either
   the flare is the first beat, or the ring holds still for a moment after it before the beat starts.
