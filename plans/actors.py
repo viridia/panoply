@@ -18,7 +18,8 @@ play the arrows do as WASD, and Go To moves the actor. Facing a chest shows its 
 opens and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
 its swing, and an opened gate lets it through. Facing the wall switch shows Use, and E throws it, its lever following the
 state the interaction writes. Facing the goal lab's signpost shows Read, and E opens the reader
-on its two lines, which Escape closes. Facing the skirmisher shows Attack, and four blows of E kill it.
+on its two lines, which Escape closes. A click on the skirmisher targets it, a ring under it;
+facing it shows Attack, and four blows of E kill it, which lets go of it.
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman patrols his path in play,
 posing at its end, as his goals say, holds still while editing, and is back where he was placed
@@ -85,6 +86,8 @@ PLANNED_ROUTE = "panoply_nav::route::PlannedRoute"
 NAV_MESH = "panoply_nav::mesh::PrecinctNavMesh"
 DEBUG_VIEWS = "panoply_editor::debug_views::DebugViews"
 PORTRAIT_TRIAL = "panoply_actors::portrait_trial::PortraitTrial"
+PLAYER_TARGET = "panoply_actors::target::PlayerTarget"
+RENDER_LAYERS = "bevy_camera::visibility::render_layers::RenderLayers"
 # Under the player's spot, `PLAYER_POSITION` in `panoply_actors`.
 SPOT = [37.0, 0.0, 47.0]
 # South of the small hill whose top is near 41, 74, on flat ground; and over its south face,
@@ -617,6 +620,41 @@ def prompt(driver):
     return f"[{key}] {caption}" if key else caption
 
 
+def target(driver):
+    """The player's target (`PlayerTarget`), an entity, or None."""
+    value = driver.get_resource(PLAYER_TARGET)
+    value = value[0] if isinstance(value, list) else value
+    if isinstance(value, dict):
+        value = value.get("Some")
+    return value
+
+
+def click_actor(driver, actor):
+    """Clicks `actor`, scanning outward from the middle of the view, which follows the player, for
+    a point the pointer picks it at."""
+    window, scale, middle, _ = view_points(driver)
+    near = range(-200, 201, 25)
+    spots = sorted(((x, y) for x in near for y in near), key=lambda spot: abs(spot[0]) + abs(spot[1]))
+    seen = set()
+    for x, y in spots:
+        move_pointer(driver, window, scale, (middle[0] + x, middle[1] + y))
+        rows = driver.call(
+            "world.query",
+            {
+                "data": {"components": [POINTER_INTERACTION]},
+                "filter": {"with": [POINTER_INTERACTION]},
+            },
+        )
+        hits = rows[0]["components"][POINTER_INTERACTION]["sorted_entities"]
+        if hits:
+            seen.add(str(hits[0][0]))
+        if hits and hits[0][0] == actor:
+            button(driver, window, "Pressed")
+            button(driver, window, "Released")
+            return
+    raise AssertionError(f"actor {actor} not picked near the middle of the view; over {seen}")
+
+
 def check_cursor(driver, chest):
     """In play, the pointer picks the chest, and the backstop off it; in the editor, neither, but
     the ground's parcel, with the system cursor. Scans
@@ -965,12 +1003,14 @@ def check_sign(driver):
 
 def check_combatant(driver):
     """Facing the Crimson Watch skirmisher, whose `Combatant` requires `Health`, attached at its
-    defaults (20), the prompt offers Attack, and each E deals 5. At zero it is dead: no prompt,
-    and it plays dying, then dead, held. Checked by eye in `dead.png`: the skirmisher lies where
+    defaults (20), a click on it targets it without attacking, the ring under it shown; the prompt
+    offers Attack, and each E deals 5. At zero it is dead: no prompt, no target, no ring, and it
+    plays dying, then dead, held. Checked by eye in `dead.png`: the skirmisher lies where
     it stood."""
-    # East of it, in front, facing west (-x) toward it.
+    # East of it, in front, facing west (-x) toward it; seen from the south, so the player's own
+    # capsule, which stops the pick, does not hide it.
     stand = [SKIRMISHER[0] + 1.3, SKIRMISHER[1] + 0.5, SKIRMISHER[2]]
-    driver.goto(stand, 8.0)
+    driver.goto(stand, 8.0, azimuth=0.0)
 
     def at_spot():
         rows = driver.call(
@@ -1003,6 +1043,17 @@ def check_combatant(driver):
     driver.set("Actor", MOTION, motion)
     driver.mode("Play")
     driver.frames(5)
+    assert target(driver) is None, f"targeting {target(driver)} before any click"
+    click_actor(driver, skirmisher)
+    assert target(driver) == skirmisher, f"targeting {target(driver)}, not the skirmisher"
+    assert driver.get("TargetRingInner", VISIBILITY) == "Inherited", "no ring under the skirmisher"
+    # On the skirmisher's layer, its realm's, which the camera draws.
+    ring_layers = driver.get("TargetRingInner", RENDER_LAYERS)
+    layers = driver.call(
+        "world.get_components", {"entity": skirmisher, "components": [RENDER_LAYERS]}
+    )["components"][RENDER_LAYERS]
+    assert ring_layers == layers, f"the ring on layers {ring_layers}, the skirmisher on {layers}"
+    assert health() == 20.0, "the click that targets attacked"
     for left in [15.0, 10.0, 5.0]:
         assert prompt(driver) == "[E] Attack", f"prompt {prompt(driver)!r} at {health()} health"
         driver.key("KeyE")
@@ -1012,6 +1063,8 @@ def check_combatant(driver):
     driver.frames(5)
     assert health() == 0.0, f"health {health()} after the last blow"
     assert prompt(driver) == "", f"prompt {prompt(driver)!r} on the dead"
+    assert target(driver) is None, f"still targeting {target(driver)}, dead"
+    assert driver.get("TargetRingInner", VISIBILITY) == "Hidden", "a ring with no target"
 
     def dead():
         states = driver.call("world.query", {"data": {"components": [STATE]}})
@@ -1159,7 +1212,9 @@ def check_guard_talks(driver):
     last. A click on the first option goes to `bumbee`: its two lines are spoken in turn, the
     first leaving as its reading time runs out, the options only with the second. `bumbee`'s
     first option goes back to `@start` on four lines, skipped by Space, a click on the card and
-    Space. Escape takes the way out: the screen closes, he is no longer asked, and he walks on.
+    Space. Opening, the conversation targets him. Escape takes the way out: the screen closes,
+    he is no longer asked, and he walks on, still the target, until the next Escape, which lets go
+    of him rather than opening the system menu.
     The controller's rules are checked by `cargo test`. Checked by eye in `conversation.png`: at
     the bottom of the view, his greeting on the speech card, "Guardsman:" before it, and right of
     it four buttons, Goodbye last."""
@@ -1179,6 +1234,8 @@ def check_guard_talks(driver):
     driver.key("KeyE")
     driver.present("Conversation")
     driver.expect(guard, TALK, {"asked": True})
+    speaker = driver.select(guard)[0]
+    assert target(driver) == speaker, f"targeting {target(driver)}, not the guardsman"
     driver.seconds(OPENED)
     for index in range(4):
         driver.present(f"Option{index}")
@@ -1208,6 +1265,12 @@ def check_guard_talks(driver):
     driver.key("Escape")
     driver.absent("Conversation")
     driver.expect(guard, TALK, {"asked": False})
+    assert target(driver) == speaker, "the conversation's Escape let go of the target"
+    # The next Escape lets go of the target, not opening the system menu.
+    driver.key("Escape")
+    driver.frames(3)
+    assert target(driver) is None, f"still targeting {target(driver)} after Escape"
+    driver.absent("SystemMenu")
     driver.wait(
         lambda: (component(driver, guard, ROUTE_TO) is not None, "no route"),
         "the guardsman to walk on",

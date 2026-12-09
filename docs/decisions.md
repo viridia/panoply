@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D168.**
+**Next: D169.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1439,3 +1439,9 @@ never reused.
   screens and the editor fit it, and portraits (figure, halo and gauges) are sized against it. It
   covers the Steam Deck (1280 × 800) and the author's machines; a 16:10 window gets more height, not
   another layout. A smaller window is allowed, not prevented, and what it shows is not supported.
+- **D168** Until combat gives actors sides, an actor is not friendly when its aspects declare an
+  interaction named `attack` (`ATTACK_INTERACTION`), as faery ringed only what `canBeAttacked`: a
+  name scripts share with the game, not a script's path. Escape lets go of the target before it
+  opens the system menu: `TargetControl` sits above the game menus' context, active in play while
+  there is a target, and below a dialog's claim on every key, so a screen's Escape never reaches it.
+  Leaving play clears the target. Reversing it means sides as data, read by the ring. (PAN192)

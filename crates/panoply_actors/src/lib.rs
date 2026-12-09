@@ -32,6 +32,7 @@ mod portrait_trial;
 mod precinct_actors;
 mod script_player;
 mod talk;
+mod target;
 mod world_pick;
 
 pub use actor_animation::{ActorAnimationState, ActorArmature, ActorIdle, PlayClip};
@@ -59,6 +60,9 @@ pub use portrait_trial::{PortraitMockup, PortraitTrial};
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
 pub use talk::{add_talk, Talk};
+pub use target::{
+    ClearTarget, PlayerTarget, TargetControl, ATTACK_INTERACTION, TARGET_RANGE,
+};
 
 use self::actor_animation::{animate_actor_state, bind_actor_skeleton, build_actor_graph};
 use self::actor_bump::bump_actors;
@@ -249,6 +253,7 @@ impl Plugin for ActorsPlugin {
         app.add_plugins((
             portrait::PortraitPlugin,
             portrait_trial::PortraitTrialPlugin,
+            target::TargetPlugin,
         ));
         script_player::add_script_player(app);
         app.register_type::<Talk>();

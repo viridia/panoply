@@ -304,5 +304,10 @@
     "name": "town.marheim.the-crown",
     "realm": "holm-overland",
     "pos": [543.63, 0.2, 782.44]
+  },
+  {
+    "name": "playground.casting",
+    "realm": "playground",
+    "pos": [129.49, 1.51, 20.03]
   }
 ]

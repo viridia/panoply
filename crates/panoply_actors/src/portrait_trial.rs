@@ -1,4 +1,4 @@
-//! Four portraits along the top, the player's and the three actors' nearest it, over a
+//! Four portraits along the top, the player's, the target's and the actors' nearest it, over a
 //! plain teal: for measuring what portraits cost and tuning their look ([`PortraitStyle`])
 //! until the screens that show portraits exist. [`PortraitMockup`] frames them in the halo and
 //! nameplate art, the figure masked to the halo, and saves them as PNGs, for designing the frame.
@@ -16,7 +16,7 @@ use panoply_render::PortraitMaskMaterial;
 
 use crate::{
     portrait::{ActorPortrait, PortraitImage, PortraitSide, PortraitUpdates},
-    Actor, PlayerActor, PortraitStyle, Skin,
+    Actor, PlayerActor, PlayerTarget, PortraitStyle, Skin,
 };
 
 /// Whether the trial shows, and how its portraits update; set over BRP, or at launch by the
@@ -114,12 +114,13 @@ impl FromWorld for MockupArt {
     }
 }
 
-/// The trial's row of portraits: how they update, the actors they show, in order, and the style
-/// they were started with.
+/// The trial's row of portraits: how they update, the actors they show, in order, the target
+/// they were started with, and the style.
 #[derive(Component)]
 struct PortraitTrialRoot {
     updates: PortraitUpdates,
     actors: Vec<Entity>,
+    target: Option<Entity>,
     size: Vec2,
     pixels_per_point: f32,
     msaa: bool,
@@ -183,23 +184,27 @@ impl Plugin for PortraitTrialPlugin {
     }
 }
 
-/// Replaces the trial's portraits when the trial or the portraits' size changes, once the player
-/// is there, and while the player stands in for actors not yet loaded, when one arrives.
+/// Replaces the trial's portraits when the trial, the target or the portraits' size changes, once
+/// the player is there, and while the player stands in for actors not yet loaded, when one arrives.
 fn run_portrait_trial(
     mut commands: Commands,
     trial: Res<PortraitTrial>,
     style: Res<PortraitStyle>,
+    target: Res<PlayerTarget>,
     roots: Query<(Entity, &PortraitTrialRoot)>,
     actors: Query<(Entity, &GlobalTransform, Has<PlayerActor>), (With<Actor>, With<Skin>)>,
 ) {
     let mut shown = false;
     for (entity, root) in &roots {
         let changed = Some(root.updates) != trial.updates
+            || root.target != target.0
             || root.size != style.size
             || root.pixels_per_point != style.pixels_per_point
             || root.msaa != style.msaa;
         let stand_in = root.actors[1..].contains(&root.actors[0]);
-        if changed || stand_in && trial_actors(&actors).is_some_and(|picked| picked != root.actors)
+        if changed
+            || stand_in
+                && trial_actors(&actors, target.0).is_some_and(|picked| picked != root.actors)
         {
             commands.entity(entity).despawn();
         } else {
@@ -209,7 +214,7 @@ fn run_portrait_trial(
     let Some(updates) = trial.updates.filter(|_| !shown) else {
         return;
     };
-    let Some(sources) = trial_actors(&actors) else {
+    let Some(sources) = trial_actors(&actors, target.0) else {
         return;
     };
     commands
@@ -218,6 +223,7 @@ fn run_portrait_trial(
             PortraitTrialRoot {
                 updates,
                 actors: sources.clone(),
+                target: target.0,
                 size: style.size,
                 pixels_per_point: style.pixels_per_point,
                 msaa: style.msaa,
@@ -278,20 +284,24 @@ fn run_portrait_trial(
         });
 }
 
-/// The actors the trial shows: the player, then the actors nearest it, or `None` before the player
-/// is there. Too few actors about, and the player stands in for the rest, so there are always four.
+/// The actors the trial shows: the player, the target if there is one, then the actors nearest the
+/// player, or `None` before the player is there. Too few actors about, and the player stands in for
+/// the rest, so there are always four.
 fn trial_actors(
     actors: &Query<(Entity, &GlobalTransform, Has<PlayerActor>), (With<Actor>, With<Skin>)>,
+    target: Option<Entity>,
 ) -> Option<Vec<Entity>> {
     let (player, at, _) = actors.iter().find(|(_, _, player)| *player)?;
+    let target = target.filter(|target| actors.contains(*target));
     let mut others: Vec<_> = actors
         .iter()
-        .filter(|(_, _, player)| !player)
+        .filter(|(entity, _, player)| !player && Some(*entity) != target)
         .map(|(entity, transform, _)| (transform.translation().distance(at.translation()), entity))
         .collect();
     others.sort_by(|a, b| a.0.total_cmp(&b.0));
     Some(
         std::iter::once(player)
+            .chain(target)
             .chain(others.into_iter().map(|(_, entity)| entity))
             .chain(std::iter::repeat(player))
             .take(PORTRAITS)

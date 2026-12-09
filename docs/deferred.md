@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X197.**
+**Next: X198.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -778,3 +778,7 @@ dropped, not deferred. Numbers are never reused.
 - **X196** Metal in portraits: `shade_portrait_copies` keeps only a `MetalMaterial`'s base, so its
   painted-sky reflection (D132) is lost; a banded version, as PAN163a gives hair its shine. *Gate:*
   a character whose head or shoulders wear metal.
+- **X197** A load check warning of an actor exemplar, not abstract, that can be neither talked to
+  (`Talker`) nor attacked (`Combatant`), so no click on it leads anywhere
+  ([portraits.md](portraits.md), Targeting). Most actors have neither while the game's content is
+  unwritten. *Gate:* the pre-ship stage, when incomplete content is sought out.

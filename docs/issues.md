@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I135.**
+**Next: I137.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -172,3 +172,11 @@ confirmed by running something or only by reading. Numbers are never reused.
   commits: Taffy 16 (#26647), parley 0.13 (#26512), contiguous batching and indexed change tracking
   (#26643), subpixel text positioning (#26010). The run that settles it: `perf.py` against Bevy at a
   midpoint of the range, bisecting while the stop at 128 stays over 7.9 ms.
+- **I135** The target's ring (`target.rs`) is faery's `TargetingCircle` as it was, two flat yellow
+  rings pulsing in opacity and size, unlit and blended, a stand-in: its visual design is not
+  settled. Seen by the author (PAN192).
+- **I136** `plans/actors.py`'s `check_lab_wander` failed in PAN192's directory run: the wander actor's
+  last two spots were 0.37 m apart (`[2.66, 231.04]`, `[2.87, 230.73]`), under the 0.5 m it
+  asks. It passed alone minutes before on the same code. Candidates, neither checked: the plan
+  counts as a spot where a failed route ended (`RouteTo` gone, the actor barely moved) before the
+  tree's next try; or two random samples landing that close. Run.

@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 
 use bevy::prelude::*;
-use panoply_actors::Talk;
+use panoply_actors::{PlayerTarget, Talk};
 use panoply_core::ScreenExempt;
 use panoply_saga::HostState;
 
@@ -96,8 +96,8 @@ fn sets<'a>(world: &'a World, handles: &[Handle<DialogueSet>]) -> Vec<&'a Dialog
 
 /// Opens a conversation with `speaker` on its [`Dialogues`]: its greeting, the first intro whose
 /// `when` holds that it has not spoken if `once`, a later set's before an earlier's, then the
-/// options of the state it goes to. False, with nothing opened, if one is open already or the
-/// speaker has no sets.
+/// options of the state it goes to. The speaker becomes the player's target. False, with nothing
+/// opened, if one is open already or the speaker has no sets.
 pub fn open_conversation(world: &mut World, host: &HostState, speaker: Entity) -> bool {
     if world.contains_resource::<OpenConversation>() {
         return false;
@@ -143,6 +143,7 @@ pub fn open_conversation(world: &mut World, host: &HostState, speaker: Entity) -
         options,
     });
     world.entity_mut(speaker).insert(ScreenExempt);
+    world.get_resource_or_init::<PlayerTarget>().0 = Some(speaker);
     world.trigger(ConversationChanged);
     true
 }
@@ -475,6 +476,7 @@ next: @end
         let guard = speaker(&mut world, &host, &[BASE, QUEST]);
         world.get_mut::<Alert>(guard).unwrap().on = true;
         assert!(open_conversation(&mut world, &host, guard));
+        assert_eq!(world.resource::<PlayerTarget>().0, Some(guard));
         assert_eq!(lines(&world), ["Did you find my lunch?"]);
         assert_eq!(
             captions(&world),

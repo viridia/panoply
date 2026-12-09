@@ -19,7 +19,7 @@ use panoply_core::{
 use panoply_exemplar::{hover_cursor, OwnedAspects, DEFAULT_INTERACTION_CURSOR};
 use panoply_saga::SagaHost;
 
-use crate::{actor_control::PlayerActor, actor_physics::WALKABLE_NORMAL_Y, Pace, RouteTo};
+use crate::{actor_control::PlayerActor, actor_physics::WALKABLE_NORMAL_Y, Actor, Pace, RouteTo};
 
 /// How far from the camera a pointer's ray can hit something, in meters.
 const PICK_RANGE: f32 = 500.;
@@ -43,13 +43,14 @@ const WORLD_CURSOR: &str = "pointer";
 /// Each cursor's name, its image, and the pixel of the image that points. The interaction prompt
 /// shows the same image as its icon. Faery's other cursors wait in `artwork/cursors/`, each to move
 /// to `assets/cursors/` with the interaction that first names it.
-const CURSORS: [(&str, &str, (u16, u16)); 6] = [
+const CURSORS: [(&str, &str, (u16, u16)); 7] = [
     (WORLD_CURSOR, "cursors/pointer.png", (2, 2)),
     (DEFAULT_INTERACTION_CURSOR, "cursors/hand.png", (5, 2)),
     ("open-chest", "cursors/chest-open.png", (16, 12)),
     ("open-door", "cursors/door-open.png", (12, 16)),
     ("read", "cursors/read.png", (16, 15)),
     ("speak", "cursors/speak.png", (16, 12)),
+    ("attack", "cursors/sword.png", (12, 16)),
 ];
 
 /// The image of the cursor called `name`, or of the default interaction cursor when no cursor has
@@ -183,9 +184,10 @@ fn ground_point(
 }
 
 /// A picking backend. Casts each pointer's ray into the viewed realm's colliders, and reports the
-/// first thing it hits if that offers an interaction, so that nothing is picked through a wall. Its
-/// cursor is set here, on that entity alone, so it follows the entries offered at the moment. Actors
-/// stop the ray as walls do. The canopy is passed through (D39), and so are the editor's markers
+/// first thing it hits if that offers an interaction or is an actor other than the player's, which
+/// a click targets, so that nothing is picked through a wall. Its cursor is set here, on that
+/// entity alone, so it follows the entries offered at the moment; an actor that offers none shows
+/// the world's cursor. Actors stop the ray as walls do. The canopy is passed through (D39), and so are the editor's markers
 /// and whatever is hidden, such as cutaways (R15).
 /// Every ray also reports the backstop, with the point the ray first hits, if any, which a click
 /// on the backstop routes to.
@@ -194,7 +196,12 @@ pub(crate) fn pick_world(
     cameras: Query<&Camera, With<PrimaryCamera>>,
     viewpoint: Res<Viewpoint>,
     realms: Query<&RealmPhysics>,
-    interactions: Query<(&OwnedAspects, Option<&EntityCursor>)>,
+    pickable: Query<(
+        Option<&OwnedAspects>,
+        Option<&EntityCursor>,
+        Has<Actor>,
+        Has<PlayerActor>,
+    )>,
     cursors: Res<WorldCursors>,
     backstop: Single<Entity, With<WorldBackstop>>,
     visibility: Query<&InheritedVisibility>,
@@ -228,11 +235,14 @@ pub(crate) fn pick_world(
         let Some((target, distance, _)) = picked else {
             continue;
         };
-        let Ok((aspects, current)) = interactions.get(target) else {
+        let Ok((aspects, current, actor, player)) = pickable.get(target) else {
             continue;
         };
-        let Some(name) = hover_cursor(aspects, ecs, host, target) else {
-            continue;
+        let offered = aspects.and_then(|aspects| hover_cursor(aspects, ecs, host, target));
+        let name = match offered {
+            Some(name) => name,
+            None if actor && !player => WORLD_CURSOR.to_owned(),
+            None => continue,
         };
         let cursor = cursors.get(&name);
         if current != Some(cursor) {

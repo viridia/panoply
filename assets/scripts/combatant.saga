@@ -4,6 +4,7 @@
 aspect Combatant for Actor {
     interaction attack {
         caption: "Attack",
+        cursor: "attack",
         when: self.health.current > 0.0,
         perform: { damage(self, 5.0) },
     }

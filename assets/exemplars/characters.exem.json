@@ -831,7 +831,8 @@
       "Skin": "characters/kreekin.glb#Kreekin",
       "Colors": {
         "Chitin": "#cdf037"
-      }
+      },
+      "scripts::combatant::Combatant": {}
     },
     "extends": "#Proto.Monster"
   },
