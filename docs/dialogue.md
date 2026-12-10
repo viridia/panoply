@@ -195,17 +195,19 @@ growing upward, so neither moves with the other's height.
   scaled by a reading speed setting (`dialogue.reading_speed`, a divisor); a line with a voice file
   stays for the file's length instead. The time runs from when the line is given, the old line's
   fade, a short pause and the new one's fade included. Space or a click on the line skips it.
-- **Choosing.** Enter or a click on an option chooses it; Esc is the screen's way out. The options
-  take no input until their fade-in ends, and a key already down then is ignored, so a player
-  skipping lines quickly cannot choose an option by accident.
+- **Choosing.** Enter or a click on an option chooses it; Esc, or a click beside the screen, chooses
+  the last, the way out, as faery's Esc did. Space, the skip key, never chooses. The options take no
+  input until their fade-in ends, and a key already down then is ignored, so a player skipping lines
+  quickly cannot choose an option by accident. Before then Esc does not leave: while a line has
+  another after it, it is a guess at the skip key (below).
 - **Waiting.** With the options shown, the screen waits for the player: faery's 60-second timeout is
   dropped. Anything that interrupts the actor ends the conversation, through its scoped goal.
-- **Teaching the keys** without a line of prompts. A line other than the last carries a small
-  continue mark at the corner of its box, a ring around it filling as its reading time runs, which
-  is clicked to skip. Once the player has used the keyboard, it shows the skip key's glyph; the
-  options' focus highlight likewise appears at the first navigation key. Skipping and choosing are
-  actions of PAN33's mapper, so a glyph follows the player's binding, and the controls settings list
-  them all.
+- **Teaching the keys** without a line of prompts. Nothing on screen names the skip key until the
+  player presses a key they might take for it (Enter, Esc, or E, which opened the conversation)
+  while a line has another after it: then the prompt line, below the card, shows "[Space] Continue"
+  for 4 s, or until the reply's last line. The guess does nothing else. The options' focus highlight
+  likewise appears at the first navigation key (D170). Skipping and choosing are actions of PAN33's
+  mapper, so the prompt follows the player's binding, and the controls settings list them all.
 
 ## Exchanges
 

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D171.**
+**Next: D172.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1458,3 +1458,12 @@ never reused.
   editor's feathers widgets and text inputs keep their arrows. A dialog starts focus on its safe
   button (`DialogStart`), never its last. Rejected: focus always shown in game menus. Reversing it
   means a device setting read by the outline. (PAN175)
+- **D171** A conversation names its skip key only when the player guesses at it, as Breath of the
+  Wild keeps prompts off its dialogue until a press shows the player looking for one: Enter, Esc or
+  E while a line follows shows "[Space] Continue" on play's own prompt line, which a screen fills
+  through `ScreenPrompt` and the stack dialog leaves room for, rather than a mark and a timer ring
+  on the card, which crowded its art. Space is the conversation's for as long as it is open, so it
+  never chooses an option. Esc leaves only once the options take input, choosing the last; before,
+  it guesses, as a player pressing it mid-reply more likely wants the line gone than the
+  conversation. Rejected: the prompt from the first line; a prompt once the keyboard is used.
+  Reversing it means `hint_skip` setting the prompt for every line. (PAN120e)

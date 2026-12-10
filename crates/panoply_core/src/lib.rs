@@ -42,7 +42,9 @@ pub use viewpoint::{
     GotoLocation, PortalViewRegion, PortalViewRegions, Viewpoint, PORTAL_VIEW_HALF_SIZE,
     SIMULATION_HALF_SIZE,
 };
-pub use viewport::{GameViewNode, StackSlot, ViewOverlay, ViewportInset};
+pub use viewport::{
+    GameViewNode, ScreenPrompt, StackSlot, ViewOverlay, ViewportInset, PROMPT_HEIGHT, SLOT_GAP,
+};
 
 /// Marker which identifies the primary camera.
 #[derive(Component)]

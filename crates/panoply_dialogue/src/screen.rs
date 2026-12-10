@@ -1,25 +1,30 @@
 //! The conversation's screen, taking play's bottom stack: the line spoken on a speech card, which a
-//! click skips, and right of it, a moment after a reply's last line, the options, each a button,
-//! dimmed once chosen, a bare list until PAN120e. Escape and a click outside choose the way out.
+//! click skips, and right of it, a moment after a reply's last line, the options
+//! ([dialogue.md](../../../docs/dialogue.md), Screen): each its icon and caption, growing under the
+//! pointer, dimmed once chosen, the focus ring on its icon. They fade in, and take no input until
+//! they have. Escape and a click outside then choose the way out, the last option.
 
 use bevy::{
-    input_focus::{FocusCause, InputFocus},
+    input_focus::{
+        tab_navigation::TabIndex, FocusCause, InputFocus, InputFocusVisible, IsFocused,
+        IsFocusedHelper,
+    },
     prelude::*,
     scene::{bsn, bsn_list, on, Scene, SceneList},
-    ui_widgets::{Activate, RequestClose},
+    ui::{auto_directional_navigation::AutoDirectionalNavigation, InteractionDisabled},
+    ui_widgets::{Activate, Button, RequestClose},
 };
 use panoply_actors::Actor;
-use panoply_core::GameScreen;
+use panoply_core::{GameScreen, GAME_UI_FONT};
 use panoply_exemplar::Exemplar;
 use panoply_game_ui::{
-    speech_card, styles::StackDialogStyle, CloseDialogExt, DialogButton, ScreenDialog, SpeechCard,
-    SpokenLine,
+    speech_card, styles::StackDialogStyle, CloseDialogExt, ScreenDialog, SpeechCard, SpokenLine,
 };
 use panoply_saga::SagaHost;
 
 use crate::{
-    choose, choose_exit, pacing::ReadingClock, ConversationChanged, ConversationEnded,
-    OpenConversation,
+    choose, choose_exit, format::icon_path, pacing::ReadingClock, ConversationChanged,
+    ConversationEnded, OpenConversation,
 };
 
 /// The dialog's root.
@@ -35,6 +40,8 @@ pub struct ConversationContents {
     built: bool,
     /// The seconds still to wait, once the card shows its line in full, before the options show.
     options_in: Option<f32>,
+    /// The options' alpha while they fade in, from 0 to 1; none once they have, or before.
+    fade: Option<f32>,
 }
 
 /// The card the speaker's lines show on, which stays while the conversation changes, so a line
@@ -43,18 +50,53 @@ pub struct ConversationContents {
 #[reflect(Component, Default)]
 pub struct ConversationCard;
 
-/// The button of the option listed at this index.
+/// An option's row, listed at `index`.
 #[derive(Component, Default, Clone, Copy, Reflect)]
 #[reflect(Component, Default)]
-pub struct OptionButton(pub usize);
+pub struct OptionButton {
+    pub index: usize,
+    /// Chosen before, so shown dimmed.
+    pub chosen: bool,
+}
 
-/// A chosen option's fill, darker than a button's.
-const CHOSEN_FILL: Color = Color::srgb(0.1, 0.18, 0.15);
+/// A part of an option's row, coloured by the fade and by whether the option was chosen.
+#[derive(Component, Clone, Copy, PartialEq, Reflect)]
+#[reflect(Component)]
+enum OptionPart {
+    Icon,
+    Caption,
+}
+
+/// An option's growth under the pointer.
+#[derive(Component, Default, Clone, Copy, Reflect)]
+#[reflect(Component, Default)]
+struct OptionGrowth {
+    hovered: bool,
+    /// From 1 to [`HOVER_SCALE`].
+    scale: f32,
+}
+
 /// Between the card and the options.
 const CARD_GAP: f32 = 24.;
 /// How long the options wait after a reply's last line has faded in, in seconds, so the line is
 /// read before the choice.
 const OPTIONS_DELAY: f32 = 0.5;
+/// How long the options take to fade in, in seconds, as a line does.
+const FADE_SECS: f32 = 0.2;
+
+const ICON_SIZE: f32 = 26.;
+const ICON_GAP: f32 = 8.;
+const CAPTION_SIZE: f32 = 20.;
+/// A pale green-white, as faery's, and greyer once chosen.
+const CAPTION_COLOR: Color = Color::srgb(0.93, 0.96, 0.88);
+const CHOSEN_CAPTION_COLOR: Color = Color::srgb(0.62, 0.68, 0.6);
+const CHOSEN_ICON_ALPHA: f32 = 0.6;
+const SHADOW_COLOR: Color = Color::srgba(0., 0., 0., 0.75);
+const SHADOW_OFFSET: Vec2 = Vec2::new(0., 2.);
+const FOCUS_COLOR: Color = Color::WHITE;
+/// An option's scale under the pointer, and how fast it grows to it, in scale per second.
+const HOVER_SCALE: f32 = 1.08;
+const GROWTH_RATE: f32 = 0.8;
 
 pub(crate) struct ConversationScreenPlugin;
 
@@ -64,9 +106,15 @@ impl Plugin for ConversationScreenPlugin {
             .register_type::<ConversationContents>()
             .register_type::<ConversationCard>()
             .register_type::<OptionButton>()
+            .register_type::<OptionPart>()
+            .register_type::<OptionGrowth>()
             .add_observer(conversation_changed)
             .add_observer(conversation_ended)
-            .add_systems(Update, (build_contents, show_options).chain());
+            .add_systems(
+                Update,
+                (build_contents, show_options, fade_options, grow_options).chain(),
+            )
+            .add_systems(PostUpdate, show_option_focus.run_if(option_focus_changed));
     }
 }
 
@@ -139,7 +187,7 @@ fn contents() -> impl SceneList {
 }
 
 /// Puts the line spoken on the card and empties the column, which, with a reply's last line, waits
-/// to show the options. Focus goes back to the dialog, since the button that had it, as the one
+/// to show the options. Focus goes back to the dialog, since the option that had it, as the one
 /// just clicked, goes with the old contents, and Escape reaches the dialog only from what has
 /// focus inside it.
 fn build_contents(
@@ -161,6 +209,7 @@ fn build_contents(
         }
         built.built = true;
         built.options_in = open.at_last_line().then_some(OPTIONS_DELAY);
+        built.fade = None;
         if let Ok(dialog) = dialogs.single() {
             focus.set(dialog, FocusCause::Navigated);
         }
@@ -179,13 +228,14 @@ fn build_contents(
     }
 }
 
-/// Fills the column with a button per option, once the card shows the reply's last line in full
-/// and the delay after it has passed.
+/// Fills the column with a row per option, once the card shows the reply's last line in full and
+/// the delay after it has passed. The rows start transparent and disabled, for the fade.
 fn show_options(
     mut contents: Query<(Entity, &mut ConversationContents)>,
     cards: Query<&SpeechCard, With<ConversationCard>>,
     open: Option<Res<OpenConversation>>,
     time: Res<Time<Real>>,
+    asset_server: Res<AssetServer>,
     mut commands: Commands,
 ) {
     let Some(open) = open else {
@@ -203,30 +253,218 @@ fn show_options(
             continue;
         }
         built.options_in = None;
+        built.fade = Some(0.);
         for (index, shown) in open.options.iter().enumerate() {
             let caption = shown.option.caption.clone().unwrap_or_default();
-            let button = commands.spawn_scene(option_button(caption, index)).id();
-            // Named by place, for plans to click.
+            let icon = asset_server.load(icon_path(&shown.option.icon));
             commands
-                .entity(button)
-                .insert((ChildOf(entity), Name::new(format!("Option{index}"))));
-            if shown.chosen {
-                commands.entity(button).insert(BackgroundColor(CHOSEN_FILL));
+                .spawn((
+                    // Named by place, for plans to click.
+                    Name::new(format!("Option{index}")),
+                    ChildOf(entity),
+                    Node {
+                        align_items: AlignItems::Center,
+                        column_gap: px(ICON_GAP),
+                        ..default()
+                    },
+                    OptionButton {
+                        index,
+                        chosen: shown.chosen,
+                    },
+                    Button,
+                    InteractionDisabled,
+                    TabIndex(0),
+                    AutoDirectionalNavigation::default(),
+                    OptionGrowth {
+                        hovered: false,
+                        scale: 1.,
+                    },
+                    UiTransform::IDENTITY,
+                ))
+                .observe(option_chosen)
+                .observe(option_over)
+                .observe(option_out)
+                .with_children(|row| {
+                    row.spawn((
+                        ImageNode::new(icon).with_color(Color::NONE),
+                        Node {
+                            width: px(ICON_SIZE),
+                            height: px(ICON_SIZE),
+                            flex_shrink: 0.,
+                            border_radius: BorderRadius::MAX,
+                            ..default()
+                        },
+                        // Colourless until focus shows, so showing it changes a colour, not the
+                        // archetype.
+                        Outline {
+                            width: px(2),
+                            offset: px(1),
+                            color: Color::NONE,
+                        },
+                        OptionPart::Icon,
+                        Pickable::IGNORE,
+                    ));
+                    row.spawn((
+                        Text(caption),
+                        TextFont {
+                            font: FontSource::Family(GAME_UI_FONT.into()),
+                            font_size: FontSize::Px(CAPTION_SIZE),
+                            ..default()
+                        },
+                        TextColor(Color::NONE),
+                        TextShadow {
+                            offset: SHADOW_OFFSET,
+                            color: Color::NONE,
+                        },
+                        OptionPart::Caption,
+                        Pickable::IGNORE,
+                    ));
+                });
+        }
+    }
+}
+
+/// Fades the options in, then lets them take input, focus on the first.
+fn fade_options(
+    mut contents: Query<(&mut ConversationContents, &Children)>,
+    buttons: Query<(Entity, &OptionButton, &Children)>,
+    mut parts: Query<(
+        &OptionPart,
+        Option<&mut ImageNode>,
+        Option<&mut TextColor>,
+        Option<&mut TextShadow>,
+    )>,
+    time: Res<Time<Real>>,
+    mut focus: ResMut<InputFocus>,
+    mut commands: Commands,
+) {
+    for (mut built, rows) in &mut contents {
+        let Some(alpha) = built.fade.as_mut() else {
+            continue;
+        };
+        *alpha = (*alpha + time.delta_secs() / FADE_SECS).min(1.);
+        let alpha = *alpha;
+        for (row, button, row_parts) in rows.iter().filter_map(|row| buttons.get(row).ok()) {
+            for &part in row_parts {
+                let Ok((part, image, color, shadow)) = parts.get_mut(part) else {
+                    continue;
+                };
+                match part {
+                    OptionPart::Icon => {
+                        if let Some(mut image) = image {
+                            let base = if button.chosen { CHOSEN_ICON_ALPHA } else { 1. };
+                            image.color = Color::WHITE.with_alpha(base * alpha);
+                        }
+                    }
+                    OptionPart::Caption => {
+                        if let Some(mut color) = color {
+                            let base = if button.chosen {
+                                CHOSEN_CAPTION_COLOR
+                            } else {
+                                CAPTION_COLOR
+                            };
+                            color.0 = base.with_alpha(alpha);
+                        }
+                        // At the cube, as the card's, so it does not show through the glyphs.
+                        if let Some(mut shadow) = shadow {
+                            shadow.color =
+                                SHADOW_COLOR.with_alpha(SHADOW_COLOR.alpha() * alpha.powi(3));
+                        }
+                    }
+                }
+            }
+            if alpha == 1. {
+                commands.entity(row).remove::<InteractionDisabled>();
+                if button.index == 0 {
+                    focus.set(row, FocusCause::Navigated);
+                }
+            }
+        }
+        if alpha == 1. {
+            built.fade = None;
+        }
+    }
+}
+
+fn option_over(mut over: On<PointerOver>, mut growths: Query<&mut OptionGrowth>) {
+    if let Ok(mut growth) = growths.get_mut(over.event_target()) {
+        over.propagate(false);
+        growth.hovered = true;
+    }
+}
+
+fn option_out(mut out: On<PointerOut>, mut growths: Query<&mut OptionGrowth>) {
+    if let Ok(mut growth) = growths.get_mut(out.event_target()) {
+        out.propagate(false);
+        growth.hovered = false;
+    }
+}
+
+/// Grows an option under the pointer and shrinks it back after, from its left edge, as a
+/// `UiTransform` scales about the centre.
+fn grow_options(
+    mut options: Query<(&mut OptionGrowth, &mut UiTransform, &ComputedNode)>,
+    time: Res<Time<Real>>,
+) {
+    let step = time.delta_secs() * GROWTH_RATE;
+    for (mut growth, mut transform, node) in &mut options {
+        let target = if growth.hovered { HOVER_SCALE } else { 1. };
+        if growth.scale == target {
+            continue;
+        }
+        growth.scale = match growth.scale < target {
+            true => (growth.scale + step).min(target),
+            false => (growth.scale - step).max(target),
+        };
+        let width = node.size.x * node.inverse_scale_factor;
+        *transform = UiTransform {
+            translation: Val2::px(width * (growth.scale - 1.) / 2., 0.),
+            scale: Vec2::splat(growth.scale),
+            ..UiTransform::IDENTITY
+        };
+    }
+}
+
+/// Draws the ring on the icon of the option focus is visible on, and clears the others'.
+fn show_option_focus(
+    helper: IsFocusedHelper,
+    buttons: Query<(Entity, &Children), With<OptionButton>>,
+    mut icons: Query<(&OptionPart, &mut Outline)>,
+) {
+    for (button, parts) in &buttons {
+        let color = if helper.is_focus_visible(button) {
+            FOCUS_COLOR
+        } else {
+            Color::NONE
+        };
+        for &part in parts {
+            let Ok((part, mut outline)) = icons.get_mut(part) else {
+                continue;
+            };
+            if *part == OptionPart::Icon && outline.color != color {
+                outline.color = color;
             }
         }
     }
 }
 
-fn option_button(caption: String, index: usize) -> impl Scene {
-    bsn! {
-        @DialogButton { @caption: caption }
-        OptionButton(index)
-        on(option_chosen)
-    }
+/// Whether the rings may need redrawing.
+fn option_focus_changed(
+    focus: Res<InputFocus>,
+    visible: Res<InputFocusVisible>,
+    added: Query<(), Added<OptionButton>>,
+) -> bool {
+    focus.is_changed() || visible.is_changed() || !added.is_empty()
 }
 
-fn option_chosen(activate: On<Activate>, buttons: Query<&OptionButton>, mut commands: Commands) {
-    let Ok(&OptionButton(index)) = buttons.get(activate.event_target()) else {
+/// Chooses the option, unless it is still fading in: the gamepad's south button activates what has
+/// focus without asking the button.
+fn option_chosen(
+    activate: On<Activate>,
+    buttons: Query<&OptionButton, Without<InteractionDisabled>>,
+    mut commands: Commands,
+) {
+    let Ok(&OptionButton { index, .. }) = buttons.get(activate.event_target()) else {
         return;
     };
     commands.queue(move |world: &mut World| {
@@ -243,8 +481,17 @@ fn card_clicked(mut click: On<PointerClick>, mut clock: ResMut<ReadingClock>) {
     }
 }
 
-/// Escape or a click outside chooses the way out, which a set's option may have taken.
-fn close_requested(_close: On<RequestClose>, mut commands: Commands) {
+/// Escape or a click outside chooses the way out, the last option, which a set's option may have
+/// taken; only once the options take input, as choosing one does. While a line has another after
+/// it, Escape never gets here: it is a guess at the skip key (`SkipGuesses`).
+fn close_requested(
+    _close: On<RequestClose>,
+    options: Query<(), (With<OptionButton>, Without<InteractionDisabled>)>,
+    mut commands: Commands,
+) {
+    if options.is_empty() {
+        return;
+    }
     commands.queue(|world: &mut World| {
         let host = world.resource::<SagaHost>().clone();
         choose_exit(world, host.get());

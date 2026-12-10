@@ -5,7 +5,8 @@ use bevy::prelude::*;
 use bevy_action_map::prelude::*;
 use panoply_core::{
     realm_physics::{collision_groups, group_filter},
-    GameScreen, OwnedColliders, RealmPhysics, StackSlot, ToBevy, ToRapier, GAME_UI_FONT,
+    GameScreen, OwnedColliders, RealmPhysics, ScreenPrompt, StackSlot, ToBevy, ToRapier,
+    GAME_UI_FONT, PROMPT_HEIGHT,
 };
 use panoply_exemplar::{
     first_enabled, OwnedAspects, ScriptedInteraction, DEFAULT_INTERACTION_CURSOR,
@@ -55,6 +56,7 @@ pub(crate) struct InteractionKey(Option<String>);
 
 /// The row showing the probed interaction, hidden when there is none: its icon, a keycap, when the
 /// interaction's control is bound, then the caption. It sits in the bottom stack's prompt slot.
+/// While a screen is open it shows the screen's [`ScreenPrompt`], with no icon, or nothing.
 #[derive(Component)]
 pub(crate) struct InteractionPrompt;
 
@@ -208,9 +210,9 @@ pub(crate) fn spawn_interaction_prompt(mut commands: Commands, asset_server: Res
         InteractionPrompt,
         StackSlot::Prompt,
         Visibility::Hidden,
-        // As tall as the keycap with or without it, so its slot keeps its height.
+        // As tall as the slot with or without the keycap, so its slot keeps its height.
         Node {
-            min_height: Val::Px(KEYCAP_SIZE),
+            min_height: Val::Px(PROMPT_HEIGHT),
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             column_gap: Val::Px(4.),
@@ -276,16 +278,17 @@ pub(crate) fn spawn_interaction_prompt(mut commands: Commands, asset_server: Res
     ));
 }
 
-/// Shows the probed interaction's prompt, hidden while a screen is open, as the probe is paused
-/// then and the screen covers what it found.
+/// Shows the probed interaction's prompt; while a screen is open, the screen's [`ScreenPrompt`]
+/// instead, if it has one, as the probe is paused then and the screen covers what it found.
 pub(crate) fn update_interaction_prompt(
     probed: Res<ProbedInteraction>,
     key: Res<InteractionKey>,
+    screen_prompt: Option<Res<ScreenPrompt>>,
     screen: Option<Res<State<GameScreen>>>,
     mut prompt: Single<&mut Visibility, With<InteractionPrompt>>,
-    mut icon: Single<&mut ImageNode, With<InteractionPromptIcon>>,
+    mut icon: Single<(&mut ImageNode, &mut Node), With<InteractionPromptIcon>>,
     asset_server: Res<AssetServer>,
-    mut keycap: Single<&mut Node, With<InteractionPromptKeycap>>,
+    mut keycap: Single<&mut Node, (With<InteractionPromptKeycap>, Without<InteractionPromptIcon>)>,
     mut key_text: Single<&mut Text, With<InteractionPromptKey>>,
     mut caption: Single<
         &mut Text,
@@ -294,33 +297,55 @@ pub(crate) fn update_interaction_prompt(
             Without<InteractionPromptKey>,
         ),
     >,
+    mut had_screen_prompt: Local<bool>,
 ) {
     let screen_changed = screen.as_ref().is_some_and(|screen| screen.is_changed());
-    if !probed.is_changed() && !key.is_changed() && !screen_changed {
+    let screen_prompt_changed = match &screen_prompt {
+        Some(prompt) => prompt.is_changed(),
+        None => *had_screen_prompt,
+    };
+    *had_screen_prompt = screen_prompt.is_some();
+    if !probed.is_changed() && !key.is_changed() && !screen_changed && !screen_prompt_changed {
         return;
     }
     let screen_open = screen.is_some_and(|screen| *screen.get() != GameScreen::None);
-    **prompt = match probed.0 {
-        Some(_) if !screen_open => Visibility::Inherited,
-        _ => Visibility::Hidden,
+    // The key, the caption and the icon, if any, of what the row shows.
+    let shown = match (screen_open, &probed.0, &screen_prompt) {
+        (false, Some(found), _) => {
+            let cursor = found
+                .interaction
+                .cursor()
+                .unwrap_or(DEFAULT_INTERACTION_CURSOR);
+            Some((
+                key.0.clone(),
+                found.interaction.caption().to_owned(),
+                Some(cursor),
+            ))
+        }
+        (true, _, Some(screen_prompt)) => Some((
+            screen_prompt.key.clone(),
+            screen_prompt.caption.clone(),
+            None,
+        )),
+        _ => None,
     };
-    if let Some(found) = &probed.0 {
-        let cursor = found
-            .interaction
-            .cursor()
-            .unwrap_or(DEFAULT_INTERACTION_CURSOR);
-        icon.image = asset_server.load(cursor_image(cursor));
+    **prompt = match shown {
+        Some(_) => Visibility::Inherited,
+        None => Visibility::Hidden,
+    };
+    let (shown_key, shown_caption, cursor) = shown.unwrap_or_default();
+    let (icon_image, icon_node) = &mut *icon;
+    match cursor {
+        Some(cursor) => {
+            icon_image.image = asset_server.load(cursor_image(cursor));
+            icon_node.display = Display::Flex;
+        }
+        None => icon_node.display = Display::None,
     }
-    key_text.0 = match (&probed.0, &key.0) {
-        (Some(_), Some(key)) => key.clone(),
-        _ => String::new(),
-    };
+    key_text.0 = shown_key.unwrap_or_default();
     keycap.display = match key_text.0.is_empty() {
         true => Display::None,
         false => Display::Flex,
     };
-    caption.0 = probed
-        .0
-        .as_ref()
-        .map_or_else(String::new, |found| found.interaction.caption().to_owned());
+    caption.0 = shown_caption;
 }

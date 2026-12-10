@@ -8,15 +8,13 @@ use bevy::{
     prelude::*,
     scene::{bsn, Scene},
 };
-use panoply_core::{StackSlot, ViewOverlay};
+use panoply_core::{StackSlot, ViewOverlay, SLOT_GAP};
 
 use crate::speech::speech_card;
 
 /// From the bottom of the game's view to the stack, and from its sides, in logical pixels.
 pub(crate) const STACK_BOTTOM: f32 = 24.;
 pub(crate) const STACK_SIDE: f32 = 32.;
-/// Between the slots.
-const SLOT_GAP: f32 = 4.;
 /// A remark's card at its widest, as a share of the stack's width.
 const REMARK_WIDTH: f32 = 70.;
 

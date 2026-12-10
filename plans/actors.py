@@ -131,6 +131,7 @@ GUARD_CORNERS = [[5.5, 0.02, 6.5], [10.5, 0.1, 6.5], [10.5, 0.1, 2.5], [5.5, 0.1
 ROUTE_TO = "panoply_actors::actor_route::RouteTo"
 TALK = "panoply_actors::talk::Talk"
 SPEECH_CARD = "panoply_game_ui::speech::SpeechCard"
+INTERACTION_DISABLED = "bevy_ui::interaction_states::InteractionDisabled"
 TURN_TO = "panoply_actors::actor_travel::TurnTo"
 # The goal lab's path stage, in precinct (0, 3): `lab.path.actor` where it is placed, in a fenced
 # pen, the door in the pen's west fence, the last point of `lab.path.square`, by
@@ -1243,18 +1244,37 @@ def wait_spoken(driver, text):
     )
 
 
+def wait_enabled(driver, selector):
+    """Waits until the option `selector` names has faded in and takes input."""
+    driver.wait(
+        lambda: (component(driver, selector, INTERACTION_DISABLED) is None, "disabled"),
+        f"{selector} to take input",
+    )
+
+
+def prompt_shown(driver):
+    """The prompt line as `prompt` gives it, or None while it is hidden."""
+    if driver.get("InteractionPrompt", VISIBILITY) == "Hidden":
+        return None
+    return prompt(driver)
+
+
 def check_guard_talks(driver):
     """Facing the test guardsman as play starts, the prompt offers Talk, and E asks him: he stops
     his patrol and the conversation opens on his greeting and `@start`'s options with the way out
-    last. A click on the first option goes to `bumbee`: its two lines are spoken in turn, the
-    first leaving as its reading time runs out, the options only with the second. `bumbee`'s
-    first option goes back to `@start` on four lines, skipped by Space, a click on the card and
-    Space. Opening, the conversation targets him. Escape takes the way out: the screen closes,
-    he is no longer asked, and he walks on, still the target, until the next Escape, which lets go
-    of him rather than opening the system menu.
+    last. A click on the options as they fade in, and Space once they have, choose nothing. A
+    click on the first option goes to `bumbee`: its two lines are spoken in turn, the first
+    leaving as its reading time runs out, the options only with the second. `bumbee`'s first
+    option goes back to `@start` on four lines: on the first, the prompt line is empty until
+    Escape, a guess at the skip key, shows "[Space] Continue" without skipping or leaving; then
+    Space, a click on the card and Space skip, and at the last line the prompt goes. Opening, the
+    conversation targets him. With the options shown, Escape takes the way out: the screen closes, he is no longer asked, and he walks
+    on, still the target, until the next Escape, which lets go of him rather than opening the
+    system menu.
     The controller's rules are checked by `cargo test`. Checked by eye in `conversation.png`: at
     the bottom of the view, his greeting on the speech card, "Guardsman:" before it, and right of
-    it four buttons, Goodbye last."""
+    it four options, each a green icon, a question mark but on Goodbye's exclamation mark, and
+    its caption. In `conversation_line.png`, "[Space] Continue" below the card."""
     guard = "Actor:playground.guard.test"
     # A metre south of where he stands, facing him (-z).
     at = [GUARD[0], GUARD[1] + 0.2, GUARD[2] + 1.0]
@@ -1277,6 +1297,15 @@ def check_guard_talks(driver):
     for index in range(4):
         driver.present(f"Option{index}")
     driver.absent("Option4")
+    # Fading in, the options take no click.
+    driver.click("Option0")
+    driver.frames(3)
+    driver.present("Option0", {"frames": 0})
+    wait_enabled(driver, "Option0")
+    # Space skips lines, and never chooses an option.
+    driver.key("Space")
+    driver.frames(3)
+    driver.present("Option0", {"frames": 0})
     driver.screenshot("conversation")
     driver.click("Option0")
     driver.absent("Option0")
@@ -1285,9 +1314,24 @@ def check_guard_talks(driver):
     driver.present("Option1", {"seconds": 6})
     driver.absent("Option2")
     assert spoken(driver) == "It's the high point of the year around here.", spoken(driver)
+    wait_enabled(driver, "Option0")
     driver.click("Option0")
     driver.absent("Option0")
-    wait_spoken(driver, "You've never heard of bumbees? You must really not be from around here.")
+    first = "You've never heard of bumbees? You must really not be from around here."
+    wait_spoken(driver, first)
+    # Nothing prompts the skip until a key the player might take for it: Escape shows the skip key
+    # on the prompt line, and neither skips the line nor leaves.
+    assert prompt_shown(driver) is None, f"prompt {prompt_shown(driver)!r} before a guess"
+    driver.key("Escape")
+    driver.wait(
+        lambda: (prompt_shown(driver) == "[Space] Continue", lambda: prompt_shown(driver)),
+        "the skip key's prompt",
+    )
+    assert spoken(driver) == first, f"Escape skipped to {spoken(driver)!r}"
+    driver.present("Conversation", {"frames": 0})
+    # The card shows the line in full, past the old line's fade and the pause.
+    driver.expect("ConversationCard", SPEECH_CARD, {"alpha": 1.0})
+    driver.screenshot("conversation_line")
     driver.key("Space")
     wait_spoken(driver, "Anyway, a bumbee is a kind of vegetable that grows around here.")
     driver.click("ConversationCard")
@@ -1298,7 +1342,12 @@ def check_guard_talks(driver):
     )
     driver.key("Space")
     wait_spoken(driver, "Anyway, you'll find out about it soon enough.")
+    driver.wait(
+        lambda: (prompt_shown(driver) is None, lambda: prompt_shown(driver)),
+        "the prompt to go at the last line",
+    )
     driver.present("Option3")
+    wait_enabled(driver, "Option3")
     driver.key("Escape")
     driver.absent("Conversation")
     driver.expect(guard, TALK, {"asked": False})

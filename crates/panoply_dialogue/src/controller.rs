@@ -10,7 +10,7 @@ use panoply_core::ScreenExempt;
 use panoply_saga::HostState;
 
 use crate::{
-    format::{Next, OptionIcon, END, EXIT, START},
+    format::{Next, DEFAULT_ICON, END, EXIT, START},
     DialogueOption, DialogueSet, Dialogues,
 };
 
@@ -74,7 +74,7 @@ fn way_out() -> DialogueOption {
         when: None,
         effect: None,
         next: Next::End,
-        icon: OptionIcon::Say,
+        icon: DEFAULT_ICON.into(),
         topic: None,
         note: None,
         id: Some(EXIT.into()),

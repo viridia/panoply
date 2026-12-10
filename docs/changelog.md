@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN120e** Dialogue options show their icons and fade in; Enter mid-reply shows the skip key.
 - **PAN175** Menus answer the arrows, d-pad and pad; focus starts on the safe button, shown by keys.
 - **PAN163c** Portraits are lit from the screen's middle, as their halos are; hair keeps its shine.
 - **PAN120g** The player's and the target's portraits in play; the selected actor's in scenery mode.

@@ -947,14 +947,6 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   its checks, the `Exchange` goal, the speech floor held by an exchange for its cast rather than by
   one actor, the cast's Voice lanes taken and their bodies left alone, earshot, and the early end.
   Proved on two guards at Tambry's gate; the party's scheduler is X193.
-- **PAN120e Options.** [dialogue.md](dialogue.md)'s options in place of PAN120a's bare list: a
-  column right of the card, each with its icon, named by `icon:` and loaded from
-  `assets/dialogue/icons/` (`ask` and `say` from `opt-ask.svg` and `opt-excl.svg` in
-  `artwork/icons/dialogue/`), growing under the pointer, dimmed once chosen, the focus ring on its
-  icon; Enter or a click chooses, Esc leaves. The options take no input until their fade-in ends
-  ([dialogue.md](dialogue.md), Choosing). A line other than the last carries the continue mark and
-  its ring on the card, then the skip key's glyph once the player has used the keyboard
-  (dialogue.md, Teaching the keys).
 - **PAN163a Portrait look.** Spans several sessions, each landing its values in its own commit and
   weighing each change against the choices already made. The author tunes `PortraitStyle` (lights,
   ambient, band, rim, hair shine, grading) in the inspector, on play's portraits and the Show

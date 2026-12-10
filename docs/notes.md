@@ -304,3 +304,7 @@ calls for work becomes an issue in [issues.md](issues.md).
   layers: 0.3 ms off the baseline above (2026-12-07). An upstream filter in
   `build_directional_light_cascades` would do the same
   ([bevy#26867](https://github.com/bevyengine/bevy/issues/26867)).
+- Dialogue icon recipe (2026-12-10): `assets/dialogue/icons/<name>.png` are faery's option icons in
+  `artwork/icons/dialogue/`, 25 px SVGs, rasterized at 64 px for the hover's growth on a 2× display:
+  `rsvg-convert -w 64 -h 64 -o assets/dialogue/icons/ask.png artwork/icons/dialogue/opt-ask.svg`
+  (`say` is `opt-excl.svg`).

@@ -22,12 +22,20 @@ pub enum Next {
     End,
 }
 
-/// The icon shown beside an option.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum OptionIcon {
-    #[default]
-    Say,
-    Ask,
+/// The icon an option shows when its `icon:` names none.
+pub const DEFAULT_ICON: &str = "say";
+
+/// Whether `name` can name an icon: a file's stem, without a folder or an extension.
+fn is_icon_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+/// The asset path of the icon named `name`.
+pub fn icon_path(name: &str) -> String {
+    format!("dialogue/icons/{name}.png")
 }
 
 /// A formula or effect as written, and where in the file it starts.
@@ -49,7 +57,8 @@ pub struct ParsedOption {
     pub when: Option<Source>,
     pub effect: Option<Source>,
     pub next: Next,
-    pub icon: OptionIcon,
+    /// The name of its icon, a file in `assets/dialogue/icons/`.
+    pub icon: String,
     pub topic: Option<String>,
     pub note: Option<String>,
     pub id: Option<String>,
@@ -318,7 +327,7 @@ impl Reader<'_> {
             when: None,
             effect: None,
             next: Next::State(START.into()),
-            icon: OptionIcon::Say,
+            icon: DEFAULT_ICON.into(),
             topic: None,
             note: None,
             id: None,
@@ -421,15 +430,11 @@ impl Reader<'_> {
                     option.id = Some(value.to_owned());
                     None
                 }
-                ("icon", Some("ask")) => {
-                    option.icon = OptionIcon::Ask;
+                ("icon", Some(value)) if is_icon_name(value) => {
+                    option.icon = value.to_owned();
                     None
                 }
-                ("icon", Some("say")) => {
-                    option.icon = OptionIcon::Say;
-                    None
-                }
-                ("icon", Some(value)) => Some(format!("Unknown icon: {value}")),
+                ("icon", Some(value)) => Some(format!("Not an icon's name: {value}")),
                 ("next", Some(value)) => match next(value) {
                     Ok(next) => {
                         option.next = next;
@@ -687,7 +692,8 @@ next: lunch
             ask.caption.as_deref(),
             Some("What do you mean by \u{201c}expeditioners\u{201d}?")
         );
-        assert_eq!(ask.icon, OptionIcon::Ask);
+        assert_eq!(ask.icon, "ask");
+        assert_eq!(start.options[1].icon, DEFAULT_ICON);
         // A soft break inside a paragraph is a space; the line is the paragraph.
         assert_eq!(
             ask.reply[1],
@@ -753,6 +759,10 @@ next: lunch
             (
                 "# A {#A}\n\n## @start\n\n> Hi.\n\n```\ncolour: red\n```\n",
                 "8:1 Unknown property: colour",
+            ),
+            (
+                "# A {#A}\n\n## @start\n\n> Hi.\n\n```\nicon: ../ask\n```\n",
+                "8:1 Not an icon's name: ../ask",
             ),
             (
                 "# A {#A}\n\n## @start\n\n> Hi.\n\n`if alert`\n\nHello.\n",

@@ -798,4 +798,5 @@ dropped, not deferred. Numbers are never reused.
   with a skill-gated option.
 - **X201** The game's menus from the gamepad alone: Start opens the system menu and East closes a
   dialog, as Escape does. A dialog the pad opens then shows focus at once, not at the first d-pad
-  press (D170). *Gate:* the first chunk that binds play to the gamepad.
+  press (D170). A conversation's skip on the pad, and the pad's guesses at it (D171). *Gate:* the
+  first chunk that binds play to the gamepad.

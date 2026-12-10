@@ -9,6 +9,7 @@ Something I can do for you?
 > You mentioned a festival?
 
 ```
+icon: ask
 next: bumbee
 ```
 
@@ -18,9 +19,17 @@ It's the high point of the year around here.
 
 > Who is the Alcaldesa?
 
+```
+icon: ask
+```
+
 She's the elected leader of our town.
 
 > Where can I find the Alcaldesa?
+
+```
+icon: ask
+```
 
 Well, her house is the big one on the left -- you can't miss it.
 
@@ -31,6 +40,7 @@ However, I think right now she might be at Ivy's, organizing the festival.
 > What's a bumbee?
 
 ```
+icon: ask
 next: @start
 ```
 

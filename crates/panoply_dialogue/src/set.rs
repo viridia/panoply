@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use bevy::{
-    asset::{io::Reader, AssetLoader, LoadContext},
+    asset::{io::Reader, AssetLoader, AssetPath, LoadContext},
     prelude::*,
 };
 use panoply_saga::{
@@ -13,7 +13,7 @@ use panoply_saga::{
 };
 use thiserror::Error;
 
-use crate::format::{self, line_column, Next, OptionIcon, ParsedOption, ParsedSet, Source};
+use crate::format::{self, icon_path, line_column, Next, ParsedOption, ParsedSet, Source};
 
 /// A file of dialogue sets, each a labeled asset of it.
 #[derive(Asset, TypePath, Debug, Default)]
@@ -36,6 +36,18 @@ impl DialogueSet {
     pub fn state(&self, name: &str) -> Option<&DialogueState> {
         self.states.iter().find(|state| state.name == name)
     }
+
+    /// The names of the icons its options show, each once.
+    fn icons(&self) -> Vec<String> {
+        let mut icons: Vec<String> = Vec::new();
+        let options = self.states.iter().flat_map(|state| &state.options);
+        for option in options.filter(|option| option.caption.is_some()) {
+            if !icons.contains(&option.icon) {
+                icons.push(option.icon.clone());
+            }
+        }
+        icons
+    }
 }
 
 pub struct DialogueState {
@@ -54,7 +66,8 @@ pub struct DialogueOption {
     /// Run as it is chosen, before its reply, with the speaker as `self` (D162).
     pub effect: Option<Arc<ScriptModule>>,
     pub next: Next,
-    pub icon: OptionIcon,
+    /// The name of its icon, a file in `assets/dialogue/icons/`.
+    pub icon: String,
     pub topic: Option<String>,
     pub note: Option<String>,
     pub id: Option<String>,
@@ -113,7 +126,22 @@ impl AssetLoader for DialogueLoader {
         let text = String::from_utf8(bytes)?;
         let path = load_context.path().to_string();
         let mut file = DialogueFile::default();
-        for (label, set) in read_sets(&path, &text, self.host.get()).await {
+        let mut missing = Vec::new();
+        'sets: for (label, set) in read_sets(&path, &text, self.host.get()).await {
+            for icon in set.icons() {
+                if missing.contains(&icon) {
+                    continue 'sets;
+                }
+                let icon_file = AssetPath::from(icon_path(&icon));
+                if load_context.read_asset(icon_file).await.is_err() {
+                    error!(
+                        "{path}#{label}: `icon: {icon}` names no file in assets/dialogue/icons/; \
+                        the set is not loaded"
+                    );
+                    missing.push(icon);
+                    continue 'sets;
+                }
+            }
             file.sets.push(load_context.add_labeled_asset(label, set));
         }
         Ok(file)
