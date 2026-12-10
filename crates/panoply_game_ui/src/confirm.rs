@@ -1,4 +1,5 @@
-//! The generic confirmation: a question, a button that cancels and one that confirms.
+//! The generic confirmation: a question, a button that cancels and one that confirms. Focus starts
+//! on the cancelling one.
 //!
 //! Its owner observes [`Confirmed`] and `RequestClose` on it, as both bubble up to its root: the
 //! confirming button sends both, the cancelling one and Escape only `RequestClose`, which the owner
@@ -12,7 +13,7 @@ use bevy::{
 };
 use panoply_core::GAME_UI_FONT;
 
-use crate::{styles::ConfirmDialogStyle, DialogButton};
+use crate::{styles::ConfirmDialogStyle, DialogButton, DialogStart};
 
 const MESSAGE_SIZE: f32 = 22.;
 const BUTTON_GAP: f32 = 12.;
@@ -69,6 +70,7 @@ fn contents(props: ConfirmDialogProps) -> impl SceneList {
         Children [
             @DialogButton { @caption: {props.cancel} }
             #Cancel
+            DialogStart
             on(cancel)
             --
             @DialogButton { @caption: {props.confirm} }

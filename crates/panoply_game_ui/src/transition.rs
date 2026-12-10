@@ -7,14 +7,11 @@
 
 use bevy::{
     ecs::system::EntityCommands,
-    input_focus::{tab_navigation::TabNavigation, FocusCause, InputFocus},
+    input_focus::{FocusCause, InputFocus},
     prelude::*,
 };
 
-use crate::{
-    composite::CompositeLayer,
-    modal::{focus_last, ModalBarriers},
-};
+use crate::{composite::CompositeLayer, modal::ModalBarriers};
 
 /// How long opening takes, in seconds.
 const OPEN_SECS: f32 = 0.18;
@@ -30,25 +27,31 @@ const START_SCALE: f32 = 0.92;
 pub struct DialogTransition {
     /// The dialog's scale when it starts to open, and as it finishes closing; 1 only fades it.
     pub start_scale: f32,
-    /// Whether opening moves focus to the dialog's last focusable, warning if it has none. Off for
+    /// Whether opening moves focus to the dialog's [`DialogStart`], warning if it has none. Off for
     /// a dialog that keeps focus on itself, its contents coming and going, as the conversation's
     /// options do.
-    pub focus_last: bool,
+    pub focus_start: bool,
     phase: Phase,
     /// From 0, closed, to 1, open.
     progress: f32,
     /// The barriers' alpha at rest, taken from their colour as spawned.
     barrier_alpha: f32,
-    /// Whether focus has moved inside, which waits until its contents are visible, as tab
-    /// navigation skips hidden entities.
+    /// Whether focus has moved inside, which waits until its contents are visible, so that no key
+    /// presses a button not yet shown.
     focused: bool,
 }
+
+/// Marks the widget a dialog's focus starts on as it opens: the safe choice, such as Cancel, so
+/// that a stray Enter does no harm.
+#[derive(Component, Default, Clone, Reflect)]
+#[reflect(Component, Clone, Default)]
+pub struct DialogStart;
 
 impl Default for DialogTransition {
     fn default() -> Self {
         Self {
             start_scale: START_SCALE,
-            focus_last: true,
+            focus_start: true,
             phase: Phase::default(),
             progress: 0.,
             barrier_alpha: 0.,
@@ -118,7 +121,8 @@ fn animate(
         Option<&ModalBarriers>,
     )>,
     mut barriers: Query<&mut BackgroundColor>,
-    navigation: TabNavigation,
+    children: Query<&Children>,
+    starts: Query<&InheritedVisibility, With<DialogStart>>,
     mut focus: ResMut<InputFocus>,
     mut commands: Commands,
 ) {
@@ -128,14 +132,20 @@ fn animate(
             Phase::Opening => {
                 // Shown a frame after the layer went offscreen, so never drawn directly before.
                 visibility.set_if_neq(Visibility::Inherited);
-                if transition.focus_last && !transition.focused {
-                    transition.focused = focus_last(dialog, &navigation, &mut focus).is_ok();
+                if transition.focus_start && !transition.focused {
+                    let start = children
+                        .iter_descendants(dialog)
+                        .find(|&entity| starts.get(entity).is_ok_and(|shown| shown.get()));
+                    if let Some(start) = start {
+                        focus.set(start, FocusCause::Navigated);
+                        transition.focused = true;
+                    }
                 }
                 transition.progress = (transition.progress + dt / OPEN_SECS).min(1.);
                 if transition.progress == 1. {
                     transition.phase = Phase::Open;
                     layer.active = false;
-                    if transition.focus_last && !transition.focused {
+                    if transition.focus_start && !transition.focused {
                         warn!("Nothing to focus in modal dialog {dialog}");
                     }
                 }

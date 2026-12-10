@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D170.**
+**Next: D171.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1450,3 +1450,11 @@ never reused.
   same picture. A `Once` portrait keeps its `ActorPortrait` once drawn, its image kept, and is drawn
   again from a new copy when the style or its actor's framing or scale changes; one still drawing
   moves its camera in place, so dragging a value in the inspector shows each step. (PAN191)
+- **D170** Focus shows for the keyboard and the gamepad and hides for the pointer, as CSS's
+  `:focus-visible` does: arrows, the d-pad, the south button and Tab set `InputFocusVisible`, and a
+  pointer press clears it (Bevy's `PointerFocusPlugin`). A desktop player sees no ring; a console
+  player, with no pointer, always does. Directional navigation is a mapper context above
+  `WidgetKeysClaim`, active while focus is on a widget with `AutoDirectionalNavigation`, so the
+  editor's feathers widgets and text inputs keep their arrows. A dialog starts focus on its safe
+  button (`DialogStart`), never its last. Rejected: focus always shown in game menus. Reversing it
+  means a device setting read by the outline. (PAN175)

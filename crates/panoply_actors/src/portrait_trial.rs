@@ -66,10 +66,7 @@ impl Plugin for PortraitTrialPlugin {
                 updates,
                 save: false,
             })
-            .add_systems(
-                Update,
-                (run_portrait_trial, save_trial_portraits).chain(),
-            );
+            .add_systems(Update, (run_portrait_trial, save_trial_portraits).chain());
     }
 }
 

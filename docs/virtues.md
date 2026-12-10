@@ -99,7 +99,9 @@ Thresholds and prices are fractions of what the content offers, tuned once its l
 ## Gates
 
 - A dialogue option is gated on a skill, never on a virtue score, and any member of the party with
-  the skill passes it.
+  the skill passes it. Most skills come from investing in a tree; a few are rewards.
+- An option the party lacks the skill for is shown disabled, not hidden (X200). The hero could say
+  the words but would not be believed: they lack the standing to make it plausible.
 - A follower owns a few skills from whichever trees fit their character, and stands for no single
   virtue.
 - A follower's lines that come from who they are, rather than what they can do, are authored for

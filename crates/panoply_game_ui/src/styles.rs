@@ -194,7 +194,7 @@ impl StackDialogStyle {
                 },
             }
             // Focus stays on the dialog, which takes Escape, while its contents change.
-            DialogTransition { start_scale: 1., focus_last: false }
+            DialogTransition { start_scale: 1., focus_start: false }
             Children [
                 // Aligned at the bottom, so each part grows upward and none moves with another's
                 // height: a taller card or more options leave the rest where it was.

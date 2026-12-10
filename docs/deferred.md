@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X200.**
+**Next: X202.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -789,3 +789,13 @@ dropped, not deferred. Numbers are never reused.
 - **X199** Portraits hidden while the game is not interactive ([portraits.md](portraits.md),
   Layout): play's `show_play_portraits` shows them in `GameMode::Play` alone, which knows no cut
   scene. *Gate:* cut scenes.
+- **X200** Disabled dialogue options: `enabled:`, a second formula beside `when:`
+  ([dialogue.md](dialogue.md), Conditions), shows an option the hero cannot yet take dimmed and
+  refused rather than hidden, so the player learns it may open later. Legacy of Storms gates such
+  options on a skill ([virtues.md](virtues.md), Gates) and marks them with the virtues' icons
+  (`opt-just`, `opt-merc`, `opt-wit`, `opt-grit` in `artwork/icons/dialogue/`); the engine names
+  neither. Open: the disabled look, apart from a chosen option's dimming. *Gate:* the first dialogue
+  with a skill-gated option.
+- **X201** The game's menus from the gamepad alone: Start opens the system menu and East closes a
+  dialog, as Escape does. A dialog the pad opens then shows focus at once, not at the first d-pad
+  press (D170). *Gate:* the first chunk that binds play to the gamepad.

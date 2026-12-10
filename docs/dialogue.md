@@ -42,9 +42,9 @@ quoted, and the actor answers in plain paragraphs.
 - In `@intro`, an option has no caption, so each `## @intro` section is one intro: its properties,
   if any, and its greeting.
 - A property is a key, a colon and a value, one to a line: `when:` and a formula, `effect:` and an
-  effect calling host commands (D162), `next:` and a state, `icon:` (`ask`; `say` if none),
-  `topic:`, `note:` (for the translator), `id:` (Translation, below). A flag is a bare word: `once`,
-  `repeat`.
+  effect calling host commands (D162), `next:` and a state, `icon:` (a file's name in
+  `assets/dialogue/icons/`, such as `ask`; `say` if none; the engine knows no other), `topic:`,
+  `note:` (for the translator), `id:` (Translation, below). A flag is a bare word: `once`, `repeat`.
 - Properties declare facts about their option; they are not steps run in the order written, so where
   one stands in the span changes nothing. The format says when each takes effect: `when:` as the
   menu opens, `effect:` as the option is chosen, before its reply, and `next:` after the reply's
@@ -280,6 +280,7 @@ files, so a set adding options to a state only another file reaches is reported 
   - a `once` intro without an `id:`
   - in an exchange, a line not opened by one of its cast's roles, or states beside its lines
   - two options in one state with the same key
+  - an `icon:` that names no file
   - a formula or effect that fails to compile, reported at its line and column in the file
   - a property set twice, an unknown property or flag, a line outside an option, and Markdown the
     format has no place for, such as a list

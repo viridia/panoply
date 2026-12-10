@@ -28,7 +28,7 @@ pub use screen::ScreenDialog;
 pub use speech::{speech_card, SpeechCard, SpokenLine};
 pub use stack::{BottomStack, RemarkCard};
 pub use system_menu::{GameMenuControl, OpenSystemMenu};
-pub use transition::{CloseDialogExt, DialogTransition};
+pub use transition::{CloseDialogExt, DialogStart, DialogTransition};
 
 pub struct GameUiPlugin;
 
@@ -42,6 +42,7 @@ impl Plugin for GameUiPlugin {
             speech::SpeechPlugin,
             stack::StackPlugin,
             system_menu::SystemMenuPlugin,
-        ));
+        ))
+        .add_systems(PostUpdate, button::show_focus.run_if(button::focus_changed));
     }
 }

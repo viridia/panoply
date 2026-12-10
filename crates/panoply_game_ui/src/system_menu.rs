@@ -9,7 +9,8 @@ use bevy_action_map::prelude::*;
 use panoply_core::{GameMode, GameScreen, QuitRequest};
 
 use crate::{
-    styles::ColumnDialogStyle, CloseDialogExt, ConfirmDialog, Confirmed, DialogButton, ScreenDialog,
+    styles::ColumnDialogStyle, CloseDialogExt, ConfirmDialog, Confirmed, DialogButton, DialogStart,
+    ScreenDialog,
 };
 
 /// Opens the system menu.
@@ -61,6 +62,7 @@ fn system_menu_buttons() -> impl SceneList {
     bsn_list! {
         @DialogButton { @caption: {String::from("Resume")} }
         #Resume
+        DialogStart
         on(resume)
         --
         @DialogButton { @caption: {String::from("Quit")} }

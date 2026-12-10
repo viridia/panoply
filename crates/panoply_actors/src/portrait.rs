@@ -731,7 +731,12 @@ fn frame_portraits(
 /// `Shared` portrait draw a frame.
 fn draw_portraits(
     mut commands: Commands,
-    mut portraits: Query<(Entity, &ActorPortrait, &mut PortraitParts, Has<PortraitReady>)>,
+    mut portraits: Query<(
+        Entity,
+        &ActorPortrait,
+        &mut PortraitParts,
+        Has<PortraitReady>,
+    )>,
     mut cameras: Query<&mut Camera>,
     ready: Res<PortraitPipelinesReady>,
     mut turn: ResMut<SharedTurn>,

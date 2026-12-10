@@ -207,18 +207,6 @@ wide. A conversation takes the whole stack, its actor's card narrower, left of t
   PAN126's menu.
 - **PAN180 Widget style sheets.** *Needs:* PAN127b. The rest of [widget-styles.md](widget-styles.md)
   past PAN127b's slice: transitions, and style sheets for the game UI's other widgets.
-- **PAN175 Directional focus.** The arrows and the d-pad move focus between the game's widgets, and
-  the gamepad's south button activates the focused one, as Enter does; Tab stays, for the keyboard.
-  Proved on the system menu and the quit confirmation. Bevy's two navigators share `InputFocus` and
-  bind different keys, so both are installed: `TabNavigationPlugin` (today only through the editor's
-  `FeathersPlugins`, so the game adds it itself) and `DirectionalNavigationPlugin`, which binds no
-  input, the mapper's actions calling Bevy's `AutoDirectionalNavigator` as it is. It picks
-  candidates by camera and visibility alone, not by modal group (bevy#21679), which is enough while
-  only menus take focus and the HUD takes none; scoping is X187.
-  - A dialog names the widget it starts on, in place of the last focusable, which is Quit in both
-    dialogs today. When focus is visible (always in game menus, or once a key or the d-pad has moved
-    it) is decided in the chunk; the focused `DialogButton` shows a plain outline until PAN127b's
-    focus ring.
 - **PAN167 Map generator.** A tool that draws a realm's map image offline from its precincts, as
   faery's `genmap-cli` drew `holm-overland.map.png` from faery's map data, which Panoply no longer
   has; the image's colours are then remapped for an antique look. Its language is proposed in the
@@ -959,13 +947,14 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   its checks, the `Exchange` goal, the speech floor held by an exchange for its cast rather than by
   one actor, the cast's Voice lanes taken and their bodies left alone, earshot, and the early end.
   Proved on two guards at Tambry's gate; the party's scheduler is X193.
-- **PAN120e Options.** *Needs:* PAN175. [dialogue.md](dialogue.md)'s options in place of PAN120a's
-  bare list: a column right of the card, each with its icon (faery's `opt-ask.svg` and
-  `opt-excl.svg` in `game-ui/src/icons/menus/`, the virtues' beside them), growing under the
-  pointer, dimmed once chosen, the focus ring on its icon; Enter or a click chooses, Esc leaves. The
-  options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing). A line
-  other than the last carries the continue mark and its ring on the card, then the skip key's glyph
-  once the player has used the keyboard (dialogue.md, Teaching the keys).
+- **PAN120e Options.** [dialogue.md](dialogue.md)'s options in place of PAN120a's bare list: a
+  column right of the card, each with its icon, named by `icon:` and loaded from
+  `assets/dialogue/icons/` (`ask` and `say` from `opt-ask.svg` and `opt-excl.svg` in
+  `artwork/icons/dialogue/`), growing under the pointer, dimmed once chosen, the focus ring on its
+  icon; Enter or a click chooses, Esc leaves. The options take no input until their fade-in ends
+  ([dialogue.md](dialogue.md), Choosing). A line other than the last carries the continue mark and
+  its ring on the card, then the skip key's glyph once the player has used the keyboard
+  (dialogue.md, Teaching the keys).
 - **PAN163a Portrait look.** Spans several sessions, each landing its values in its own commit and
   weighing each change against the choices already made. The author tunes `PortraitStyle` (lights,
   ambient, band, rim, hair shine, grading) in the inspector, on play's portraits and the Show

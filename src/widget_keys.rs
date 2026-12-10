@@ -21,6 +21,13 @@
 //!   dispatch, beside any action bound to it. A kind with a context of its own consumes what it
 //!   handles, so that a focused `bevy_ui_widgets::Button` is not activated by both.
 //!
+//! A third, [`FocusNavigation`], sits above both while focus is on a widget with
+//! `AutoDirectionalNavigation`: the arrows, the d-pad and the left stick move focus to the nearest
+//! such widget on screen ([`NavigateFocus`]), and the gamepad's south button activates the focused
+//! one ([`ActivateFocused`]), as Enter does. Either makes focus visible; a pointer press hides it
+//! again (Bevy's `PointerFocusPlugin`), so a mouse player sees no focus and a gamepad player always
+//! does. Tab stays, for the keyboard (`TabNavigationPlugin`, added here).
+//!
 //! Unlike Bevy's dispatch, key releases are not delivered: a class binding fires only while its
 //! control reads as pressed. No widget in `bevy_ui_widgets` or feathers reads a release. IME
 //! events do not pass through here; text input reads them itself.
@@ -31,10 +38,14 @@ use bevy::{
     ecs::entity::Entities,
     input::{gamepad::GamepadButtonChangedEvent, mouse::MouseWheel, InputSystems},
     input_focus::{
-        dispatch_focused_input, FocusCause, FocusedInput, InputFocus, InputFocusSystems,
+        directional_navigation::DirectionalNavigationPlugin, dispatch_focused_input,
+        tab_navigation::TabNavigationPlugin, FocusCause, FocusedInput, InputFocus,
+        InputFocusSystems, InputFocusVisible,
     },
+    math::CompassOctant,
     prelude::*,
-    ui_widgets::{ModalDialog, TextInput},
+    ui::auto_directional_navigation::{AutoDirectionalNavigation, AutoDirectionalNavigator},
+    ui_widgets::{Activate, ModalDialog, TextInput},
     window::PrimaryWindow,
 };
 use bevy_action_map::prelude::*;
@@ -71,10 +82,64 @@ impl ClassBinding for UnclaimedWidgetKey {
     const PATH: &'static str = "widget_keys.unclaimed";
 }
 
+/// Moves focus toward a compass point.
+#[derive(InputAction)]
+#[action(path = "widget_keys.navigate_focus", output = Vec2, intent = Directional2)]
+pub struct NavigateFocus;
+
+/// Activates the focused widget.
+#[derive(InputAction)]
+#[action(path = "widget_keys.activate_focused", output = bool, intent = Button)]
+pub struct ActivateFocused;
+
+/// Moves focus between widgets, while one that [`focus_navigates`] has it. Above
+/// [`WidgetKeysClaim`], which would otherwise take the arrows and the d-pad inside a modal.
+#[derive(InputContext)]
+#[context(path = "widget_keys.navigation", tick = Render, priority = 1100)]
+pub struct FocusNavigation;
+
+/// How far the stick must lean before it points anywhere: far, so that reaching for one direction
+/// does not brush its neighbour.
+const STICK_DEAD_ZONE: f32 = 0.6;
+
+/// How long a held direction waits before it repeats, and between repeats.
+const REPEAT_SECS: f32 = 0.25;
+
 pub struct WidgetKeysPlugin;
 
 impl Plugin for WidgetKeysPlugin {
     fn build(&self, app: &mut App) {
+        // Tab navigation guards against being added twice, as feathers adds it in the editor.
+        app.add_plugins((DirectionalNavigationPlugin, TabNavigationPlugin));
+        app.add_context::<FocusNavigation>(|context| {
+            context.active_if(focus_navigates);
+            // Rounded to four points: a diagonal asks for a neighbour, not a direction of its own.
+            context
+                .bind::<NavigateFocus>(Stick::Left)
+                .dead_zone(DeadZone::radial(STICK_DEAD_ZONE))
+                .compass(CompassPoints::Four)
+                .consume();
+            context
+                .bind::<NavigateFocus>(DirectionalButtons::dpad())
+                .consume();
+            context
+                .bind::<NavigateFocus>(DirectionalButtons::arrow_keys())
+                .consume();
+            // Fires as the direction changes, then repeats while it is held.
+            context
+                .combined::<NavigateFocus>()
+                .on_change()
+                .pulse(REPEAT_SECS);
+            context
+                .bind::<ActivateFocused>(GamepadButton::South)
+                .press()
+                .consume();
+        })
+        .add_observer(navigate_focus)
+        .add_observer(activate_focused)
+        .add_systems(Startup, |mut commands: Commands| {
+            commands.spawn((Name::new("FocusNavigation"), FocusNavigation));
+        });
         app.register_required_components::<TextInput, TextInputFocus>();
         app.register_required_components::<ModalDialog, ModalDialogFocus>();
         app.add_observer(focus_opened_modal)
@@ -123,6 +188,43 @@ pub fn widget_claims_keys(
         || std::iter::once(focused)
             .chain(parents.iter_ancestors(focused))
             .any(|entity| modals.contains(entity))
+}
+
+/// Whether focus is on a widget that directional navigation moves between.
+pub fn focus_navigates(
+    focus: Res<InputFocus>,
+    navigable: Query<(), With<AutoDirectionalNavigation>>,
+) -> bool {
+    focus
+        .get()
+        .is_some_and(|focused| navigable.contains(focused))
+}
+
+/// Moves focus one step, and shows it. Against an edge focus stays, which the player sees.
+fn navigate_focus(
+    fired: On<Fired<NavigateFocus>>,
+    mut navigator: AutoDirectionalNavigator,
+    mut visible: ResMut<InputFocusVisible>,
+) {
+    // Released: the value is at rest, with no direction in it.
+    let Ok(direction) = Dir2::new(fired.value) else {
+        return;
+    };
+    visible.0 = true;
+    let _ = navigator.navigate(CompassOctant::from(direction));
+}
+
+/// Activates the focused widget, as `bevy_ui_widgets` does for Enter, and shows focus.
+fn activate_focused(
+    _fired: On<Fired<ActivateFocused>>,
+    focus: Res<InputFocus>,
+    mut visible: ResMut<InputFocusVisible>,
+    mut commands: Commands,
+) {
+    if let Some(entity) = focus.get() {
+        visible.0 = true;
+        commands.trigger(Activate { entity });
+    }
 }
 
 /// Focuses a modal dialog as it opens, unless focus is already inside it (a widget's autofocus).
@@ -357,6 +459,31 @@ mod tests {
         let code = KeyCode::Unidentified(NativeKeyCode::Unidentified);
         let seen = press(&mut app, code);
         assert_eq!(seen.delivered, [(window, code)]);
+    }
+
+    #[test]
+    fn an_arrow_moves_focus_from_a_navigable_widget_and_shows_it() {
+        let (mut app, _) = app();
+        let dialog = app.world_mut().spawn(ModalDialog).id();
+        let button = app
+            .world_mut()
+            .spawn((AutoDirectionalNavigation::default(), ChildOf(dialog)))
+            .id();
+        focus(&mut app, button);
+        let seen = press(&mut app, KeyCode::ArrowDown);
+        assert_eq!(seen.delivered, [], "the arrow reached the widget as a key");
+        assert!(app.world().resource::<InputFocusVisible>().0);
+    }
+
+    #[test]
+    fn an_arrow_reaches_a_text_input_in_a_modal() {
+        let (mut app, _) = app();
+        let dialog = app.world_mut().spawn(ModalDialog).id();
+        let field = app.world_mut().spawn((TextInput, ChildOf(dialog))).id();
+        focus(&mut app, field);
+        let seen = press(&mut app, KeyCode::ArrowDown);
+        assert_eq!(seen.delivered, [(field, KeyCode::ArrowDown)]);
+        assert!(!app.world().resource::<InputFocusVisible>().0);
     }
 
     #[test]

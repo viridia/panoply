@@ -182,7 +182,13 @@ impl Plugin for PortraitFramePlugin {
             .add_observer(build_frame)
             .add_systems(
                 Update,
-                (show_play_portraits, show_figures, lay_out_frames, name_frames).chain(),
+                (
+                    show_play_portraits,
+                    show_figures,
+                    lay_out_frames,
+                    name_frames,
+                )
+                    .chain(),
             );
     }
 }
@@ -263,7 +269,9 @@ fn show_play_portraits(
     let scheme = |actor| {
         actors
             .get(actor)
-            .map_or(HaloScheme::Silver, |(player, aspects)| HaloScheme::of(player, aspects))
+            .map_or(HaloScheme::Silver, |(player, aspects)| {
+                HaloScheme::of(player, aspects)
+            })
     };
     let mut missing = vec![PortraitSide::Left, PortraitSide::Right];
     for (entity, mut frame) in &mut shown {

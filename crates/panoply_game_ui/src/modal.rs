@@ -10,10 +10,7 @@
 
 use bevy::{
     input::keyboard::KeyboardInput,
-    input_focus::{
-        tab_navigation::{NavAction, TabGroup, TabNavigation, TabNavigationError},
-        FocusCause, FocusedInput, InputFocus,
-    },
+    input_focus::{tab_navigation::TabGroup, FocusedInput},
     picking::events::PointerPress,
     prelude::*,
     ui::UiSystems,
@@ -114,16 +111,4 @@ fn size_dialogs(
             node.bottom = bottom;
         }
     }
-}
-
-/// Focuses the dialog's last focusable, as Bevy's modal does, without making focus visible (X57).
-/// Finds nothing until the dialog's contents are visible, as tab navigation skips hidden entities.
-pub(crate) fn focus_last(
-    dialog: Entity,
-    navigation: &TabNavigation,
-    focus: &mut InputFocus,
-) -> Result<(), TabNavigationError> {
-    let next = navigation.initialize(dialog, NavAction::Last)?;
-    focus.set(next, FocusCause::Navigated);
-    Ok(())
 }

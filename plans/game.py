@@ -21,8 +21,9 @@
   and stands, its route held, and walks on once the menu closes (`GameScreen`).
 - System menu: in play, Escape opens it and closes it again, each over a moment; its Quit swaps it
   for the quit confirmation, whose Cancel returns to play; screenshots of each at rest
-  (`system_menu`, `quit_confirmation`). The plan then quits through the menu, confirming with
-  Enter.
+  (`system_menu`, `quit_confirmation`). The plan then quits by keys alone: focus starts on Resume,
+  Down moves it to Quit and Enter chooses it; in the confirmation focus starts on Cancel, Right
+  moves it to Quit, outlined (`quit_focused`), and Enter quits.
 
 Settings start empty, so the panel starts hidden.
 """
@@ -189,12 +190,15 @@ def system_menu(driver):
     driver.absent("QuitConfirmation")
     assert game_mode(driver) == "Play", f"cancelling left {game_mode(driver)}"
 
-    # The confirming button, last, has focus, so Enter quits.
+    # Focus starts on the safe button, Resume and then Cancel; the arrows move it.
     driver.key("Escape")
     driver.seconds(OPENED)
-    driver.click("SystemMenu/Quit")
+    driver.key("ArrowDown")
+    driver.key("Enter")
     driver.present("QuitConfirmation")
     driver.seconds(OPENED)
+    driver.key("ArrowRight")
+    driver.screenshot("quit_focused")
     driver.exits("Enter")
 
 
