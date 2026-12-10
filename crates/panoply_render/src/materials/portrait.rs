@@ -7,8 +7,9 @@ use bevy::{
 
 /// A portrait's shading, in place of a `StandardMaterial`'s on a portrait's copy of an actor: each
 /// light lit in a soft-edged band rather than by Lambert's falloff, the side it leaves in a tint of
-/// the ambient light, and a rim along the silhouette. Its base's color, textures and alpha are
-/// the material's it replaces; its lighting is its own, so the base's PBR fields do nothing.
+/// the ambient light, a rim along the silhouette, and on hair a banded shine. Its base's color,
+/// textures and alpha are the material's it replaces; its lighting is its own, so the base's PBR
+/// fields do nothing.
 pub type PortraitMaterial = ExtendedMaterial<StandardMaterial, PortraitExtension>;
 
 /// Bindless, so that a portrait's materials share a bind group and batch with one another; its
@@ -29,6 +30,11 @@ pub struct PortraitExtension {
     pub threshold: f32,
     /// Half the width of a band's soft edge, in wrapped `N·L`: 0 is a hard cel edge.
     pub softness: f32,
+    /// Whether it replaced a `HairMaterial`, and gives the strands a band of shine, as hair's
+    /// (D29) but cut at `threshold` and `softness`. The mesh's `TANGENT` is the strand.
+    pub hair: bool,
+    /// The shine's strength, on hair.
+    pub shine: f32,
 }
 
 impl Default for PortraitExtension {
@@ -40,6 +46,8 @@ impl Default for PortraitExtension {
             wrap: 0.5,
             threshold: 0.4,
             softness: 0.15,
+            hair: false,
+            shine: 0.07,
         }
     }
 }
@@ -51,6 +59,8 @@ pub struct PortraitUniform {
     rim: Vec4,
     /// `wrap`, `threshold`, `softness`, `rim_power`.
     ramp: Vec4,
+    /// The shine's strength, 0 on all but hair; the rest unused.
+    shine: Vec4,
 }
 
 impl From<&PortraitExtension> for PortraitUniform {
@@ -63,6 +73,12 @@ impl From<&PortraitExtension> for PortraitUniform {
                 extension.threshold,
                 extension.softness,
                 extension.rim_power,
+            ),
+            shine: Vec4::new(
+                if extension.hair { extension.shine } else { 0.0 },
+                0.0,
+                0.0,
+                0.0,
             ),
         }
     }

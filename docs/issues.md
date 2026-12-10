@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I140.**
+**Next: I142.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -188,9 +188,9 @@ confirmed by running something or only by reading. Numbers are never reused.
   nothing uses (its keys are off by default), until Bevy fixes it. An upstream report for the
   author: `try_insert` there. Confirmed by running, with a probe naming the despawning path
   (PAN191).
-- **I139** Portraits misjudge some creatures' values: the green kreekin comes out blown out and the
-  dark slate kreekin a light gray. Candidates: per-species lighting or exposure, beside
-  `PortraitFraming`; or the portrait's tone itself, its strong ambient (350) and wrapped bands
-  lifting darks and its post-saturation pushing brights, which would show on any very light or dark
-  skin. Trying the slate kreekin at a lower ambient would tell them apart. The author leans to a
-  chunk next. Seen by the author (PAN191).
+- **I140** The entity inspector (PAN190) covers the portrait being tuned in it, so `PortraitStyle`
+  cannot be watched while edited. Seen by the author (PAN163c).
+- **I141** A portrait's outline thins with its species' framing: `outline_width` is in mesh units,
+  one outline material for every portrait, so a canine framed from further off (PAN191) has outlines
+  under half a human's on screen. Scaling the width by the framing's distance over the style's, an
+  outline material per framing, would even them. Seen by the author (PAN163c).

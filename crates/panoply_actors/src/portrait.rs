@@ -132,6 +132,10 @@ pub struct PortraitStyle {
     /// Half the width of a band's soft edge: 0 is a hard cel edge.
     #[reflect(@Step(0.005), @ValueRange(0.0..=1.0))]
     pub softness: f32,
+    /// The strength of hair's band of shine, from the brightest light, cut at `threshold` and
+    /// `softness` as the light is.
+    #[reflect(@Step(0.01))]
+    pub hair_shine: f32,
     pub outline: Color,
     /// In the mesh's units, as `OutlineMaterial::width`.
     #[reflect(@Step(0.0005))]
@@ -240,6 +244,7 @@ impl Default for PortraitStyle {
             wrap: 0.5,
             threshold: 0.4,
             softness: 0.05,
+            hair_shine: 0.07,
             outline: Color::BLACK,
             outline_width: 0.0065,
             lift: 0.0,
@@ -249,7 +254,17 @@ impl Default for PortraitStyle {
 }
 
 impl PortraitStyle {
-    fn extension(&self) -> PortraitExtension {
+    /// The key, fill and back lights, with their entities' names.
+    fn lights(&self) -> [(&'static str, &PortraitLight); 3] {
+        [
+            ("PortraitKeyLight", &self.key),
+            ("PortraitFillLight", &self.fill),
+            ("PortraitBackLight", &self.back),
+        ]
+    }
+
+    /// The portrait material's extension, for a material that replaced a `HairMaterial` if `hair`.
+    fn extension(&self, hair: bool) -> PortraitExtension {
         PortraitExtension {
             shade: self.shade.into(),
             rim: (LinearRgba::from(self.rim) * self.rim_strength).with_alpha(1.0),
@@ -257,6 +272,8 @@ impl PortraitStyle {
             wrap: self.wrap,
             threshold: self.threshold,
             softness: self.softness,
+            hair,
+            shine: self.hair_shine,
         }
     }
 
@@ -328,15 +345,42 @@ impl Framing {
     }
 }
 
-/// The layer the copies stand on, with its lights and outline, made with the first portrait.
+impl PortraitLight {
+    /// The light's place for a portrait on `side`. The style's lights are the left side's; the
+    /// right's are mirrored across the actor's x, as its camera is, so both are lit from the
+    /// screen's middle, as their halos are.
+    fn transform(&self, side: PortraitSide) -> Transform {
+        let direction = match side {
+            PortraitSide::Left => self.direction,
+            PortraitSide::Right => self.direction * Vec3::new(-1.0, 1.0, 1.0),
+        };
+        Transform::default().looking_to(direction, Vec3::Y)
+    }
+}
+
+/// The layers the copies stand on, one for each side with its lights, and the outline, made with
+/// the first portrait.
 #[derive(Resource)]
 struct PortraitStage {
-    layer: RenderLayers,
-    key: Entity,
-    fill: Entity,
-    back: Entity,
+    left: StageSide,
+    right: StageSide,
     outline: Handle<OutlineMaterial>,
     next_slot: u32,
+}
+
+/// One side's layer and its key, fill and back lights.
+struct StageSide {
+    layer: RenderLayers,
+    lights: [Entity; 3],
+}
+
+impl PortraitStage {
+    fn side(&self, side: PortraitSide) -> &StageSide {
+        match side {
+            PortraitSide::Left => &self.left,
+            PortraitSide::Right => &self.right,
+        }
+    }
 }
 
 /// Each `PortraitMaterial` made for a copy, by the material it replaced. Ids, not handles, so one
@@ -510,13 +554,14 @@ fn start_portraits(
         };
         let origin = Vec3::X * stage.next_slot as f32 * SLOT_SPACING;
         stage.next_slot += 1;
+        let layer = stage.side(portrait.side).layer.clone();
         let mut copy = commands.spawn((
             Name::new("PortraitCopy"),
             PortraitCopy,
             skin.clone(),
             Transform::from_translation(origin),
             Visibility::default(),
-            Propagate(stage.layer.clone()),
+            Propagate(layer.clone()),
             ActorRebuildModels,
         ));
         if let Some(armature) = armature {
@@ -568,7 +613,7 @@ fn start_portraits(
                 // `frame_portraits` sets its framing.
                 style.projection(&style.framing(None, None)),
                 Transform::default(),
-                stage.layer.clone(),
+                layer,
                 // As the primary camera: painted textures as they are (D30).
                 Tonemapping::Linear,
                 if style.msaa { Msaa::Sample4 } else { Msaa::Off },
@@ -600,36 +645,37 @@ fn start_portraits(
     }
 }
 
-/// The portraits' layer, its three lights (no shadows: a pass a camera, and Mucha's figures cast
-/// almost none) and its outline.
+/// The portraits' two layers, each side's three lights (no shadows: a pass a camera, and Mucha's
+/// figures cast almost none) and the outline.
 fn spawn_stage(
     commands: &mut Commands,
     layers: &mut ReservedLayers,
     outlines: &mut Assets<OutlineMaterial>,
     style: &PortraitStyle,
 ) -> PortraitStage {
-    let layer = RenderLayers::layer(layers.next_unused());
-    let mut light = |name: &'static str, light: &PortraitLight| {
-        commands
-            .spawn((
-                Name::new(name),
-                DirectionalLight {
-                    color: light.color,
-                    illuminance: light.illuminance,
-                    shadow_maps_enabled: false,
-                    ..default()
-                },
-                Transform::default().looking_to(light.direction, Vec3::Y),
-                layer.clone(),
-            ))
-            .id()
+    let mut side = |side: PortraitSide| {
+        let layer = RenderLayers::layer(layers.next_unused());
+        let lights = style.lights().map(|(name, light)| {
+            commands
+                .spawn((
+                    Name::new(name),
+                    DirectionalLight {
+                        color: light.color,
+                        illuminance: light.illuminance,
+                        shadow_maps_enabled: false,
+                        ..default()
+                    },
+                    light.transform(side),
+                    layer.clone(),
+                ))
+                .id()
+        });
+        StageSide { layer, lights }
     };
     PortraitStage {
-        key: light("PortraitKeyLight", &style.key),
-        fill: light("PortraitFillLight", &style.fill),
-        back: light("PortraitBackLight", &style.back),
+        left: side(PortraitSide::Left),
+        right: side(PortraitSide::Right),
         outline: outlines.add(style.outline_material()),
-        layer,
         next_slot: 0,
     }
 }
@@ -745,8 +791,8 @@ fn end_portrait(
 }
 
 /// Replaces the materials of each copy's meshes as they spawn: a `PortraitMaterial` from the base
-/// of each standard, hair or metal material, and the portraits' outline for the outline. Unlit
-/// materials stay as they are.
+/// of each standard, hair or metal material, hair's with its shine, and the portraits' outline for
+/// the outline. Unlit materials stay as they are.
 fn shade_portrait_copies(
     mut commands: Commands,
     copies: Query<Entity, With<PortraitCopy>>,
@@ -766,7 +812,7 @@ fn shade_portrait_copies(
     let Some(stage) = stage else {
         return;
     };
-    let mut portrait = |source: UntypedAssetId, base: Option<&StandardMaterial>| {
+    let mut portrait = |source: UntypedAssetId, base: Option<&StandardMaterial>, hair: bool| {
         if let Some(handle) = cache
             .0
             .get(&source)
@@ -777,7 +823,7 @@ fn shade_portrait_copies(
         let base = base.filter(|base| !base.unlit)?.clone();
         let handle = portrait_materials.add(PortraitMaterial {
             base,
-            extension: style.extension(),
+            extension: style.extension(hair),
         });
         cache.0.insert(source, handle.id());
         Some(handle)
@@ -786,7 +832,7 @@ fn shade_portrait_copies(
         for entity in children.iter_descendants(copy) {
             if let Ok(material) = standard.get(entity) {
                 let base = standard_materials.get(material.id());
-                if let Some(handle) = portrait(material.id().untyped(), base) {
+                if let Some(handle) = portrait(material.id().untyped(), base, false) {
                     commands
                         .entity(entity)
                         .remove::<MeshMaterial3d<StandardMaterial>>()
@@ -794,7 +840,7 @@ fn shade_portrait_copies(
                 }
             } else if let Ok(material) = hair.get(entity) {
                 let base = hair_materials.get(material.id()).map(|hair| &hair.base);
-                if let Some(handle) = portrait(material.id().untyped(), base) {
+                if let Some(handle) = portrait(material.id().untyped(), base, true) {
                     commands
                         .entity(entity)
                         .remove::<MeshMaterial3d<HairMaterial>>()
@@ -802,7 +848,7 @@ fn shade_portrait_copies(
                 }
             } else if let Ok(material) = metal.get(entity) {
                 let base = metal_materials.get(material.id()).map(|metal| &metal.base);
-                if let Some(handle) = portrait(material.id().untyped(), base) {
+                if let Some(handle) = portrait(material.id().untyped(), base, false) {
                     commands
                         .entity(entity)
                         .remove::<MeshMaterial3d<MetalMaterial>>()
@@ -837,15 +883,13 @@ fn apply_portrait_style(
     if !style.is_changed() {
         return;
     }
-    for (entity, light) in [
-        (stage.key, &style.key),
-        (stage.fill, &style.fill),
-        (stage.back, &style.back),
-    ] {
-        if let Ok((mut directional, mut transform)) = lights.get_mut(entity) {
-            directional.color = light.color;
-            directional.illuminance = light.illuminance;
-            *transform = Transform::default().looking_to(light.direction, Vec3::Y);
+    for side in [PortraitSide::Left, PortraitSide::Right] {
+        for (entity, (_, light)) in stage.side(side).lights.into_iter().zip(style.lights()) {
+            if let Ok((mut directional, mut transform)) = lights.get_mut(entity) {
+                directional.color = light.color;
+                directional.illuminance = light.illuminance;
+                *transform = light.transform(side);
+            }
         }
     }
     for parts in &portraits {
@@ -858,11 +902,10 @@ fn apply_portrait_style(
     if let Some(mut outline) = outlines.get_mut(&stage.outline) {
         *outline = style.outline_material();
     }
-    let extension = style.extension();
     let ids: Vec<_> = materials.ids().collect();
     for id in ids {
         if let Some(mut material) = materials.get_mut(id) {
-            material.extension = extension.clone();
+            material.extension = style.extension(material.extension.hair);
         }
     }
 }
@@ -916,6 +959,19 @@ mod tests {
             .intersect_plane(origin + head, InfinitePlane3d::new(Vec3::Z))
             .unwrap();
         assert!(ray.get_point(distance).distance(origin + head) < 1e-4);
+    }
+
+    #[test]
+    fn each_side_is_keyed_from_the_middle() {
+        let style = PortraitStyle::default();
+        let framing = style.framing(None, None);
+        // Toward the key light, along the camera's right: positive on the left portrait.
+        let from_right = |side| {
+            let camera = framing.camera_transform(Vec3::ZERO, Vec3::Y, side);
+            style.key.transform(side).back().dot(*camera.right())
+        };
+        assert!(from_right(PortraitSide::Left) > 0.0);
+        assert!((from_right(PortraitSide::Left) + from_right(PortraitSide::Right)).abs() < 1e-4);
     }
 
     #[test]

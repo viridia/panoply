@@ -776,7 +776,7 @@ dropped, not deferred. Numbers are never reused.
   ([bevy#26867](https://github.com/bevyengine/bevy/issues/26867)). *Gate:* a Bevy bump that includes
   the fix; then `perf.py` with and without it.
 - **X196** Metal in portraits: `shade_portrait_copies` keeps only a `MetalMaterial`'s base, so its
-  painted-sky reflection (D132) is lost; a banded version, as PAN163a gives hair its shine. *Gate:*
+  painted-sky reflection (D132) is lost; a banded version, as PAN163c gives hair its shine. *Gate:*
   a character whose head or shoulders wear metal.
 - **X197** A load check warning of an actor exemplar, not abstract, that can be neither talked to
   (`Talker`) nor attacked (`Combatant`), so no click on it leads anywhere

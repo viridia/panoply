@@ -1515,9 +1515,10 @@ def check_lab_fixture(driver):
 
     driver.wait(pressing, "the player to walk into the smith", {"seconds": 10})
     driver.seconds(1.0)
-    driver.screenshot("lab_fixture")
+    # Read before the screenshot, whose saving can outlast the pose's hold.
     pushed = component(driver, LAB_SMITH, MOTION)["position"]
     still_working = component(driver, LAB_SMITH, PLAY_CLIP) is not None
+    driver.screenshot("lab_fixture")
     driver.call(
         "world.remove_components", {"entity": driver.select("Actor")[0], "components": [TRAVEL]}
     )

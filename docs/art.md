@@ -44,4 +44,6 @@ when done; numbers come from issues.md's counter.
   which body is the hard part: the books should look like an artisan's work, not a machine's.
 - **I134** The humanoid faces are too low-poly for portraits, where they are seen close: more
   geometry about the eyes, nose and mouth, so the banded light (PAN163a) has shapes to fall on.
-  Judge in scenery mode, the Show menu's Portraits on, or in the trial.
+  Judge in scenery mode, the Show menu's Portraits on, or in the trial. The heads have 100 to 200
+  polygons, and some may need only their normals adjusted. The face is cloned once per outfit, so
+  each fix is repeated; a chance to make the faces differ.

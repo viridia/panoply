@@ -966,12 +966,16 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing). A line
   other than the last carries the continue mark and its ring on the card, then the skip key's glyph
   once the player has used the keyboard (dialogue.md, Teaching the keys).
-- **PAN163a Portrait look.** The author tunes `PortraitStyle` (lights, ambient, band, rim, grading)
-  in the inspector, on play's portraits and the Show menu's, using the portrait trial
-  (`portrait_trial.rs`) only to compare four actors side by side; the values chosen become its
-  defaults, and the halo's palette may give `shade` and `rim`. Hair keeps its shine (D29), which
-  `shade_portrait_copies` now drops with the rest of `HairMaterial` but its base: a banded
-  highlight, its edge set by the portrait's `threshold` and `softness`. Metal waits in X196. On
+- **PAN163a Portrait look.** Spans several sessions, each landing its values in its own commit and
+  weighing each change against the choices already made. The author tunes `PortraitStyle` (lights,
+  ambient, band, rim, hair shine, grading) in the inspector, on play's portraits and the Show
+  menu's, using the portrait trial (`portrait_trial.rs`) only to compare four actors side by side;
+  the values chosen become its defaults, and the halo's palette may give `shade` and `rim`. The look
+  is weighed between four poles: Mucha's posters, cel animation, early Pixar's CGI, and today's
+  hybrids of the last two, smooth shading with line art. Mucha's suits humans, his subject, but
+  leaves fur and chitin a flat shape of one color in outline, and the back light stands out on dark
+  characters; the dark kreekin's washed-out values were mostly mended by PAN163c's lights. Easier
+  once the inspector leaves the portrait in view (I140) and number inputs drag. At the end, on
   Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`, `every_frame` and
   `shared`, whose means join the portrait cost note in [notes.md](notes.md). Then the trial goes.
 - **PAN182 Equipment.** *Needs:* PAN120b. What the player and followers have equipped from their
