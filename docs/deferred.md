@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X198.**
+**Next: X200.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -782,3 +782,10 @@ dropped, not deferred. Numbers are never reused.
   (`Talker`) nor attacked (`Combatant`), so no click on it leads anywhere
   ([portraits.md](portraits.md), Targeting). Most actors have neither while the game's content is
   unwritten. *Gate:* the pre-ship stage, when incomplete content is sought out.
+- **X198** The exemplar's short name on a nameplate whose display name does not fit squeezed
+  ([portraits.md](portraits.md), Names): an optional field beside the display name, read up the
+  chain as it is, and the editor's field for it. Until then a long name overflows the ribbon.
+  *Gate:* a display name too long for the ribbon at 70%.
+- **X199** Portraits hidden while the game is not interactive ([portraits.md](portraits.md),
+  Layout): play's `show_play_portraits` shows them in `GameMode::Play` alone, which knows no cut
+  scene. *Gate:* cut scenes.

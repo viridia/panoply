@@ -15,7 +15,9 @@
   Escape cancels a drag, ] turns the fixtures, Save writes the precinct (restored afterwards).
 - Actors: hovering shows the chosen actor and its footprint; a drag turns and places it, standing
   on the ground, undoably; Save writes the precinct (restored afterwards).
-- Selection: hovering outlines a fixture or an actor and a click selects it. The gizmo on the
+- Selection: hovering outlines a fixture or an actor and a click selects it; the Show menu's
+  Portraits shows the selected actor's portrait, checked by eye in `actor_portrait.png`: the
+  actor's head and shoulders in a silver halo, its name on the ribbon. The gizmo on the
   selection shows only while the pointer is over the view. A drag of one of its handles moves or
   turns it, undoably, and Delete removes it. The list's
   filter menu shows unlabelled instances and narrows them by kind; Rename… labels the selection
@@ -40,6 +42,7 @@ from _editor import (
     NAME,
     SPOT,
     TEXT,
+    VISIBILITY,
     WAIT,
     by_name,
     choose,
@@ -569,6 +572,20 @@ def select_instance(driver):
         click_at(below)
         clicked = selected()["instance"]
         driver.screenshot("actor_selected")
+
+        # The Show menu's Portraits frames the selected actor in the top right corner, once drawn,
+        # and takes it away again.
+        driver.click("Show")
+        driver.click("Portraits")
+        expect_checked(driver, "Portraits", True)
+        driver.expect("SelectedPortrait", VISIBILITY, "Inherited", timeout=WAIT)
+        driver.screenshot("actor_portrait")
+        driver.click("Portraits")
+        expect_checked(driver, "Portraits", False)
+        driver.absent("SelectedPortrait")
+        # Focus elsewhere closes the menu.
+        driver.click("Exemplars/Filter")
+        driver.expect("Portraits", INHERITED, False)
 
         # The list holds labelled instances only, until the filter menu's Labeled is turned off;
         # then it holds every instance, the flower pot, which has no key, among them, by exemplar

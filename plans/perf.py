@@ -154,7 +154,7 @@ def run(driver):
         driver.set_resource(PORTRAIT_STYLE, scale, at="pixels_per_point")
         driver.set_resource(PORTRAIT_STYLE, True, at="msaa")
     if portraits is not None:
-        driver.set_resource(PORTRAIT_TRIAL, {"updates": PORTRAIT_UPDATES[portraits]})
+        driver.set_resource(PORTRAIT_TRIAL, PORTRAIT_UPDATES[portraits], at="updates")
         driver.present("PortraitTrialSlot")
     driver.frames(60)
     driver.screenshot("start")

@@ -203,8 +203,8 @@ pub struct PortraitLight {
 impl Default for PortraitStyle {
     fn default() -> Self {
         Self {
-            // Covers the halo's mask, 95 by 96 in a halo 120 wide.
-            size: Vec2::new(96.0, 97.0),
+            // Covers the halo's mask, 109 by 110 in a halo 138 wide.
+            size: Vec2::new(110.0, 111.0),
             pixels_per_point: 4.0,
             msaa: false,
             // faery's 10° over its 80 high, widened with the height, `tan(fov / 2)` in proportion,
@@ -370,6 +370,11 @@ struct PortraitParts {
 /// Marks a `Once` portrait that has been drawn, its copy and camera gone.
 #[derive(Component, Debug)]
 struct PortraitDrawn;
+
+/// Marks a portrait whose image holds a picture: drawn once with no pipeline compiling. Kept while
+/// it is drawn again, the old picture standing until the new one replaces it.
+#[derive(Component, Debug)]
+pub struct PortraitReady;
 
 /// The root of a portrait's copy of an actor.
 #[derive(Component, Debug)]
@@ -675,17 +680,18 @@ fn frame_portraits(
     }
 }
 
-/// Counts each framed portrait's drawn frames; finishes a `Once` portrait after a frame, not its
-/// first, that began with no pipeline compiling; and lets one `Shared` portrait draw a frame.
+/// Counts each framed portrait's drawn frames; marks it [`PortraitReady`] and finishes a `Once`
+/// portrait after a frame, not its first, that began with no pipeline compiling; and lets one
+/// `Shared` portrait draw a frame.
 fn draw_portraits(
     mut commands: Commands,
-    mut portraits: Query<(Entity, &ActorPortrait, &mut PortraitParts)>,
+    mut portraits: Query<(Entity, &ActorPortrait, &mut PortraitParts, Has<PortraitReady>)>,
     mut cameras: Query<&mut Camera>,
     ready: Res<PortraitPipelinesReady>,
     mut turn: ResMut<SharedTurn>,
 ) {
     let mut shared = Vec::new();
-    for (entity, portrait, mut parts) in &mut portraits {
+    for (entity, portrait, mut parts, shown) in &mut portraits {
         if parts.head.is_none() {
             continue;
         }
@@ -694,6 +700,9 @@ fn draw_portraits(
         };
         if camera.is_active {
             parts.drawn += 1;
+        }
+        if !shown && parts.drawn >= 2 && ready.0 {
+            commands.entity(entity).insert(PortraitReady);
         }
         match portrait.updates {
             PortraitUpdates::Once => {
@@ -730,7 +739,9 @@ fn end_portrait(
     if let Ok(parts) = portraits.get(remove.entity) {
         take_down(&mut commands, remove.entity, parts);
     }
-    commands.entity(remove.entity).try_remove::<PortraitDrawn>();
+    commands
+        .entity(remove.entity)
+        .try_remove::<(PortraitDrawn, PortraitReady)>();
 }
 
 /// Replaces the materials of each copy's meshes as they spawn: a `PortraitMaterial` from the base

@@ -11,7 +11,8 @@ owns how it is framed and laid out.
 - The targeted actor's stands in the top right corner, turned toward the middle.
 
 Portraits are sized for the smallest supported window (D167): the face must read there, and the
-halos must leave the playfield clear.
+halos must leave the playfield clear. They show only while the player is in control: a cut scene
+hides them all for as long as it runs.
 
 ## Targeting
 
@@ -73,7 +74,8 @@ A portrait is three layers, back to front:
 The figure is cut at the bottom and never at the top; the head may cross the scrollwork. The camera
 aims at the `head` bone and stands far enough back to leave the nameplate room below the face. Each
 species has its own framing (the `PortraitFraming` aspect), since its head joint, head size and
-stance differ: a new species' model is not done until its portrait is framed.
+stance differ: a new species' model is not done until its portrait is framed. In scenery mode the
+Show menu's Portraits shows the selected actor's, drawn again as its framing changes.
 
 The halo is busy and understated at once: its detail is in line, in close values, held by firm
 contours, so that it reads as one band at the size it is shown, and the disc behind the face stays
@@ -86,7 +88,9 @@ The frame's art is in `assets/widgets/`, drawn in Inkscape and exported as PNG:
 - `portrait-halo-<scheme>.png`, one per color scheme, by who the actor is to the player: `tan` for
   the player, `bronze` for followers, `silver` for neutrals, and for enemies one of three by kind of
   monster: `slate`, `slate-crimson` and `slate-lime`. Until combat gives actors sides, an enemy is
-  an actor that is not friendly (D168).
+  an actor that is not friendly (D168). Each halo is lit from the top middle of the screen, so it is
+  drawn for its side, the player's and the followers' for the left and the rest for the right, and
+  never mirrored.
 - `portrait-mask.png`, whose alpha is the figure's mask, centered on the halo as drawn.
 - `portrait-nameplate.png`.
 

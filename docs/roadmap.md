@@ -966,11 +966,8 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   options take no input until their fade-in ends ([dialogue.md](dialogue.md), Choosing). A line
   other than the last carries the continue mark and its ring on the card, then the skip key's glyph
   once the player has used the keyboard (dialogue.md, Teaching the keys).
-- **PAN120g Portraits.** The player's portrait and the target's, framed and laid out as
-  [portraits.md](portraits.md) says: an `ActorPortrait` each, drawn once (D165), in play only.
-  `actors.py` checks them here.
-- **PAN163a Portrait look.** *Needs:* PAN120g. The author tunes `PortraitStyle` (lights, ambient,
-  band, rim, grading) in the inspector, on PAN120g's portraits, using the portrait trial
+- **PAN163a Portrait look.** The author tunes `PortraitStyle` (lights, ambient, band, rim, grading)
+  in the inspector, on play's portraits and the Show menu's, using the portrait trial
   (`portrait_trial.rs`) only to compare four actors side by side; the values chosen become its
   defaults, and the halo's palette may give `shade` and `rim`. Hair keeps its shine (D29), which
   `shade_portrait_copies` now drops with the rest of `HairMaterial` but its base: a banded

@@ -44,4 +44,4 @@ when done; numbers come from issues.md's counter.
   which body is the hard part: the books should look like an artisan's work, not a machine's.
 - **I134** The humanoid faces are too low-poly for portraits, where they are seen close: more
   geometry about the eyes, nose and mouth, so the banded light (PAN163a) has shapes to fall on.
-  Judge in the trial with `PortraitMockup`.
+  Judge in scenery mode, the Show menu's Portraits on, or in the trial.

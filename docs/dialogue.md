@@ -2,7 +2,7 @@
 
 A dialogue set's text format and the checks run as it loads. Which sets an actor draws on is
 [Exemplars.md](Exemplars.md)'s (Dialogue and remarks, D86); the controller is PAN120a's, its screen
-PAN120a, PAN120d and PAN120e to PAN120g's, exchanges PAN120i's.
+PAN120a, PAN120d and PAN120e's, exchanges PAN120i's.
 
 ## Model
 

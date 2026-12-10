@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN120g** The player's and the target's portraits in play; the selected actor's in scenery mode.
 - **PAN191** Each species frames its portraits its own way; dogs and bears are seen from above.
 - **PAN192** Clicking or talking to an actor targets it; a ring marks a foe; Esc lets go first.
 - **PAN163b** The portrait trial frames portraits in halo art, masked, named; saves them as PNGs.

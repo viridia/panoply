@@ -28,6 +28,7 @@ mod actor_wield;
 mod health;
 mod item_aspect;
 mod portrait;
+mod portrait_frame;
 mod portrait_trial;
 mod precinct_actors;
 mod script_player;
@@ -53,10 +54,11 @@ pub use actor_travel::{
 pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
 pub use health::{Health, HealthMax, HealthState};
 pub use portrait::{
-    ActorPortrait, PortraitCopy, PortraitFraming, PortraitImage, PortraitLight, PortraitSide,
-    PortraitStyle, PortraitUpdates,
+    ActorPortrait, PortraitCopy, PortraitFraming, PortraitImage, PortraitLight, PortraitReady,
+    PortraitSide, PortraitStyle, PortraitUpdates,
 };
-pub use portrait_trial::{PortraitMockup, PortraitTrial};
+pub use portrait_frame::{corner_node, HaloScheme, PortraitFrame, PortraitFrameStyle};
+pub use portrait_trial::PortraitTrial;
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
 pub use talk::{add_talk, Talk};
@@ -250,6 +252,7 @@ impl Plugin for ActorsPlugin {
             .add_observer(color_actor_part);
         app.add_plugins((
             portrait::PortraitPlugin,
+            portrait_frame::PortraitFramePlugin,
             portrait_trial::PortraitTrialPlugin,
             target::TargetPlugin,
         ));

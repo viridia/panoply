@@ -1,6 +1,7 @@
 //! Each editor mode's overlays, spawned as the mode is entered and despawned as it is left. Realm
 //! mode's: a grid on the ground at parcel and precinct boundaries, and the realm's border. Terrain
-//! mode's: the grid at parcel boundaries only, and the selected parcel's contour.
+//! mode's: the grid at parcel boundaries only, and the selected parcel's contour. Scenery mode's:
+//! the tile grid, and the selected actor's portrait, for tuning its exemplar's framing.
 //!
 //! The contour is drawn as lines (retained gizmos), not `panoply_overlays`' flat shapes: it follows
 //! the ground's slopes, which a flat stroke seen edge-on would lose, and needs no underlay, which
@@ -13,7 +14,11 @@ use bevy::{
     gizmos::{config::GizmoLineConfig, retained::Gizmo, GizmoAsset},
     prelude::*,
 };
-use panoply_core::{metrics::PRECINCT_SIZE, Realm, Viewpoint};
+use panoply_actors::{
+    corner_node, Actor, HaloScheme, PlayerActor, PortraitFrame, PortraitSide, PortraitUpdates,
+};
+use panoply_core::{metrics::PRECINCT_SIZE, Realm, ViewOverlay, Viewpoint};
+use panoply_exemplar::OwnedAspects;
 use panoply_overlays::{AddOverlay, DrawPlane, OverlayColor, OverlayShape, ShapeBuilder};
 use panoply_scenery::precinct::Precinct;
 use panoply_terrain::{
@@ -218,8 +223,10 @@ impl Plugin for ModeOverlaysPlugin {
             .add_systems(OnEnter(EditorMode::Scenery), spawn_tile_grid)
             .add_systems(
                 Update,
-                update_tile_grid
-                    .after(SceneryPointerSystems)
+                (
+                    update_tile_grid.after(SceneryPointerSystems),
+                    show_selected_portrait,
+                )
                     .run_if(in_state(EditorMode::Scenery)),
             )
             .add_systems(
@@ -338,6 +345,50 @@ fn update_tile_grid(
         grid.set_if_neq(TileGrid(shown));
         propagate.set_if_neq(Propagate(layer.clone()));
     }
+}
+
+/// The selected actor's portrait in scenery mode.
+#[derive(Component)]
+struct SelectedPortrait;
+
+/// Shows the selected instance's portrait in the top right corner, as play shows the target's,
+/// while it is an actor and the Show menu asks; replaced when the selection changes. A change to
+/// the actor's framing draws it again (`panoply_actors`' portraits).
+fn show_selected_portrait(
+    mut commands: Commands,
+    views: Res<DebugViews>,
+    selection: Res<ScenerySelection>,
+    actors: Query<(Has<PlayerActor>, Option<&OwnedAspects>), With<Actor>>,
+    shown: Query<(Entity, &PortraitFrame), With<SelectedPortrait>>,
+) {
+    let wanted = selection
+        .instance
+        .filter(|instance| views.portraits && actors.contains(*instance));
+    let mut showing = false;
+    for (entity, frame) in &shown {
+        if Some(frame.actor) == wanted {
+            showing = true;
+        } else {
+            commands.entity(entity).despawn();
+        }
+    }
+    let Some(actor) = wanted.filter(|_| !showing) else {
+        return;
+    };
+    let (player, aspects) = actors.get(actor).unwrap_or_default();
+    commands.spawn((
+        Name::new("SelectedPortrait"),
+        SelectedPortrait,
+        ViewOverlay,
+        corner_node(PortraitSide::Right),
+        PortraitFrame {
+            actor,
+            side: PortraitSide::Right,
+            updates: PortraitUpdates::Once,
+            scheme: HaloScheme::of(player, aspects),
+        },
+        DespawnOnExit(EditorMode::Scenery),
+    ));
 }
 
 fn spawn_selected_contour(mut gizmos: ResMut<Assets<GizmoAsset>>, mut commands: Commands) {

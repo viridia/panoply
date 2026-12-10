@@ -18,7 +18,8 @@ play the arrows do as WASD, and Go To moves the actor. Facing a chest shows its 
 opens and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
 its swing, and an opened gate lets it through. Facing the wall switch shows Use, and E throws it, its lever following the
 state the interaction writes. Facing the goal lab's signpost shows Read, and E opens the reader
-on its two lines, which Escape closes. A click on the skirmisher targets it, a ring under it;
+on its two lines, which Escape closes. In play the player's portrait stands top left. A click on
+the skirmisher targets it, a ring under it and its portrait top right;
 facing it shows Attack, and four blows of E kill it, which lets go of it.
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman patrols his path in play,
@@ -562,10 +563,11 @@ def run(driver):
 def check_portraits(driver):
     """The portrait trial (`PortraitTrial`) draws four portraits, the player's first, each from a
     copy of its actor, every frame; then once, after which the copies are gone and the images
-    stay, until the player's framing changes and its portrait is drawn again. Checked by eye in `portraits.png` and `portraits_once.png`: four heads and shoulders
-    along the top, thin black outlines, banded light, the player's, first, turned to the
-    right and the rest to the left."""
-    driver.set_resource(PORTRAIT_TRIAL, {"updates": "EveryFrame"})
+    stay, until the player's framing changes and its portrait is drawn again. Checked by eye in
+    `portraits.png` and `portraits_once.png`: four heads and shoulders along the top, each in its
+    halo with its name on the ribbon below, thin black outlines, banded light, the player's, first,
+    in tan and turned to the right, and the rest to the left."""
+    driver.set_resource(PORTRAIT_TRIAL, "EveryFrame", at="updates")
 
     def copies(n):
         found = driver.select("PortraitCopy")
@@ -575,7 +577,7 @@ def check_portraits(driver):
     driver.present("PortraitCopy/ActorBody/HumanoidArmature", timeout=WAIT)
     driver.seconds(2.0)
     driver.screenshot("portraits")
-    driver.set_resource(PORTRAIT_TRIAL, {"updates": "Once"})
+    driver.set_resource(PORTRAIT_TRIAL, "Once", at="updates")
     driver.wait(lambda: copies(4), "four new portrait copies", WAIT)
     driver.wait(lambda: copies(0), "the once-drawn portraits' copies to go", WAIT)
     assert len(driver.select("PortraitTrialSlot")) == 4, "the portraits went with their copies"
@@ -589,7 +591,7 @@ def check_portraits(driver):
         WAIT,
     )
     driver.wait(lambda: copies(0), "the redrawn portrait's copy to go", WAIT)
-    driver.set_resource(PORTRAIT_TRIAL, {"updates": None})
+    driver.set_resource(PORTRAIT_TRIAL, None, at="updates")
     driver.absent("PortraitTrial")
 
 
@@ -1013,10 +1015,12 @@ def check_sign(driver):
 
 def check_combatant(driver):
     """Facing the Crimson Watch skirmisher, whose `Combatant` requires `Health`, attached at its
-    defaults (20), a click on it targets it without attacking, the ring under it shown; the prompt
-    offers Attack, and each E deals 5. At zero it is dead: no prompt, no target, no ring, and it
-    plays dying, then dead, held. Checked by eye in `dead.png`: the skirmisher lies where
-    it stood."""
+    defaults (20), a click on it targets it without attacking, the ring under it shown and its
+    portrait beside the player's; the prompt offers Attack, and each E deals 5. At zero it is dead:
+    no prompt, no target, no ring or portrait, and it plays dying, then dead, held. Leaving play
+    takes the player's portrait away. Checked by eye in `target_portrait.png`: the player in a tan
+    halo top left, turned right, the skirmisher in a slate halo top right, turned left, each named;
+    and in `dead.png`: the skirmisher lies where it stood."""
     # East of it, in front, facing west (-x) toward it; seen from the south, so the player's own
     # capsule, which stops the pick, does not hide it.
     stand = [SKIRMISHER[0] + 1.3, SKIRMISHER[1] + 0.5, SKIRMISHER[2]]
@@ -1054,9 +1058,12 @@ def check_combatant(driver):
     driver.mode("Play")
     driver.frames(5)
     assert target(driver) is None, f"targeting {target(driver)} before any click"
+    expect_play_portraits(driver, 1)
     click_actor(driver, skirmisher)
     assert target(driver) == skirmisher, f"targeting {target(driver)}, not the skirmisher"
     assert driver.get("TargetRingInner", VISIBILITY) == "Inherited", "no ring under the skirmisher"
+    expect_play_portraits(driver, 2)
+    driver.screenshot("target_portrait")
     # On the skirmisher's layer, its realm's, which the camera draws.
     ring_layers = driver.get("TargetRingInner", RENDER_LAYERS)
     layers = driver.call(
@@ -1075,6 +1082,7 @@ def check_combatant(driver):
     assert prompt(driver) == "", f"prompt {prompt(driver)!r} on the dead"
     assert target(driver) is None, f"still targeting {target(driver)}, dead"
     assert driver.get("TargetRingInner", VISIBILITY) == "Hidden", "a ring with no target"
+    expect_play_portraits(driver, 1)
 
     def dead():
         states = driver.call("world.query", {"data": {"components": [STATE]}})
@@ -1089,6 +1097,25 @@ def check_combatant(driver):
         {"entity": skirmisher, "components": {HEALTH_STATE: {"current": 20.0}}},
     )
     driver.mode("Edit")
+    expect_play_portraits(driver, 0)
+
+
+def expect_play_portraits(driver, n):
+    """Waits until play shows `n` portraits (`PlayPortrait`), each drawn."""
+
+    def check():
+        found = driver.select("PlayPortrait")
+        shown = [
+            entity
+            for entity in found
+            if driver.call("world.get_components", {"entity": entity, "components": [VISIBILITY]})[
+                "components"
+            ][VISIBILITY]
+            == "Inherited"
+        ]
+        return len(found) == len(shown) == n, lambda: f"{len(shown)} of {len(found)} shown"
+
+    driver.wait(check, f"{n} portraits in play", WAIT)
 
 
 def check_spears(driver):

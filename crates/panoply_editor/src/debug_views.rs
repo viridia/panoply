@@ -36,6 +36,8 @@ pub struct DebugViews {
     pub navigation: bool,
     /// Draw portals' apertures (`portal_gizmos`).
     pub portals: bool,
+    /// In scenery mode, show the selected actor's portrait in the top right corner.
+    pub portraits: bool,
 }
 
 impl Default for DebugViews {
@@ -46,6 +48,7 @@ impl Default for DebugViews {
             tile_grid: true,
             navigation: false,
             portals: false,
+            portraits: false,
         }
     }
 }
