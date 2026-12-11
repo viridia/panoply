@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN194.**
+**Next: PAN195.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -876,7 +876,10 @@ D111.
 - **PAN19 New game.** Resets every precinct, and the actors in it, to its authored state: despawn
   them and spawn them again from their assets and exemplars. Saves are sparse, holding only what
   play changed (PAN82), so loading a save is a new game with the save's changes applied. R12 is the
-  same reset for one actor.
+  same reset for one actor. The reset covers play's resources too: the goal clock, dialogue memory,
+  the speech floor, and voice and remark cooldowns. Plans call it before each stage (`reset` in
+  `plans/_panoply_driver.py`, D173), so no stage depends on the ones before; measure what it adds to
+  a plan, the navigation mesh's rebuild most of all.
 - **PAN82 Save games.** *Needs:* PAN19. Save games with structural sharing: one chunk of play
   changes per precinct, written on eviction; a save is only a root index of chunk versions. Design
   and what it asks of the engine in [save-games.md](save-games.md). X14's picked cells would live in

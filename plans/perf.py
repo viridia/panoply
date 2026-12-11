@@ -191,5 +191,6 @@ def log(window, setting, times):
         setting,
     ] + [f"{ms:.2f}" for ms in times]
     with LOG.open("a", newline="") as file:
-        csv.writer(file).writerow(row)
+        # The file's lines end in `\n`; the writer's default is `\r\n`.
+        csv.writer(file, lineterminator="\n").writerow(row)
     print(f"logged to {LOG}: {row}")

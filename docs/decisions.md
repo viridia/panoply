@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D173.**
+**Next: D174.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1481,3 +1481,15 @@ never reused.
   goal pooling every package's lines, as faery's union of remark sets did, which brings back the
   extension point and holds only a pick of a line, not a tree. Reversing it means a body action that
   lets lower goals act, as R48 has it. (PAN120c)
+- **D173** Plans run game time at 3× while they wait on actors walking (`sped_up` in
+  `plans/_panoply_driver.py`), raising `Time<Virtual>`'s relative speed. Movement, physics and
+  bumping run in fixed steps of unchanged length, so a frame runs more of them and none behaves
+  differently. 3× rather than 4×: a 60 fps frame at 4× asks for more than D68's four steps and is
+  clipped, so its speed would vary with frame time. A block ends before any check of a passing
+  moment and any screenshot, since each frame then covers three times the game time. Dialogue
+  pacing, speech and transitions read real time and do not speed up, so a block holds no
+  conversation. A plan is also a list of stages (`Stages`), which `STAGES` narrows to those it
+  names, so a failure late in a plan is tried again without what comes before it; each stage starts
+  from a reset world, once a new game exists (PAN19), as a stage run alone proves nothing if the
+  full run's earlier stages leave it state. Reversing it means the waits at 1× and every run whole.
+  (PAN194)

@@ -141,7 +141,8 @@ def screen_holds_actors(driver):
         intent = component(driver, WANDERER, INTENT)
         return intent is not None and intent["speed"] > 0.5, lambda: f"intent {intent}"
 
-    driver.wait(walking, "the wander actor to walk", {"seconds": 60})
+    with driver.sped_up("the wander actor's first walk"):
+        driver.wait(walking, "the wander actor to walk", {"seconds": 60})
     driver.key("Escape")
     driver.present("SystemMenu")
     driver.seconds(OPENED)

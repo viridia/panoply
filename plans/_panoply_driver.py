@@ -1,9 +1,16 @@
 """Panoply's own steps, for its plans: `from _panoply_driver import PanoplyDriver`, then
 `DRIVER = PanoplyDriver`."""
 
+import os
+import time
+from contextlib import contextmanager
+
 from bevy_remote_driver import Driver, step
 
 GOTO = "panoply_core::viewpoint::GotoLocation"
+VIRTUAL = "bevy_time::time::Time<bevy_time::virt::Virtual>"
+# Under the catch-up cap of 4 fixed steps a frame (D68) at 60 fps; 4× would be clipped.
+FAST = 3.0
 MODE = "panoply_core::game_mode::GameMode"
 MODE_SETTINGS = "panoply_editor::mode_selector::EditorModeSettings"
 VIEW_READY = "panoply_editor::diagnostics::view_ready::ViewReady"
@@ -64,6 +71,21 @@ class PanoplyDriver(Driver):
 
         self.wait(check, f"the mode {mode}", {"seconds": 2})
 
+    @contextmanager
+    def sped_up(self, what, speed=FAST):
+        """Runs game time at `speed` inside the block, for a wait on actors walking (D173). The
+        fixed step keeps its length, so physics and bumping behave as at 1×; but each frame shows
+        `speed` times as much, so a check of a passing moment, or a screenshot, goes after the
+        block. Prints the block's wall time and the speed reached, which a slow frame clips."""
+        self.set_resource(VIRTUAL, speed, at="context.relative_speed")
+        start = time.monotonic()
+        try:
+            yield
+        finally:
+            effective = self.get_resource(VIRTUAL, at="context.effective_speed")
+            self.set_resource(VIRTUAL, 1.0, at="context.relative_speed")
+            print(f"sped up {what}: {time.monotonic() - start:.1f} s at {effective:.2f}×")
+
     def readiness(self):
         """The readiness survey (`panoply.readiness`): the viewpoint, `ready` and `waiting_on`
         as `ViewReady` has them, and each loaded parcel and precinct with what it still waits
@@ -73,6 +95,39 @@ class PanoplyDriver(Driver):
     def camera(self):
         """The primary camera's entity."""
         return self.select("PrimaryCamera")[0]
+
+
+class Stages:
+    """A plan's stages: `stage = Stages()`, then `@stage` on each function of the driver named
+    `check_<stage>`, in the order they run, and `stage.run(driver)`. Each is its own plan's, as a
+    directory run loads every plan into one process."""
+
+    def __init__(self):
+        self.checks = {}
+
+    def __call__(self, check):
+        self.checks[check.__name__.removeprefix("check_")] = check
+        return check
+
+    def run(self, driver):
+        """Runs the stages in order, or, with `STAGES` set, as `STAGES=guard_talks,lab_path`, only
+        those it names; a name the plan lacks is an error. Each starts from a reset world
+        (`reset`)."""
+        chosen = [name for name in os.environ.get("STAGES", "").split(",") if name]
+        unknown = [name for name in chosen if name not in self.checks]
+        if unknown:
+            raise ValueError(f"no stages {unknown} in this plan; it has {list(self.checks)}")
+        for name, check in self.checks.items():
+            if chosen and name not in chosen:
+                continue
+            reset(driver)
+            print(f"stage: {name}")
+            check(driver)
+
+
+def reset(driver):
+    """Returns the world to its authored state before a stage, so that no stage depends on what
+    ran before it. A no-op until a new game exists (PAN19)."""
 
 
 def view_points(driver):

@@ -308,3 +308,11 @@ calls for work becomes an issue in [issues.md](issues.md).
   `artwork/icons/dialogue/`, 25 px SVGs, rasterized at 64 px for the hover's growth on a 2× display:
   `rsvg-convert -w 64 -h 64 -o assets/dialogue/icons/ask.png artwork/icons/dialogue/opt-ask.svg`
   (`say` is `opt-excl.svg`).
+- Plan waits at 3× (D173), `Falryn`, 2026-12-10: in `actors.py` the guardsman's patrol 2.5 and 2.1
+  s, the path actor to its door 1.0, to the sign 6.0, round the square 3.3, the wanderer's three
+  spots 7.2, the smith to its anvil 1.0; `game.py`'s first wander walk 0.1. Each reached 3.00×, so
+  23.2 s of waits were about 70 s at 1×; `actors.py` passed in 3 min 33 s. A failing stage run alone
+  (`STAGES=guard_talks`) takes 8 s where the whole plan took 2 min to reach it.
+- Goal testing recipe (2026-12-10): to watch characters work through their goals by hand, open the
+  entity inspector (F12, PAN190) and set Speed, in its draggable bar, to 4×. It makes testing much
+  faster.

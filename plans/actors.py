@@ -56,7 +56,7 @@ from pathlib import Path
 
 from bevy_remote_driver import Between
 
-from _panoply_driver import PanoplyDriver, button, move_pointer, view_points
+from _panoply_driver import PanoplyDriver, Stages, button, move_pointer, view_points
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
@@ -238,6 +238,9 @@ def place(driver, position):
     driver.set("Actor", MOTION, motion)
 
 
+stage = Stages()
+
+
 def run(driver):
     driver.present("PrimaryCamera")
     # The body scene: its mesh is named for the skin.
@@ -248,8 +251,39 @@ def run(driver):
     # The hair's copy of the armature is gone, its mesh bound to the body's bones.
     skeletons = driver.select("Actor/hips")
     assert len(skeletons) == 1, f"{len(skeletons)} skeletons, not one"
-    check_precinct_actors(driver)
+    stage.run(driver)
+    driver.exits("Escape")
 
+
+@stage
+def check_precinct_actors(driver):
+    """The playground's first precinct places its 14 actors, each where and as it says."""
+    precinct = driver.select(FIRST_PRECINCT)[0]
+
+    def homed():
+        rows = driver.call(
+            "world.query", {"data": {"components": [HOME]}, "filter": {"with": [HOME]}}
+        )
+        here = [row for row in rows if row["components"][HOME] == precinct]
+        return len(here) == 14, lambda: f"{len(here)} of {len(rows)} actors homed there"
+
+    driver.wait(homed, "the first precinct's 14 actors", WAIT)
+    # Shekku's exemplar extends another, which gives it its skin.
+    driver.present("Actor:Shekku/ActorBody", timeout=WAIT)
+    # Standing, the shopkeeper keeps the facing the precinct gives it (125.9°).
+    driver.expect("Actor:Shopkeeper", MOTION, {"grounded": True}, timeout=WAIT)
+    wait_resting(driver, "Actor:Shopkeeper", True)
+    driver.seconds(1)
+    facing = driver.get("Actor:Shopkeeper", MOTION)["facing"]
+    assert facing == Between(2.18, 2.21), f"shopkeeper facing {facing}"
+    # In the next precinct east, `ActorScale` draws the black bear 1.3 times its model's size.
+    scale = driver.get("Actor:BlackBear/ActorBody", TRANSFORM)["scale"]
+    assert all(s == Between(1.299, 1.301) for s in scale), f"bear scale {scale}"
+
+
+@stage
+def check_landing(driver):
+    """The actor lands, stands still while its idle clip plays, and rests."""
     # Spawned 2 m over ground level (0), the actor gets physics once the ground is built, falls,
     # lands, and stays there.
     driver.expect("Actor", MOTION, {"grounded": True})
@@ -272,8 +306,48 @@ def run(driver):
     # Standing, it rests: the controller no longer moves it.
     wait_resting(driver, "Actor", True)
     driver.screenshot("actor")
-    check_portraits(driver)
 
+
+@stage
+def check_portraits(driver):
+    """The portrait trial (`PortraitTrial`) draws four portraits, the player's first, each from a
+    copy of its actor, every frame; then once, after which the copies are gone and the images
+    stay, until the player's framing changes and its portrait is drawn again. Checked by eye in
+    `portraits.png` and `portraits_once.png`: four heads and shoulders along the top, each in its
+    halo with its name on the ribbon below, thin black outlines, banded light, the player's, first,
+    in tan and turned to the right, and the rest to the left."""
+    driver.set_resource(PORTRAIT_TRIAL, "EveryFrame", at="updates")
+
+    def copies(n):
+        found = driver.select("PortraitCopy")
+        return len(found) == n, lambda: f"{len(found)} portrait copies"
+
+    driver.wait(lambda: copies(4), "four portrait copies", WAIT)
+    driver.present("PortraitCopy/ActorBody/HumanoidArmature", timeout=WAIT)
+    driver.seconds(2.0)
+    driver.screenshot("portraits")
+    driver.set_resource(PORTRAIT_TRIAL, "Once", at="updates")
+    driver.wait(lambda: copies(4), "four new portrait copies", WAIT)
+    driver.wait(lambda: copies(0), "the once-drawn portraits' copies to go", WAIT)
+    assert len(driver.select("PortraitTrialSlot")) == 4, "the portraits went with their copies"
+    driver.screenshot("portraits_once")
+    # A framing given to the player draws its portrait again, from a new copy.
+    framing = {"aim": None, "distance": 3.0, "rise": None, "turn": None}
+    driver.set("Actor", PORTRAIT_FRAMING, framing)
+    driver.wait(
+        lambda: (len(driver.select("PortraitCopy")) > 0, lambda: "no portrait copies"),
+        "the player's portrait to be drawn again",
+        WAIT,
+    )
+    driver.wait(lambda: copies(0), "the redrawn portrait's copy to go", WAIT)
+    driver.set_resource(PORTRAIT_TRIAL, None, at="updates")
+    driver.absent("PortraitTrial")
+
+
+@stage
+def check_movement(driver):
+    """The movement keys, slopes, curbs, falls, travel and Go To, and being put back after a fall
+    into a hole or off the map."""
     # In editing, W moves the free camera, not the actor.
     driver.goto(SPOT, 20.0, azimuth=math.pi / 2)
     start = driver.get("Actor", MOTION)["position"]
@@ -507,94 +581,6 @@ def run(driver):
     print(f"fell off the map: {fell}; put back: {back}")
     assert flat_distance(back["position"], lip["position"]) < 0.1, f"not at the lip: {back}"
 
-    check_chest(driver)
-    check_door(driver)
-    check_switch(driver)
-    check_combatant(driver)
-    check_spears(driver)
-    check_guard_travels(driver)
-    check_guard_talks(driver)
-    check_lab_path(driver)
-    check_lab_wander(driver)
-    check_lab_fixture(driver)
-    # After the lab's stages: in play there, the path actor opens its pen's door, which stays open.
-    check_sign(driver)
-    check_route(driver)
-    check_cutaways(driver)
-
-    for name, (position, azimuth) in GROUPS.items():
-        driver.goto(position, 20.0, azimuth=azimuth)
-        driver.screenshot(name)
-    check_bumping(driver)
-
-    # The navigation generator's tests read these precincts' input: the lair and the village, and
-    # the goal lab, whose path stage's routes pass its bystanders. A parcel without terrain, as
-    # under the lair, has no ground.
-    lair = capture_nav_input(driver, 0, 0)
-    assert lair["ground"] > 0 and lair["doors"] > 0, f"lair: {lair}"
-    village = capture_nav_input(driver, 1, 0)
-    assert village["ground"] > 0 and village["doors"] > 0, f"village: {village}"
-    assert village["floors"] > 0, f"village: {village}"
-    lab = capture_nav_input(driver, 0, 3)
-    assert lab["ground"] > 0 and lab["doors"] > 0, f"lab: {lab}"
-
-    # A reloaded character file rebuilds the actors made from it, hair and sword included, rather
-    # than Bevy respawning its scenes in place, which panicked on the sword's.
-    reload(driver, "characters/humanoid-male.glb")
-    driver.present("Actor/ActorFeature/HairMediumCut")
-    driver.present("weapon.R/WieldedModel/Broadsword")
-    driver.frames(10)
-    skeletons = driver.select("Actor/hips")
-    assert len(skeletons) == 1, f"{len(skeletons)} skeletons after the reload, not one"
-
-    # A precinct's actors despawn with it, and its colliders go too. The player stands in it, so
-    # the ground under it is no longer built: it holds where it is, still resting as of before.
-    before = wait_resting(driver, "Actor", True)["collider_changes"]
-    stood = driver.get("Actor", MOTION)["position"]
-    driver.call("world.despawn_entity", {"entity": driver.select(FIRST_PRECINCT)[0]})
-    driver.absent("Actor:Shopkeeper")
-    driver.frames(10)
-    after = resting(driver, "Actor")
-    assert after and after["collider_changes"] == before, f"rested again without ground: {after}"
-    moved = driver.get("Actor", MOTION)["position"]
-    assert moved == stood, f"moved from {stood} to {moved} without ground"
-    driver.exits("Escape")
-
-
-def check_portraits(driver):
-    """The portrait trial (`PortraitTrial`) draws four portraits, the player's first, each from a
-    copy of its actor, every frame; then once, after which the copies are gone and the images
-    stay, until the player's framing changes and its portrait is drawn again. Checked by eye in
-    `portraits.png` and `portraits_once.png`: four heads and shoulders along the top, each in its
-    halo with its name on the ribbon below, thin black outlines, banded light, the player's, first,
-    in tan and turned to the right, and the rest to the left."""
-    driver.set_resource(PORTRAIT_TRIAL, "EveryFrame", at="updates")
-
-    def copies(n):
-        found = driver.select("PortraitCopy")
-        return len(found) == n, lambda: f"{len(found)} portrait copies"
-
-    driver.wait(lambda: copies(4), "four portrait copies", WAIT)
-    driver.present("PortraitCopy/ActorBody/HumanoidArmature", timeout=WAIT)
-    driver.seconds(2.0)
-    driver.screenshot("portraits")
-    driver.set_resource(PORTRAIT_TRIAL, "Once", at="updates")
-    driver.wait(lambda: copies(4), "four new portrait copies", WAIT)
-    driver.wait(lambda: copies(0), "the once-drawn portraits' copies to go", WAIT)
-    assert len(driver.select("PortraitTrialSlot")) == 4, "the portraits went with their copies"
-    driver.screenshot("portraits_once")
-    # A framing given to the player draws its portrait again, from a new copy.
-    framing = {"aim": None, "distance": 3.0, "rise": None, "turn": None}
-    driver.set("Actor", PORTRAIT_FRAMING, framing)
-    driver.wait(
-        lambda: (len(driver.select("PortraitCopy")) > 0, lambda: "no portrait copies"),
-        "the player's portrait to be drawn again",
-        WAIT,
-    )
-    driver.wait(lambda: copies(0), "the redrawn portrait's copy to go", WAIT)
-    driver.set_resource(PORTRAIT_TRIAL, None, at="updates")
-    driver.absent("PortraitTrial")
-
 
 def capture_nav_input(driver, x, z):
     """Writes the navigation input of the playground's precinct (`x`, `z`) to its fixture in
@@ -642,38 +628,52 @@ def target(driver):
     return value
 
 
-def click_actor(driver, actor):
-    """Clicks `actor`, scanning outward from the middle of the view, which follows the player, for
-    a point the pointer picks it at."""
-    window, scale, middle, _ = view_points(driver)
-    near = range(-200, 201, 25)
-    spots = sorted(((x, y) for x in near for y in near), key=lambda spot: abs(spot[0]) + abs(spot[1]))
+def hover(driver, window, scale, point):
+    """Moves the pointer to `point`, in logical pixels, and returns what it picks first, or None."""
+    move_pointer(driver, window, scale, point)
+    rows = driver.call(
+        "world.query",
+        {
+            "data": {"components": [POINTER_INTERACTION]},
+            "filter": {"with": [POINTER_INTERACTION]},
+        },
+    )
+    hits = rows[0]["components"][POINTER_INTERACTION]["sorted_entities"]
+    return hits[0][0] if hits else None
+
+
+def pick_point(driver, window, scale, entity, point):
+    """A point in the window, in logical pixels, where the pointer picks `entity`: where `point`,
+    a world point on it, shows (`panoply.screen_point`), or the nearest of a few around it, for a
+    point on its silhouette's edge."""
+    x, y = driver.call("panoply.screen_point", {"point": point})
+    near = range(-50, 51, 25)
+    spots = sorted(((dx, dy) for dx in near for dy in near), key=lambda s: abs(s[0]) + abs(s[1]))
     seen = set()
-    for x, y in spots:
-        move_pointer(driver, window, scale, (middle[0] + x, middle[1] + y))
-        rows = driver.call(
-            "world.query",
-            {
-                "data": {"components": [POINTER_INTERACTION]},
-                "filter": {"with": [POINTER_INTERACTION]},
-            },
-        )
-        hits = rows[0]["components"][POINTER_INTERACTION]["sorted_entities"]
-        if hits:
-            seen.add(str(hits[0][0]))
-        if hits and hits[0][0] == actor:
-            button(driver, window, "Pressed")
-            button(driver, window, "Released")
-            return
-    raise AssertionError(f"actor {actor} not picked near the middle of the view; over {seen}")
+    for dx, dy in spots:
+        over = hover(driver, window, scale, (x + dx, y + dy))
+        if over == entity:
+            return (x + dx, y + dy)
+        seen.add(str(over))
+    raise AssertionError(f"{entity} not picked about ({x:.0f}, {y:.0f}); over {seen}")
+
+
+def click_actor(driver, actor):
+    """Clicks `actor`, at its middle, a metre above its feet."""
+    window, scale, _, _ = view_points(driver)
+    feet = driver.call("world.get_components", {"entity": actor, "components": [MOTION]})[
+        "components"
+    ][MOTION]["position"]
+    pick_point(driver, window, scale, actor, [feet[0], feet[1] + 1.0, feet[2]])
+    button(driver, window, "Pressed")
+    button(driver, window, "Released")
 
 
 def check_cursor(driver, chest):
     """In play, the pointer picks the chest, and the backstop off it; in the editor, neither, but
-    the ground's parcel, with the system cursor. Scans
-    outward from the middle of the view, which follows the player, standing beside the chest. BRP
-    cannot read a custom cursor, which holds an image handle: which one shows is checked by eye.
-    Returns a function that moves the pointer back over the chest and returns what it is over."""
+    the ground's parcel, with the system cursor. BRP cannot read a custom cursor, which holds an
+    image handle: which one shows is checked by eye. Returns a function that moves the pointer
+    back over the chest and returns what it is over."""
     row = driver.call(
         "world.query", {"data": {"components": [WINDOW, CURSOR_ICON]}, "filter": {"with": [WINDOW]}}
     )[0]
@@ -684,30 +684,16 @@ def check_cursor(driver, chest):
     height = resolution["physical_height"] / scale - inset["top"] - inset["bottom"]
     middle = (inset["left"] + width / 2, inset["top"] + height / 2)
 
-    def hover(x, y):
-        move_pointer(driver, window, scale, (x, y))
-        rows = driver.call(
-            "world.query",
-            {
-                "data": {"components": [POINTER_INTERACTION]},
-                "filter": {"with": [POINTER_INTERACTION]},
-            },
-        )
-        hits = rows[0]["components"][POINTER_INTERACTION]["sorted_entities"]
-        return hits[0][0] if hits else None
+    def hover_at(x, y):
+        return hover(driver, window, scale, (x, y))
 
     backstop = driver.select("WorldBackstop")[0]
-    near = range(-200, 201, 25)
-    spots = sorted(((x, y) for x in near for y in near), key=lambda spot: abs(spot[0]) + abs(spot[1]))
-    for x, y in spots:
-        over = hover(middle[0] + x, middle[1] + y)
-        if over == chest:
-            print(f"chest picked {x}, {y} from the middle of the view")
-            found = (middle[0] + x, middle[1] + y)
-            break
-    else:
-        raise AssertionError(f"chest not picked near the middle of the view; last over {over}")
-    over = hover(inset["left"] + 40, inset["top"] + height - 40)
+    base = driver.call("world.get_components", {"entity": chest, "components": [GLOBAL_TRANSFORM]})[
+        "components"
+    ][GLOBAL_TRANSFORM][9:]
+    # Its lid's height, about.
+    found = pick_point(driver, window, scale, chest, [base[0], base[1] + 0.4, base[2]])
+    over = hover_at(inset["left"] + 40, inset["top"] + height - 40)
     assert over == backstop, f"over {over}, not the backstop {backstop}"
 
     def cursor_visible():
@@ -722,20 +708,20 @@ def check_cursor(driver, chest):
         "the cursor to hide at rest",
         {"seconds": 2},
     )
-    hover(inset["left"] + 50, inset["top"] + height - 40)
+    hover_at(inset["left"] + 50, inset["top"] + height - 40)
     assert cursor_visible(), "the cursor did not return on moving"
     driver.mode("Edit")
     driver.frames(5)
     # In the editor the game's picking is off: the pointer is over the ground's parcel, which the
     # editor picks, not the chest.
-    over = hover(middle[0], middle[1])
+    over = hover_at(middle[0], middle[1])
     name = driver.call("world.get_components", {"entity": over, "components": [NAME]})
     assert name["components"][NAME].startswith("Parcel:"), f"over {name} in the editor"
     icon = driver.call("world.get_components", {"entity": window, "components": [CURSOR_ICON]})
     assert "Custom" not in icon["components"][CURSOR_ICON], f"the game's cursor: {icon}"
     driver.mode("Play")
     driver.frames(5)
-    return lambda: hover(*found)
+    return lambda: hover_at(*found)
 
 
 def expect_reach(driver):
@@ -744,6 +730,7 @@ def expect_reach(driver):
     assert play and play["clip"] == "StandPoint", f"no reach: {play}"
 
 
+@stage
 def check_chest(driver):
     """Facing the chest nearest `SPOT`, the prompt offers Open, E opens it, reaching for it, and
     goes back to its idle once the reach has played; the prompt offers Close, and E shuts it. Locked, it offers nothing: no prompt, E leaves it shut, and the pointer is not
@@ -834,6 +821,7 @@ def stand_facing(driver, position, facing):
     driver.frames(5)
 
 
+@stage
 def check_door(driver):
     """The cottage door's leaf is solid: W into it does not pass. Facing it, the prompt
     offers Open, E writes its native `DoorState`, reaching, and offers Close. The actor rests in the leaf's
@@ -919,6 +907,7 @@ def check_door(driver):
     driver.mode("Edit")
 
 
+@stage
 def check_switch(driver):
     """Facing the mossy wall switch in precinct (0, 0), whose `ToggleSwitch` declares Use, the
     prompt offers Use, and E throws the switch, whose animation's `when` reads the state Use
@@ -947,73 +936,7 @@ def check_switch(driver):
     driver.mode("Edit")
 
 
-def check_sign(driver):
-    """The goal lab's signpost, whose `Readable` requires `Writing`, holds a phrase of two lines,
-    its instance's override. Facing its post, the prompt offers Read, and E opens the reader, which
-    hides the prompt, and Escape closes it, and Read is offered again."""
-    # The lab's precinct, (0, 3), loads once the camera is there.
-    driver.goto(LAB_SIGN, 8.0)
-
-    def signs():
-        rows = driver.call(
-            "world.query",
-            {
-                "data": {"components": [WRITING, GLOBAL_TRANSFORM]},
-                "filter": {"with": [WRITING]},
-            },
-        )
-        near = [
-            row
-            for row in rows
-            if flat_distance(row["components"][GLOBAL_TRANSFORM][9:], LAB_SIGN) < 1.0
-        ]
-        return bool(near), f"{len(rows)} writings, none at the lab's sign"
-
-    driver.wait(signs, "the lab's sign to load", WAIT)
-    row = min(
-        driver.call(
-            "world.query",
-            {
-                "data": {"components": [WRITING, GLOBAL_TRANSFORM]},
-                "filter": {"with": [WRITING]},
-            },
-        ),
-        key=lambda row: flat_distance(row["components"][GLOBAL_TRANSFORM][9:], LAB_SIGN),
-    )
-    text = row["components"][WRITING]["text"]
-    assert "\n" in text, f"the lab's sign reads {text!r}, not two lines"
-    # An affine: three axes, then the translation. The post is `WoodenSignPost`'s collider.
-    affine = row["components"][GLOBAL_TRANSFORM]
-    post = [
-        affine[9 + i] + affine[i] * SIGN_POST[0] + affine[3 + i] * SIGN_POST[1]
-        + affine[6 + i] * SIGN_POST[2]
-        for i in range(3)
-    ]
-    # West of it, facing east (+x).
-    stand = [post[0] - 1.0, post[1] + 0.2, post[2]]
-    driver.goto(stand, 8.0)
-    place(driver, stand)
-    driver.expect("Actor", MOTION, {"grounded": True})
-    motion = driver.get("Actor", MOTION)
-    motion.update(facing=math.pi / 2)
-    driver.set("Actor", MOTION, motion)
-    driver.mode("Play")
-    driver.frames(5)
-    print(f"sign post at {post}, actor {driver.get('Actor', MOTION)}, text {text!r}")
-    assert prompt(driver) == "[E] Read", f"prompt {prompt(driver)!r} at the sign"
-    driver.key("KeyE")
-    driver.present("Reader")
-    driver.seconds(OPENED)
-    driver.screenshot("sign_read")
-    shown = driver.get("InteractionPrompt", VISIBILITY)
-    assert shown == "Hidden", f"the prompt is {shown!r} over the reader"
-    driver.key("Escape")
-    driver.absent("Reader")
-    driver.seconds(0.5)
-    assert prompt(driver) == "[E] Read", f"prompt {prompt(driver)!r} after reading"
-    driver.mode("Edit")
-
-
+@stage
 def check_combatant(driver):
     """Facing the Crimson Watch skirmisher, whose `Combatant` requires `Health`, attached at its
     defaults (20), a click on it targets it without attacking, the ring under it shown and its
@@ -1119,6 +1042,7 @@ def expect_play_portraits(driver, n):
     driver.wait(check, f"{n} portraits in play", WAIT)
 
 
+@stage
 def check_spears(driver):
     """The spear trap in the lair whose animation's `when` is `proximity(player, self, 3.0, 4.0)`
     (`proximate-spears`, at `SPEARS`, approached from +z): its spears stay up with the player 6 m
@@ -1146,6 +1070,7 @@ def check_spears(driver):
     driver.mode("Edit")
 
 
+@stage
 def check_guard_travels(driver):
     """The test guardsman's goals, his package's tree in `behaviors/playground.saga`, which
     `panoply.goal_trees` dumps with its source lines: while editing he holds still; in play he
@@ -1203,16 +1128,18 @@ def check_guard_travels(driver):
     assert "@ behaviors/playground.saga:" in trees, f"no source lines in {trees!r}"
 
     driver.mode("Play")
-    reach(1)
-    reach(2)
-    reach(3)
+    with driver.sped_up("the guardsman's patrol"):
+        reach(1)
+        reach(2)
+        reach(3)
     pose()
     driver.seconds(1)
     state = driver.get(f"{guard}/HumanoidArmature", STATE)
     assert state == "Pose", f"the guardsman's skeleton is in {state}, not Pose"
     driver.screenshot("guard")
-    reach(0)
-    reach(1)
+    with driver.sped_up("the guardsman's patrol again"):
+        reach(0)
+        reach(1)
 
     driver.mode("Edit")
     driver.frames(5)
@@ -1270,11 +1197,14 @@ GUARD_REMARKS = [
 ]
 
 
+@stage
 def check_guard_talks(driver):
-    """Facing the test guardsman as play starts, he makes a remark on the remark card, one of his
-    own package's or of his exemplar's gripes, and the prompt offers Talk. E asks him: the remark
-    goes, the conversation holding the floor, he stops his patrol and the conversation opens on his
-    greeting and `@start`'s options with the way out last. A click on the options as they fade in, and Space once they have, choose nothing. A
+    """Standing on the test guardsman's first leg, facing him as he walks toward the player when
+    play starts, he makes a remark on the remark card, one of his own package's or of his
+    exemplar's gripes, and the prompt offers Talk. E asks him: the remark goes, the conversation
+    holding the floor, he stops his patrol and the conversation opens on his greeting and
+    `@start`'s options with the way out last. A click on the options as they fade in, and Space
+    once they have, choose nothing. A
     click on the first option goes to `bumbee`: its two lines are spoken in turn, the first
     leaving as its reading time runs out, the options only with the second. `bumbee`'s first
     option goes back to `@start` on four lines: on the first, the prompt line is empty until
@@ -1288,21 +1218,29 @@ def check_guard_talks(driver):
     it four options, each a green icon, a question mark but on Goodbye's exclamation mark, and
     its caption. In `conversation_line.png`, "[Space] Continue" below the card."""
     guard = "Actor:playground.guard.test"
-    # A metre south of where he stands, facing him (-z).
-    at = [GUARD[0], GUARD[1] + 0.2, GUARD[2] + 1.0]
+    # On his first leg, toward the path's second corner, 2.5 m ahead of him and facing him: he
+    # walks into the interaction probe, a narrow box, and stays in it, where from beside his way
+    # he would cross it in a fraction of a second. Within 3 m, his remarks' `proximity`.
+    leg = [GUARD_CORNERS[1][i] - GUARD[i] for i in (0, 2)]
+    length = math.hypot(*leg)
+    at = [GUARD[0] + 2.5 * leg[0] / length, GUARD[1] + 0.2, GUARD[2] + 2.5 * leg[1] / length]
     driver.mode("Edit")
     driver.goto(at, 12.0, azimuth=math.pi)
     place(driver, at)
     driver.expect("Actor", MOTION, {"grounded": True})
     motion = driver.get("Actor", MOTION)
-    motion.update(facing=math.pi)
+    motion.update(facing=math.atan2(-leg[0], -leg[1]))
     driver.set("Actor", MOTION, motion)
     driver.mode("Play")
+
     def remark():
         return spoken(driver, "RemarkCard")
 
     driver.wait(lambda: (remark() in GUARD_REMARKS, remark), "the guardsman's remark")
-    assert prompt(driver) == "[E] Talk", f"prompt {prompt(driver)!r} facing the guardsman"
+    driver.wait(
+        lambda: (prompt(driver) == "[E] Talk", lambda: f"prompt {prompt(driver)!r}"),
+        "the prompt to offer Talk, facing the guardsman",
+    )
     driver.key("KeyE")
     driver.present("Conversation")
     # The conversation takes the floor, cutting the remark off.
@@ -1388,6 +1326,7 @@ def door_open(driver, door):
     ][DOOR_STATE]["open"]
 
 
+@stage
 def check_lab_path(driver):
     """The goal lab's path actor, its package `PathWalker` in `behaviors/playground.saga`: in play
     it patrols `lab.path.square`, its route to the path leaving its pen by the shut door, which it
@@ -1451,7 +1390,8 @@ def check_lab_path(driver):
         return work is not None and work["opened"] is not None, lambda: f"door work {work}"
 
     driver.mode("Play")
-    driver.wait(opening, "the path actor to open the pen's door", {"seconds": 30})
+    with driver.sped_up("the path actor to the door"):
+        driver.wait(opening, "the path actor to open the pen's door", {"seconds": 30})
     at = motion()["position"]
     assert flat_distance(at, LAB_DOOR) < 1.5, f"opened the door from {at}"
     assert door_open(driver, door), "the door is not open"
@@ -1463,8 +1403,11 @@ def check_lab_path(driver):
         shut = not door_open(driver, door)
         return at[0] < LAB_DOOR[0] and shut, lambda: f"at {at}, door shut {shut}"
 
-    driver.wait(through_and_shut, "the path actor through the door, shut behind", {"seconds": 15})
-    driver.wait(at_corner, "the path actor at the corner by the sign", {"seconds": 90})
+    with driver.sped_up("the path actor to the sign"):
+        driver.wait(
+            through_and_shut, "the path actor through the door, shut behind", {"seconds": 15}
+        )
+        driver.wait(at_corner, "the path actor at the corner by the sign", {"seconds": 90})
     driver.wait(facing_sign, "the path actor to face the sign", {"seconds": 5})
     driver.seconds(2)
     for type_path in (ROUTE_TO, PLAY_CLIP, TURN_TO):
@@ -1523,82 +1466,13 @@ def check_lab_path(driver):
 
     driver.wait(walks_on, "the path actor to walk on along its leg", {"seconds": 10})
     # A second lap, to the sign again.
-    driver.wait(at_corner, "the path actor at the corner by the sign again", {"seconds": 60})
+    with driver.sped_up("the path actor round the square"):
+        driver.wait(at_corner, "the path actor at the corner by the sign again", {"seconds": 60})
     driver.wait(facing_sign, "the path actor to face the sign again", {"seconds": 5})
     driver.mode("Edit")
 
 
-def check_lab_fixture(driver):
-    """The goal lab's fixture stage, its trees in `panoply_goals`: in play the smith travels to
-    the nearer of `lab.fixture.anvil`'s `use` marks, faces the anvil and works (`Pose`), and the
-    player walking into it while it works does not move it. The cook, sent to
-    `lab.fixture.cookpot`'s mark from nearer than the pot's collider lets anyone stand, fails and
-    stands where it was placed. Choosing a mark by route length, standing closely, the slack and
-    the waits are checked by `cargo test`. Checked by eye in `lab_fixture.png`: the smith at the
-    anvil's west side, facing it, at work, and the cook idle west of the pot."""
-
-    driver.mode("Edit")
-    driver.goto(LAB_ANVIL, 14.0, azimuth=math.pi)
-    place(driver, LAB_FIXTURE_PLAYER)
-    driver.expect("Actor", MOTION, {"grounded": True})
-    for actor in (LAB_SMITH, LAB_COOK):
-        driver.present(actor, timeout=WAIT)
-        driver.wait(
-            lambda actor=actor: (component(driver, actor, MOTION) is not None, "no motion"),
-            f"{actor}'s motion",
-            WAIT,
-        )
-    driver.wait(
-        lambda: (component(driver, LAB_PRECINCT, NAV_MESH) is not None, "no mesh"),
-        "the navigation mesh under the lab",
-        {"seconds": 30},
-    )
-
-    def smith_at_work():
-        at = component(driver, LAB_SMITH, MOTION)["position"]
-        working = component(driver, LAB_SMITH, PLAY_CLIP) is not None
-        return working, lambda: f"at {at}"
-
-    driver.mode("Play")
-    driver.wait(smith_at_work, "the smith to work at the anvil", {"seconds": 30})
-    smith = component(driver, LAB_SMITH, MOTION)
-    at = smith["position"]
-    print(
-        f"the smith works {flat_distance(at, LAB_ANVIL_WEST):.3f} m from the west mark, "
-        f"{flat_distance(at, LAB_ANVIL):.3f} m from the anvil"
-    )
-    assert flat_distance(at, LAB_ANVIL_WEST) < 0.2, f"the smith works at {at}"
-    anvil = math.atan2(LAB_ANVIL[0] - at[0], LAB_ANVIL[2] - at[2])
-    off = angle_between(smith["facing"], anvil)
-    assert abs(off) < FACING_DISTANCE, f"the smith works {off:.3f} rad off the anvil"
-
-    # Walked into while it works, it stands its ground.
-    driver.set("Actor", TRAVEL, {"waypoints": [at], "speed": WALK})
-
-    def pressing():
-        player = driver.get("Actor", MOTION)["position"]
-        return flat_distance(player, at) < 0.8, lambda: f"the player at {player}"
-
-    driver.wait(pressing, "the player to walk into the smith", {"seconds": 10})
-    driver.seconds(1.0)
-    # Read before the screenshot, whose saving can outlast the pose's hold.
-    pushed = component(driver, LAB_SMITH, MOTION)["position"]
-    still_working = component(driver, LAB_SMITH, PLAY_CLIP) is not None
-    driver.screenshot("lab_fixture")
-    driver.call(
-        "world.remove_components", {"entity": driver.select("Actor")[0], "components": [TRAVEL]}
-    )
-    assert still_working, "the smith's pose ended before the push was checked"
-    assert flat_distance(pushed, at) < 0.05, f"the smith was pushed from {at} to {pushed}"
-
-    for type_path in (ROUTE_TO, PLAY_CLIP):
-        found = component(driver, LAB_COOK, type_path)
-        assert found is None, f"the cook has {type_path}, out of reach of its mark: {found}"
-    cook = component(driver, LAB_COOK, MOTION)["position"]
-    assert flat_distance(cook, LAB_COOK_PLACED) < 0.1, f"the cook moved to {cook}"
-    driver.mode("Edit")
-
-
+@stage
 def check_lab_wander(driver):
     """The goal lab's wander actor, its tree in `panoply_goals`: in play it walks to a random spot
     in `lab.wander.region` and stands there, again and again, each spot in the region and none in
@@ -1648,7 +1522,8 @@ def check_lab_wander(driver):
 
     broom = f"{LAB_WANDERER}/weapon.L/WieldedModel"
     driver.mode("Play")
-    driver.wait(three_spots, "the wander actor to stand at three spots", {"seconds": 90})
+    with driver.sped_up("the wander actor's three spots"):
+        driver.wait(three_spots, "the wander actor to stand at three spots", {"seconds": 90})
     apart = min(flat_distance(a, b) for a, b in zip(spots, spots[1:]))
     assert apart > 0.5, f"the wander actor stood at one spot twice running: {spots}"
     # It stands for 2 s at a spot, holding the broom.
@@ -1664,6 +1539,149 @@ def check_lab_wander(driver):
     driver.absent(broom)
 
 
+@stage
+def check_lab_fixture(driver):
+    """The goal lab's fixture stage, its trees in `panoply_goals`: in play the smith travels to
+    the nearer of `lab.fixture.anvil`'s `use` marks, faces the anvil and works (`Pose`), and the
+    player walking into it while it works does not move it. The cook, sent to
+    `lab.fixture.cookpot`'s mark from nearer than the pot's collider lets anyone stand, fails and
+    stands where it was placed. Choosing a mark by route length, standing closely, the slack and
+    the waits are checked by `cargo test`. Checked by eye in `lab_fixture.png`: the smith at the
+    anvil's west side, facing it, at work, and the cook idle west of the pot."""
+
+    driver.mode("Edit")
+    driver.goto(LAB_ANVIL, 14.0, azimuth=math.pi)
+    place(driver, LAB_FIXTURE_PLAYER)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    for actor in (LAB_SMITH, LAB_COOK):
+        driver.present(actor, timeout=WAIT)
+        driver.wait(
+            lambda actor=actor: (component(driver, actor, MOTION) is not None, "no motion"),
+            f"{actor}'s motion",
+            WAIT,
+        )
+    driver.wait(
+        lambda: (component(driver, LAB_PRECINCT, NAV_MESH) is not None, "no mesh"),
+        "the navigation mesh under the lab",
+        {"seconds": 30},
+    )
+
+    def smith_at_work():
+        at = component(driver, LAB_SMITH, MOTION)["position"]
+        working = component(driver, LAB_SMITH, PLAY_CLIP) is not None
+        return working, lambda: f"at {at}"
+
+    driver.mode("Play")
+    with driver.sped_up("the smith to the anvil"):
+        driver.wait(smith_at_work, "the smith to work at the anvil", {"seconds": 30})
+    smith = component(driver, LAB_SMITH, MOTION)
+    at = smith["position"]
+    print(
+        f"the smith works {flat_distance(at, LAB_ANVIL_WEST):.3f} m from the west mark, "
+        f"{flat_distance(at, LAB_ANVIL):.3f} m from the anvil"
+    )
+    assert flat_distance(at, LAB_ANVIL_WEST) < 0.2, f"the smith works at {at}"
+    anvil = math.atan2(LAB_ANVIL[0] - at[0], LAB_ANVIL[2] - at[2])
+    off = angle_between(smith["facing"], anvil)
+    assert abs(off) < FACING_DISTANCE, f"the smith works {off:.3f} rad off the anvil"
+
+    # Walked into while it works, it stands its ground.
+    driver.set("Actor", TRAVEL, {"waypoints": [at], "speed": WALK})
+
+    def pressing():
+        player = driver.get("Actor", MOTION)["position"]
+        return flat_distance(player, at) < 0.8, lambda: f"the player at {player}"
+
+    driver.wait(pressing, "the player to walk into the smith", {"seconds": 10})
+    driver.seconds(1.0)
+    # Read before the screenshot, whose saving can outlast the pose's hold.
+    pushed = component(driver, LAB_SMITH, MOTION)["position"]
+    still_working = component(driver, LAB_SMITH, PLAY_CLIP) is not None
+    driver.screenshot("lab_fixture")
+    driver.call(
+        "world.remove_components", {"entity": driver.select("Actor")[0], "components": [TRAVEL]}
+    )
+    assert still_working, "the smith's pose ended before the push was checked"
+    assert flat_distance(pushed, at) < 0.05, f"the smith was pushed from {at} to {pushed}"
+
+    for type_path in (ROUTE_TO, PLAY_CLIP):
+        found = component(driver, LAB_COOK, type_path)
+        assert found is None, f"the cook has {type_path}, out of reach of its mark: {found}"
+    cook = component(driver, LAB_COOK, MOTION)["position"]
+    assert flat_distance(cook, LAB_COOK_PLACED) < 0.1, f"the cook moved to {cook}"
+    driver.mode("Edit")
+
+
+# After the lab's stages: in play there, the path actor opens its pen's door, which stays open.
+@stage
+def check_sign(driver):
+    """The goal lab's signpost, whose `Readable` requires `Writing`, holds a phrase of two lines,
+    its instance's override. Facing its post, the prompt offers Read, and E opens the reader, which
+    hides the prompt, and Escape closes it, and Read is offered again."""
+    # The lab's precinct, (0, 3), loads once the camera is there.
+    driver.goto(LAB_SIGN, 8.0)
+
+    def signs():
+        rows = driver.call(
+            "world.query",
+            {
+                "data": {"components": [WRITING, GLOBAL_TRANSFORM]},
+                "filter": {"with": [WRITING]},
+            },
+        )
+        near = [
+            row
+            for row in rows
+            if flat_distance(row["components"][GLOBAL_TRANSFORM][9:], LAB_SIGN) < 1.0
+        ]
+        return bool(near), f"{len(rows)} writings, none at the lab's sign"
+
+    driver.wait(signs, "the lab's sign to load", WAIT)
+    row = min(
+        driver.call(
+            "world.query",
+            {
+                "data": {"components": [WRITING, GLOBAL_TRANSFORM]},
+                "filter": {"with": [WRITING]},
+            },
+        ),
+        key=lambda row: flat_distance(row["components"][GLOBAL_TRANSFORM][9:], LAB_SIGN),
+    )
+    text = row["components"][WRITING]["text"]
+    assert "\n" in text, f"the lab's sign reads {text!r}, not two lines"
+    # An affine: three axes, then the translation. The post is `WoodenSignPost`'s collider.
+    affine = row["components"][GLOBAL_TRANSFORM]
+    post = [
+        affine[9 + i] + affine[i] * SIGN_POST[0] + affine[3 + i] * SIGN_POST[1]
+        + affine[6 + i] * SIGN_POST[2]
+        for i in range(3)
+    ]
+    # West of it, facing east (+x).
+    stand = [post[0] - 1.0, post[1] + 0.2, post[2]]
+    driver.goto(stand, 8.0)
+    place(driver, stand)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    motion = driver.get("Actor", MOTION)
+    motion.update(facing=math.pi / 2)
+    driver.set("Actor", MOTION, motion)
+    driver.mode("Play")
+    driver.frames(5)
+    print(f"sign post at {post}, actor {driver.get('Actor', MOTION)}, text {text!r}")
+    assert prompt(driver) == "[E] Read", f"prompt {prompt(driver)!r} at the sign"
+    driver.key("KeyE")
+    driver.present("Reader")
+    driver.seconds(OPENED)
+    driver.screenshot("sign_read")
+    shown = driver.get("InteractionPrompt", VISIBILITY)
+    assert shown == "Hidden", f"the prompt is {shown!r} over the reader"
+    driver.key("Escape")
+    driver.absent("Reader")
+    driver.seconds(0.5)
+    assert prompt(driver) == "[E] Read", f"prompt {prompt(driver)!r} after reading"
+    driver.mode("Edit")
+
+
+@stage
 def check_route(driver):
     """In play, at `SPOT`, a click on the ground below the player in the view gives the player a
     route there (`PlannedRoute`), from where it stands, which it walks to its end (R92). With
@@ -1716,6 +1734,7 @@ def check_route(driver):
     driver.mode("Edit")
 
 
+@stage
 def check_cutaways(driver):
     """In play, standing in the house in the playground's precinct (0, 0), its upper floor, on
     tier 2, is cut away, walls and floors, and the actor stays shown; back in editing, nothing
@@ -1738,6 +1757,14 @@ def check_cutaways(driver):
     assert hidden(driver) == ([], []), f"hidden after play: {hidden(driver)}"
 
 
+@stage
+def check_groups(driver):
+    """Screenshots of each group of precinct actors (`GROUPS`)."""
+    for name, (position, azimuth) in GROUPS.items():
+        driver.goto(position, 20.0, azimuth=azimuth)
+        driver.screenshot(name)
+
+
 def hidden(driver):
     """The scenery elements and floor regions whose `Visibility` is hidden, by entity."""
     rows = driver.call(
@@ -1752,31 +1779,7 @@ def hidden(driver):
     return found["SceneryElement"], found["FloorRegion"]
 
 
-def check_precinct_actors(driver):
-    """The playground's first precinct places its 14 actors, each where and as it says."""
-    precinct = driver.select(FIRST_PRECINCT)[0]
-
-    def homed():
-        rows = driver.call(
-            "world.query", {"data": {"components": [HOME]}, "filter": {"with": [HOME]}}
-        )
-        here = [row for row in rows if row["components"][HOME] == precinct]
-        return len(here) == 14, lambda: f"{len(here)} of {len(rows)} actors homed there"
-
-    driver.wait(homed, "the first precinct's 14 actors", WAIT)
-    # Shekku's exemplar extends another, which gives it its skin.
-    driver.present("Actor:Shekku/ActorBody", timeout=WAIT)
-    # Standing, the shopkeeper keeps the facing the precinct gives it (125.9°).
-    driver.expect("Actor:Shopkeeper", MOTION, {"grounded": True}, timeout=WAIT)
-    wait_resting(driver, "Actor:Shopkeeper", True)
-    driver.seconds(1)
-    facing = driver.get("Actor:Shopkeeper", MOTION)["facing"]
-    assert facing == Between(2.18, 2.21), f"shopkeeper facing {facing}"
-    # In the next precinct east, `ActorScale` draws the black bear 1.3 times its model's size.
-    scale = driver.get("Actor:BlackBear/ActorBody", TRANSFORM)["scale"]
-    assert all(s == Between(1.299, 1.301) for s in scale), f"bear scale {scale}"
-
-
+@stage
 def check_bumping(driver):
     """The player's actor, travelling into a townsperson, shoves it aside (R23, R28):
     it stumbles, moves, and rests again, and the player goes on to its target. Made immovable, the
@@ -1926,3 +1929,44 @@ def travelling(driver):
         "world.get_components", {"entity": entity, "components": [TRAVEL], "strict": False}
     )["components"]
     return TRAVEL not in found, lambda: f"{found} at {driver.get('Actor', MOTION)}"
+
+
+@stage
+def check_nav_input(driver):
+    # The navigation generator's tests read these precincts' input: the lair and the village, and
+    # the goal lab, whose path stage's routes pass its bystanders. A parcel without terrain, as
+    # under the lair, has no ground.
+    lair = capture_nav_input(driver, 0, 0)
+    assert lair["ground"] > 0 and lair["doors"] > 0, f"lair: {lair}"
+    village = capture_nav_input(driver, 1, 0)
+    assert village["ground"] > 0 and village["doors"] > 0, f"village: {village}"
+    assert village["floors"] > 0, f"village: {village}"
+    lab = capture_nav_input(driver, 0, 3)
+    assert lab["ground"] > 0 and lab["doors"] > 0, f"lab: {lab}"
+
+
+@stage
+def check_reload(driver):
+    # A reloaded character file rebuilds the actors made from it, hair and sword included, rather
+    # than Bevy respawning its scenes in place, which panicked on the sword's.
+    reload(driver, "characters/humanoid-male.glb")
+    driver.present("Actor/ActorFeature/HairMediumCut")
+    driver.present("weapon.R/WieldedModel/Broadsword")
+    driver.frames(10)
+    skeletons = driver.select("Actor/hips")
+    assert len(skeletons) == 1, f"{len(skeletons)} skeletons after the reload, not one"
+
+
+@stage
+def check_despawn(driver):
+    # A precinct's actors despawn with it, and its colliders go too. The player stands in it, so
+    # the ground under it is no longer built: it holds where it is, still resting as of before.
+    before = wait_resting(driver, "Actor", True)["collider_changes"]
+    stood = driver.get("Actor", MOTION)["position"]
+    driver.call("world.despawn_entity", {"entity": driver.select(FIRST_PRECINCT)[0]})
+    driver.absent("Actor:Shopkeeper")
+    driver.frames(10)
+    after = resting(driver, "Actor")
+    assert after and after["collider_changes"] == before, f"rested again without ground: {after}"
+    moved = driver.get("Actor", MOTION)["position"]
+    assert moved == stood, f"moved from {stood} to {moved} without ground"

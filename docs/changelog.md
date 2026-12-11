@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN194** The actor plans run at 3× while they wait on actors walking their patrols and errands.
 - **PAN120c** Actors make remarks as they walk; the lair's guardsman speaks up as you pass him.
 - **PAN120e** Dialogue options show their icons and fade in; Enter mid-reply shows the skip key.
 - **PAN175** Menus answer the arrows, d-pad and pad; focus starts on the safe button, shown by keys.
