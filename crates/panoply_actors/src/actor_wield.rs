@@ -7,12 +7,9 @@ use bevy::{
     world_serialization::WorldAssetRoot,
 };
 use panoply_exemplar::{CatalogServer, Exemplar};
+use panoply_items::{EquipSlot, ItemModel};
 
-use super::{
-    actor_aspect::WieldedItems,
-    item_aspect::{EquipSlot, ItemModel},
-    ActorBody,
-};
+use super::{actor_aspect::WieldedItems, ActorBody};
 
 /// An item the actor holds (R14): the actor's own state, which outlives its body. Its model is an
 /// entity of its own under the bone its `EquipSlot` names, which goes with the body when the body

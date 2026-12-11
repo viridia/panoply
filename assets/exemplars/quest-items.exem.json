@@ -2,21 +2,37 @@
   "GuardLunch": {
     "kind": "Item",
     "display_name": "Guardsman's Lunch",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Quest"
+      }
+    }
   },
   "KillQuestNote": {
     "kind": "Item",
     "display_name": "Reward Offered",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Quest"
+      }
+    }
   },
   "ArmoryOrders": {
     "kind": "Item",
     "display_name": "Note",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Quest"
+      }
+    }
   },
   "LoremIpsum": {
     "kind": "Item",
     "display_name": "Latin Writing",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Book"
+      }
+    }
   }
 }

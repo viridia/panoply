@@ -231,7 +231,14 @@ pub struct HostState {
 
     /// The type of a goal node's `lane`, if goals run in lanes.
     pub(crate) goal_lane: Option<&'static TypeInfo>,
+
+    /// Where a component an entity lacks is read instead, if anywhere.
+    pub(crate) read_through: Option<ReadThrough>,
 }
+
+/// The entity whose components stand for those `entity` lacks, if any: an item's entry reads its
+/// definition's config through it (D174).
+pub type ReadThrough = fn(world: &World, entity: Entity) -> Option<Entity>;
 
 /// Marks a goal type's field that every node of the type must set, as
 /// `#[reflect(@Required)]`; a node that leaves it out fails to compile.
@@ -320,8 +327,21 @@ impl HostState {
         this
     }
 
+    /// Sets where a script's read of a component, native or scripted, goes when the entity lacks
+    /// it: the entity `read_through` names. A write goes to the entity alone.
+    pub fn set_read_through(&mut self, read_through: ReadThrough) {
+        self.read_through = Some(read_through);
+    }
+
+    /// The entity a read `entity` cannot satisfy goes to, if any.
+    pub(crate) fn read_through(&self, world: &World, entity: Entity) -> Option<Entity> {
+        self.read_through
+            .and_then(|read_through| read_through(world, entity))
+    }
+
     /// Adds `name`, a property of every entity that reads its component `C`, as `self.name`. It
-    /// tracks the read; on an entity without `C`, the evaluation fails. A formula's reads of it
+    /// tracks the read; on an entity without `C`, which its read-through does not supply either,
+    /// the evaluation fails. A formula's reads of it
     /// through `self` are listed in [`ScriptModule::self_components`](crate::ScriptModule).
     pub fn add_component<C: Component + Reflect + Typed>(&mut self, name: impl Into<SmolStr>) {
         self.add_component_member::<C>(name.into(), None);

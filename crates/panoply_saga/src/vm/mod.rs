@@ -657,7 +657,14 @@ fn load_component(vm: &mut ScriptVm) -> Result<(), VMError> {
     let Some(HostMember::Component(component)) = vm.host.members.get(member) else {
         return Err(VMError::InvalidNativeProp(member));
     };
-    let value = (component.read)(vm.world, entity, vm.tracking)?;
+    // A miss is tracked too, so the formula reruns if the entity gains the component.
+    let value = match (component.read)(vm.world, entity, vm.tracking) {
+        Ok(value) => value,
+        Err(err) => match vm.host.read_through(vm.world, entity) {
+            Some(through) => (component.read)(vm.world, through, vm.tracking)?,
+            None => return Err(err),
+        },
+    };
     let mut sink = StackSink {
         stack: &mut vm.stack,
         store: &mut vm.store,
@@ -682,9 +689,16 @@ fn load_scripted(vm: &mut ScriptVm) -> Result<(), VMError> {
         .and_then(|module| module.scripted_reads.get(read))
         .ok_or_else(invalid)?;
     let field = aspect.fields.get(field).ok_or_else(invalid)?;
-    let (id, fields) = scripted::get(vm.world, entity, &aspect.key, field.is_state);
+    let (id, mut fields) = scripted::get(vm.world, entity, &aspect.key, field.is_state);
     if let Some(id) = id {
         vm.tracking.track_component_id(entity, id, fields.is_some());
+        if fields.is_none()
+            && let Some(through) = vm.host.read_through(vm.world, entity)
+        {
+            (_, fields) = scripted::get(vm.world, through, &aspect.key, field.is_state);
+            vm.tracking
+                .track_component_id(through, id, fields.is_some());
+        }
     }
     let missing = || VMError::MissingAspect(aspect.key.clone());
     let value = fields

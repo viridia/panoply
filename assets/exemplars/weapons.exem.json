@@ -3,6 +3,9 @@
     "kind": "Item",
     "display_name": "Axe",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Axe",
       "EquipSlot": "weapon.R"
     }
@@ -10,6 +13,9 @@
   "Bow": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#RecurveBow",
       "EquipSlot": "weapon.L"
     }
@@ -17,6 +23,9 @@
   "Broadsword": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Broadsword",
       "EquipSlot": "weapon.R"
     }
@@ -24,6 +33,9 @@
   "Shortsword": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Shortsword",
       "EquipSlot": "weapon.R"
     }
@@ -31,6 +43,9 @@
   "Sabre": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Sabre",
       "EquipSlot": "weapon.R"
     }
@@ -38,6 +53,9 @@
   "Cutlass": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Cutlass",
       "EquipSlot": "weapon.R"
     }
@@ -45,6 +63,9 @@
   "Dagger": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Dagger",
       "EquipSlot": "weapon.R"
     }
@@ -52,6 +73,9 @@
   "Mace": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Mace",
       "EquipSlot": "weapon.R"
     }
@@ -59,6 +83,9 @@
   "WarHammer": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#WarHammer",
       "EquipSlot": "weapon.R"
     }
@@ -66,6 +93,9 @@
   "KitchenKnife": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#KitchenKnife",
       "EquipSlot": "weapon.R"
     }
@@ -73,6 +103,9 @@
   "StirringSpoon": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#StirringSpoon",
       "EquipSlot": "weapon.R"
     }
@@ -80,6 +113,9 @@
   "StaffPlain": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#StaffPlain",
       "EquipSlot": "weapon.R"
     }
@@ -87,6 +123,9 @@
   "StaffOrbed": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#StaffOrbed",
       "EquipSlot": "weapon.R"
     }
@@ -94,6 +133,9 @@
   "WandOrbRed": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#WandOrbRed",
       "EquipSlot": "weapon.R"
     }
@@ -102,6 +144,9 @@
     "kind": "Item",
     "display_name": "Pot-metal Sword",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "EquipSlot": "weapon.R"
     }
   },
@@ -109,6 +154,9 @@
     "kind": "Item",
     "display_name": "Rusty Iron Sword",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "EquipSlot": "weapon.R"
     }
   },
@@ -123,6 +171,9 @@
   "SmithingHammer": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#SmithingHammer",
       "EquipSlot": "weapon.R"
     }
@@ -130,6 +181,9 @@
   "SmithingTongs": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#SmithingTongs",
       "EquipSlot": "weapon.L"
     }
@@ -137,6 +191,9 @@
   "PickAxe": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#PickAxe",
       "EquipSlot": "weapon.L"
     }
@@ -144,6 +201,9 @@
   "Rake": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Rake",
       "EquipSlot": "weapon.L"
     }
@@ -151,6 +211,9 @@
   "Hoe": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Hoe",
       "EquipSlot": "weapon.L"
     }
@@ -158,6 +221,9 @@
   "Broom": {
     "kind": "Item",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Broom",
       "EquipSlot": "weapon.L"
     }
@@ -166,6 +232,9 @@
     "kind": "Item",
     "display_name": "Vorpal Blade",
     "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon"
+      },
       "ItemModel": "props/weapons.glb#Shortsword",
       "EquipSlot": "weapon.R"
     }

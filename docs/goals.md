@@ -73,6 +73,14 @@ The author's estimates for the finished world, for designs to size against:
 - The goal is new story content from modders, as in Skyrim. That needs a scripting language.
 - Can be dropped if it proves too difficult.
 
+## Data over code
+
+- The north star: what the parameters of combat are, which stats exist, what an item can do, is
+  authoring, not engine work, as in Unreal or Godot, where the engine is native and most content is
+  Blueprint, GDScript or data.
+- Panoply will get nowhere near that generality, and a game that plays comes first. Each design asks
+  how much of it can be content, and settles for less where generality would delay play.
+
 ## First quest: "A Free Lunch"
 
 A fetch quest in the playground's lair, built before "Up in Arms" because it needs no combat

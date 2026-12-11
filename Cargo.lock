@@ -4891,6 +4891,7 @@ dependencies = [
  "panoply_exemplar",
  "panoply_game_ui",
  "panoply_goals",
+ "panoply_items",
  "panoply_nav",
  "panoply_particles",
  "panoply_portals",
@@ -4911,6 +4912,7 @@ dependencies = [
  "futures-lite",
  "panoply_core",
  "panoply_exemplar",
+ "panoply_items",
  "panoply_nav",
  "panoply_precinct",
  "panoply_render",
@@ -5021,6 +5023,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "panoply_items"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "futures-lite",
+ "panoply_exemplar",
+ "panoply_saga",
+ "rmp-serde",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "panoply_nav"
 version = "0.1.0"
 dependencies = [
@@ -5120,6 +5135,7 @@ dependencies = [
  "panoply_core",
  "panoply_exemplar",
  "panoply_game_ui",
+ "panoply_items",
  "panoply_precinct",
  "panoply_render",
  "panoply_saga",

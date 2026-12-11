@@ -1697,6 +1697,7 @@ fn package_of(app: &App, src: &str) -> (std::sync::Arc<ScriptModule>, ScriptedAs
 fn attach_whole(package: &ScriptedAspect, app: &mut App, actor: Entity) {
     let mut entity = app.world_mut().entity_mut(actor);
     package.attach(&mut entity);
+    package.attach_state(&mut entity);
     package.attached(&mut entity);
 }
 

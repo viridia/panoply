@@ -252,6 +252,10 @@ impl Aspect for ScriptedAspect {
                 None => error!("{}: a config value cannot be cloned", decl.key),
             }
         }
+    }
+
+    fn attach_state(&self, entity: &mut EntityWorldMut) {
+        let decl = self.decl();
         if decl.has_state() && !scripted::contains(entity, &decl.key, true) {
             match self.state.try_clone() {
                 Some(state) => scripted::insert(entity, state),
@@ -433,6 +437,9 @@ mod tests {
         let mut world = World::new();
         let mut entity = world.spawn_empty();
         aspect.attach(&mut entity);
+        assert!(scripted::contains(&entity, KEY, false));
+        assert!(!scripted::contains(&entity, KEY, true), "attach inserts config only");
+        aspect.attach_state(&mut entity);
         let entity = entity.id();
         assert!(enabled(&world, entity));
 
@@ -445,6 +452,7 @@ mod tests {
 
         // Reapplying keeps the state; detaching removes the config and leaves the state.
         aspect.attach(&mut world.entity_mut(entity));
+        aspect.attach_state(&mut world.entity_mut(entity));
         assert_eq!(on(&world, entity), Some(true));
         aspect.detach(&mut world.entity_mut(entity));
         let entity_mut = world.entity_mut(entity);

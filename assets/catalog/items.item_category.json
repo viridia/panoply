@@ -1,0 +1,35 @@
+{
+  "Weapon": {
+    "name": "Weapons",
+    "order": 0
+  },
+  "Garb": {
+    "name": "Garb",
+    "order": 1
+  },
+  "Potion": {
+    "name": "Potions",
+    "order": 2
+  },
+  "Food": {
+    "name": "Food",
+    "order": 3
+  },
+  "Book": {
+    "name": "Books",
+    "order": 4
+  },
+  "Ingredient": {
+    "name": "Ingredients",
+    "order": 5
+  },
+  "Currency": {
+    "name": "Currency",
+    "order": 6
+  },
+  "Quest": {
+    "name": "Quest items",
+    "order": 7,
+    "disposable": false
+  }
+}

@@ -62,6 +62,16 @@ scripted aspect, `ScriptedAspect`, is declared in a `.saga` module ([saga.md](sa
 behaves the same way: its config is a component that attaching inserts and detaching removes, and
 its state one that attaching inserts where the entity lacks it.
 
+Two links between things that hold aspects, named apart:
+
+- **Inheritance**, an exemplar's `extends`: its prototype chain, resolved once as an instance
+  spawns, an aspect overriding the one of its key and the result copied onto the instance. Its words
+  are extend, inherit and prototype.
+- **Sharing**, an item's entries and their definition (D174): a shared instance, marked
+  `SharedAspectConfig`, holds config that entities read through on every read, each holding only its
+  own state and overriding no config. Its words are share and read through, never inherit or
+  prototype.
+
 ## Config and state
 
 An aspect's fields are config, what is authored, or state, what play changes (D88). Config is
@@ -535,9 +545,4 @@ A list of aspects that are planned to be implement in panoply:
 - `actor::Ally`
 - `actor::Portrait`
 - `actor::Goals`
-- `inventory::Item` - appearance, weight, stack size, price
-- `inventory::Container` - carrying capacity
-- `inventory::Equippable` - equip slot
-- `inventory::Weapon` - damage type, range
-- `inventory::Document` - link to text content, page style
-- `inventory::QuestItem` - quest id, stage
+- Items' aspects are [items.md](items.md)'s.

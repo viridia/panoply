@@ -251,6 +251,7 @@ pub(crate) mod tests {
         let mut entity = world.spawn_empty();
         for aspect in aspects.iter() {
             aspect.attach(&mut entity);
+            aspect.attach_state(&mut entity);
         }
         entity.insert(OwnedAspects(aspects));
         entity.id()

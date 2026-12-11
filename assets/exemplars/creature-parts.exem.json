@@ -2,16 +2,37 @@
   "KreekinVenomSac": {
     "kind": "Item",
     "display_name": "Kreekin Venom Sac",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Ingredient"
+      },
+      "Stackable": {
+        "max": 20
+      }
+    }
   },
   "RuinedWolfPelt": {
     "kind": "Item",
     "display_name": "Ruined Wolf Pelt",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Ingredient"
+      },
+      "Stackable": {
+        "max": 5
+      }
+    }
   },
   "AnimalTooth": {
     "kind": "Item",
     "display_name": "Animal Tooth",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Ingredient"
+      },
+      "Stackable": {
+        "max": 5
+      }
+    }
   }
 }

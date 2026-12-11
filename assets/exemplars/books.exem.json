@@ -2,11 +2,19 @@
   "FTP1": {
     "kind": "Item",
     "display_name": "Fundamentals of Thaumaturgical Practice, Vol. 1",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Book"
+      }
+    }
   },
   "FTP2": {
     "kind": "Item",
     "display_name": "Fundamentals of Thaumaturgical Practice, Vol. 2",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Book"
+      }
+    }
   }
 }

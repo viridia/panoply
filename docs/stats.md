@@ -1,0 +1,67 @@
+# Stats
+
+An actor's numbers (max health, fire resistance, speed), what changes them, and how much of them is
+content. Its neighbors: X53's skill trees and statuses, X148's adjectives, X149's interceptors,
+D127's commands, the ice storm in [saga.md](saga.md), and `Health`, which splits a base max from an
+effective one. Nothing here is built but `Health`.
+
+## Compute, never apply
+
+An effective stat is never a running total. It is computed: the base, plus every modifier from every
+source that exists now. Unequipping an item or a status expiring is a source going away, and the next
+computation leaves it out, so nothing is undone and nothing can be left behind. Hooks that add a
+bonus on equip and subtract it on unequip make every way of losing an item a path that must undo
+it.
+
+- **A modifier** is `{ stat, op, amount, when? }`, `when` a formula (`isWielding(Sword)`).
+- **A source** is anything related to the actor that declares modifiers: an applied status
+  (`StatusOf`, X53), an adjective (X148), an equipped item ([items.md](items.md), Equipment), whose
+  modifiers its definition holds, and later an area ([combat.md](combat.md), Areas) or a talent.
+  Each declares them in the same native component.
+- **Recomputing** is per actor, marked as its inventory, statuses or equipment change, a base value
+  changes, or a `when` changes its value. An actor has tens of stats and tens of modifiers, so
+  recomputing all of them is cheaper to get right than tracking which changed.
+- **How modifiers combine** is open. Summed: (base + Σ add) × (1 + Σ multiply), then clamped, in
+  any order, so a change in one source is one subtraction and one addition. Composed:
+  `effective = A(B(C(base)))`, each source a reactive function of the stats below it, so a source
+  can do anything a formula can (cap, convert, swap), but the order of sources matters and must be
+  defined, and a change in `C` recomputes `B` and `A`, which a memo stops only when a layer's output
+  is unchanged.
+
+This is Unreal's Gameplay Ability System: attributes with a base and a current value, effects that
+carry modifiers, and an aggregator that computes the current value from the effects active. GAS
+declares its attributes in C++; here they are content.
+
+## Stats as content
+
+Which stats exist is content, not Rust ([goals.md](goals.md), Data over code).
+
+- A stat is declared with its name, its default base and its clamp, and may be derived, a formula
+  over other stats (`10 + 2 * vigor`), a cell recomputed as they change and checked for cycles as it
+  loads. Damage types are content too, each naming the stat that resists it.
+- Native code knows a stat only through a binding: locomotion's speed, `Health`'s max, the
+  absorption interceptor's resistance. A ruleset maps each binding to a stat, and one missing a
+  binding the host requires fails to load, naming it. Every other stat exists only for formulas: Rust
+  never says "fire resistance", only "the damage type's resistance stat".
+
+## Open
+
+- **A catalog kind, or an aspect.** Stats could be catalog entries held in a native array on the
+  actor, or fields of a scripted aspect (`aspect Vitals { #[stat] max: f32 = 20.0, state current:
+  f32 }`), which SAGA already declares, edits and saves. For the aspect: `#[stat]`, a field
+  attribute the host registers, makes an accessor read return the base with its modifiers; it would
+  be the first attribute with meaning beyond the editor. A modifier names `Vitals.max`, checked
+  against the declaration as it loads.
+- **Whether native code reads health at all.** If health is a scripted field, native code reaches it
+  only through formulas bound in assets and host commands:
+  - the portrait's health bar binds a formula, `self.vitals.current / self.vitals.max`, as an
+    animation's `when` binds a native field to script state (D116);
+  - `damage()` stays a command that interceptors rewrite (X149), and the last step is a hook on the
+    target, `on damaged(amount) { current -= amount }`, so the aspect applies its own damage and
+    native code never writes a script's field (D105);
+  - at zero, the hook calls `die(self)`, and native code plays the dying clip and leaves the circle;
+  - AI thresholds and the simulator read stats through formulas already.
+
+  Unknown: the cost of the bound formulas in a crowded fight, and whether `#[stat]` is the
+  mechanism. Settled when combat needs a second stat.
+- Whether a stat's base changes in play (levelling), and so is saved, or only its modifiers do.

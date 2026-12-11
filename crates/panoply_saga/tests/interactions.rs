@@ -285,6 +285,62 @@ fn an_effect_writes_a_writable_component() {
     );
 }
 
+/// Where the read-through of the test below goes.
+#[derive(Component)]
+struct Through(Entity);
+
+/// An entry holding a scripted aspect's state reads its config, and a native component, from the
+/// entity its read-through names; its writes stay on the entry.
+#[test]
+fn a_read_through_supplies_what_the_entity_lacks() {
+    let src = r#"aspect Lantern for Item {
+        reach: f32 = 2,
+        state lit: bool = false,
+        interaction light {
+            caption: "Light",
+            when: !lit && reach > 1.0 && !self.seal.broken,
+            perform: { lit = true },
+        }
+    }"#;
+    let mut host = host_with_hatch();
+    let module = module(src, &host).unwrap();
+    let decl = module.aspects()[0].clone();
+    let mut world = World::new();
+    let mut definition = world.spawn(Seal::default());
+    let reach: Vec<Box<dyn Reflect>> = vec![Box::new(2.0f32)];
+    scripted::insert(
+        &mut definition,
+        ScriptedFields::new(decl.clone(), false, reach).unwrap(),
+    );
+    let definition = definition.id();
+    let mut entry = world.spawn(Through(definition));
+    let lit: Vec<Box<dyn Reflect>> = vec![Box::new(false)];
+    scripted::insert(&mut entry, ScriptedFields::new(decl.clone(), true, lit).unwrap());
+    let entry = entry.id();
+    let light = interaction(&decl, "light");
+    let when = light.field("when").unwrap();
+
+    assert!(
+        module.run_formula::<bool>(&world, &host, entry, when).is_err(),
+        "without a read-through, the entry has no config"
+    );
+    host.set_read_through(|world, entity| world.get::<Through>(entity).map(|through| through.0));
+    assert!(module.run_formula::<bool>(&world, &host, entry, when).unwrap());
+
+    module
+        .run_effect(&world, &host, entry, light.field("perform").unwrap())
+        .unwrap()
+        .apply(&mut world);
+    let (_, lit) = scripted::get(&world, entry, &decl.key, true);
+    assert_eq!(
+        lit.unwrap().get("lit").unwrap().downcast_ref::<bool>(),
+        Some(&true)
+    );
+    let (_, state) = scripted::get(&world, definition, &decl.key, true);
+    assert!(state.is_none(), "the write stays on the entry");
+    assert!(!module.run_formula::<bool>(&world, &host, entry, when).unwrap());
+}
+
 #[test]
 fn a_write_to_an_entity_without_the_component_is_skipped() {
     let host = host_with_hatch();

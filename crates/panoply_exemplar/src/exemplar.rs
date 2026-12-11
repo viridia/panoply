@@ -33,6 +33,22 @@ pub struct ExemplarData {
     pub(crate) formulas: Vec<FormulaRef>,
 }
 
+impl ExemplarData {
+    /// An exemplar of `kind` with `aspects`, extending nothing, as a test builds one rather than
+    /// loading a file.
+    pub fn new(kind: InstanceKind, aspects: Vec<Arc<dyn crate::Aspect>>) -> Self {
+        Self {
+            kind: Some(kind),
+            display_name: None,
+            alias: Vec::new(),
+            aspects,
+            extends: None,
+            is_abstract: false,
+            formulas: Vec::new(),
+        }
+    }
+}
+
 /// An exemplar is like a blueprint or template for an entity.
 #[derive(TypePath, Asset)]
 pub struct Exemplar(pub Arc<ExemplarData>);

@@ -33,8 +33,14 @@ where
     #[allow(unused_variables)]
     fn load_dependencies(&mut self, label: &str, load_context: &mut LoadContext) {}
 
-    /// Attach or apply this aspect to the given entity.
+    /// Insert this aspect's config on the given entity.
     fn attach(&self, entity: &mut EntityWorldMut);
+
+    /// Insert this aspect's state where the entity lacks it, so reapplying leaves it as it was
+    /// (D74). An entity marked [`SharedAspectConfig`] never gets it: an item's state goes on its
+    /// entries, not on the definition they share.
+    #[allow(unused_variables)]
+    fn attach_state(&self, entity: &mut EntityWorldMut) {}
 
     /// Runs once every aspect resolved for the entity has attached, so what this one starts sees
     /// the entity whole: a goal's `when` reading another aspect's state finds it.
@@ -149,7 +155,10 @@ impl<T: NativeAspect> Aspect for T {
 
     fn attach(&self, entity: &mut EntityWorldMut) {
         entity.insert(self.config());
-        self.attach_state(entity);
+    }
+
+    fn attach_state(&self, entity: &mut EntityWorldMut) {
+        NativeAspect::attach_state(self, entity);
     }
 
     fn detach(&self, entity: &mut EntityWorldMut) {
@@ -169,6 +178,16 @@ impl<T: NativeAspect> Aspect for T {
     }
 }
 
+/// Marks a shared instance: an entity whose aspects' config other entities read through, each
+/// holding its own state, as an item's entries share their definition (D174). So
+/// [`UpdateAspects`] attaches only config to it. Sharing is not inheritance: an exemplar's
+/// `extends` is resolved once and copied, while a read through a shared instance happens on every
+/// read, and what shares it overrides no config.
+///
+/// [`UpdateAspects`]: crate::UpdateAspects
+#[derive(Component, Default)]
+pub struct SharedAspectConfig;
+
 /// The aspects attached to this entity, each as its resolved definition, in the order they were
 /// resolved: the instance's own, then its exemplar's, nearest first. Gathering like data from
 /// aspects of different kinds iterates them (D107).
@@ -179,6 +198,11 @@ impl OwnedAspects {
     /// Each attached aspect's definition.
     pub fn iter(&self) -> impl Iterator<Item = &dyn Aspect> {
         self.0.iter().map(|aspect| aspect.as_ref())
+    }
+
+    /// Each attached aspect's definition, shared, as a list to hold while the entity changes.
+    pub fn to_vec(&self) -> Vec<Arc<dyn Aspect>> {
+        self.0.clone()
     }
 
     /// The definition of the attached aspect whose key is `key`.

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D174.**
+**Next: D177.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1493,3 +1493,39 @@ never reused.
   from a reset world, once a new game exists (PAN19), as a stage run alone proves nothing if the
   full run's earlier stages leave it state. Reversing it means the waits at 1× and every run whole.
   (PAN194)
+- **D174** An item type is an exemplar spawned once as a definition entity, holding its aspects'
+  config and no state; what a container holds is entries, entities related to it by `ContainedBy`
+  (with `linked_spawn`), each of an `ItemType`, a definition with a count and the state of the
+  definition's scripted aspects, and an accessor read on an entry reads through to its definition
+  ([items.md](items.md)). A save keeps an entry's exemplar key, count and state; one definition per
+  type holds the config, and a reloaded exemplar updates every entry at once. Rejected: an entry as
+  a full instance of its exemplar, which keeps the scripting interface simplest, but holds a copy of
+  every aspect per entry (a dozen actors each carrying a silver coin, each with a dozen aspects),
+  and clones them all to split a stack; a slot copied by value, with nowhere for state and no entity
+  for a hook to run on; one stateless entity per type, promoting an item to an entity of its own
+  when it gains state; definitions as a table of resolved aspects, which loses `UpdateAspects`,
+  components scripts read and change ticks; and config shared through `Arc` in every native aspect's
+  components, a cost to every aspect for one kind of instance. Flecs's `IsA` prefabs are the
+  precedent. What it takes: a definition is marked `SharedAspectConfig`, which `UpdateAspects`
+  attaches no state to, and is a disabling component, so a query not naming `ItemDefinition` never
+  finds one; SAGA's host has a read-through (`set_read_through`), which a read missing on an entry
+  follows to its definition, while writes stay on the entry. Native code does not read through: it
+  hops from `ItemType` to the definition, and if that hop is ever measured to cost, hot config is
+  cached on the entry, refreshed where a definition resolves, which visits every entry of it.
+  Reversing it means entries resolving their own aspects, or inventories as lists of values.
+  (PAN150)
+- **D175** What an actor has equipped is an entry in its inventory marked `Equipped(slot)`, not a
+  second relation: an entry related to its container and to its wielder, both with `linked_spawn`,
+  is despawned twice when both go, and the inventory's relation already despawns it. The actor and
+  the combat pipeline find equipment by filtering the inventory. Reversing it means an `EquippedBy`
+  relation without `linked_spawn`. (PAN150)
+- **D176** A crate holds a concept, not a layer: everything about items is in `panoply_items`, its
+  components, aspects, systems, host functions and its share of SAGA's registration. Where two
+  concepts meet, the code lives in the one that uses the other, as wielding is actors' use of items
+  (`actor_wield.rs` in `panoply_actors`), or in a crate depending on both when neither should own
+  it; types two concepts must both name natively are a small vocabulary in `panoply_core`. SAGA does
+  not force layering: scripts join concepts by key (an aspect's `require`, accessors, host functions
+  registered at startup), never by a crate dependency. A wide graph of concept crates over a thin
+  base also builds faster than a deep chain. Given up: a type placed with its first user, as
+  `Writing` sits in scenery and `ItemModel` sat in actors, which scatters a concept as its users
+  grow (PAN195). Reversing it means crates by implementation layer. (PAN150)

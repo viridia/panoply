@@ -7,10 +7,11 @@ use panoply_exemplar::{
     InstanceKind, NativeAspect, ReflectAspect,
 };
 use panoply_game_ui::{OpenReader, ReaderStyle};
+use panoply_items::ItemType;
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 use serde::{Deserialize, Serialize};
 
-/// What a fixture or wall tile says when read: a phrase, such as an inn's name, set on its
+/// What a fixture, wall tile or carried item says when read: a phrase, such as an inn's name, set on its
 /// exemplar or overridden per instance. Native, since the reader reads it (D105).
 #[derive(Component, Debug, Reflect, Clone, Serialize, Deserialize)]
 #[reflect(Aspect, Component, Default, Serialize, Deserialize)]
@@ -49,7 +50,10 @@ impl NativeAspect for Writing {
     }
 
     fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Fixture || kind == InstanceKind::Wall
+        matches!(
+            kind,
+            InstanceKind::Fixture | InstanceKind::Wall | InstanceKind::Item
+        )
     }
 }
 
@@ -81,7 +85,12 @@ impl Command for ReadWriting {
     type Out = ();
 
     fn apply(self, world: &mut World) {
-        let Some(writing) = world.get::<Writing>(self.target) else {
+        // A carried note's writing is its definition's (D174).
+        let writing = world.get::<Writing>(self.target).or_else(|| {
+            let ItemType(definition) = world.get::<ItemType>(self.target)?;
+            world.get::<Writing>(*definition)
+        });
+        let Some(writing) = writing else {
             error!("read: {} has no writing", self.target);
             return;
         };

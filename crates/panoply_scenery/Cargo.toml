@@ -11,6 +11,7 @@ lru = { workspace = true }
 panoply_core = { workspace = true }
 panoply_exemplar = { workspace = true }
 panoply_game_ui = { workspace = true }
+panoply_items = { workspace = true }
 panoply_precinct = { workspace = true }
 panoply_render = { workspace = true }
 panoply_saga = { workspace = true }

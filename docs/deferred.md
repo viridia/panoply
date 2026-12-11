@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X204.**
+**Next: X208.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -149,26 +149,23 @@ dropped, not deferred. Numbers are never reused.
 - **X53** Skill trees as assets, so skills and spells are content, not engine code
   ([goals.md](goals.md)). Nodes are data: id, name, icon, description, branch, layout position, and
   prerequisites (other nodes, points spent, level; a formula only for the unusual one). A node's
-  effects are of three kinds: passive modifiers (a stat, an operation, an amount, and an optional
-  condition formula such as `isWielding(Sword)`); granted abilities, each an asset of its own
+  effects are of three kinds: passive modifiers; granted abilities, each an asset of its own
   (targeting, cost, cooldown, animation, an effect formula), as spells are; and named stats or flags
-  that engine systems read at extension points (barter reads a price stat). Stat names are content
-  too, referred to by id. A character sheet is cells (saga.md): derived stats are reactive formulas
-  over other stats, and combat resolution is formulas evaluated per attack, from a ruleset asset. An
-  effective stat, such as `Health`'s effective max (PAN111a), is its base with the modifiers of the
-  actor's statuses summed natively, so no formula iterates statuses. A status's definition is a
-  catalog entry (D90): its modifiers, duration, stacking, and its tint or particles. An applied
-  status is an entity related to its actor (Bevy's relationships, `StatusOf` and `Statuses`, with
-  `linked_spawn`), so two casters' poisons stack apart, each with its source, expiry deadline and
-  stack count, and components of its own carry what only some statuses need (damage over time on
-  X147's tick, a tint), which systems query; a status that guards or weakens is an interceptor
-  (X149). It is not an aspect attached for a while: aspects are authored makeup, one of each kind,
-  and attaching one changes the archetype. A status that changes behavior does it through the stats
-  and flags goals read (fear raises the flee threshold, a stun suspends goals), as adjectives do
-  (X148). Given up: a list component on the actor, which saves as one value but changes whole with
-  any status; PAN82 saves an actor's statuses with it, adjectives included. faery's
-  `design/talents.md` sketches branches and their talents. The proving slice: one stat, one modifier
-  with a condition, one granted ability. *Gate:* the first three steps of saga.md's order of work.
+  that engine systems read at extension points (barter reads a price stat). Stats, their modifiers
+  and how an effective stat is computed are [stats.md](stats.md)'s; combat resolution is formulas
+  evaluated per attack, from a ruleset asset. A status's definition is a catalog entry (D90): its
+  modifiers, duration, stacking, and its tint or particles. An applied status is an entity related
+  to its actor (Bevy's relationships, `StatusOf` and `Statuses`, with `linked_spawn`), so two
+  casters' poisons stack apart, each with its source, expiry deadline and stack count, and
+  components of its own carry what only some statuses need (damage over time on X147's tick, a
+  tint), which systems query; a status that guards or weakens is an interceptor (X149). It is not an
+  aspect attached for a while: aspects are authored makeup, one of each kind, and attaching one
+  changes the archetype. A status that changes behavior does it through the stats and flags goals
+  read (fear raises the flee threshold, a stun suspends goals), as adjectives do (X148). Given up: a
+  list component on the actor, which saves as one value but changes whole with any status; PAN82
+  saves an actor's statuses with it, adjectives included. faery's `design/talents.md` sketches
+  branches and their talents. The proving slice: one stat, one modifier with a condition, one
+  granted ability. *Gate:* the first three steps of saga.md's order of work.
 - **X54** Graphics settings for weaker GPUs, such as `Aerdra`'s integrated one (notes.md). A
   `GraphicsSettings` resource deriving `SettingsGroup`, as `WindowSettings` does, is all that saving
   them takes. The controls go in the editor pane for now, and move to a dialog once the game has
@@ -808,3 +805,25 @@ dropped, not deferred. Numbers are never reused.
   constant (`REMARK_COOLDOWN`), long for the taciturn and short for the chatty, and later how
   temperament scales a thought's salience (a gossip leaning to news). *Gate:* the first character
   who should talk more or less than the others.
+- **X204** Loot tables: what a container or corpse holds, rolled rather than placed, as faery's
+  `ItemTable` rolled it (`engine/src/world/tables/ItemTable.ts`: a weight per entry, a count range
+  and a distribution curve). A catalog kind (D90), authored apart from what an NPC wields (D152);
+  not part of PAN106, whose contents are placed. *Gate:* the first container or corpse whose
+  contents should vary.
+- **X205** Price, currency and barter: an item's base price, which item is money (a ruleset setting
+  naming its exemplar, not an aspect), a shop's panel showing the count of it held, and selling,
+  which a quest item's category forbids ([items.md](items.md), Categories). *Gate:* the first
+  merchant.
+- **X206** Dropping an item into a pile: the world entity a dropped item's entry is moved into, its
+  look from the item's `ItemModel` or a sack for several ([items.md](items.md)). *Gate:* the
+  inventory screen offering Drop.
+- **X207** Weight and encumbrance: an item's weight, in `Item`, and a penalty for carrying more than
+  a limit, so that hoarding has a cost. The limit may be a stat ([stats.md](stats.md)). Skyrim and
+  The Witcher slow an overloaded player, which punishes winning: after a boss's loot, a crawl home
+  rather than drop anything valuable. The lean, cinematic rather than realistic
+  ([goals.md](goals.md), Art): the penalty falls in fights, the overloaded hero handing over more
+  tempo per action ([combat.md](combat.md), Tempo), never on the walk; and weight is for the bulky
+  (armor, weapons, pelts), valuables and quest items weighing little or nothing, so a big haul
+  rarely overloads. Also open: the loot screen showing what taking an item does to the load, and
+  somewhere for the surplus to go (a follower, a stash). *Gate:* the player's inventory screen,
+  where a load can be shown.

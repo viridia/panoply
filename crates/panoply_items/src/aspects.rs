@@ -1,0 +1,118 @@
+//! The native aspects of an item exemplar (`docs/items.md`, Aspects). Each is config, held by the
+//! item's definition and read by its entries through it.
+
+use bevy::{annotations::DisplayName, prelude::*};
+use panoply_exemplar::{annotations::AspectIcon, *};
+use serde::{Deserialize, Serialize};
+
+use crate::category::ItemCategory;
+
+/// What every item has: the category the inventory lists it under, and its icon there.
+#[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
+#[reflect(Aspect, Default, Serialize, Deserialize)]
+#[reflect(@AspectIcon("editor/icons/lucide/package-open.png"))]
+#[serde(default)]
+pub struct Item {
+    #[reflect(@DisplayName("Category"))]
+    pub category: EntryRef<ItemCategory>,
+    /// The icon's path from the assets folder.
+    #[reflect(@DisplayName("Icon"))]
+    pub icon: String,
+}
+
+impl NativeAspect for Item {
+    type Config = Self;
+
+    fn config(&self) -> Self {
+        self.clone()
+    }
+
+    fn can_attach(&self, kind: InstanceKind) -> bool {
+        kind == InstanceKind::Item
+    }
+}
+
+/// An item that stacks: one entry holds up to `max` of it. An item without it holds one per
+/// entry.
+#[derive(Component, Debug, Reflect, Clone, Serialize, Deserialize)]
+#[reflect(Aspect, Default, Serialize, Deserialize)]
+#[reflect(@AspectIcon("editor/icons/lucide/blocks.png"))]
+#[serde(default)]
+pub struct Stackable {
+    /// The most one entry holds.
+    #[reflect(@DisplayName("Most per stack"))]
+    pub max: u32,
+}
+
+impl Default for Stackable {
+    fn default() -> Self {
+        Self { max: 20 }
+    }
+}
+
+impl NativeAspect for Stackable {
+    type Config = Self;
+
+    fn config(&self) -> Self {
+        self.clone()
+    }
+
+    fn can_attach(&self, kind: InstanceKind) -> bool {
+        kind == InstanceKind::Item
+    }
+}
+
+/// The sound the item makes moving into or out of the player's inventory, in place of its
+/// category's: a path from the assets folder.
+#[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
+#[reflect(Aspect, Default, Serialize, Deserialize)]
+#[reflect(@AspectIcon("editor/icons/lucide/volume-2.png"))]
+pub struct ItemSound(pub String);
+
+impl NativeAspect for ItemSound {
+    type Config = Self;
+
+    fn config(&self) -> Self {
+        self.clone()
+    }
+
+    fn can_attach(&self, kind: InstanceKind) -> bool {
+        kind == InstanceKind::Item
+    }
+}
+
+/// The item's model: a `file#Scene` path to a named scene of a props glTF.
+#[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
+#[reflect(Aspect, Default, Serialize, Deserialize)]
+#[reflect(@AspectIcon("editor/icons/lucide/gem.png"))]
+pub struct ItemModel(pub String);
+
+impl NativeAspect for ItemModel {
+    type Config = Self;
+
+    fn config(&self) -> Self {
+        self.clone()
+    }
+
+    fn can_attach(&self, kind: InstanceKind) -> bool {
+        kind == InstanceKind::Item
+    }
+}
+
+/// Where the item is held: the name of the bone its model attaches to (R14).
+#[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
+#[reflect(Aspect, Default, Serialize, Deserialize)]
+#[reflect(@AspectIcon("editor/icons/lucide/backpack.png"))]
+pub struct EquipSlot(pub String);
+
+impl NativeAspect for EquipSlot {
+    type Config = Self;
+
+    fn config(&self) -> Self {
+        self.clone()
+    }
+
+    fn can_attach(&self, kind: InstanceKind) -> bool {
+        kind == InstanceKind::Item
+    }
+}

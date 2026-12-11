@@ -2,21 +2,49 @@
   "Drachma": {
     "kind": "Item",
     "display_name": "Drachma",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Currency"
+      },
+      "Stackable": {
+        "max": 1000000000
+      }
+    }
   },
   "BattleScar": {
     "kind": "Item",
     "display_name": "Battle Scar",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Currency"
+      },
+      "Stackable": {
+        "max": 1000000000
+      }
+    }
   },
   "Linen": {
     "kind": "Item",
     "display_name": "Linen Cloth",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Ingredient"
+      },
+      "Stackable": {
+        "max": 20
+      }
+    }
   },
   "ClothStrips": {
     "kind": "Item",
     "display_name": "Cloth Strips",
-    "aspects": {}
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Ingredient"
+      },
+      "Stackable": {
+        "max": 100
+      }
+    }
   }
 }

@@ -18,6 +18,7 @@ members = [
   "crates/panoply_exemplar",
   "crates/panoply_game_ui",
   "crates/panoply_goals",
+  "crates/panoply_items",
   "crates/panoply_nav",
   "crates/panoply_overlays",
   "crates/panoply_particles",
@@ -63,6 +64,7 @@ panoply_editor = { path = "crates/panoply_editor" }
 panoply_exemplar = { path = "crates/panoply_exemplar" }
 panoply_game_ui = { path = "crates/panoply_game_ui" }
 panoply_goals = { path = "crates/panoply_goals" }
+panoply_items = { path = "crates/panoply_items" }
 panoply_nav = { path = "crates/panoply_nav" }
 panoply_overlays = { path = "crates/panoply_overlays" }
 panoply_particles = { path = "crates/panoply_particles" }
@@ -97,6 +99,7 @@ panoply_editor = { workspace = true, optional = true }
 panoply_exemplar = { workspace = true }
 panoply_game_ui = { workspace = true }
 panoply_goals = { workspace = true }
+panoply_items = { workspace = true }
 panoply_nav = { workspace = true }
 panoply_particles = { workspace = true }
 panoply_portals = { workspace = true }

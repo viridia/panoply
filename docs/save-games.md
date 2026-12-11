@@ -122,8 +122,12 @@ component field by field would fix that, if it ever matters.
   flushes every cached precinct. Eviction is "collect state, then despawn"; save is "collect
   state" for every precinct. So this is an operation both call, not an observer on despawn.
 - **Change detection replaces the comparison with prev.** A precinct is marked dirty when any
-  persisted component on it or its descendants changes (Bevy change detection); only dirty
-  precincts are written.
+  persisted component on it or its descendants changes (Bevy change detection); only dirty precincts
+  are written. A container's entries are no descendants of it ([items.md](items.md), Saving), so a
+  change to an entry's count or state, or its `Contents`, marks the container, and through it the
+  precinct.
+- **Item exemplar paths are a table per chunk,** each written once, which entries name by index
+  (`ItemTypeTable`), as a precinct names its exemplars.
 - **The precinct cache can be cleared** on load, and precincts rebuild cleanly from nothing.
 - **Actors belong to a home precinct** (a relationship whose despawn is linked), so their state is
   part of that precinct's chunk, except their places: a precinct that loads again starts its actors

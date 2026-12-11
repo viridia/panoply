@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use super::{Aspect, Exemplar, InstanceAspects};
-use crate::{aspect::OwnedAspects, new_aspect, InstanceKind};
+use crate::{aspect::OwnedAspects, new_aspect, SharedAspectConfig, InstanceKind};
 use bevy::{ecs::system::EntityCommand, prelude::*, reflect::TypeRegistry};
 use smallvec::SmallVec;
 
@@ -70,8 +70,12 @@ impl<B: Bundle> EntityCommand for UpdateAspects<B> {
                 old.detach(&mut entity);
             }
         }
+        let with_state = !entity.contains::<SharedAspectConfig>();
         for aspect in resolved.iter() {
             aspect.attach(&mut entity);
+            if with_state {
+                aspect.attach_state(&mut entity);
+            }
         }
         for aspect in resolved.iter() {
             aspect.attached(&mut entity);
@@ -307,6 +311,22 @@ mod tests {
         assert_eq!(owned.iter().count(), 2);
         assert!(owned.get("test::Alpha").unwrap().has_state());
         assert_eq!(world.get::<Height>(entity), Some(&Height(3.)));
+    }
+
+    #[test]
+    fn a_config_only_entity_gets_no_state() {
+        let module = scripted("aspect Charges for Item { range: f32 = 4, state left: i32 = 3 }");
+        const KEY: &str = "scripts::guard::Charges";
+        let (mut world, exemplar, entity) = world_with(module.clone(), Vec::new());
+        let shared = world.spawn(SharedAspectConfig).id();
+        update(&mut world, &exemplar, entity);
+        update(&mut world, &exemplar, shared);
+        for (entity, state) in [(entity, true), (shared, false)] {
+            let (_, config) = panoply_saga::scripted::get(&world, entity, KEY, false);
+            let (_, held) = panoply_saga::scripted::get(&world, entity, KEY, true);
+            assert!(config.is_some());
+            assert_eq!(held.is_some(), state);
+        }
     }
 
     /// The aspects `src` declares, as the module `scripts/guard.saga`, each at its defaults.

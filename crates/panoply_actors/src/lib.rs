@@ -26,7 +26,6 @@ mod actor_slots;
 mod actor_travel;
 mod actor_wield;
 mod health;
-mod item_aspect;
 mod portrait;
 mod portrait_frame;
 mod portrait_trial;
@@ -87,7 +86,6 @@ use self::precinct_actors::{
 use self::world_pick::{hide_idle_cursor, pick_world, spawn_world_backstop, WorldCursors};
 
 use self::actor_aspect::{Armature, ClipNames, Colors, Features, WieldedItems};
-use self::item_aspect::{EquipSlot, ItemModel};
 
 /// A character: the player, an NPC or a monster.
 #[derive(Debug, Component)]
@@ -135,8 +133,6 @@ impl Plugin for ActorsPlugin {
             .register_type::<Colors>()
             .register_type::<Features>()
             .register_type::<WieldedItems>()
-            .register_type::<ItemModel>()
-            .register_type::<EquipSlot>()
             .register_type::<Health>()
             .register_type::<HealthMax>()
             .register_type::<HealthState>()
