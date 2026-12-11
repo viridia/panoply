@@ -11,6 +11,7 @@ panoply_actors = { workspace = true }
 panoply_core = { workspace = true }
 panoply_exemplar = { workspace = true }
 panoply_goals = { workspace = true }
+panoply_items = { workspace = true }
 panoply_nav = { workspace = true }
 panoply_overlays = { workspace = true }
 panoply_particles = { workspace = true }

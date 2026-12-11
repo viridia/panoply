@@ -310,3 +310,60 @@ fn an_entry_naming_no_listed_item_is_left_out() {
     restore_contents(&mut world, pack, &saved, &ItemTypeTable::default());
     assert!(world.get::<Contents>(pack).is_none());
 }
+
+/// A chest starting with `coins` coins, marked for filling.
+fn chest_of(world: &mut World, coins: u32) -> Entity {
+    let starting = StartingContents([(COIN.to_string(), coins)].into());
+    world.spawn((starting, starting::FillContents)).id()
+}
+
+#[test]
+fn starting_contents_fill_the_container() {
+    let mut world = world();
+    let coin = coins(&mut world, 20);
+    let chest = chest_of(&mut world, 45);
+    starting::fill_starting_contents(&mut world);
+    assert_eq!(counts(&world, chest, coin), [20, 20, 5]);
+    assert!(!world.entity(chest).contains::<starting::FillContents>());
+}
+
+#[test]
+fn starting_contents_wait_for_their_items() {
+    let mut world = world();
+    let chest = chest_of(&mut world, 3);
+    starting::fill_starting_contents(&mut world);
+    let coin = world.resource::<ItemDefinitions>().get(COIN).unwrap();
+    assert!(world.get::<Contents>(chest).is_none(), "the coin has not resolved");
+    assert!(world.entity(chest).contains::<starting::FillContents>());
+
+    let exemplar = exemplar(&mut world, vec![Arc::new(Stackable { max: 20 })]);
+    resolve(&mut world, coin, &exemplar);
+    starting::fill_starting_contents(&mut world);
+    assert_eq!(counts(&world, chest, coin), [3]);
+}
+
+#[test]
+fn changed_starting_contents_replace_what_the_container_held() {
+    let mut world = world();
+    let coin = coins(&mut world, 20);
+    let chest = chest_of(&mut world, 5);
+    starting::fill_starting_contents(&mut world);
+    remove_items(&mut world, chest, coin, 2);
+
+    // The same contents reattached, as any edit to the chest's aspects does: play's changes stay.
+    world
+        .entity_mut(chest)
+        .insert((StartingContents([(COIN.to_string(), 5)].into()), starting::FillContents));
+    starting::fill_starting_contents(&mut world);
+    assert_eq!(counts(&world, chest, coin), [3]);
+
+    world
+        .entity_mut(chest)
+        .insert((StartingContents([(COIN.to_string(), 8)].into()), starting::FillContents));
+    starting::fill_starting_contents(&mut world);
+    assert_eq!(counts(&world, chest, coin), [8]);
+
+    world.entity_mut(chest).remove::<StartingContents>().insert(starting::FillContents);
+    starting::fill_starting_contents(&mut world);
+    assert!(counts(&world, chest, coin).is_empty());
+}

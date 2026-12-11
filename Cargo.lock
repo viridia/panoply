@@ -4965,6 +4965,7 @@ dependencies = [
  "panoply_core",
  "panoply_exemplar",
  "panoply_goals",
+ "panoply_items",
  "panoply_nav",
  "panoply_overlays",
  "panoply_particles",

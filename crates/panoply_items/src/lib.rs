@@ -11,10 +11,12 @@ mod category;
 mod definition;
 mod save;
 mod stack;
+mod starting;
 #[cfg(test)]
 mod tests;
 
 pub use aspects::{EquipSlot, Item, ItemModel, ItemSound, Stackable};
+pub use starting::StartingContents;
 pub use category::ItemCategory;
 pub use definition::{item_definition, ItemDefinition, ItemDefinitions};
 pub use save::{restore_contents, save_contents, EntryExtras, ItemTypeTable, SavedEntry};
@@ -36,11 +38,16 @@ impl Plugin for ItemsPlugin {
             .register_type::<StackCount>()
             .register_type::<ContainedBy>()
             .register_type::<Contents>()
+            .register_type::<StartingContents>()
             .init_resource::<ItemDefinitions>()
             .add_systems(
                 Update,
                 (
                     definition::resolve_changed_definitions,
+                    starting::mark_changed_contents,
+                    // Before resolving, so that a definition a fill asks for starts resolving
+                    // the same frame.
+                    starting::fill_starting_contents,
                     definition::resolve_definitions,
                     definition::settle_resolved_definitions,
                 )

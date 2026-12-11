@@ -11,7 +11,7 @@ use bevy::{
     feathers::{
         dark_theme::create_dark_theme,
         palette,
-        theme::{SemanticToken, SurfaceLevel, ThemeProps, UiTheme},
+        theme::{SemanticToken, SurfaceLevel, ThemeProps, ThemeToken, UiTheme},
         tokens,
     },
     prelude::*,
@@ -23,6 +23,7 @@ pub mod aspect_chooser;
 pub mod catalog_entries;
 pub mod catalogs_panel;
 pub mod chooser;
+pub mod contents_dialog;
 pub mod contour_chooser;
 pub mod contour_thumbnails;
 pub mod debug_views;
@@ -101,6 +102,7 @@ impl PluginGroup for EditorPlugins {
             .add(scenery_properties::SceneryPropertiesPlugin)
             .add(exemplar_list::ExemplarListPlugin)
             .add(catalog_entries::CatalogEntriesPlugin)
+            .add(contents_dialog::ContentsDialogPlugin)
             .add(catalogs_panel::CatalogsPanelPlugin)
             .add(scenery_pointer::SceneryPointerPlugin)
             .add(precinct_edit::PrecinctEditPlugin)
@@ -132,9 +134,16 @@ impl Plugin for EditorThemePlugin {
     fn build(&self, app: &mut App) {
         let mut theme = create_dark_theme();
         raise_input_labels(&mut theme);
+        theme
+            .token_assignments
+            .insert(TEXT_BRIGHT, tokens::semantic::TEXT_ON_ACCENT);
         app.insert_resource(UiTheme(theme));
     }
 }
+
+/// The brightest text the theme has, white in the dark theme, for a label that must stand out
+/// among `TEXT_MAIN` and `TEXT_DIM` ones. Feathers gives it only to text on accent fills.
+pub(crate) const TEXT_BRIGHT: ThemeToken = ThemeToken::new_static("panoply.text.bright");
 
 /// A number input's label (the X, Y or Z beside an axis's sigil) shares the solid fill, which a
 /// subpane body (`SurfaceLevel::Higher`) leaves at the gray it raises the input itself to, so the

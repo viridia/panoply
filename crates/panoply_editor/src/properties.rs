@@ -6,7 +6,8 @@
 //! them on one line, colors a swatch that opens a picker, strings a text input committed on Enter or on
 //! leaving it, a model (`Skin`, `SceneryModel`, `ClipsFile`) a button that opens a picker of models
 //! of its kind, an exemplar's `extends` a button that opens a chooser of the exemplars it may
-//! extend, an enum a select of its variants with the variant's fields below it. Nested structs and
+//! extend, `StartingContents` a button listing its items that opens a dialog counting every item
+//! (`contents_dialog`), an enum a select of its variants with the variant's fields below it. Nested structs and
 //! list items are a heading over their own rows, set in behind a stripe; a heading, and a pane's
 //! header, collapse their rows behind a chevron and then show a summary: a list's or map's length,
 //! or the value's `PropertySummary`; adding a row from one expands it. A map with string keys is a row per entry, in key order: a
@@ -103,9 +104,11 @@ use panoply_exemplar::{
     },
     ScriptedAspect,
 };
+use panoply_items::StartingContents;
 
 use crate::{
     catalog_entries::{open_entry_chooser, ChosenEntry, ReflectEntryRef},
+    contents_dialog::open_contents_dialog,
     instance_list::open_label_dialog,
     model_picker::{model_field, open_model_picker, ChosenModel, ModelKind},
     scenery_properties::{open_extends_chooser, ExemplarRef, InstanceLabel},
@@ -812,6 +815,18 @@ impl Rows<'_> {
             self.scripted_fields(ui, aspect);
             return;
         }
+        // Counted in a dialog of every item, rather than a row per entry. Captioned apart from
+        // its pane, which already names the aspect.
+        if value.try_downcast_ref::<StartingContents>().is_some() {
+            let head = RowHead {
+                name: "StartingContents",
+                caption: Some("Items"),
+                width: self.caption_width(),
+            };
+            let attrs = &CustomAttributes::default();
+            self.row_with(ui, head, attrs, value, ParsedPath::empty(), None);
+            return;
+        }
         let (inner, path) = through_newtypes(value, ParsedPath::empty());
         if has_map_keys(self.registry, value) {
             self.keyed(ui, inner, &path);
@@ -1034,6 +1049,14 @@ impl Rows<'_> {
                 if clear {
                     self.set(&path, ExemplarRef(None));
                 }
+                return;
+            }
+        }
+        // Starting contents, counted in a dialog of every item.
+        if let Some(contents) = value.try_downcast_ref::<StartingContents>() {
+            if attrs.get::<ReadOnly>().is_none() {
+                let row = ui.ch_id(path.clone());
+                contents_row(row, head, contents, self.root, path, remove);
                 return;
             }
         }
@@ -2239,6 +2262,62 @@ fn exemplar_ref_row(
             button
                 .commands()
                 .run_system_cached_with(open_extends_chooser, root);
+        }
+        button.add(|ui| {
+            ui.ch()
+                .on_spawn_apply_scene(|| button_text("name"))
+                .on_hash_change_text_fn(&shown, || shown.clone());
+        });
+        remove_button(ui, remove);
+    });
+}
+
+/// A caption with a button, named `pick`, whose text, named `name`, lists the items `value` holds
+/// with their counts, or says "none". The button opens the dialog that counts them
+/// (`open_contents_dialog`), which sets the field at `path` within `root`'s value itself. With
+/// `remove`, a × ends the row.
+fn contents_row(
+    row: ImmEntity<CapsPanel>,
+    head: RowHead,
+    value: &StartingContents,
+    root: &Arc<dyn PropertyRoot>,
+    path: ParsedPath,
+    remove: Option<&mut bool>,
+) {
+    let shown = match value.0.is_empty() {
+        true => "none".to_string(),
+        false => value
+            .0
+            .iter()
+            .map(|(item, count)| {
+                let label = item.rsplit_once('#').map_or(item.as_str(), |(_, label)| label);
+                match count {
+                    1 => label.to_string(),
+                    count => format!("{label} ×{count}"),
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", "),
+    };
+    row.on_spawn_insert(move || head.node()).add(|ui| {
+        head.caption_cell(ui);
+        let mut button = ui.ch_id("pick").on_spawn_apply_scene(|| {
+            bsn! {
+                @FeathersButton
+                #pick
+                Node {
+                    flex_grow: 1.0,
+                    min_width: px(0),
+                    justify_content: JustifyContent::Start,
+                    overflow: Overflow::clip_x(),
+                }
+            }
+        });
+        if button.activated() {
+            let open = (root.clone(), path, value.clone());
+            button
+                .commands()
+                .run_system_cached_with(open_contents_dialog, open);
         }
         button.add(|ui| {
             ui.ch()

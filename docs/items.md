@@ -109,6 +109,16 @@ entry twice (D175). The actor finds its equipment by filtering its `Contents`, a
 combat pipeline (X149). Only the player and followers equip from an inventory; other NPCs wield
 `WieldedItems` (D152).
 
+## Starting contents
+
+What an actor, fixture or wall holds as it spawns is its `StartingContents`, a native aspect: a
+count of each item, by the item exemplar's path. An instance's replaces its exemplar's whole, as any
+aspect's does (D121), so an instance cannot add one coin to what its exemplar holds. As the
+container spawns, its `Contents` fill from them once every item they name has resolved. Changed, as
+an editor edit changes them, they replace what the container holds; reattached unchanged, as any
+edit to its other aspects reattaches them, they leave what play changed. In the editor, the aspect's
+row opens a dialog of every item under its category, each with a count.
+
 ## Not carried over
 
 From faery's item fields: weight, until a carrying limit (X207); price and currency, until barter
@@ -119,8 +129,8 @@ tables are X204, and dropping an item into a pile X206.
 
 A container's contents save in its precinct's chunk ([save-games.md](save-games.md)), whole, and
 only when they differ from its authored contents, so a container nothing was taken from or given to
-writes nothing, and most inventories never reach a save. Authored contents are PAN106's, a chest's
-stock; until then every container with contents counts as changed.
+writes nothing, and most inventories never reach a save. Authored contents are its
+`StartingContents` (Starting contents, below).
 
 - **An entry is a tuple,** `[type, count]`, or `[type, count, extras]` when it has more. `type`
   indexes the chunk's table of item exemplar paths, written once per chunk as a precinct's

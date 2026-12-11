@@ -411,11 +411,45 @@ Panoply will not carry over because it has a better way; which is which is undec
   `waypoints`, as `MarkerPin`, `MarkerArea` and `MarkerPath`, PAN102a; `showOrientation` dropped).
 - Scenery instance props: `Group` and `PortalTarget` are kept (Panoply registers neither yet);
   per-instance aspects (`triggerGroup`, `wall:directDoor`, `wall:flipFlopDoor`,
-  `playground:spearTrap2`, `playground:proximityDoor`), `inventory` (4 containers) and per-instance
-  `facing` are dropped, as are the `properties` other than `portalTarget`: `source` (logic wiring,
-  10), `open: true` (3), `content` (11 signs, naming regional text), the spawners' `spawnTable`,
-  `spawnCount`, `spawnCountMax`, `cooldown`, `radius` and `spawn`, the music regions' `track`, and
-  `takeable` (1). The regions' `halfSizeX`, `halfSizeZ` and `radius` and the `waypoints` were
-  restored afterwards as instance overrides (PAN102a's `migrate_marker_values.py`). `aIndex` and
-  `pos`, on 135 `demorun` instances, look like stale editor fields.
+  `playground:spearTrap2`, `playground:proximityDoor`), `inventory` (4 containers; with the actors',
+  test stock, listed below and redone in the editor as `StartingContents` rather than converted) and
+  per-instance `facing` are dropped, as are the `properties` other than `portalTarget`: `source`
+  (logic wiring, 10), `open: true` (3), `content` (11 signs, naming regional text), the spawners'
+  `spawnTable`, `spawnCount`, `spawnCountMax`, `cooldown`, `radius` and `spawn`, the music regions'
+  `track`, and `takeable` (1). The regions' `halfSizeX`, `halfSizeZ` and `radius` and the
+  `waypoints` were restored afterwards as instance overrides (PAN102a's `migrate_marker_values.py`).
+  `aIndex` and `pos`, on 135 `demorun` instances, look like stale editor fields.
 - Terrain effects: `TerrainBlocked` (`blocked`). Precincts: `layers`.
+
+### Inventories
+
+What faery's actors and containers carried, totalled by item (×1 unless counted). Precincts are
+faery's; the global actors are in `world.json`.
+
+| Where | Holder | Contents |
+| --- | --- | --- |
+| `holm-overland/p010-p016` | `SergeantStone` | Broadsword |
+| | `Philo.Aynesworth` | Broom, Dagger, KitchenKnife, StaffPlain |
+| | `PoulRyba` | SmithingHammer, SmithingTongs |
+| | `PhoebeKallan` | Broom, Hoe, Rake, StaffPlain, Drachma ×4 |
+| | `AdokkaSerela` | Broom, KitchenKnife, StirringSpoon |
+| | `SigridRyba` | Broom, Hoe, Rake |
+| | `Ivy` | StirringSpoon, KitchenKnife, Broom |
+| | `NoticeBoard` | KillQuestNote |
+| `holm-overland/p012-p017` | `BookshelfTall` | FTP2 |
+| `holm-underground/p012-p017` | `CrimsonWatchRecruit1` | Cutlass, Drachma ×3 |
+| | `CrimsonWatchRecruit2` | Cutlass, Drachma ×2 |
+| | `SentinelRosseau` | Sabre, ArmoryOrders, Drachma ×5 |
+| `holm-underground/p016-p013` | `Skeletal.Warrior` | RustyIronSword |
+| `playground/p000-p000` | `Stephan` | Bow |
+| | `Eleanor` | Dagger |
+| | `Proto.Canine` | RuinedWolfPelt |
+| | `KreekinGreen` (2) | KreekinVenomSac ×40 each |
+| | `ChestLarge` | RuinedWolfPelt, KillQuestNote |
+| | `ChestLarge` | LoremIpsum, Drachma ×2 |
+| `playground/p001-p000` | 8 kreekin (`KreekinGray`…`KreekinWhite`) | KreekinVenomSac ×15 to ×21 each |
+| | `FeralDog1` | AnimalTooth |
+| | `FeralDog2`…`4`, `FeralDogAlpha`, `SmallBlackBear`, `BlackBear` | RuinedWolfPelt ×7 to ×19, AnimalTooth ×8 to ×15 each |
+| `playground/p002-p000` | `KreekinScout1` | KreekinVenomSac |
+| `world.json` | `Marcus` | Broadsword |
+| | `Shekku` | Axe |

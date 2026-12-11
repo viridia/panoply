@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN196.**
+**Next: PAN199.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -328,29 +328,11 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
   a town the player explores does not fill with doors left open. Out of sight would read better than
   far away, but needs a visibility test from the camera. NPCs closing doors behind them (PAN16j)
   cover only the doors their routes pass.
-- **PAN106 Containers.** *Needs:* PAN71, PAN125. What a container holds. An open chest shows its
-  contents on an inventory screen whose style its container type names (`chest`, `stone` and
-  `corpse` in `assets/modals/containers/`), with the container's name and its item list placed where
-  the art leaves room for them, and items move between it and the player, listed by category, each
-  making its sound as it moves, and a description, a field this adds to `Item`, shown on hover
-  ([items.md](items.md), Categories); a locked one opens for the key its instance names, and a
-  corpse, now that combat kills (PAN111a), is looted the same way ([goals.md](goals.md), step 7). It
-  or PAN120b, whichever comes first, moves the first items, and so brings in the player's inventory
-  (R5). Built as D105 divides it: the scripted `Container` (`scripts/container.saga`) already holds
-  whether it is open; its Open now opens the screen rather than raising the lid, and it requires a
-  native `Contents`, the item list, which scripts reach through host functions
-  (`has_item(actor, key)`), since a container makes no sense without contents; `Combatant` requires
-  it too, so every corpse has contents to loot (D121). `Lock` becomes scripted too. The screen is
-  native, a `GameScreen` as the reader is, opened by a host command naming its style and the
-  container. `Container`'s `open` becomes a `derived` field (PAN125), `showing(self)`, a native memo
-  true while the screen shows this container, so the lid stays open as long as the screen does, the
-  screen never writes a script's field, as faery's wrote the container's `open`
-  ([faery.md](faery.md), Aspects), and a game saved with the screen up never loads an open chest; a
-  corpse reads it with no lid. It opens once `SceneryAnimations` reports the lid's clip done, not
-  after faery's fixed `openDelay`, which needs that event. PAN78, Signs and books, in lettered
-  parts: things to read. The frames are in `assets/modals/books/` and the first documents in
-  `assets/documents/`. A carried book is `Readable`, but waits on an inventory screen to be read
-  from, so until then a document is read off scenery: a lectern, a notice board, a book on a table.
+
+PAN78, Signs and books, in lettered parts: things to read. The frames are in `assets/modals/books/`
+and the first documents in `assets/documents/`. A carried book is `Readable`, and is read from the
+inventory once PAN197 lists it; until then a document is read off scenery: a lectern, a notice
+board, a book on a table.
 
 - **PAN78b Documents.** The text is a Markdown file (D143, `*.doc.md` in `assets/documents/`), not
   an exemplar, loaded as an asset and checked by `cargo test` on the documents already there: `#`
@@ -896,6 +878,41 @@ D111.
   Load, disabled until a save is chosen, and Cancel. Screenshots: `save-game.png`,
   `load-game-delete.png`, `load-game-empty.png` in `docs/faery-screenshots/`.
 
+## Inventories
+
+Items (PAN150) put to use: the player's inventory, chests and bodies. [items.md](items.md) owns
+their design.
+
+- **PAN197 Character menu.** The player's modal, a `GameScreen` with a mode per tab, opened from
+  play by a key per mode and closed by it or Escape, as faery's `CharMenu.tsx`; focus moves as in
+  PAN175's menus. Wireframe art, plain panels and borders, since the layout will change as modes
+  arrive; the art comes later. Its first mode, Inventory: the player's `Contents` (R5), listed by
+  category, then name ([items.md](items.md), Categories), each row its icon, name and count, its
+  interactions as buttons (Read on a carried note, D157), and a description, a field this adds to
+  `Item`, shown on hover. Further modes come with their content: stats and abilities, with a Talents
+  button, X208; quests, PAN120b; crafting, a journal and biographies, X209.
+- **PAN106 Containers.** *Needs:* PAN71, PAN125, PAN197. What a container holds. An open chest shows
+  its contents on an inventory screen whose style its container type names (`chest` and `stone` in
+  `assets/modals/containers/`), with the container's name and its item list placed where the art
+  leaves room for them, and items move between it and the player, listed by category, each making
+  its sound as it moves; a locked one opens for the key its instance names. Built as D105 divides
+  it: the scripted `Container` (`scripts/container.saga`) already holds whether it is open; its Open
+  now opens the screen rather than raising the lid, and it requires a native `Contents`, the item
+  list, which scripts reach through host functions (`has_item(actor, key)`), since a container makes
+  no sense without contents (D121). `Lock` becomes scripted too. The screen is native, a
+  `GameScreen` as the reader is, opened by a host command naming its style and the container.
+  `Container`'s `open` becomes a `derived` field (PAN125), `showing(self)`, a native memo true while
+  the screen shows this container, so the lid stays open as long as the screen does, the screen
+  never writes a script's field, as faery's wrote the container's `open` ([faery.md](faery.md),
+  Aspects), and a game saved with the screen up never loads an open chest. It opens once
+  `SceneryAnimations` reports the lid's clip done, not after faery's fixed `openDelay`, which needs
+  that event.
+- **PAN198 Lootable bodies.** *Needs:* PAN106. A body killed in combat (PAN111a) is looted as a
+  chest is, on the container screen in its `corpse` style ([goals.md](goals.md), step 7):
+  `Combatant` requires `Contents` (D121), so every body has contents, filled from its
+  `StartingContents`, which hold only what is worth collecting, apart from what it wielded (D152). A
+  body has no lid, so nothing reads its `showing`.
+
 ## A Free Lunch
 
 PAN120, the first quest, in lettered parts: "A Free Lunch", whose steps are in [goals.md](goals.md).
@@ -904,12 +921,13 @@ Arms". faery's `Guardsman.Remarks`, `Guardsman.Dialogue` and `Guardsman.Lunch`
 (`los-data/meta/regional/tambry.json`) and its `Freelunch` quest (`regional/playground.json`) are
 converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
 
-- **PAN120b Quest and inventory.** The `Quest` catalog kind and quest state: stages whose conditions
-  are reactive formulas (`has_item(player, GuardLunch)`), set from dialogue by `gostage`, and a
-  stage's entry taking the lunch from the player. The player's `Contents` (R5), with `has_item` and
-  host commands to give and remove items, wrapping `add_items` and `remove_items`; `add_items` needs
-  its definition resolved, so a gift of an item still loading waits for it. The lunch in a stone
-  sarcophagus near the guardsman. `Guardsman.Lunch` is the guardsman's second set, so `Dialogues`
+- **PAN120b Quest and inventory.** *Needs:* PAN197. The `Quest` catalog kind and quest state: stages
+  whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from dialogue by
+  `gostage`, and a stage's entry taking the lunch from the player. `has_item` and host commands to
+  give and remove items, wrapping `add_items` and `remove_items`; `add_items` needs its definition
+  resolved, so a gift of an item still loading waits for it. The lunch in a stone sarcophagus near
+  the guardsman, its `StartingContents`. The character menu's Quests mode (PAN197), listing the
+  player's quests and their stages. `Guardsman.Lunch` is the guardsman's second set, so `Dialogues`
   gains `inherit` and the walk up the exemplar chain ([Exemplars.md](Exemplars.md), Dialogue and
   remarks); its "Goodbye." takes `id: @exit`. Settled in the chunk: whether a quest is JSON with
   embedded formulas, as faery's were and as json-schema completion serves, or a SAGA module; whether
@@ -941,9 +959,9 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   once the inspector leaves the portrait in view (I140) and number inputs drag. At the end, on
   Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`, `every_frame` and
   `shared`, whose means join the portrait cost note in [notes.md](notes.md). Then the trial goes.
-- **PAN182 Equipment.** *Needs:* PAN120b. What the player and followers have equipped from their
+- **PAN182 Equipment.** *Needs:* PAN197. What the player and followers have equipped from their
   inventories, shown on their slots' bones (R14) in place of the `WieldedItems` aspect, which other
-  NPCs keep (D152); the inventory itself comes with PAN106 or PAN120b. Equipping marks an entry
+  NPCs keep (D152), equipped from PAN197's inventory by Equip and Unequip. Equipping marks an entry
   `Equipped(slot)` (D175), and `EquipSlot` gains the slot an item excludes, as a bow or two-handed
   weapon takes both hands (faery's `equipSlotExclude`). Likely split in lettered parts, such as the
   player's equipment, then a follower's.
@@ -1055,8 +1073,8 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   faery's nameplates showed one (`ActorNameplates.tsx`): a fill for the current value, pulsing when
   it drops, above the head in screen space. The name on hover is X78. Proved in `plans/actors.py`,
   striking the skirmisher.
-- **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN106, PAN111, PAN120, PAN125, PAN143. The first
-  playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
+- **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN106, PAN111, PAN120, PAN125, PAN143, PAN198. The
+  first playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
   [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
   presence (D123), with both latches: an actor appears and disappears only out of view, whether its
   presence changes or its precinct is evicted ([instances.md](instances.md), Actors far from home).

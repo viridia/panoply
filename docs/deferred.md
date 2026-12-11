@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X208.**
+**Next: X210.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -808,8 +808,8 @@ dropped, not deferred. Numbers are never reused.
 - **X204** Loot tables: what a container or corpse holds, rolled rather than placed, as faery's
   `ItemTable` rolled it (`engine/src/world/tables/ItemTable.ts`: a weight per entry, a count range
   and a distribution curve). A catalog kind (D90), authored apart from what an NPC wields (D152);
-  not part of PAN106, whose contents are placed. *Gate:* the first container or corpse whose
-  contents should vary.
+  not `StartingContents`, which are placed ([items.md](items.md), Starting contents). *Gate:* the
+  first container or corpse whose contents should vary.
 - **X205** Price, currency and barter: an item's base price, which item is money (a ruleset setting
   naming its exemplar, not an aspect), a shop's panel showing the count of it held, and selling,
   which a quest item's category forbids ([items.md](items.md), Categories). *Gate:* the first
@@ -827,3 +827,8 @@ dropped, not deferred. Numbers are never reused.
   rarely overloads. Also open: the loot screen showing what taking an item does to the load, and
   somewhere for the surplus to go (a follower, a stash). *Gate:* the player's inventory screen,
   where a load can be shown.
+- **X208** The character menu's stats and abilities mode (PAN197): the player's stats
+  ([stats.md](stats.md)) and abilities, with a Talents button opening the talent screen. *Gate:*
+  X53's skill assets, the first talents to show.
+- **X209** The character menu's other modes (PAN197): crafting, a journal, characters' biographies,
+  each a tab. *Gate:* the system each shows.

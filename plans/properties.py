@@ -17,6 +17,8 @@ each saved and restored.
   reverts it.
 - Entry fields: the campfire's effect shows its entry's label, and its button opens a chooser of
   the particle effects.
+- Starting contents: added to a chest, their button opens a dialog counting every item, and a
+  count saved there is written into the chest's entry (restored afterwards).
 - Text commit: a map key retyped and left by a click is committed, and Save writes the rename.
 - Catalogs mode: the kinds of catalog entry, particle effects among them, each listing its entries
   and the chosen one's fields; a rate saved writes that one line.
@@ -80,6 +82,8 @@ def run(driver):
     driver.click("PlaceFixture")
     wait_mode(driver, scenery_tool, "PlaceFixture")
     entry_field(driver)
+    driver.caption("starting contents")
+    starting_contents(driver)
     driver.caption("text commit")
     text_commit(driver)
     driver.caption("catalogs mode")
@@ -157,6 +161,38 @@ def entry_field(driver):
     driver.screenshot("entry_chooser")
     driver.click("EntryChooser/Cancel")
     driver.absent("EntryChooser")
+    driver.click("Exemplars/ClearFilter")
+
+
+def starting_contents(driver):
+    """A chest's starting contents: Aspects… adds them, and their row's button opens a dialog of
+    every item under its category. A count typed there and saved shows on the row and is written
+    into the chest's entry. Shown wired once; what Save keeps is checked by `cargo test`
+    (`contents_dialog.rs`). The catalog goes back however the checks end."""
+    choose(driver, "fixture", "ChestLarge")
+    original = FURNISHINGS.read_bytes()
+    try:
+        driver.click("PaneHeader/aspects")
+        driver.click("AspectChooser/StartingContents")
+        driver.click("AspectChooser/Save")
+        name = "Properties/StartingContents/pick/name"
+        driver.expect(name, TEXT, "none", timeout=WAIT)
+        driver.click("Properties/StartingContents/pick")
+        # The first row, so it shows without scrolling.
+        count = "ContentsDialog/Axe/count"
+        driver.expect(count, NUMERIC, {"I64": 0}, timeout=WAIT)
+        driver.screenshot("contents_dialog")
+        retype(driver, count, "4")
+        driver.key("Enter")
+        driver.expect(count, NUMERIC, {"I64": 4})
+        driver.click("ContentsDialog/Save")
+        driver.absent("ContentsDialog")
+        driver.expect(name, TEXT, "Axe ×4", timeout=WAIT)
+        save(driver)
+        saved = FURNISHINGS.read_text()
+        assert '"exemplars/weapons.exem.json#Axe": 4' in saved, "the count was not saved"
+    finally:
+        restore(FURNISHINGS, original)
     driver.click("Exemplars/ClearFilter")
 
 

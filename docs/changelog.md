@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN196** Actors, fixtures and walls can start out holding items, counted in an editor dialog.
 - **PAN150** Items have categories and stack sizes, and can be held and saved, though none shows.
 - **PAN194** The actor plans run at 3× while they wait on actors walking their patrols and errands.
 - **PAN120c** Actors make remarks as they walk; the lair's guardsman speaks up as you pass him.
