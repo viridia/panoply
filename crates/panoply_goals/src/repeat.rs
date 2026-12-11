@@ -1,6 +1,8 @@
 use bevy::prelude::*;
 
-use crate::{goal::subgoals, package::node_label, Goal, GoalContext, GoalEval, GoalOutcome};
+use crate::{
+    goal::subgoals, package::node_label, Goal, GoalContext, GoalEval, GoalLane, GoalOutcome,
+};
 
 /// Its child `count` times, or forever without one, the child reset between passes (R51). A
 /// failure fails it, and a skip skips it.
@@ -21,6 +23,7 @@ pub struct RepeatState {
 
 impl Goal for Repeat {
     type State = RepeatState;
+    const LANE: GoalLane = GoalLane::Derived;
 
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let Some(count) = cx.world.get::<Repeat>(node).map(|repeat| repeat.count) else {

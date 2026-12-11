@@ -2,7 +2,8 @@ use bevy::prelude::*;
 use rand::{rngs::SmallRng, RngExt, SeedableRng};
 
 use crate::{
-    goal::subgoals, package::node_label, Goal, GoalContext, GoalEval, GoalOutcome, SubgoalOf,
+    goal::subgoals, package::node_label, Goal, GoalContext, GoalEval, GoalLane, GoalOutcome,
+    SubgoalOf,
 };
 
 /// One child, picked at random by its `GoalWeight` and re-picked on restart (R51). A child that
@@ -81,7 +82,7 @@ fn weight(world: &World, node: Entity) -> f32 {
 }
 
 /// Picks one of `candidates`, indices into `children`, by weight.
-fn pick(world: &mut World, children: &[Entity], candidates: &[usize]) -> usize {
+pub(crate) fn pick(world: &mut World, children: &[Entity], candidates: &[usize]) -> usize {
     let weights: Vec<f32> = candidates
         .iter()
         .map(|&index| weight(world, children[index]))
@@ -100,6 +101,7 @@ fn pick(world: &mut World, children: &[Entity], candidates: &[usize]) -> usize {
 
 impl Goal for Random {
     type State = RandomState;
+    const LANE: GoalLane = GoalLane::Derived;
 
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let Some(no_repeat) = cx.world.get::<Random>(node).map(|random| random.no_repeat) else {
@@ -162,7 +164,8 @@ impl Goal for Random {
 }
 
 /// What is wrong with the weights in the tree under `root`: one on a node whose parent is not a
-/// `Random`, or one that is not a positive number.
+/// `Random`, other than a voice tree's root, which its lane draws by; or one that is not a positive
+/// number. Read once the root's lane is resolved.
 pub(crate) fn weight_problems(world: &World, root: Entity) -> Vec<String> {
     let mut problems = Vec::new();
     let mut nodes = vec![root];
@@ -171,8 +174,17 @@ pub(crate) fn weight_problems(world: &World, root: Entity) -> Vec<String> {
         let Some(&weight) = world.get::<GoalWeight>(node) else {
             continue;
         };
-        let parent = world.get::<SubgoalOf>(node).map(|parent| parent.0);
-        if !parent.is_some_and(|parent| world.get::<Random>(parent).is_some()) {
+        if node == root {
+            if world.get::<GoalLane>(root) != Some(&GoalLane::Voice) {
+                problems.push(format!(
+                    "Goal {} has a weight, but only a voice tree's root is drawn by one",
+                    node_label(world, node)
+                ));
+            }
+        } else if !world
+            .get::<SubgoalOf>(node)
+            .is_some_and(|parent| world.get::<Random>(parent.0).is_some())
+        {
             problems.push(format!(
                 "Goal {} has a weight, but its parent is not a Random",
                 node_label(world, node)

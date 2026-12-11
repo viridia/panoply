@@ -10,7 +10,7 @@ use panoply_saga::{CellId, Formula, Reactions, SagaHost};
 
 use crate::{
     goal::{exit_tree, GoalFailed},
-    BodyAction, GoalContext, GoalOutcome,
+    GoalClock, GoalContext, GoalOutcome,
 };
 
 /// The band of a tree, on its root (R47), lowest first. A root without one is `Idle`. An actor's
@@ -132,7 +132,7 @@ pub(crate) fn before_node(cx: &mut GoalContext, node: Entity) -> BeforeNode {
                     "Goal {node}'s `when` turned false, stopping actor {}",
                     cx.actor
                 );
-                BodyAction::stop(&mut cx.world.entity_mut(cx.actor));
+                cx.stop_body();
             }
             if state.started {
                 cx.reset(node);
@@ -174,7 +174,7 @@ pub(crate) fn before_node(cx: &mut GoalContext, node: Entity) -> BeforeNode {
         if !state.ended && now >= started + f64::from(seconds) {
             state.expired = true;
             debug!("Goal {node} timed out after {seconds} s");
-            BodyAction::stop(&mut cx.world.entity_mut(cx.actor));
+            cx.stop_body();
             exit_tree(cx.world, node);
             return BeforeNode::Outcome(GoalOutcome::Failed);
         }
@@ -220,9 +220,17 @@ pub(crate) fn after_node(cx: &mut GoalContext, node: Entity, outcome: &GoalOutco
 }
 
 /// Puts the node's fields back in their starting state; a cooldown keeps its last end, and a
-/// `when` the value last seen.
+/// `when` the value last seen. A node with a cooldown that started and had not ended ends now, so
+/// one cut short has had its turn as one that ran to its end has.
 pub(crate) fn reset_node_fields(world: &mut World, node: Entity) {
+    let now = world.get_resource::<GoalClock>().map_or(0.0, |clock| clock.0);
     let mut entity = world.entity_mut(node);
+    if entity
+        .get::<GoalCooldownState>()
+        .is_some_and(|state| state.started && !state.ended)
+    {
+        entity.insert(GoalCooldownEnded(Some(now)));
+    }
     entity.remove::<GoalFailed>();
     if let Some(mut state) = entity.get_mut::<GoalWhenState>() {
         state.started = false;

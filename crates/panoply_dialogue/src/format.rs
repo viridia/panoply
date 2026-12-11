@@ -75,12 +75,17 @@ pub struct ParsedState {
     pub options: Vec<ParsedOption>,
 }
 
-/// A dialogue set, as read.
+/// A dialogue set, or an entry of remarks, as read.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParsedSet {
     pub label: String,
     pub intros: Vec<ParsedOption>,
     pub states: Vec<ParsedState>,
+    /// Flagged `remarks`: an entry of remarks, each a `##` section, rather than states.
+    pub is_remarks: bool,
+    /// Its remarks, each read as an option with no caption: its lines the reply, its key the
+    /// entry's and its id (`village.dialogue#GuardsmanRemarks/festival`).
+    pub remarks: Vec<ParsedOption>,
     pub offset: usize,
 }
 
@@ -182,6 +187,12 @@ impl Reader<'_> {
                             state = None;
                             self.open_set(id, at);
                         }
+                        HeadingLevel::H2 if self.in_remarks() => {
+                            state = self.open_remark(title.trim(), at);
+                            if state.is_some() {
+                                option = Some(self.new_intro(at));
+                            }
+                        }
                         HeadingLevel::H2 => {
                             state = self.open_state(title.trim(), at);
                             if state.as_deref() == Some(INTRO) {
@@ -199,6 +210,7 @@ impl Reader<'_> {
                     let (at, captions) = quote.take().expect("a quote open");
                     let caption = captions.join(" ");
                     match state.as_deref() {
+                        _ if self.in_remarks() => self.error(at, "An entry of remarks has no options"),
                         None => self.error(at, "An option outside a state"),
                         Some(INTRO) => self.error(at, "An intro has no caption"),
                         Some(_) if caption.is_empty() => self.error(at, "An option has no caption"),
@@ -227,6 +239,9 @@ impl Reader<'_> {
                 }
                 Event::Text(chunk) if fence.is_some() => match &mut option {
                     Some(option) => self.properties(option, &chunk, range.start),
+                    None if state.is_none() && self.at_entry_start() => {
+                        self.entry_properties(&chunk, range.start)
+                    }
                     None => self.error(range.start, "Properties outside an option"),
                 },
                 Event::Text(chunk) => {
@@ -287,6 +302,8 @@ impl Reader<'_> {
                 label,
                 intros: Vec::new(),
                 states: Vec::new(),
+                is_remarks: false,
+                remarks: Vec::new(),
                 offset: at,
             },
             errors,
@@ -312,6 +329,52 @@ impl Reader<'_> {
             return None;
         }
         Some(name.to_owned())
+    }
+
+    /// Whether the entry being read is one of remarks.
+    fn in_remarks(&self) -> bool {
+        self.sets.last().is_some_and(|open| open.set.is_remarks)
+    }
+
+    /// Whether the entry being read has no section yet, where its own properties go.
+    fn at_entry_start(&self) -> bool {
+        self.sets.last().is_some_and(|open| {
+            open.set.intros.is_empty() && open.set.states.is_empty() && open.set.remarks.is_empty()
+        })
+    }
+
+    /// Reads a fenced block before an entry's first section: its flags, of which `remarks` is
+    /// the one.
+    fn entry_properties(&mut self, block: &str, start: usize) {
+        let mut offset = start;
+        for line in block.split_inclusive('\n') {
+            let at = offset + (line.len() - line.trim_start().len());
+            offset += line.len();
+            match line.trim() {
+                "" => {}
+                "remarks" => match self.sets.last_mut() {
+                    Some(open) if open.set.is_remarks => {
+                        self.error(at, "remarks is set twice");
+                    }
+                    Some(open) => open.set.is_remarks = true,
+                    None => {}
+                },
+                other => self.error(at, &format!("Not a property of an entry: {other}")),
+            }
+        }
+    }
+
+    /// The remark a `##` heading opens in an entry of remarks, by its id, if it can.
+    fn open_remark(&mut self, id: &str, at: usize) -> Option<String> {
+        if id.is_empty() {
+            self.error(at, "A remark needs an id");
+            return None;
+        }
+        if id.starts_with('@') {
+            self.error(at, &format!("A remark's id cannot begin with @: {id}"));
+            return None;
+        }
+        Some(id.to_owned())
     }
 
     fn key_prefix(&self) -> String {
@@ -355,6 +418,12 @@ impl Reader<'_> {
         let Some(open) = self.sets.last_mut() else {
             return;
         };
+        if open.set.is_remarks {
+            option.key = format!("{prefix}/{state}");
+            option.id = Some(state.to_owned());
+            open.set.remarks.push(option);
+            return;
+        }
         if state == INTRO {
             let ordinal = open.set.intros.len() + 1;
             let name = option.id.clone().unwrap_or_else(|| ordinal.to_string());
@@ -399,7 +468,11 @@ impl Reader<'_> {
                 self.error(at, &format!("{key} is set twice"));
                 continue;
             }
+            let remark = self.in_remarks();
             let problem = match (key, value) {
+                _ if remark && !matches!(key, "topic" | "note") => {
+                    Some(format!("Not a property of a remark: {key}"))
+                }
                 ("once", None) => {
                     option.once = true;
                     None
@@ -538,6 +611,16 @@ fn check(sets: &[ParsedSet]) -> Vec<(usize, Problem)> {
                 },
             ));
         };
+        let mut ids: HashSet<&str> = HashSet::new();
+        for remark in &set.remarks {
+            let id = remark.id.as_deref().unwrap_or_default();
+            if !ids.insert(id) {
+                problem(remark.offset, format!("Another remark has the id {id}"), true);
+            }
+            if remark.reply.is_empty() {
+                problem(remark.offset, format!("The remark {id} has no line"), true);
+            }
+        }
         let mut unconditional = false;
         for intro in &set.intros {
             if unconditional {
@@ -805,6 +888,74 @@ next: lunch
         let file = parse("t.dialogue", text);
         assert_eq!(file.sets.len(), 1);
         assert_eq!(file.sets[0].label, "A");
+    }
+
+    const REMARKS: &str = r#"# Guardsman's remarks {#GuardsmanRemarks}
+
+```
+remarks
+```
+
+## festival
+
+```
+topic: tambry.festival
+note: the bumbee faire
+```
+
+Have you come for the festival?
+
+## peaceful
+
+This is a peaceful town.
+
+I'd like to keep it that way.
+"#;
+
+    #[test]
+    fn an_entry_of_remarks_reads_each_remark_by_its_id() {
+        let file = parse("playground.dialogue", REMARKS);
+        assert_eq!(errors(&file, REMARKS), Vec::<String>::new());
+        let [entry] = &file.sets[..] else {
+            panic!("one entry: {:?}", file.sets);
+        };
+        assert!(entry.is_remarks);
+        assert!(entry.states.is_empty() && entry.intros.is_empty());
+        let [festival, peaceful] = &entry.remarks[..] else {
+            panic!("two remarks: {:?}", entry.remarks);
+        };
+        assert_eq!(
+            festival.key,
+            "playground.dialogue#GuardsmanRemarks/festival"
+        );
+        assert_eq!(festival.reply, ["Have you come for the festival?"]);
+        assert_eq!(festival.topic.as_deref(), Some("tambry.festival"));
+        assert_eq!(festival.note.as_deref(), Some("the bumbee faire"));
+        assert_eq!(
+            peaceful.reply,
+            ["This is a peaceful town.", "I\u{2019}d like to keep it that way."]
+        );
+    }
+
+    #[test]
+    fn mistakes_in_remarks_are_errors() {
+        let head = "# R {#R}\n\n```\nremarks\n```\n\n";
+        let cases = [
+            ("## a\n\nHi.\n\n## a\n\nHo.\n", "11:1 Another remark has the id a"),
+            ("## a\n\n## b\n\nHo.\n", "7:1 The remark a has no line"),
+            ("## a\n\nHi.\n\n> Ho.\n", "11:1 An entry of remarks has no options"),
+            ("## a\n\n```\nnext: b\n```\n\nHi.\n", "10:1 Not a property of a remark: next"),
+            ("## @a\n", "7:1 A remark's id cannot begin with @: @a"),
+            ("Hi.\n", "7:1 A line outside an option"),
+        ];
+        for (body, message) in cases {
+            let text = format!("{head}{body}");
+            let (problems, sets) = problems_of(&text);
+            assert_eq!(problems, [message], "{text}");
+            assert_eq!(sets, 0, "an entry with an error is dropped: {text}");
+        }
+        let (problems, _) = problems_of("# A {#A}\n\n```\ncast: A, B\n```\n");
+        assert_eq!(problems, ["4:1 Not a property of an entry: cast: A, B"]);
     }
 
     #[test]

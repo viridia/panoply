@@ -7,11 +7,12 @@ mod controller;
 pub mod format;
 mod goal;
 mod pacing;
+mod remark;
 mod screen;
 mod set;
 
 use bevy::prelude::*;
-use panoply_core::ScreenExempt;
+use panoply_core::{GameMode, GameScreen, ScreenExempt};
 use panoply_saga::{SagaHost, SagaHostBuilder};
 
 pub use aspect::Dialogues;
@@ -21,20 +22,30 @@ pub use controller::{
 };
 pub use goal::{Conversation, ConversationState};
 pub use pacing::{reading_time, DialogueControl, DialogueSettings, SkipLine};
+pub use remark::{Speak, SpeakState, SpeechFloor, Unfinished, FLOOR_PAUSE, REMARK_COOLDOWN};
 pub use screen::{ConversationCard, ConversationContents, ConversationDialog, OptionButton};
 pub use set::{
     read_sets, DialogueFile, DialogueLoader, DialogueLoaderError, DialogueOption, DialogueSet,
-    DialogueState,
+    DialogueState, Remark,
 };
 
-/// Dialogue sets, the `Dialogues` aspect, the `Conversation` goal and its screen. Add it after
-/// `PanoplyGoalsPlugin`.
+/// Editing frees the floor, dropping a remark it was finishing: the voices' resets as play ends
+/// leave theirs to it.
+fn clear_floor(mut floor: ResMut<SpeechFloor>) {
+    *floor = SpeechFloor::default();
+}
+
+/// Dialogue sets, the `Dialogues` aspect, the `Conversation` and `Speak` goals, the speech floor
+/// and the conversation's screen. Add it after `PanoplyGoalsPlugin`.
 pub struct PanoplyDialoguePlugin;
 
 impl Plugin for PanoplyDialoguePlugin {
     fn build(&self, app: &mut App) {
         match app.world_mut().get_resource_mut::<SagaHostBuilder>() {
-            Some(mut host) => host.0.add_goal::<Conversation>("Conversation"),
+            Some(mut host) => {
+                host.0.add_goal::<Conversation>("Conversation");
+                host.0.add_goal::<Speak>("Speak");
+            }
             None => error!("PanoplyDialoguePlugin needs SagaPlugin added before it"),
         }
         let host = app.world().resource::<SagaHost>().clone();
@@ -44,8 +55,20 @@ impl Plugin for PanoplyDialoguePlugin {
             .register_type::<Dialogues>()
             .register_type::<Conversation>()
             .register_type::<ConversationState>()
+            .register_type::<Speak>()
+            .register_type::<SpeakState>()
             .register_type::<ScreenExempt>()
             .init_resource::<DialogueMemory>()
+            .init_resource::<SpeechFloor>()
+            .add_systems(
+                Update,
+                (
+                    remark::finish_remarks.run_if(in_state(GameScreen::None)),
+                    remark::show_remark,
+                )
+                    .chain(),
+            )
+            .add_systems(OnEnter(GameMode::Edit), clear_floor)
             .add_plugins((screen::ConversationScreenPlugin, pacing::PacingPlugin));
     }
 }

@@ -52,3 +52,50 @@ You can do all kinds of things with them. Make bumbee stew, bumbee pie, bumbee w
 candy!
 
 Anyway, you'll find out about it soon enough.
+
+# Guardsman's remarks {#GuardsmanRemarks}
+
+```
+remarks
+```
+
+## peaceful
+
+This is a peaceful town with nice, pleasant folks. I'd like to keep it that way.
+
+## ivy
+
+Talk to Ivy if you need a place to sleep.
+
+## festival
+
+```
+topic: tambry.festival
+```
+
+Have you come for the festival?
+
+## alcaldesa
+
+```
+topic: tambry.alcaldesa
+```
+
+New in town? You should probably talk to the Alcaldesa.
+
+# Guardsman's gripes {#GuardsmanGripes}
+
+```
+remarks
+```
+
+## expeditioners
+
+```
+topic: tambry.expeditioners
+note: a placeholder, for the author to rewrite
+```
+
+More expeditioners on the road this morning. Grave robbers, the lot of them.
+
+They go poking in the old tombs, and it's us who'll pay for what they let out.

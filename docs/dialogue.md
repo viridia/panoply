@@ -1,8 +1,8 @@
 # Dialogue
 
-A dialogue set's text format and the checks run as it loads. Which sets an actor draws on is
-[Exemplars.md](Exemplars.md)'s (Dialogue and remarks, D86); the controller is PAN120a's, its screen
-PAN120a, PAN120d and PAN120e's, exchanges PAN120i's.
+A dialogue set's text format and the checks run as it loads, and those of remarks. Which sets an
+actor draws on is [Exemplars.md](Exemplars.md)'s (Dialogue and remarks, D86); the controller is
+PAN120a's, its screen PAN120a, PAN120d and PAN120e's, remarks PAN120c's, exchanges PAN120i's.
 
 ## Model
 
@@ -209,12 +209,44 @@ growing upward, so neither moves with the other's height.
   likewise appears at the first navigation key (D170). Skipping and choosing are actions of PAN33's
   mapper, so the prompt follows the player's binding, and the controls settings list them all.
 
+## Remarks
+
+A remark is lines an actor says unasked, shown on the remark line at the foot of the view, with no
+screen and no options. Which remark, and when, is a voice tree's ([behavior.md](behavior.md),
+Trees), each line of it a `Speak` naming one remark; the lines live here, for translation (X77).
+
+````markdown
+# Guardsman's remarks {#GuardsmanRemarks}
+
+```
+remarks
+```
+
+## festival
+
+```
+topic: tambry.festival
+```
+
+Have you come for the festival?
+````
+
+- **Format.** An entry whose fenced block, before its first section, holds the flag `remarks` is an
+  entry of remarks, not of states. Each `##` heading is a remark, its text the remark's id; its
+  paragraphs are its lines, shown in turn, each for its reading time (Screen, Advancing). Its
+  properties are `topic:`, what the player learns of by hearing it, and `note:`.
+- **Keys.** A remark is keyed by its entry and id (`playground.dialogue#GuardsmanRemarks/festival`),
+  a line by the remark's key and its ordinal, as a reply's are. A `Speak` names a remark by its
+  entry's asset path and its id: `dialogue/playground.dialogue.md#GuardsmanRemarks/festival`.
+- **Checks.** Errors: two remarks with one id, a remark with no line, an option, a property other
+  than `topic:` and `note:`, and an id beginning `@`. Variants wait for PAN120h.
+
 ## Exchanges
 
 An exchange is talk among actors that the player overhears: two guards at a gate trading gossip, two
-followers needling each other on the road. It is a remark (PAN120c) spread across a cast, shown on
-the remark line, with no screen and no options. A cutscene would be an exchange with staging and the
-player's control taken, and would keep its lines and its hold on the floor.
+followers needling each other on the road. It is a remark spread across a cast, shown on the remark
+line, with no screen and no options. A cutscene would be an exchange with staging and the player's
+control taken, and would keep its lines and its hold on the floor.
 
 ````markdown
 # Gate gossip {#GateGossip}
@@ -242,10 +274,11 @@ Guardsman: Then he's a fool, and someone else will fetch him back.
   line is keyed by the entry and its ordinal (`tambry.dialogue#GateGossip/2`), as a reply's lines
   are.
 - **Running.** An exchange holds the speech floor for its cast, so only they speak, and anyone
-  else's remark waits or drops as PAN120c has it. It takes each cast member's Voice lane and leaves
-  the bodies alone: the cook keeps stirring as she gossips, a follower keeps following. Each speaker
-  looks at the one they answer (PAN178's `ActorGaze`, set without a goal). Lines are paced as
-  remarks are. It starts only with the player in earshot, and then runs to its last line.
+  else's remark waits or drops, as the speech floor has it ([behavior.md](behavior.md), Trees). It
+  takes each cast member's Voice lane and leaves the bodies alone: the cook keeps stirring as she
+  gossips, a follower keeps following. Each speaker looks at the one they answer (PAN178's
+  `ActorGaze`, set without a goal). Lines are paced as remarks are. It starts only with the player
+  in earshot, and then runs to its last line.
 - **Ending early.** A cast member's voice pre-empted (the player's Talk, combat) or a cast member
   leaving play ends it. It does not resume, and a `once` exchange cut off is not counted as played:
   it may come again, from its first line.

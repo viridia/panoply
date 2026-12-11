@@ -122,15 +122,15 @@ runtime instance data back into a form which is serializable.
 
 ## Composing behavior
 
-Open for goal trees; dialogue and remarks are settled (D86), and so is presence (D123). It decides
-how X17's behavior reaches an actor. An instance may add aspects its exemplar lacks (D104), so
-whatever a piece of behavior becomes, an instance can take one.
+Open for goal trees, remarks among them (D172); dialogue is settled (D86), and so is presence
+(D123). It decides how X17's behavior reaches an actor. An instance may add aspects its exemplar
+lacks (D104), so whatever a piece of behavior becomes, an instance can take one.
 
-An actor's behavior is goal trees, dialogue sets, remark sets and presence, and a character combines
-pieces of it that vary independently: a town guard has the guards' patrol and dialogue, the town's
-regional lines, and one guard also a quest's questions and remarks. faery's guardsman
-(`packages/game/src/behaviors/demo.tsx`) lists three dialogue sets: generic, regional and quest.
-faery wrote an aspect type per character, and so does Panoply: the union keys aspects by
+An actor's behavior is goal trees, its remarks among them, dialogue sets and presence, and a
+character combines pieces of it that vary independently: a town guard has the guards' patrol and
+dialogue, the town's regional lines, and one guard also a quest's questions and remarks. faery's
+guardsman (`packages/game/src/behaviors/demo.tsx`) lists three dialogue sets: generic, regional and
+quest. faery wrote an aspect type per character, and so does Panoply: the union keys aspects by
 `Aspect::key` (D107), so each piece of behavior is a scripted aspect with a key of its own, and two
 pieces never displace each other as the nearest of one type would.
 
@@ -142,9 +142,9 @@ Whatever the mechanism, these hold:
   inherited one, and a `when` switches one off.
 - Formulas cannot ask which pieces an actor has, since that would tie content to how its files are
   split. Role, faction and alliance are native aspects.
-- Dialogue and remarks draw on the union of the actor's sets, by the rules in
-  [behavior.md](behavior.md), so the order of the pieces matters: farthest ancestor first, the
-  instance last. `UpdateAspects` walks the other way, instance first.
+- Dialogue draws on the union of the actor's sets, by the rules in [behavior.md](behavior.md), so
+  the order of the pieces matters: farthest ancestor first, the instance last. `UpdateAspects` walks
+  the other way, instance first.
 
 ### Dialogue and remarks
 
@@ -155,8 +155,12 @@ Resolving it walks from the instance up the chain to the first `Dialogues` whose
 and takes the sets farthest first, the order behavior.md's union needs. `inherit` is true by
 default, so a guard given a quest's lines lists only the quest's set; `inherit: false` starts over,
 which is how an inherited set is dropped. `Proto.NPC` carries an empty `Dialogues`, so a guard's
-quest lines override an aspect it has rather than add one. Remarks compose the same way. The panel
-shows the list and the flag, and while the flag is on, the inherited sets above them, read-only.
+quest lines override an aspect it has rather than add one. The panel shows the list and the flag,
+and while the flag is on, the inherited sets above them, read-only.
+
+Remarks are not listed this way: they are voice trees in packages, composed as goal trees are, each
+package's remarks competing with the others' by weight ([behavior.md](behavior.md), Trees), their
+lines in dialogue files ([dialogue.md](dialogue.md), Remarks).
 
 Two mods each adding lines to one guard override the same `Dialogues`, and the later wins; quest
 roles would let both survive (X123).
@@ -260,10 +264,10 @@ axis: a Tambry innkeeper and a Tambry guard both want Tambry's regional lines fr
 branches, which means duplication or a chain per combination. And behavior inline in a catalog stays
 resident with it.
 
-**Bundles or lists per kind.** Settled for dialogue and remarks, which compose on their own, as
-faery's `Converse` and `Remark` lists did. A bundle of goals, dialogue, remarks and presence would
-have given a quest one name to travel and page by; a quest's goals and its lines are now edited in
-two places.
+**Bundles or lists per kind.** Settled for dialogue, which composes on its own, as faery's
+`Converse` list did; remarks, which faery listed too, went with the goals (D172). A bundle of goals,
+dialogue, remarks and presence would have given a quest one name to travel and page by; a quest's
+goals and its lines are now edited in two places.
 
 **Quest-side composition.** The other alternatives put a piece of behavior on the actor that has it.
 This one lets a quest name the actors it involves and carry what it gives each, as the Creation

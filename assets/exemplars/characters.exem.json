@@ -265,6 +265,7 @@
       "Features": {
         "HairMediumCut": true
       },
+      "behaviors::playground::Grumbler": {},
       "scripts::talker::Talker": {}
     },
     "extends": "#Proto.HumanMaleTunic"

@@ -78,6 +78,12 @@ enum Band {
     Social,
 }
 
+#[derive(Reflect, Debug, PartialEq)]
+enum Lane {
+    Body,
+    Voice,
+}
+
 fn host() -> HostState {
     let mut host = HostState::new();
     host.add_goal::<Seq>("Sequence");
@@ -88,6 +94,7 @@ fn host() -> HostState {
     host.add_goal::<Idle>("Idle");
     host.add_goal::<Face>("Face");
     host.set_goal_priority::<Band>();
+    host.set_goal_lane::<Lane>();
     host
 }
 
@@ -117,7 +124,7 @@ fn nodes_set_their_fields_on_the_goals_default() {
     let module = compiled(
         r#"aspect Guard for Actor {
             goals {
-                Idle { priority: Social, timeout: 5, cooldown: 2.5 },
+                Idle { priority: Social, timeout: 5, cooldown: 2.5, lane: Voice, weight: 3 },
                 Sequence { looping: true } [
                     Travel { to: Point([5.5, -0.02, 6]), pace: Run },
                     Travel { to: Named("gate") },
@@ -140,7 +147,14 @@ fn nodes_set_their_fields_on_the_goals_default() {
             .and_then(|p| Band::from_reflect(p.as_ref())),
         Some(Band::Social)
     );
-    assert_eq!((idle.timeout, idle.cooldown), (Some(5.0), Some(2.5)));
+    assert_eq!(
+        idle.lane.as_ref().and_then(|l| Lane::from_reflect(l.as_ref())),
+        Some(Lane::Voice)
+    );
+    assert_eq!(
+        (idle.timeout, idle.cooldown, idle.weight),
+        (Some(5.0), Some(2.5), Some(3.0))
+    );
 
     let sequence = &goals[1];
     assert_eq!(value::<Seq>(sequence), Seq { looping: true });
@@ -314,8 +328,14 @@ fn an_error_disables_only_its_aspect() {
         (
             "",
             "Sequence [ Idle { weight: 2 } ]",
-            "weight is only taken by the child of a goal that picks by weight",
+            "weight is only taken by the child of a goal that picks by weight, or a tree's root",
         ),
+        (
+            "",
+            "Sequence [ Idle { lane: Voice } ]",
+            "lane is only taken on a tree's root",
+        ),
+        ("", "Idle { lane: Loud }", "lane must be a constant of type Lane"),
         (
             "",
             "Idle { timeout: 1, timeout: 2 }",

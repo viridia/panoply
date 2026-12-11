@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D172.**
+**Next: D173.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -678,13 +678,13 @@ never reused.
   means nothing to these maps: each is looked up by key, and the panel shows keys sorted anyway. The
   catalogs' maps were sorted once, here. Reversing it means an ordered map keeping each file's
   order, with undo putting a removed key back at its index. (PAN28k)
-- **D86** Dialogue and remarks compose apart from goals, each through one native aspect listing set
-  assets, with a flag to inherit the parent's list ([Exemplars.md](Exemplars.md), Dialogue and
-  remarks). An aspect per package needs keyed or external aspects, still open for goals; one
-  ordinary aspect needs neither, can be built now, and keeps a guard's quest lines an override, not
-  an added aspect. Given up: a quest's goals and lines travelling as one bundle, and two mods adding
-  lines to one character both surviving (X123). Reversing it means dialogue in behavior packages.
-  (PAN99)
+- **D86** Revised by D172 for remarks. Dialogue and remarks compose apart from goals, each through
+  one native aspect listing set assets, with a flag to inherit the parent's list
+  ([Exemplars.md](Exemplars.md), Dialogue and remarks). An aspect per package needs keyed or
+  external aspects, still open for goals; one ordinary aspect needs neither, can be built now, and
+  keeps a guard's quest lines an override, not an added aspect. Given up: a quest's goals and lines
+  travelling as one bundle, and two mods adding lines to one character both surviving (X123).
+  Reversing it means dialogue in behavior packages. (PAN99)
 - **D87** A precinct instance's `SceneryInstanceId` is `Keyed`, a key saved with it, or `Internal`,
   a number assigned as the precinct loads, neither saved nor stable across edits. Its label, the
   name text uses, is kept beside the id, so a rename changes no identity. Scripting and saved state
@@ -1467,3 +1467,17 @@ never reused.
   it guesses, as a player pressing it mid-reply more likely wants the line gone than the
   conversation. Rejected: the prompt from the first line; a prompt once the keyboard is used.
   Reversing it means `hint_skip` setting the prompt for every line. (PAN120e)
+- **D172** An actor's goals run in two lanes, body and voice, each choosing its own tree
+  ([behavior.md](behavior.md), Trees), so a remark runs beside the body's action. It revises R48's
+  concurrent actions, which faery merged by walking every goal in priority order, and D86 for
+  remarks, which are voice trees in packages with their lines in dialogue files, not sets listed in
+  an aspect. A goal type's lane is `Goal::LANE`, `Derived` for one whose descendants decide, and a
+  tree's lane is resolved as it is rooted, not compiled: trees built in Rust get it too, and the
+  compiler never sees `Goal`, which sits above it; the cost is that a `lane: Voice` over a goal of
+  the body is reported in play rather than as the module loads. The voice draws among its band's
+  trees in proportion to weight, with no margin cut, since a character's thoughts surface by
+  salience, not only the most pressing; a tree under way keeps the voice; and the body's band floors
+  the voice, so a fight silences gossip without a combat check in every remark. Rejected: one remark
+  goal pooling every package's lines, as faery's union of remark sets did, which brings back the
+  extension point and holds only a pick of a line, not a tree. Reversing it means a body action that
+  lets lower goals act, as R48 has it. (PAN120c)

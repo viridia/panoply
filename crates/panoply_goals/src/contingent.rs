@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::{goal::subgoals, BodyAction, Goal, GoalContext, GoalEval, GoalOutcome};
+use crate::{goal::subgoals, Goal, GoalContext, GoalEval, GoalLane, GoalOutcome};
 
 /// Its children in order, each a prerequisite of the next (R51): the steps before the one being
 /// pursued are checked again at every evaluation, and a step that no longer holds is returned to,
@@ -24,6 +24,7 @@ fn holds(outcome: &GoalOutcome) -> bool {
 
 impl Goal for Contingent {
     type State = ContingentState;
+    const LANE: GoalLane = GoalLane::Derived;
 
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let children = subgoals(cx.world, node);
@@ -41,7 +42,7 @@ impl Goal for Contingent {
             let mut outcome = cx.evaluate(child);
             if index < pursued(cx) && !holds(&outcome) {
                 debug!("Contingent {node} goes back to its step {index}, which no longer holds");
-                BodyAction::stop(&mut cx.world.entity_mut(cx.actor));
+                cx.stop_body();
                 for &step in &children[index..] {
                     cx.reset(step);
                 }

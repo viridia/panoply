@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 use panoply_saga::Required;
 
-use crate::{Goal, GoalContext, GoalEval, GoalOutcome};
+use crate::{Goal, GoalContext, GoalEval, GoalLane, GoalOutcome};
 
 /// Does nothing for `delay` seconds, asking to be evaluated again when they are up (R49).
 #[derive(Component, Reflect, Debug, Clone, Default)]
@@ -21,6 +21,7 @@ pub struct WaitState {
 
 impl Goal for Wait {
     type State = WaitState;
+    const LANE: GoalLane = GoalLane::Derived;
 
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let Some(delay) = cx.world.get::<Wait>(node).map(|wait| wait.delay) else {

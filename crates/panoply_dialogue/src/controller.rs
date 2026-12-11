@@ -7,11 +7,12 @@ use std::collections::HashSet;
 use bevy::prelude::*;
 use panoply_actors::{PlayerTarget, Talk};
 use panoply_core::ScreenExempt;
+use panoply_goals::GoalClock;
 use panoply_saga::HostState;
 
 use crate::{
     format::{Next, DEFAULT_ICON, END, EXIT, START},
-    DialogueOption, DialogueSet, Dialogues,
+    DialogueOption, DialogueSet, Dialogues, SpeechFloor,
 };
 
 /// What the player has chosen and heard, by key: chosen options are dimmed, and a chosen `once`
@@ -143,6 +144,7 @@ pub fn open_conversation(world: &mut World, host: &HostState, speaker: Entity) -
         options,
     });
     world.entity_mut(speaker).insert(ScreenExempt);
+    SpeechFloor::take_for_conversation(world, speaker);
     world.get_resource_or_init::<PlayerTarget>().0 = Some(speaker);
     world.trigger(ConversationChanged);
     true
@@ -262,6 +264,8 @@ pub fn end_conversation(world: &mut World) {
             talk.asked = false;
         }
     }
+    let now = world.get_resource::<GoalClock>().map_or(0., |clock| clock.0);
+    SpeechFloor::release(world, speaker, now);
     world.trigger(ConversationEnded { speaker });
 }
 

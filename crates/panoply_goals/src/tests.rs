@@ -23,11 +23,66 @@ use rapier3d::prelude::RigidBodyHandle;
 
 use crate::{
     goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalClock, GoalContext,
-    GoalCooldown, GoalCooldownEnded, GoalEval, GoalOf, GoalOutcome, GoalPriority, GoalRng,
-    GoalTarget, GoalTimeout, GoalWake, GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol, PatrolState,
-    Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel, Unequip, Wait, Wander,
-    WanderState,
+    GoalCooldown, GoalCooldownEnded, GoalEval, GoalLane, GoalOf, GoalOutcome, GoalPriority,
+    GoalRng, GoalTarget, GoalTimeout, GoalWake, GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol,
+    PatrolState, Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel, Unequip, VoiceQuiet,
+    Wait, Wander, WanderState,
 };
+
+/// A voice goal, as `Speak` is: says `line` for `seconds` (1 without), then is satisfied, leaving
+/// the voice quiet for [`QuietFor`]'s seconds.
+#[derive(Component, Reflect, Debug, Clone, Default)]
+#[reflect(Component, Default)]
+#[require(SayState, GoalEval = GoalEval::of::<Say>())]
+struct Say {
+    line: String,
+    seconds: Option<f32>,
+}
+
+#[derive(Component, Default, Debug)]
+struct SayState {
+    started: Option<f64>,
+}
+
+/// The line an actor is saying.
+#[derive(Component, Debug, PartialEq)]
+struct Saying(String);
+
+/// How long a voice stays quiet after a line, in seconds.
+#[derive(Resource, Default)]
+struct QuietFor(f64);
+
+impl Goal for Say {
+    type State = SayState;
+    const LANE: GoalLane = GoalLane::Voice;
+
+    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
+        let now = cx.now();
+        let say = cx.world.get::<Say>(node).unwrap().clone();
+        let mut state = cx.world.get_mut::<SayState>(node).unwrap();
+        let started = *state.started.get_or_insert(now);
+        let end = started + f64::from(say.seconds.unwrap_or(1.0));
+        if now >= end {
+            let quiet = cx.world.resource::<QuietFor>().0;
+            let mut actor = cx.world.entity_mut(cx.actor);
+            actor.remove::<Saying>();
+            if quiet > 0.0 {
+                actor.insert(VoiceQuiet(now + quiet));
+            }
+            return GoalOutcome::Satisfied;
+        }
+        cx.world.entity_mut(cx.actor).insert(Saying(say.line));
+        cx.wake_at(end);
+        GoalOutcome::Waiting
+    }
+}
+
+/// What the actor is saying.
+fn saying(app: &App, actor: Entity) -> Option<&str> {
+    app.world()
+        .get::<Saying>(actor)
+        .map(|saying| saying.0.as_str())
+}
 
 /// What `alert` reads in a test's formulas.
 #[derive(Resource, Default)]
@@ -69,6 +124,8 @@ fn world_with_actor(mode: GameMode) -> (App, Entity) {
     host.0
         .add_global_prop("alert", read_alert, ExprType::Boolean);
     host.0.add_global_prop("mark", read_mark, ExprType::Entity);
+    host.0.add_goal::<Say>("Say");
+    app.init_resource::<QuietFor>();
     app.finish();
     app.world_mut().run_schedule(StateTransition);
     app.insert_resource(GoalRng::seeded(134));
@@ -827,6 +884,29 @@ fn cooldown_skips_a_goal_until_it_is_over() {
     assert_eq!(draws(&mut app, actor, 3), ["Wave", "Labor", "Labor"]);
     advance(&mut app, 10.0);
     assert_eq!(draws(&mut app, actor, 3), ["Labor", "Wave", "Labor"]);
+}
+
+#[test]
+fn cooldown_counts_a_goal_cut_short() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Pose { clip: "Wave", hold: 10, when: alert, cooldown: 10 },
+                Pose { clip: "Labor", hold: 10 },
+            }
+        }"#,
+    );
+    set_alert(&mut app, true);
+    assert_eq!(clip(&app, actor).as_deref(), Some("Wave"));
+    // Cut short by its `when`, it has had its turn.
+    set_alert(&mut app, false);
+    set_alert(&mut app, true);
+    assert_eq!(clip(&app, actor).as_deref(), Some("Labor"));
+    advance(&mut app, 10.0);
+    assert_eq!(clip(&app, actor).as_deref(), Some("Wave"));
 }
 
 #[test]
@@ -1912,4 +1992,194 @@ fn trees_dump_as_text() {
          timeout 5 s @ behaviors/test.saga:12:9",
     ];
     assert_eq!(lines, expected);
+}
+
+/// The lane each of the actor's trees was rooted in, in their order.
+fn lanes(app: &App, actor: Entity) -> Vec<GoalLane> {
+    roots(app, actor)
+        .iter()
+        .map(|&root| *app.world().get::<GoalLane>(root).unwrap())
+        .collect()
+}
+
+#[test]
+fn a_trees_lane_follows_from_its_goals() {
+    use GoalLane::{Body, Voice};
+    let (mut app, actor) = world_with_actor(GameMode::Edit);
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"
+        task Remark { Say { line: "a" } }
+        aspect Guard for Actor {
+            goals {
+                Sequence [ Say { line: "a" }, Wait { delay: 1 }, Say { line: "b" } ],
+                Sequence [ Say { line: "a" }, Pose { clip: "Wave" } ],
+                Repeat [ Wait { delay: 1 } ],
+                Remark { weight: 2 },
+                Sequence { lane: Body } [ Remark ],
+                Sequence { lane: Voice } [ Remark, Pose { clip: "Wave" } ],
+            }
+        }"#,
+    );
+    assert_eq!(lanes(&app, actor), [Voice, Body, Body, Voice, Body, Body]);
+}
+
+#[test]
+fn the_body_walks_while_the_voice_speaks() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Pose { clip: "Labor", hold: 10 },
+                Say { line: "Halt" },
+            }
+        }"#,
+    );
+    assert_eq!(playing(&app, actor), labor_held());
+    assert_eq!(saying(&app, actor), Some("Halt"));
+    // The line ending leaves the body's action alone.
+    advance(&mut app, 1.0);
+    assert_eq!(saying(&app, actor), None);
+    assert_eq!(playing(&app, actor), labor_held());
+}
+
+#[test]
+fn voice_trees_are_drawn_by_weight() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Say { line: "a", when: alert, weight: 3 },
+                Say { line: "b", when: alert },
+            }
+        }"#,
+    );
+    let mut said = Vec::new();
+    for _ in 0..400 {
+        set_alert(&mut app, true);
+        said.push(saying(&app, actor).expect("nothing said").to_owned());
+        set_alert(&mut app, false);
+    }
+    let a = said.iter().filter(|line| *line == "a").count();
+    assert!((260..=340).contains(&a), "{a} of 400 were a, not about 300");
+}
+
+#[test]
+fn a_voice_tree_keeps_the_voice_until_a_higher_band_takes_it() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Say { line: "a", seconds: 5 },
+                Say { line: "b", when: alert },
+                Say { line: "c", when: alert, priority: Social, seconds: 5 },
+            }
+        }"#,
+    );
+    assert_eq!(saying(&app, actor), Some("a"));
+    set_alert(&mut app, true);
+    assert_eq!(saying(&app, actor), Some("c"), "the higher band did not take the voice");
+    let a = roots(&app, actor)[0];
+    let started = app.world().get::<SayState>(a).unwrap().started;
+    assert_eq!(started, None, "the pre-empted tree was not reset");
+}
+
+#[test]
+fn a_voice_tree_keeps_the_voice_against_its_own_band() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Say { line: "a", seconds: 5 },
+                Say { line: "b", when: alert },
+            }
+        }"#,
+    );
+    assert_eq!(saying(&app, actor), Some("a"));
+    set_alert(&mut app, true);
+    assert_eq!(saying(&app, actor), Some("a"));
+    advance(&mut app, 5.0);
+    assert_eq!(saying(&app, actor), Some("b"));
+}
+
+#[test]
+fn the_bodys_band_floors_the_voice() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Pose { clip: "Wave", when: alert, priority: Mission },
+                Pose { clip: "Labor", hold: 10 },
+                Say { line: "gossip", priority: Social, seconds: 5 },
+                Say { line: "bark", when: alert, priority: Mission },
+            }
+        }"#,
+    );
+    assert_eq!(saying(&app, actor), Some("gossip"));
+    // The fight silences the gossip, and a bark of its band speaks.
+    set_alert(&mut app, true);
+    assert_eq!(playing(&app, actor), wave());
+    assert_eq!(saying(&app, actor), Some("bark"));
+    let gossip = roots(&app, actor)[2];
+    assert_eq!(app.world().get::<SayState>(gossip).unwrap().started, None);
+}
+
+#[test]
+fn a_remark_ending_quiets_the_voice_before_the_next_is_drawn() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    app.insert_resource(QuietFor(10.0));
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Say { line: "a" },
+                Say { line: "b", weight: 0.001 },
+            }
+        }"#,
+    );
+    assert_eq!(saying(&app, actor), Some("a"));
+    // The evaluation in which `a` ends draws nothing: the quiet `a` leaves already holds.
+    advance(&mut app, 1.0);
+    assert_eq!(saying(&app, actor), None, "a second remark followed at once");
+    advance(&mut app, 10.0);
+    assert_eq!(saying(&app, actor), Some("b"));
+}
+
+#[test]
+fn a_quiet_voice_finishes_its_tree_and_starts_no_other() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    app.insert_resource(QuietFor(10.0));
+    let _module = attach(
+        &mut app,
+        actor,
+        r#"aspect Guard for Actor {
+            goals {
+                Sequence [ Say { line: "a" }, Say { line: "b" } ],
+                Say { line: "c", when: alert },
+            }
+        }"#,
+    );
+    assert_eq!(saying(&app, actor), Some("a"));
+    advance(&mut app, 1.0);
+    assert_eq!(saying(&app, actor), Some("b"), "the quiet cut the tree short");
+    advance(&mut app, 1.0);
+    assert_eq!(saying(&app, actor), None);
+    set_alert(&mut app, true);
+    assert_eq!(saying(&app, actor), None, "a tree started while quiet");
+    advance(&mut app, 9.0);
+    assert_eq!(saying(&app, actor), None);
+    advance(&mut app, 1.0);
+    assert_eq!(saying(&app, actor), Some("c"));
 }

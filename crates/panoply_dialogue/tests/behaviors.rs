@@ -18,6 +18,7 @@ fn the_behavior_modules_compile() {
     add_natives(&mut host);
     panoply_goals::add_goals(&mut host);
     host.add_goal::<panoply_dialogue::Conversation>("Conversation");
+    host.add_goal::<panoply_dialogue::Speak>("Speak");
     panoply_actors::add_talk(&mut host);
     host.add_global_prop("player", read_player, ExprType::Entity);
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/behaviors");

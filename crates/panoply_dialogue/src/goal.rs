@@ -1,7 +1,7 @@
 //! `Conversation`, the scoped goal that holds an actor in conversation with the player.
 
 use bevy::prelude::*;
-use panoply_goals::{Goal, GoalContext, GoalEval, GoalOutcome, Subgoals};
+use panoply_goals::{Goal, GoalContext, GoalEval, GoalLane, GoalOutcome, Subgoals};
 use panoply_saga::SagaHost;
 
 use crate::{end_conversation, open_conversation, OpenConversation};
@@ -30,6 +30,8 @@ fn open_with(world: &World, speaker: Entity) -> bool {
 
 impl Goal for Conversation {
     type State = ConversationState;
+    // Its gesture is its child's: the conversation itself needs neither lane.
+    const LANE: GoalLane = GoalLane::Derived;
 
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let started = cx

@@ -21,7 +21,8 @@ task Converse {
 }
 
 // The lair's test guardsman, `playground.guard.test`: patrols `playground.path.test`, and poses
-// at its end, a pose at random. Asked to talk, he stops for it, and walks on after.
+// at its end, a pose at random. Asked to talk, he stops for it, and walks on after. As the player
+// comes near, he makes a remark, walking on as he speaks.
 aspect Guardsman for Actor {
     goals {
         Converse { when: self.talk.asked, priority: Social },
@@ -29,6 +30,26 @@ aspect Guardsman for Actor {
             Patrol { path: "playground.path.test" },
             Flourish,
         ],
+        Random { no_repeat: true, when: proximity(self, player, 3.0, 4.0), priority: Social } [
+            Speak { line: "dialogue/playground.dialogue.md#GuardsmanRemarks/peaceful" },
+            Speak { line: "dialogue/playground.dialogue.md#GuardsmanRemarks/ivy" },
+            Speak { line: "dialogue/playground.dialogue.md#GuardsmanRemarks/festival" },
+            Speak { line: "dialogue/playground.dialogue.md#GuardsmanRemarks/alcaldesa" },
+        ],
+    }
+}
+
+// A guard's grudge against expeditioners, on the test guardsman's exemplar beside his own
+// remarks: a thought that comes to him half as often, and not again for a while once said.
+aspect Grumbler for Actor {
+    goals {
+        Speak {
+            line: "dialogue/playground.dialogue.md#GuardsmanGripes/expeditioners",
+            when: proximity(self, player, 3.0, 4.0),
+            priority: Social,
+            weight: 0.5,
+            cooldown: 90,
+        },
     }
 }
 

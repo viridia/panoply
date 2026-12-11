@@ -13,12 +13,13 @@ use serde_json::{json, Map, Value};
 use panoply_saga::Reactions;
 
 use crate::{
-    goal::subgoals, GoalCooldown, GoalEval, GoalPackage, GoalPriority, GoalSource, GoalTimeout,
-    GoalWeight, GoalWhen, Goals,
+    goal::subgoals, GoalCooldown, GoalEval, GoalLane, GoalPackage, GoalPriority, GoalSource,
+    GoalTimeout, GoalWeight, GoalWhen, Goals,
 };
 
 /// `actor`'s trees, a node a line, indented by depth: its goal and state, its node fields (a
-/// `when` with its value), and where its package writes it. Each root names its package.
+/// `when` with its value, a voice tree's lane), and where its package writes it. Each root names
+/// its package.
 pub fn dump_trees(world: &World, actor: Entity) -> String {
     let mut out = String::new();
     for root in world
@@ -40,6 +41,9 @@ fn dump_node(world: &World, node: Entity, depth: usize, out: &mut String) {
         .and_then(|eval| (eval.describe)(world, node))
         .unwrap_or_else(|| "(no goal)".to_string());
     let _ = write!(out, "{}{goal}", "  ".repeat(depth));
+    if world.get::<GoalLane>(node) == Some(&GoalLane::Voice) {
+        out.push_str(" lane Voice");
+    }
     if let Some(priority) = world.get::<GoalPriority>(node) {
         let _ = write!(out, " priority {priority:?}");
     }

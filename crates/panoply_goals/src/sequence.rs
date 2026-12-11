@@ -1,6 +1,8 @@
 use bevy::prelude::*;
 
-use crate::{goal::subgoals, package::node_label, Goal, GoalContext, GoalEval, GoalOutcome};
+use crate::{
+    goal::subgoals, package::node_label, Goal, GoalContext, GoalEval, GoalLane, GoalOutcome,
+};
 
 /// Each child once, in order, never back (R51); with `looping`, from the first again once the last
 /// is satisfied, the children reset. A child that fails fails the sequence; one skipped is passed
@@ -21,6 +23,7 @@ pub struct SequenceState {
 
 impl Goal for Sequence {
     type State = SequenceState;
+    const LANE: GoalLane = GoalLane::Derived;
 
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let Some(looping) = cx

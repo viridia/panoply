@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X202.**
+**Next: X204.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -71,7 +71,7 @@ dropped, not deferred. Numbers are never reused.
   whether the headroom is needed.
 - **X17** What goals still lack after PAN134's parts, as [behavior.md](behavior.md) designs them:
   the editor's goal inspector (R55) beyond the text dump, saves of goal state, and the testing
-  tools. Remarks are PAN120c's. *Gate:* PAN134j, the last of PAN134's parts.
+  tools. *Gate:* PAN134j, the last of PAN134's parts.
 - **X20** Keep unknown aspects lossless (D25) in precincts: hold each as an opaque value that saves
   back unchanged, so the editor cannot drop data owned by a mod or module that is not loaded.
   Catalogs already keep them, since a save merges edits into the file (D73). faery's data does not
@@ -800,3 +800,11 @@ dropped, not deferred. Numbers are never reused.
   dialog, as Escape does. A dialog the pad opens then shows focus at once, not at the first d-pad
   press (D170). A conversation's skip on the pad, and the pad's guesses at it (D171). *Gate:* the
   first chunk that binds play to the gamepad.
+- **X202** A remark's gesture and turn to the player (R53): an upper-body clip and a head turn while
+  the body walks on. The remarks of PAN120c go without, since the animation has no layers yet; the
+  head turn is PAN178's gaze, set by `Speak` without a goal. *Gate:* PAN178, or animation layers
+  that play an upper-body clip over a walk.
+- **X203** Temperament: how often an actor speaks, its voice's cooldown per actor rather than one
+  constant (`REMARK_COOLDOWN`), long for the taciturn and short for the chatty, and later how
+  temperament scales a thought's salience (a gossip leaning to news). *Gate:* the first character
+  who should talk more or less than the others.

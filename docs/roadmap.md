@@ -193,8 +193,8 @@ carry over.
 Play's own UI is a stack at the bottom of the screen, below the action, each part in a slot of its
 own, kept whether or not it is showing, so a part never moves while it is open and the player learns
 where each is: from the bottom, the combat action bar (PAN111e), the interaction prompt, and the
-remark line (PAN120c). Out of combat the bar's slot stays empty. A remark's card is centered and
-wide. A conversation takes the whole stack, its actor's card narrower, left of the options.
+remark line. Out of combat the bar's slot stays empty. A remark's card is centered and wide. A
+conversation takes the whole stack, its actor's card narrower, left of the options.
 
 - **PAN127b Dialog button.** faery's dialog button (`DialogControls.css.ts` in
   `../faery/packages/game-ui`) in dullgreen, its layers as parts
@@ -637,8 +637,8 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     eye height where it has one, or a point.
   - Which bones turn is the species' (`ClipNames` names its clips; a counterpart names its neck and
     head), a species without them turning its body only.
-  - Settled in the chunk: whether the gaze is a lane of its own beside PAN120c's Body and Voice, so
-    a guard watches the player while his patrol walks on rather than pre-empting it.
+  - Settled in the chunk: whether the gaze is a lane of its own beside the Body and Voice, so a
+    guard watches the player while his patrol walks on rather than pre-empting it.
   - Proved on the lab's path actor: its head follows the player walking slowly round it, the body
     turning only past the threshold; checked by eye in a plan screenshot, the head's angle against
     the player's by the plan.
@@ -924,29 +924,16 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   group left open, a reply that could speak no line), and the guardsman greeting the player by
   gender, a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale` read as
   `player().gender`.
-- **PAN120c Remarks and topics.** A remark is a `Speak` goal, not a `RemarkSet` with weights in
-  JSON: the guardsman's remark tree runs as he passes the player (the `proximity` memo, a cooldown
-  after each line), picks a line by SAGA logic, a seeded roll, and speaks it on the remark line of
-  the bottom stack (Game UI, above). The lines stay in JSON, by id, for localization (X77), each
-  with the topic it teaches; the topics the player knows unlock dialogue options ("You mentioned a
-  festival?").
-  - Lanes: an actor's goals run in two, Body and Voice, each choosing its own highest enabled root,
-    so a guard remarks on his patrol and a maid at her chores. A speech is an action of its own,
-    beside the body's. A root's lane follows from its leaves, Body over Voice, so a tree alternating
-    lines and acts is a Body tree; a root may state `lane: Voice`, a compile error naming the leaf
-    if its leaves say Body, so a stray `Pose` cannot take a remark tree off the voice. Revises R48's
-    concurrent actions, which faery merged by walking every goal in priority order.
-  - The speech floor, a world resource naming the single actor who may speak, held by a remark's
-    speaker and by a conversation's while it is open: a `Speak` that finds it taken waits, woken as
-    it frees, and drops if its `when` no longer holds, with no queue. A short pause after each
-    release keeps lines from running together.
-  - Revises behavior.md's remark sets, D86's remarks aspect and R53. The gesture and the turn to the
-    player (R53) are an upper-body clip and a head turn while the body walks, if the animation
-    layers allow; otherwise the first remarks go without them.
-- **PAN120i Exchanges.** *Needs:* PAN120c. [dialogue.md](dialogue.md)'s Exchanges: the format and
-  its checks, the `Exchange` goal, the speech floor held by an exchange for its cast rather than by
-  one actor, the cast's Voice lanes taken and their bodies left alone, earshot, and the early end.
-  Proved on two guards at Tambry's gate; the party's scheduler is X193.
+- **PAN120j Topics.** What the player has heard of. A remark's or an option's `topic:`, a string
+  (`tambry.festival`), teaches it as the remark is said or the option chosen, into the player's
+  known topics, kept with the dialogue memory (saved with PAN82). `knows("tambry.festival")`, a memo
+  reading them, gates options and remarks, so the guardsman offers "You mentioned a festival?" only
+  to a player who heard his festival remark. dialogue.md's `knows(Topic::Expeditioners)` becomes the
+  string form.
+- **PAN120i Exchanges.** [dialogue.md](dialogue.md)'s Exchanges: the format and its checks, the
+  `Exchange` goal, the speech floor held by an exchange for its cast rather than by one actor, the
+  cast's Voice lanes taken and their bodies left alone, earshot, and the early end. Proved on two
+  guards at Tambry's gate; the party's scheduler is X193.
 - **PAN163a Portrait look.** Spans several sessions, each landing its values in its own commit and
   weighing each change against the choices already made. The author tunes `PortraitStyle` (lights,
   ambient, band, rim, hair shine, grading) in the inspector, on play's portraits and the Show

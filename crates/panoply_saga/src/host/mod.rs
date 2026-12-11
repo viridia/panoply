@@ -228,6 +228,9 @@ pub struct HostState {
 
     /// The type of a goal node's `priority`, if goals have priorities.
     pub(crate) goal_priority: Option<&'static TypeInfo>,
+
+    /// The type of a goal node's `lane`, if goals run in lanes.
+    pub(crate) goal_lane: Option<&'static TypeInfo>,
 }
 
 /// Marks a goal type's field that every node of the type must set, as
@@ -236,7 +239,8 @@ pub struct HostState {
 pub struct Required;
 
 /// The fields any goal node takes beyond its goal type's.
-pub const GOAL_NODE_FIELDS: [&str; 5] = ["when", "priority", "weight", "timeout", "cooldown"];
+pub const GOAL_NODE_FIELDS: [&str; 6] =
+    ["when", "priority", "weight", "timeout", "cooldown", "lane"];
 
 /// A goal type, registered with [`HostState::add_goal`].
 #[derive(Debug, Clone)]
@@ -487,6 +491,11 @@ impl HostState {
     /// Sets the type of a goal tree's `priority` field, an enum of bands written bare (`Social`).
     pub fn set_goal_priority<T: Reflect + Typed>(&mut self) {
         self.goal_priority = Some(T::type_info());
+    }
+
+    /// Sets the type of a goal tree's `lane` field, an enum written bare (`Voice`).
+    pub fn set_goal_lane<T: Reflect + Typed>(&mut self) {
+        self.goal_lane = Some(T::type_info());
     }
 
     /// Whether member `index` is a component accessor.

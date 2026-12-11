@@ -39,6 +39,32 @@ resets it, so it starts afresh when it next wins. A worker called away walks bac
 faces it and takes its tool up again, where resuming mid-sequence would have it work with the tool
 put away; keeping a composite's place is X186.
 
+An actor's trees run in two lanes, its body and its voice, each choosing its own tree, so a guard
+remarks on his patrol and a maid at her chores (D172). A goal type's `Goal::LANE` says which lane
+its trees need: `Speak` the voice, the goals that act the body, and the composites, `Wait` and
+`Conversation` neither (`Derived`). A tree's lane is resolved as it is rooted, tasks already
+expanded: the body if any goal in it acts, else the voice if any speaks, else the body. A root's
+`lane` states it; a stated `Voice` over a goal of the body is reported, naming the goal, and the
+tree runs in the body's lane, which that goal needs. The body chooses as above. The voice:
+
+- **Its floor** is the band of the tree running the body: no voice tree below it is chosen or kept,
+  so a fight silences idle talk without a check in every remark, and a fight's barks are voice trees
+  of its band.
+- **In each band** from the top, the tree that has the voice is evaluated first and keeps it while
+  it acts or waits. Otherwise the band's trees are drawn by their `weight` from `GoalRng`, as a
+  `Random` picks, one that does not act or wait put aside and another drawn. A weight is how much a
+  thought matters to the character; there is no margin cut, as PAN171's tactics have, so a mild
+  thought still surfaces now and then. PAN138a's `utility`, how pressing it is now, will multiply
+  it.
+- **After any remark** the voice draws nothing new for `REMARK_COOLDOWN` (20 s), though a voice tree
+  under way finishes. A tree's own `cooldown` or `no_repeat` keeps one thought from coming again
+  soon.
+
+The speech floor (`SpeechFloor`) lets one actor speak at a time: a remark's speaker holds it while
+it speaks, and a conversation while it is open, taking it from a remark, which ends. A `Speak` that
+finds it taken waits, woken as it frees, half a second after its release so lines do not run
+together; one whose `when` turns false meanwhile drops, with no queue.
+
 Goals run only in play (`GameMode::Play`), so actors hold still while they are edited. Entering play
 evaluates every actor's trees. Leaving it ends each actor's body action, as a pre-emption, and
 resets its trees, so the next play starts them afresh rather than resuming where an edit may have
@@ -60,6 +86,7 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
 | `Equip { item }` | Takes up `item`, an item exemplar's path, on the bone its `EquipSlot` names, unless the actor holds it, putting away what that hand held. It stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away. Satisfied once it has run, until it is reset, whatever the actor holds since. |
 | `Unequip` | Puts away whatever the actor holds, the `WieldedItems` aspect's items too, at once; satisfied then. |
+| `Speak { line }` | Says the remark `line` names, `dialogue/x.dialogue.md#Entry/id` ([dialogue.md](dialogue.md), Remarks), on the remark line, a line at a time for each one's reading time, holding the speech floor; satisfied after the last, and from then on. Waits while the floor is taken and while the entry loads; fails if the entry has no such remark. Cut off by a conversation, it ends. Reset while it speaks, as its tree's `when` turns false or a higher band pre-empts it, it leaves its remaining lines to the floor, which says them and then quiets the voice: a speaker finishes what they started, and the player reads the remark line wherever they are. A voice goal. |
 
 What an actor holds is its own state, not a goal's: a body rebuilt in play takes up again what the
 old one held, and leaving play puts back the `WieldedItems` aspect's items alone.
@@ -68,13 +95,13 @@ old one held, and leaving play puts back the `WieldedItems` aspect's items alone
 
 A package is a scripted aspect (D107) declaring goal trees, with a say in presence through a field
 `Presence` reads (D123). Whether a quest's behavior reaches an actor through a package on it or a
-role in the quest is X123. Dialogue and remark sets are listed apart, by the `Dialogues` aspect and
-its remarks counterpart (D86). Each actor has one conversation and one remark goal, drawing on the
-union of those sets in order, farthest ancestor first. faery's rules carry over
-(`engine/src/dialogue/DialogueController.ts`): the greeting is the first intro whose conditions
-hold, a later set's before an earlier's ([dialogue.md](dialogue.md), Model); each state's options
-are pooled by state name across sets, sorted stably by `order`, and the first option with a given
-`id` hides the rest. Remarks choose among the sets whose conditions hold (R53).
+role in the quest is X123. Dialogue sets are listed apart, by the `Dialogues` aspect (D86), and each
+actor has one conversation, drawing on the union of its sets in order, farthest ancestor first.
+faery's rules carry over (`engine/src/dialogue/DialogueController.ts`): the greeting is the first
+intro whose conditions hold, a later set's before an earlier's ([dialogue.md](dialogue.md), Model);
+each state's options are pooled by state name across sets, sorted stably by `order`, and the first
+option with a given `id` hides the rest. Remarks are voice trees in packages, each package's
+competing with the others' (Trees).
 
 ## Format
 
@@ -203,6 +230,33 @@ aspect Guardsman for Actor {
 
 Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 0.05, 2.5]) }`.
 
+His remarks are a voice tree, which runs as he walks, and a second package on his exemplar adds a
+grudge, a thought that comes to him half as often as his own remarks:
+
+```rust
+// behaviors/playground.saga
+aspect Guardsman for Actor {
+    goals {
+        // ... his conversation and patrol, as above
+        Random { no_repeat: true, when: proximity(self, player, 3.0, 4.0), priority: Social } [
+            Speak { line: "dialogue/playground.dialogue.md#GuardsmanRemarks/festival" },
+            Speak { line: "dialogue/playground.dialogue.md#GuardsmanRemarks/ivy" },
+        ],
+    }
+}
+
+aspect Grumbler for Actor {
+    goals {
+        Speak {
+            line: "dialogue/playground.dialogue.md#GuardsmanGripes/expeditioners",
+            when: proximity(self, player, 3.0, 4.0),
+            priority: Social,
+            weight: 0.5,
+        },
+    }
+}
+```
+
 - **Packages.** Each node in a `goals` block is the root of one tree. A package attaches to an
   exemplar or an instance as any aspect does (D104, D107). Attaching it spawns its trees on the
   actor, each root carrying a `GoalPackage` naming the package's key, and detaching it despawns
@@ -217,7 +271,7 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
   goal registers. A field left out takes its value from the type's `Default`, unless the field is
   marked `#[reflect(@Required)]`, when leaving it out is a compile error. A node is built as an
   aspect's data is, a default patched through reflection, and its `GoalEval` comes with it.
-- **Node fields.** Any node takes five fields beyond its type's, each a component of its own on the
+- **Node fields.** Any node takes six fields beyond its type's, each a component of its own on the
   node's entity, so no goal type declares them (one that does is an error as it registers):
   - `when`, a `GoalWhen` formula, at any depth: the node is skipped while it is false, and restarts
     when it turns true (R50). It is a cell of the reaction pass ([saga.md](saga.md), Memos), and a
@@ -226,15 +280,19 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
   - `priority`, a `GoalPriority`, one of R47's bands, written bare (`Social`), on a root only. A
     root without one is `Idle`. Priorities are fixed; goals in one band are ordered by a utility
     score, a formula, when PAN171 brings it, and until then by declaration.
-  - `weight`, a `GoalWeight`, the relative chance of a child of a `Random`, 1 without one, on a
-    `Random`'s child only.
+  - `weight`, a `GoalWeight`, the relative chance of a child of a `Random`, or of a voice tree in
+    its band's draw (Trees), 1 without one; on a `Random`'s child or a root only.
+  - `lane`, a `GoalLane`, `Body` or `Voice`, on a root only: the lane the tree states, checked as it
+    is rooted (Trees).
   - `timeout`, a `GoalTimeout` in seconds, at any depth: the node fails if it runs longer, its
     actor's action stopped.
   - `cooldown`, a `GoalCooldown` in seconds, at any depth: the node is skipped if it would start
-    again within that time of its last end, with a wake asked for when the time is up.
+    again within that time of its last end, with a wake asked for when the time is up. A node reset
+    after it started ends then, so one cut short has had its turn.
 
-  A `priority` below a root or a `weight` outside a `Random` is a compile error, since the compiler
-  sees each tree whole.
+  A `priority` or `lane` below a root, or a `weight` on a node that is neither a root nor a
+  `Random`'s child, is a compile error, since the compiler sees each tree whole. A weight on a body
+  tree's root, whose lane is known only once the tree is rooted, is reported then.
 - **Constants.** A literal, a parameter of the enclosing task, a config field of the enclosing
   aspect (bare, as an interaction names it), a module `const`, a config field read through an
   accessor of `self` or of the instance a `SceneryLabel` names (`fixture.workstation.tool`), or a
@@ -263,11 +321,11 @@ Before his path, the same loop of Travels to points: `Travel { to: Point([10.5, 
   that name (`SceneryMarks`, R79).
 - **Tasks.** `task Name(param: Type, param: Type = default) { node }`, one root node, each default a
   literal, the parentheses left out with no parameters. A use is a node whose fields are its
-  arguments, by name, a parameter without a default required; it takes no children, and its `when`,
-  `priority` and `weight` go on the task's root. Each use is expanded in place as the package
-  compiles, so a spawned tree is whole and the path of child indices that saves key state by reaches
-  into it. A task that uses itself is a compile error. A task that fails to compile disables the
-  aspects that use it (D108).
+  arguments, by name, a parameter without a default required; it takes no children, and its node
+  fields go on the task's root. A task has no lane of its own: its goals count as its user's tree's.
+  Each use is expanded in place as the package compiles, so a spawned tree is whole and the path of
+  child indices that saves key state by reaches into it. A task that uses itself is a compile error.
+  A task that fails to compile disables the aspects that use it (D108).
 - **Scoped goals** do something as they start, run their children, and undo it as they end, however
   they end: satisfied, failed, pre-empted, or reset by a `Contingent` going back or by leaving play.
   The undoing is the goal type's `exit`, which a reset calls on a node that has started. So a

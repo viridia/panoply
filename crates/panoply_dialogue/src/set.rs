@@ -22,19 +22,38 @@ pub struct DialogueFile {
 }
 
 /// One set: the intros and the states its actor draws on ([dialogue.md](../../../docs/dialogue.md),
-/// Model).
+/// Model); or an entry of remarks, which `Speak` goals name one by one.
 #[derive(Asset, TypePath)]
 pub struct DialogueSet {
     /// `village.dialogue#Guardsman`, which its options' keys begin with.
     pub key: String,
     pub intros: Vec<DialogueOption>,
     pub states: Vec<DialogueState>,
+    pub remarks: Vec<Remark>,
+}
+
+/// A remark: lines an actor says unasked, shown in turn on the remark line.
+#[derive(Clone, Debug)]
+pub struct Remark {
+    /// `playground.dialogue#GuardsmanRemarks/festival`.
+    pub key: String,
+    /// Its `##` heading, by which a `Speak` names it.
+    pub id: String,
+    pub lines: Vec<String>,
+    /// What the player learns of by hearing it.
+    pub topic: Option<String>,
+    pub note: Option<String>,
 }
 
 impl DialogueSet {
     /// The options of the state named `name`, if the set has it.
     pub fn state(&self, name: &str) -> Option<&DialogueState> {
         self.states.iter().find(|state| state.name == name)
+    }
+
+    /// The remark whose id is `id`, if the entry has it.
+    pub fn remark(&self, id: &str) -> Option<&Remark> {
+        self.remarks.iter().find(|remark| remark.id == id)
     }
 
     /// The names of the icons its options show, each once.
@@ -226,10 +245,22 @@ async fn compile_set(
     if !errors.is_empty() {
         return Err(errors);
     }
+    let remarks = set
+        .remarks
+        .into_iter()
+        .map(|remark| Remark {
+            key: remark.key,
+            id: remark.id.unwrap_or_default(),
+            lines: remark.reply,
+            topic: remark.topic,
+            note: remark.note,
+        })
+        .collect();
     Ok(DialogueSet {
         key: format!("{stem}#{}", set.label),
         intros,
         states,
+        remarks,
     })
 }
 

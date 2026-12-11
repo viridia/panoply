@@ -115,6 +115,8 @@ pub struct GoalNodeDecl {
     pub when: Option<GoalFormulaDecl>,
     /// Its `priority`, a value of the host's priority type, on a root only.
     pub priority: Option<Box<dyn PartialReflect>>,
+    /// Its `lane`, a value of the host's lane type, on a root only.
+    pub lane: Option<Box<dyn PartialReflect>>,
     /// Its goal's formula fields, by name, left at their defaults in `value`: the tree's spawn
     /// sets each to [`Formula::in_module`](crate::Formula::in_module) on the package's module.
     pub formulas: Vec<(SmolStr, GoalFormulaDecl)>,

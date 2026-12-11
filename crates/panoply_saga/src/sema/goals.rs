@@ -205,6 +205,7 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
                 cooldown: None,
                 when: None,
                 priority: None,
+                lane: None,
                 formulas,
                 source: self.source(ast.location),
                 via: via.to_vec(),
@@ -360,32 +361,36 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
                     }
                     node.when = Some(self.formula(field.value, frame, ExprType::Boolean, exprs)?);
                 }
-                "priority" => {
+                "priority" | "lane" => {
                     if !place.root {
                         return Err(CompilationError::MisplacedNodeField(
                             field.location,
-                            "priority".into(),
+                            field.name.into(),
                             "on a tree's root",
                         ));
                     }
-                    let Some(info) = self.host.goal_priority else {
-                        return Err(CompilationError::Unsupported(
-                            field.location,
-                            "priorities, which this host lacks",
-                        ));
+                    let (info, slot, lacks) = if field.name == "priority" {
+                        let lacks = "priorities, which this host lacks";
+                        (self.host.goal_priority, &mut node.priority, lacks)
+                    } else {
+                        (self.host.goal_lane, &mut node.lane, "lanes, which this host lacks")
                     };
-                    if node.priority.is_some() {
+                    let Some(info) = info else {
+                        return Err(CompilationError::Unsupported(field.location, lacks));
+                    };
+                    if slot.is_some() {
                         return Err(redefined());
                     }
-                    node.priority = Some(self.constant(field.value, info, frame, field.name)?);
+                    *slot = Some(self.constant(field.value, info, frame, field.name)?);
                 }
                 name => {
                     let slot = match name {
-                        "weight" if !place.weighed => {
+                        // A root's weight counts in its voice lane's draw, checked as it is rooted.
+                        "weight" if !place.weighed && !place.root => {
                             return Err(CompilationError::MisplacedNodeField(
                                 field.location,
                                 "weight".into(),
-                                "by the child of a goal that picks by weight",
+                                "by the child of a goal that picks by weight, or a tree's root",
                             ));
                         }
                         "weight" => &mut node.weight,

@@ -11,9 +11,9 @@ use panoply_saga::{
 };
 
 use crate::{
-    goal::exit_tree, BodyAction, Contingent, Equip, FaceToward, GoalCooldown, GoalOf, GoalPriority,
-    GoalTimeout, GoalWeight, GoalWhen, Goals, LookAt, Patrol, Pose, Random, Repeat, Sequence,
-    SubgoalOf, Travel, Unequip, Wait, Wander,
+    goal::exit_tree, BodyAction, Contingent, Equip, FaceToward, GoalCooldown, GoalLane, GoalOf,
+    GoalPriority, GoalTimeout, GoalWeight, GoalWhen, Goals, LookAt, Patrol, Pose, Random, Repeat,
+    Sequence, SubgoalOf, Travel, Unequip, Wait, Wander,
 };
 
 /// Registers the goal types, which a package's trees name, and their priorities on `host`.
@@ -32,6 +32,7 @@ pub fn add_goals(host: &mut HostState) {
     host.add_goal::<Wait>("Wait");
     host.add_goal::<Wander>("Wander");
     host.set_goal_priority::<GoalPriority>();
+    host.set_goal_lane::<GoalLane>();
 }
 
 /// The package a tree's root was spawned for, by its aspect key.
@@ -116,15 +117,15 @@ fn despawn_package(world: &mut World, actor: Entity, key: &str) {
         .get::<Goals>(actor)
         .map(|goals| goals.iter().collect())
         .unwrap_or_default();
-    let mut despawned = false;
+    let mut body_despawned = false;
     for root in roots {
         if world.get::<GoalPackage>(root).is_some_and(|p| p.0 == key) {
+            body_despawned |= world.get::<GoalLane>(root) != Some(&GoalLane::Voice);
             exit_tree(world, root);
             world.despawn(root);
-            despawned = true;
         }
     }
-    if despawned {
+    if body_despawned {
         if let Ok(mut actor) = world.get_entity_mut(actor) {
             BodyAction::stop(&mut actor);
         }
@@ -166,6 +167,14 @@ pub(crate) fn spawn_node(
                 entity.insert(priority);
             }
             None => error!("{priority:?} at {} is no priority", node.source),
+        }
+    }
+    if let Some(lane) = &node.lane {
+        match GoalLane::from_reflect(lane.as_ref()) {
+            Some(lane) => {
+                entity.insert(lane);
+            }
+            None => error!("{lane:?} at {} is no lane", node.source),
         }
     }
     if let Some(weight) = node.weight {

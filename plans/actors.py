@@ -1227,11 +1227,11 @@ def check_guard_travels(driver):
     assert flat_distance(back, GUARD) < 0.1, f"the guardsman is at {back}, not put back at {GUARD}"
 
 
-def spoken(driver):
-    """The line the conversation's card is given, or None. The dialogue format's smart punctuation
-    curls apostrophes, which are straightened back, to compare with the lines as the file has
-    them."""
-    line = driver.get("ConversationCard", SPEECH_CARD, at="line")
+def spoken(driver, card="ConversationCard"):
+    """The line `card` is given, the conversation's by default, or None. The dialogue format's
+    smart punctuation curls apostrophes, which are straightened back, to compare with the lines as
+    the file has them."""
+    line = driver.get(card, SPEECH_CARD, at="line")
     if isinstance(line, dict) and "Some" in line:
         line = line["Some"]
     return line["text"].replace("’", "'") if line else None
@@ -1259,10 +1259,22 @@ def prompt_shown(driver):
     return prompt(driver)
 
 
+# The test guardsman's remarks and gripes, in `dialogue/playground.dialogue.md`.
+GUARD_REMARKS = [
+    "This is a peaceful town with nice, pleasant folks. I'd like to keep it that way.",
+    "Talk to Ivy if you need a place to sleep.",
+    "Have you come for the festival?",
+    "New in town? You should probably talk to the Alcaldesa.",
+    "More expeditioners on the road this morning. Grave robbers, the lot of them.",
+    "They go poking in the old tombs, and it's us who'll pay for what they let out.",
+]
+
+
 def check_guard_talks(driver):
-    """Facing the test guardsman as play starts, the prompt offers Talk, and E asks him: he stops
-    his patrol and the conversation opens on his greeting and `@start`'s options with the way out
-    last. A click on the options as they fade in, and Space once they have, choose nothing. A
+    """Facing the test guardsman as play starts, he makes a remark on the remark card, one of his
+    own package's or of his exemplar's gripes, and the prompt offers Talk. E asks him: the remark
+    goes, the conversation holding the floor, he stops his patrol and the conversation opens on his
+    greeting and `@start`'s options with the way out last. A click on the options as they fade in, and Space once they have, choose nothing. A
     click on the first option goes to `bumbee`: its two lines are spoken in turn, the first
     leaving as its reading time runs out, the options only with the second. `bumbee`'s first
     option goes back to `@start` on four lines: on the first, the prompt line is empty until
@@ -1286,10 +1298,15 @@ def check_guard_talks(driver):
     motion.update(facing=math.pi)
     driver.set("Actor", MOTION, motion)
     driver.mode("Play")
-    driver.frames(5)
+    def remark():
+        return spoken(driver, "RemarkCard")
+
+    driver.wait(lambda: (remark() in GUARD_REMARKS, remark), "the guardsman's remark")
     assert prompt(driver) == "[E] Talk", f"prompt {prompt(driver)!r} facing the guardsman"
     driver.key("KeyE")
     driver.present("Conversation")
+    # The conversation takes the floor, cutting the remark off.
+    assert remark() is None, f"remark {remark()!r} in the conversation"
     driver.expect(guard, TALK, {"asked": True})
     speaker = driver.select(guard)[0]
     assert target(driver) == speaker, f"targeting {target(driver)}, not the guardsman"

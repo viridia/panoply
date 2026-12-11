@@ -30,8 +30,8 @@ pub use contingent::{Contingent, ContingentState};
 pub use equip::{Equip, EquipState, Unequip, UnequipState};
 pub use face_toward::{FaceToward, FaceTowardState};
 pub use goal::{
-    ActiveGoal, BodyAction, Goal, GoalClock, GoalContext, GoalEval, GoalOf, GoalOutcome, GoalWake,
-    Goals, SubgoalOf, Subgoals,
+    ActiveGoal, ActiveVoice, BodyAction, Goal, GoalClock, GoalContext, GoalEval, GoalLane, GoalOf,
+    GoalOutcome, GoalWake, Goals, SubgoalOf, Subgoals, VoiceQuiet,
 };
 pub use inspect::dump_trees;
 pub use look_at::{LookAt, LookAtState};
@@ -63,6 +63,9 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<Subgoals>()
             .register_type::<GoalWake>()
             .register_type::<ActiveGoal>()
+            .register_type::<ActiveVoice>()
+            .register_type::<VoiceQuiet>()
+            .register_type::<GoalLane>()
             .register_type::<GoalPriority>()
             .register_type::<GoalWhenState>()
             .register_type::<FaceToward>()
