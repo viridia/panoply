@@ -38,6 +38,7 @@
       "Bash(/Users/talin/Projects/games/panoply/scripts/glb_compare.py *)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/local_sweep.py *)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/font_corath.py)",
+      "Bash(/Users/talin/Projects/games/panoply/scripts/font_firava.py)",
       "Read(~/.cargo/registry/**)",
       "Read(~/.cargo/git/**)",
       "Read(//Users/talin/Projects/games/**)"

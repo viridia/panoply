@@ -241,6 +241,12 @@ calls for work becomes an issue in [issues.md](issues.md).
   likely analysing a screen recording of the game for Live Text, every stop ran 1 to 3 ms slower and
   the editor view about 3 ms, at an uneven frame rate (50 to 100 fps), for code that measured as
   before once it quit. Before trusting a run, check Activity Monitor for anything busy.
+- A long-lived desktop drifts `perf.py` up with nothing busy (PAN156, 2026-12-11): over one day's
+  chunks every stop crept 0.3 to 0.5 ms slower on Falryn, with VS Code ten days up, 31 leftover
+  `blender-mcp` servers, Preview open and 7 of 8 GB of swap in use, though no process showed
+  sustained CPU. Killing the servers and restarting VS Code put the same code back on the morning's
+  rows within 0.1 ms. An even rise across every stop is cleaned up after and run again before it is
+  laid on the change.
 - Bevy's transform gizmo, at Bevy a35f1b5 (PAN92, 2026-11-25; `bevy_gizmos/src/transform_gizmo.rs`,
   `bevy_gizmos_render/src/transform_gizmo_render.rs`): opt-in (`TransformGizmoPlugin`); its render
   plugin comes with `GizmoRenderPlugin` when PBR is there. One entity at a time carries

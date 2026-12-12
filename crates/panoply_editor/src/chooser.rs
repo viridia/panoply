@@ -7,7 +7,7 @@ use bevy::{
     app::PropagateOver,
     ecs::system::SystemParam,
     feathers::{
-        constants::{fonts, icons},
+        constants::icons,
         containers::{group, group_body},
         controls::{
             ButtonVariant, FeathersButton, FeathersDialog, FeathersDialogBody, FeathersDialogClose,
@@ -31,7 +31,7 @@ use bevy_immediate::{
     Imm, ImmMarker,
 };
 
-use crate::search_filter::SearchFilter;
+use crate::{search_filter::SearchFilter, VALUE_FONT, VALUE_WEIGHT};
 
 /// The list's root. `selected` decides which row is highlighted, and a row that becomes highlighted
 /// scrolls into view. A selected item the filter hides is deselected. The items in `italic` are
@@ -452,10 +452,11 @@ fn row(name: String, italic: bool) -> impl Scene {
             ThemedText
             // One line, clipped by the row, never wrapped at a space.
             TextLayout { linebreak: LineBreak::NoWrap }
-            // The list view's font, in the row's style.
+            // A value's font, in the row's style.
             TextFont {
-                font: FontSourceTemplate::Families(fonts::SANS),
+                font: FontSourceTemplate::Families(VALUE_FONT),
                 font_size: FontSize::Px(14.0),
+                weight: VALUE_WEIGHT,
                 style: {style},
             }
             PropagateOver<TextFont>

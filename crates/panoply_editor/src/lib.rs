@@ -137,7 +137,34 @@ impl Plugin for EditorThemePlugin {
         theme
             .token_assignments
             .insert(TEXT_BRIGHT, tokens::semantic::TEXT_ON_ACCENT);
-        app.insert_resource(UiTheme(theme));
+        app.insert_resource(UiTheme(theme))
+            .init_resource::<ValueFonts>();
+    }
+}
+
+/// The fonts of text that shows a value (a list's rows, a picker's choice, a collapsed field's
+/// summary), lighter than a button's, which acts. Feathers bundles Fira Sans in Regular and Bold
+/// only; Firava is Fira Sans made variable, so it has every weight, but far fewer characters, the
+/// rest of which come from Fira Sans.
+pub(crate) const VALUE_FONT: &str = "Firava, Fira Sans, Key Symbols";
+
+/// The weight of [`VALUE_FONT`]'s text.
+pub(crate) const VALUE_WEIGHT: FontWeight = FontWeight::LIGHT;
+
+/// Holds Firava's faces, so that they stay loaded and its family stays registered.
+#[derive(Resource)]
+struct ValueFonts {
+    _upright: Handle<Font>,
+    _italic: Handle<Font>,
+}
+
+impl FromWorld for ValueFonts {
+    fn from_world(world: &mut World) -> Self {
+        let assets = world.resource::<AssetServer>();
+        Self {
+            _upright: assets.load("fonts/Firava/Firava.ttf"),
+            _italic: assets.load("fonts/Firava/FiravaItalic.ttf"),
+        }
     }
 }
 

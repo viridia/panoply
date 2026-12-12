@@ -444,15 +444,6 @@ set an edit is one of (`EditKind`).
   only stay usable, measured there rather than at `plans/perf.py`'s stops. With it, the view's speed
   (`CAMERA_SPEED`, `src/input.rs`) scales by the camera's distance over the game's, never below it,
   so the map is quick to cross zoomed out and play is unchanged.
-- **PAN156 Lighter value text.** Widgets that show a value (list rows, a select's value, an id in a
-  pane) set a weight lighter than buttons, which act. Feathers bundles only Fira Sans Regular and
-  Bold, so Panoply ships Firava ([hellogreg/firava](https://github.com/hellogreg/firava), OFL 1.1),
-  Fira Sans 4.2 made variable, weights 100 to 900, as `Firava.ttf` and `FiravaItalic.ttf`, and sets
-  `FontWeight::LIGHT` on the value text it builds (`chooser.rs`'s rows, `properties.rs`'s summaries
-  and values, `instance_list.rs`'s id), or moves all its text to it. Its text names the families
-  Firava, Fira Sans, Key Symbols, since Firava holds about 450 characters to Fira Sans's 1,700.
-  Checked first: the family name in its name table, and how Bevy's text picks a weight from a
-  variable font. A new asset, so proposed before code.
 - **PAN188 Overlay variants.** `panoply_overlays` in four variants, triangles, lines, points and
   billboards, each its own builder, its primitive topology an associated constant; today's
   `ShapeBuilder` is the triangles one. The lines builder draws Bevy's geometric primitives as

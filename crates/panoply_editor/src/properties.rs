@@ -113,6 +113,7 @@ use crate::{
     model_picker::{model_field, open_model_picker, ChosenModel, ModelKind},
     scenery_properties::{open_extends_chooser, ExemplarRef, InstanceLabel},
     text_commit::TextEdited,
+    VALUE_FONT, VALUE_WEIGHT,
 };
 use edit::{EditKind, InspectedValue, PaneRole, PathSteps, PropertyEdits, PropertyRoot};
 
@@ -695,9 +696,9 @@ impl Rows<'_> {
                 bsn! {
                     Text("")
                     TextFont {
-                        font: FontSourceTemplate::Families(fonts::SANS),
+                        font: FontSourceTemplate::Families(VALUE_FONT),
                         font_size: size::MEDIUM_FONT,
-                        weight: FontWeight::NORMAL,
+                        weight: VALUE_WEIGHT,
                     }
                     PropagateOver<TextFont>
                     TextLayout { linebreak: LineBreak::NoWrap }
@@ -2348,8 +2349,9 @@ fn instance_label_row(row: ImmEntity<CapsPanel>, head: RowHead, value: &Instance
                 bsn! {
                     Text("")
                     TextFont {
-                        font: FontSourceTemplate::Families(fonts::SANS),
+                        font: FontSourceTemplate::Families(VALUE_FONT),
                         font_size: size::MEDIUM_FONT,
+                        weight: VALUE_WEIGHT,
                         style: style,
                     }
                     PropagateOver<TextFont>
@@ -2374,17 +2376,17 @@ fn instance_label_row(row: ImmEntity<CapsPanel>, head: RowHead, value: &Instance
     });
 }
 
-/// The text of a picker's button, named `name`: regular, since it is a value rather than an
-/// action, and on one line, since a model path has hyphens to break at and a second line would
-/// spill out of the button, which clips only its sides.
+/// The text of a picker's button, named `name`: in a value's font, since it is a value rather
+/// than an action, and on one line, since a model path has hyphens to break at and a second line
+/// would spill out of the button, which clips only its sides.
 fn button_text(name: &'static str) -> impl Scene {
     bsn! {
         Text("")
         ThemedText
         TextFont {
-            font: FontSourceTemplate::Handle(fonts::REGULAR),
+            font: FontSourceTemplate::Families(VALUE_FONT),
             font_size: size::MEDIUM_FONT,
-            weight: FontWeight::NORMAL,
+            weight: VALUE_WEIGHT,
         }
         PropagateOver<TextFont>
         TextLayout { linebreak: LineBreak::NoWrap }

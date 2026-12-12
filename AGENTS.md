@@ -51,6 +51,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
   answer per file, citing lines, for bulk reading whose claims are then checked at the source.
 - `font_corath.py`: builds the game UI's font, Corath, from the Macondo fonts in
   `artwork/fonts/Macondo/`. It runs through `uv`, which fetches fontTools on first use.
+- `font_firava.py`: builds the editor's italic value font from `artwork/fonts/Firava/`, renamed into
+  the Firava family and flagged italic, through `uv` as `font_corath.py` is.
 - `lucide_icons.sh <name>…`: fetches Lucide icons and writes them as the editor's 48 px white PNGs
   into `assets/editor/icons/lucide/`. It downloads, so it has no allow rule.
 - `devfmt.py --diff`: rewraps changed Markdown paragraphs to 100 columns (`--preview` to read
