@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN202.**
+**Next: PAN204.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -715,6 +715,27 @@ D111.
 
 ## Effects
 
+- **PAN202 Hemisphere ambient everywhere.** Shiny materials that are not metal, as Proto.Wasp's
+  carapace and the iron gates, show a bright rim on their silhouettes, brightest along their unlit
+  lower edges, as though lit from below. Two causes: every material but the ground gets Bevy's
+  `GlobalAmbientLight`, the same from every direction at the average of D16's sky and ground colors;
+  and Bevy's `ambient_light` (`pbr_ambient.wesl`) adds a specular term which, on a smooth surface,
+  nears the whole ambient color at grazing angles. Replace that function for every material through
+  a shader override: diffuse from the sky-to-ground blend by the normal, as the ground's is, and
+  specular from the hemisphere along the reflected direction, taken below the horizon as a dark
+  occluded ground rather than the bounced amber, so a rim facing down stays dark and one facing up
+  catches the sky. Leaves `MetalMaterial`'s matcap (D132) as it is. Checked by eye against
+  screenshots of Proto.Wasp and the gates, before and after, with `plans/lighting.py`; settled in
+  the chunk: whether the occluded ground is a color of its own in `HemisphereLight` or a fraction of
+  the ground color, and whether the ground's shader then shares the override.
+
+  Then one measurement, at `plans/perf.py`'s stops on `Falryn` and `Aerdra`, of three ambients:
+  Bevy's flat `GlobalAmbientLight`, this override, and the same hemisphere baked once into a small
+  cubemap and given to the camera as an `EnvironmentMapLight`, filtered once rather than every frame
+  as `GeneratedEnvironmentMapLight` does. D16 measured image-based lighting at about 4 ms a frame
+  whatever the cubemap's size; Bevy's answer to hemisphere lights (bevy#17468) is a simple
+  environment map, and no one there has weighed its cost. The figures go in [notes.md](notes.md),
+  and, as an outline of facts, to the author for that issue.
 - **PAN75 Point lights.** A `LightSource` (walls and fixtures; three lit fixtures so far, each 2 m)
   spawns a Bevy `PointLight` as a child of its instance, so it streams in and out with the precinct:
   `range` from `radius`, `color`, `intensity` (none set yet, so a default chosen by eye), at
@@ -1080,6 +1101,21 @@ mechanism, not taken with the mechanic the brainstorm gave it.
 
 ## Performance
 
+Improvement, not only holding the line: the costs in [notes.md](notes.md) are one and two months
+old, and the camera has changed since (no environment map, SSAO, SMAA in place of MSAA).
+
+- **PAN203 Cost survey.** A current ranking of what a frame costs, so each improvement chunk after
+  it takes the largest measured win. First `plans/ablate.py` is brought up to date: its `msaa off`
+  and `2x2 shadow filter` experiments restore a camera Panoply no longer has, so they become SSAO
+  off and SMAA off, each restoring `main.rs`'s settings; a spot `ocean` (189, 62,
+  `plans/lighting.py`'s open water), where water is most of the view; and three experiments: the
+  ground hidden beneath water only (ground and water are both drawn there, the water blended over
+  fully lit ground), flora given `NotShadowCaster` (the bound on PAN112's shadow stand-ins, since
+  the shadow pass is missing from the GPU figures), and flora given `NoCpuCulling` (PAN112's first
+  experiment). Then every spot with every experiment, on `Falryn` for frame time and `Aerdra` for
+  GPU time per pass as well, through one window size, each machine run twice for its noise. The
+  result goes in [notes.md](notes.md) as one dated table, the old figures kept as history, and the
+  Performance section is reordered by it, with a chunk proposed for each win worth taking.
 - **PAN112 Entity budget.** The playground's mine entrance holds about 37,500 entities, 15,600 of
   them meshes, and every camera checks each mesh's visibility, so a portal pays for them again
   ([notes.md](notes.md), a portal's cost). Flora is most of them: a tree is about seven entities
