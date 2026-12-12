@@ -1105,31 +1105,30 @@ Improvement, not only holding the line. On `Falryn` the frame is the render thre
 drawing ([notes.md](notes.md), the cost survey and the entries after it). What is Bevy's to fix is
 in X169, the executor choice in X212.
 
-- **PAN203 Cost survey.** *In progress; the rest runs on `Aerdra`.* Done on `Falryn`, all in
-  [notes.md](notes.md): `plans/ablate.py` brought up to date (SSAO off, SMAA off, ground under
-  water, flora `NotShadowCaster` and `NoCpuCulling`, the `ocean` spot, several spots a launch with a
-  table at the end); one survey run (the table, dated 2026-12-12); a samply profile and a
-  `trace_chrome` capture of the frame; the Metal submit's cost; the executors, pipelining, and
-  release against dev. Switches for comparing, read at startup: `PANOPLY_SINGLE_THREADED=1` (the
-  main world on the single-threaded executor) and `PANOPLY_NO_PIPELINING=1` (no pipelined rendering,
-  and with the first, the render world single-threaded too). What remains, on `Aerdra`, whose Vulkan
-  backend records GPU time per pass, which Metal does not:
-  1. One survey run, about 25 minutes with the window kept in front; townsfolk last, since its actor
-     experiments cannot be undone. Each experiment's line, and the table at the end, carry GPU ms
-     beside frame ms:
-     `AT=forest,trees,ocean,portal,townsfolk ~/.local/bin/bevy-remote-driver <panoply>/plans/ablate.py`
-     (the absolute path of the plan).
-  2. The executor and pipelining comparison for X212, the three cases alternated, each twice:
-     `AT=forest,ocean ABLATE=camera` with no switch, with `PANOPLY_SINGLE_THREADED=1`, and with
-     `PANOPLY_NO_PIPELINING=1`.
-  3. In [notes.md](notes.md), `Aerdra`'s table beside `Falryn`'s, dated, with the baseline's GPU
-     time per pass at each spot, and the comparison under X212's note.
-  4. PAN112's two experiments settled by those figures. `NoCpuCulling` saved nothing on `Falryn`:
-     its paragraph goes unless `Aerdra` saves 0.5 ms or more. The shadow stand-ins are bounded by
-     `flora casts no shadow`, which `Falryn` cannot show, its GPU being idle: their paragraph goes
-     unless `Aerdra` saves 0.5 ms or more of GPU time at forest or trees.
-  5. This section reordered by measured win, with a chunk proposed for each win of 0.5 ms or more on
-     either machine; then PAN203's landing as AGENTS.md has it.
+- **PAN203 Cost survey.** *In progress; the rest is a discussion, on `Falryn`.* Measured on both
+  machines, all in [notes.md](notes.md): the survey table at each, `Falryn`'s profiles and executor
+  comparison, `Aerdra`'s GPU time per pass and its executor comparison; PAN112's `NoCpuCulling`
+  paragraph gone, saving nothing on either. Switches for comparing, read at startup:
+  `PANOPLY_SINGLE_THREADED=1` (the main world on the single-threaded executor) and
+  `PANOPLY_NO_PIPELINING=1` (no pipelined rendering, and with the first, the render world
+  single-threaded too). What remains is one discussion per win of 0.5 ms or more, whether it becomes
+  a chunk, a deferral, or nothing; then this section reordered by measured win, and PAN203's landing
+  as AGENTS.md has it. The wins, in ms a frame on `Aerdra`, whose frame is the GPU's, unless named:
+  - A render scale (a quarter of the pixels, 3.7 to 7.1), SSAO (2.8 to 5.2) and SMAA (0.6 to 1.1):
+    X54's settings, whose gate includes lower settings for the author's own play on `Aerdra`.
+  - Flora, 4.0 to 5.8 where trees are in view, and the portal's views, 2.9: PAN112.
+  - Leaves, 2.8 to 4.4, from fragments per pixel 1.6 to 2.3 down to 1.0: their shading and fill,
+    which PAN112's entity count does not touch.
+  - Ground, 2.8 to 4.4: its shading, of which November's edits put textures and blending at about 1
+    ms and lighting at 0.5.
+  - Actors at townsfolk, 3.5 despawned against 1.7 after PAN3p, with 98 actors loaded.
+  - Ground under water, a bound of 1.9 to 3.1 at forest and trees, since the experiment hides each
+    wet parcel's dry shore with it.
+  - Flora's shadows, 0.8 to 2.6: PAN112's stand-ins, kept by reading its test's "GPU time" as
+    `Aerdra`'s frame time, the shadow maps not being among the listed passes.
+  - Water at ocean, 2.3.
+  - On `Falryn`: the single-threaded executor, 1.3 to 1.9 (X212, nothing on `Aerdra`), and Bevy's
+    buffer re-uploads, about 1.5 (X169).
 - **PAN112 Entity budget.** The playground's mine entrance holds about 37,500 entities, 15,600 of
   them meshes, and every camera checks each mesh's visibility, so a portal pays for them again
   ([notes.md](notes.md), a portal's cost). Flora is most of them: a tree is about seven entities
@@ -1141,27 +1140,19 @@ in X169, the executor choice in X212.
   root and nodes; flora instanced, an entity per parcel, model and part; or outlines drawn by a pass
   of their own rather than as child entities. The last two are structural, proposed before code.
 
-  An experiment to run with the census: give flora meshes `NoCpuCulling`. Each frame, Bevy visits
-  every entity with `Visibility` three times, the culling pass once per camera, even under a parcel
-  already hidden, since it has no hierarchical culling; with the marker, flora leaves those passes
-  and the cascades' culling, the parcel's show test culls coarsely, and the GPU culls the rest (the
-  Mac logs "GPU preprocessing is fully supported"). Measure `AT=portal plans/ablate.py` with and
-  without it, on the Mac and on Aerdra, and check that flora shadows and outlines still draw. If it
-  pays, the instancing above may not be needed.
-
-  A second experiment: flora shadows cast by simpler stand-ins. First an ablation giving flora
-  `NotShadowCaster`, which bounds the win, since the shadow pass's GPU cost is unmeasured
-  (`per_view_shadow_pass` reads 0.01 ms). The stand-ins keep a canopy's dappled, crisp-edged shadow,
-  not a blob, and drop the alpha test: arbor_day generates each leaf card from its sprig's layout
-  (`generator/leaf.rs`), so it can also emit, per card, the leaves' outlines without serration,
-  flattened to opaque polygons on the card's plane, with the bark decimated. That trades the card's
-  two triangles for a few dozen, against a shadow pass with no texture reads or discards, which
-  keeps early depth testing; measured, not assumed. Render layers make a stand-in cast without being
-  drawn, since a directional light takes as casters the meshes sharing its layers, not the camera's
-  (`check_dir_light_mesh_visibility`): the sun on layers 0 and 1, the camera on 0, the stand-in on
-  1, the model `NotShadowCaster`. Checked first: whether a light's layers also limit which meshes it
-  lights. A stand-in per tree adds back the entities it saves, so it pays merged per parcel, with
-  the instancing above.
+  Also: flora shadows cast by simpler stand-ins. Flora casting no shadow at all bounds the win: on
+  `Aerdra`, whose frame is the GPU's, 1.3 ms at forest, 0.8 at trees and 2.6 at the portal; on
+  `Falryn` 0.1 ([notes.md](notes.md), the cost survey). The stand-ins keep a canopy's dappled,
+  crisp-edged shadow, not a blob, and drop the alpha test: arbor_day generates each leaf card from
+  its sprig's layout (`generator/leaf.rs`), so it can also emit, per card, the leaves' outlines
+  without serration, flattened to opaque polygons on the card's plane, with the bark decimated. That
+  trades the card's two triangles for a few dozen, against a shadow pass with no texture reads or
+  discards, which keeps early depth testing; measured, not assumed. Render layers make a stand-in
+  cast without being drawn, since a directional light takes as casters the meshes sharing its
+  layers, not the camera's (`check_dir_light_mesh_visibility`): the sun on layers 0 and 1, the
+  camera on 0, the stand-in on 1, the model `NotShadowCaster`. Checked first: whether a light's
+  layers also limit which meshes it lights. A stand-in per tree adds back the entities it saves, so
+  it pays merged per parcel, with the instancing above.
 
 - **PAN151 Retained physics gizmos.** F3's cost grows with everything the session has loaded: each
   frame, rapier's `debug_render` turns every collider in the realm into immediate-mode lines, and

@@ -138,6 +138,59 @@ calls for work becomes an issue in [issues.md](issues.md).
   | portal views ended | -0.0 | -0.0 | +0.0 | +1.1 |
   | camera inactive | +1.8 | +1.9 | +1.6 | |
 
+- Cost survey on `Aerdra` (PAN203, 2026-12-12): the same plan and spots and townsfolk, ms a frame
+  saved by each experiment, the baseline as frame / GPU ms. Two launches: forest, trees and ocean
+  from one that panicked at the portal spot, on `camera inactive` (since worked around), and portal
+  and townsfolk from a second; the first's portal measured 17.2 ms against the second's 15.2, with
+  each experiment within 0.6 ms. About 7.5 minutes a spot.
+
+  | Experiment | forest | trees | ocean | portal | townsfolk |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | baseline | 12.8 / 10.1 | 16.5 / 12.8 | 12.8 / 10.5 | 15.2 / 9.2 | 11.9 / 7.2 |
+  | leaves hidden | +2.8 | +4.0 | +0.1 | +4.4 | +0.2 |
+  | bark hidden | +0.7 | +1.1 | +0.1 | +0.9 | -0.1 |
+  | water hidden | +1.2 | +0.0 | +2.3 | -0.1 | +0.1 |
+  | outlines hidden | -0.1 | +0.2 | -0.0 | +0.0 | +0.3 |
+  | flora hidden | +4.0 | +5.8 | +0.3 | +5.7 | +0.2 |
+  | ground hidden | +4.0 | +4.4 | +2.8 | +3.8 | +3.4 |
+  | ground under water hidden | +1.9 | +3.1 | +2.8 | +0.1 | -0.1 |
+  | actors hidden | +0.0 | -0.0 | -0.0 | +0.1 | -0.3 |
+  | quarter pixels | +5.5 | +7.1 | +4.3 | +6.3 | +3.7 |
+  | ssao off | +4.7 | +5.2 | +2.8 | +4.1 | +3.2 |
+  | smaa off | +0.9 | +1.1 | +0.7 | +0.8 | +0.6 |
+  | flora casts no shadow | +1.3 | +0.8 | -0.0 | +2.6 | +0.2 |
+  | flora not culled on CPU | -0.1 | +0.1 | +0.0 | +0.0 | -0.1 |
+  | portal views ended | -0.1 | +0.1 | -0.3 | +2.9 | +0.2 |
+  | camera inactive | +9.5 | +11.2 | +7.1 | +11.1 | +6.2 |
+  | animation off | | | | | +0.0 |
+  | actors despawned | | | | | +3.5 |
+
+  The baseline's GPU ms per pass, as `RenderDiagnosticsPlugin` records them:
+
+  | Pass | forest | trees | ocean | portal | townsfolk |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | `main_opaque_pass_3d` | 4.14 | 6.54 | 3.06 | 4.08 | 2.65 |
+  | `ssao` | 1.89 | 2.13 | 2.13 | 1.99 | 1.96 |
+  | `early prepass` | 1.18 | 1.89 | 0.55 | 1.30 | 0.70 |
+  | `main_transparent_pass_3d` | 1.09 | 0.12 | 2.99 | 0.02 | 0.03 |
+  | `smaa` | 0.79 | 1.03 | 0.86 | 0.78 | 0.79 |
+  | `tonemapping` | 0.43 | 0.43 | 0.43 | 0.39 | 0.37 |
+  | `upscaling` | 0.39 | 0.43 | 0.30 | 0.41 | 0.36 |
+  | the rest | 0.22 | 0.23 | 0.17 | 0.24 | 0.37 |
+  | in all | 10.13 | 12.80 | 10.49 | 9.21 | 7.23 |
+
+- What the survey shows on `Aerdra`: unlike `Falryn`'s, its frame is the GPU's. With the camera
+  inactive it is 5.3 to 5.9 ms, and drawing a quarter of the pixels saves 3.7 to 7.1. Flora is the
+  largest cost where trees are in view (4.0 to 5.8 ms, leaves most of it), then ground (2.8 to 4.4)
+  and SSAO (2.8 to 5.2). `ground under water hidden` hides the whole ground of each parcel with
+  water, the dry shore with it, so it bounds a saving rather than measuring one. `NoCpuCulling`
+  saves nothing on either machine. The frame's savings exceed the listed passes' GPU time: SSAO off
+  saves up to 5.2 ms against its pass's 2.1, and flora casting no shadow saves up to 2.6 ms with no
+  listed pass changing, since the shadow maps' drawing is not among them. So on `Aerdra` the frame
+  time is the measure, the listed passes' total a lower bound. Within a spot, the listed GPU total
+  also crept up by about 1 ms over the run with nothing changed, so the plan now compares each
+  experiment's GPU time with the time once it is undone, as it does frame time; and with the camera
+  inactive the diagnostics hold the last frame drawn, so that experiment reports no GPU time.
 - `Falryn`'s frame at playground (110, 150), distance 20 (PAN203, 2026-12-12): 8.4 to 8.6 ms, 6.7 ms
   with the camera inactive, and no experiment in `plans/ablate.py` saves more than 0.5 ms, a quarter
   of the pixels 0.1 (2.2 in October): the GPU finishes inside the CPU's frame, and nothing drawn is
@@ -168,7 +221,12 @@ calls for work becomes an issue in [issues.md](issues.md).
   7.8. The render world cannot take it under pipelined rendering: the executor runs its main-thread
   systems on the render thread, and Metal panics ("can only access NSView on the main thread").
   Without pipelining (`PANOPLY_NO_PIPELINING=1`) the frame is 12.2 to 12.7 ms, the render world
-  single-threaded or not: pipelined rendering is worth about 3.3 ms there.
+  single-threaded or not: pipelined rendering is worth about 3.3 ms there. On `Aerdra`, the same
+  plan, the three cases alternated, each twice (2026-12-12): at (110, 150), 13.6 and 14.1 ms
+  multi-threaded, 13.6 and 14.3 single-threaded, 15.9 and 15.8 without pipelining; at (189, 62),
+  11.5 and 11.9, 11.5 and 12.0, 15.9 and 15.9. With the camera inactive, 5.4 to 5.8 ms
+  multi-threaded, 5.5 to 5.9 single-threaded, 7.6 to 8.3 without pipelining. So the executor makes
+  no difference there, even with nothing drawn, and pipelining is worth 2.3 to 4.0 ms.
 - Release against dev, the same spots, launched directly and brought to the front, the four cases
   interleaved, three readings a launch (2026-12-12): with the main world single-threaded, both
   builds measure 7.9 to 8.1 ms at (110, 150) and 7.0 to 7.1 at (189, 62), launch after launch.

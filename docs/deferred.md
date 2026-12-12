@@ -174,13 +174,14 @@ dropped, not deferred. Numbers are never reused.
   in-game dialogs. Plans start from empty settings, so they measure the defaults and `docs/perf.csv`
   stays comparable. The options should be the ones that matter to this engine, not a general list: a
   game whose camera cannot see the horizon has no use for a draw distance. By the measurements so
-  far: SSAO and SMAA (`plans/ablate.py` switches both live; PAN203 measures them on `Aerdra`); a
-  render scale, if `MainPassResolutionOverride` proves to save the pixels' cost without an upscaler
-  (about 4 ms at 1080p's pixel count, untested); and outlines (0.5 ms). Thinning trees would save
-  the most after those, but trees have colliders (`flora_physics.rs`), so a tree thinned from view
-  alone would still block the player: not a setting unless collision is settled first. *Gate:* a
-  build goes to players, or the author wants lower settings for their own play on `Aerdra`,
-  whichever comes first.
+  far, on `Aerdra` ([notes.md](notes.md), the cost survey): SSAO, 2.8 to 5.2 ms, and SMAA, 0.6 to
+  1.1 (`plans/ablate.py` switches both live); a render scale, drawing a quarter of the pixels saving
+  3.7 to 7.1 ms, if `MainPassResolutionOverride` proves to save the pixels' cost without an
+  upscaler; and outlines (0.5 ms in November, 0.3 or less now). Thinning trees would save the most
+  after those, but trees have colliders (`flora_physics.rs`), so a tree thinned from view alone
+  would still block the player: not a setting unless collision is settled first. *Gate:* a build
+  goes to players, or the author wants lower settings for their own play on `Aerdra`, whichever
+  comes first.
 - **X55** Tracy, for frame-to-frame problems the averages hide. An opt-in build
   (`--features bevy/trace_tracy`, so `Cargo.toml` need not change). `tracy-capture` records a run
   headless, and `tracy-csvexport` should turn it into a table an agent can read, so nobody need read
@@ -686,8 +687,9 @@ dropped, not deferred. Numbers are never reused.
     `material.rs`). `panoply_overlays` hides the entity instead
     ([bevy#26756](https://github.com/bevyengine/bevy/issues/26756)).
   - A camera's `is_active` turned on from a plan panics in `prepare_lights`, which unwraps cascades
-    built only for cameras already active. `plans/ablate.py`'s `camera inactive` hits it, and once
-    ended the app silently at (23, 23) in the lair
+    built only for cameras already active. `plans/ablate.py`'s `camera inactive` hit it with a
+    portal in view, and once ended the app silently at (23, 23) in the lair; it now ends the portal
+    views while the camera is off (`camera_off`)
     ([bevy#26758](https://github.com/bevyengine/bevy/issues/26758)).
   - `NoCpuCulling` inserted or removed on a mesh being drawn panics ("Binning main entity ... when
     it was already binned", `render_phase/mod.rs`). `plans/ablate.py` hides flora for a few frames
@@ -856,7 +858,7 @@ dropped, not deferred. Numbers are never reused.
   which the editor can do without. *Gate:* Panoply's Bevy lock passing that PR's merge.
 - **X212** The main world on Bevy's single-threaded executor: 14 to 20% off `Falryn`'s frame
   (`PANOPLY_SINGLE_THREADED=1`), and steady from launch to launch where the multi-threaded executor
-  varies by up to 1.5 ms ([notes.md](notes.md), the main world on the single-threaded executor).
-  Decided against for now: nthtensor's forte executor, Bevy's coming replacement, may change the
-  answer, and the switch stays for the comparison. *Gate:* forte can be tried in Panoply; then both
-  executors against it on `Falryn` and `Aerdra`, and a decision.
+  varies by up to 1.5 ms; on `Aerdra`, no difference ([notes.md](notes.md), the main world on the
+  single-threaded executor). Decided against for now: nthtensor's forte executor, Bevy's coming
+  replacement, may change the answer, and the switch stays for the comparison. *Gate:* forte can be
+  tried in Panoply; then both executors against it on `Falryn` and `Aerdra`, and a decision.

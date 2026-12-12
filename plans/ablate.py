@@ -27,7 +27,8 @@ actors despawned.
     AT=forest,trees,ocean,portal,townsfolk bevy-remote-driver plans/ablate.py
 
 measures each spot in turn in one launch, and ends with a table of what each experiment saves at
-each spot: the cost survey (PAN203).
+each spot, in frame time and, where the backend records it, GPU time: the cost survey, about 40
+minutes on `Aerdra`.
 """
 
 import math
@@ -289,6 +290,19 @@ def set_camera_active(driver, active):
     mutate(driver, driver.camera(), CAMERA, ".is_active", active)
 
 
+def camera_off(driver):
+    """The main camera inactive, and the portal views ended first: turning the camera back on with a
+    portal in view panics Bevy's light preparation (X169)."""
+    end_portal_views(driver)
+    set_camera_active(driver, False)
+
+
+def camera_on(driver):
+    set_camera_active(driver, True)
+    driver.frames(SETTLE)
+    restore_portal_views(driver)
+
+
 PORTAL_TARGET = "panoply_portals::portal_aspect::PortalTarget"
 portal_targets = {}
 
@@ -397,7 +411,7 @@ def measure_spot(driver, spot, last, savings):
         # come back (`light.rs`: no cascades yet for that view).
         ("portal views ended", lambda: end_portal_views(driver), lambda: restore_portal_views(driver)),
         # Nothing rendered at all: what remains is the main world's own systems.
-        ("camera inactive", lambda: set_camera_active(driver, False), lambda: set_camera_active(driver, True)),
+        ("camera inactive", lambda: camera_off(driver), lambda: camera_on(driver)),
     ]
     # Screenshots of what an experiment should leave looking the same, or as intended.
     shots = {"quarter pixels", "flora casts no shadow", "flora not culled on CPU"}
@@ -422,12 +436,18 @@ def measure_spot(driver, spot, last, savings):
         apply()
         t = frame_time(driver)
         gpu, text = gpu_summary(driver)
+        if name == "camera inactive":
+            # Nothing is rendered, so the diagnostics hold the last frame drawn.
+            gpu, text = None, ""
         if name in shots:
             driver.screenshot(f"{spot}_{name.replace(' ', '_')}")
         undo()
         again = frame_time(driver)
+        # Against the GPU time once restored, as the frame time is: within a spot it drifts up by
+        # about 1 ms from the baseline's reading, with nothing changed (`Aerdra`).
+        restored_gpu = gpu_summary(driver)[0] if gpu is not None else None
         print(f"{name}: {t:.1f} ms (saves {again - t:+.1f} ms; restored {again:.1f} ms){text}")
-        gpu_saved = base_gpu - gpu if gpu is not None and base_gpu is not None else None
+        gpu_saved = restored_gpu - gpu if restored_gpu is not None else None
         savings.setdefault(name, {})[spot] = (again - t, gpu_saved)
 
     # Not undone, so they run last, each on top of the one before. Restoring animation or actors
