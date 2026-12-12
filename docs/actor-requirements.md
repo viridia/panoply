@@ -228,13 +228,12 @@ Goals are designed in [behavior.md](behavior.md); these are the capabilities fae
 - **R53** Remarks: an NPC within 1 to 2 m of the player says a line chosen at random, weighted,
   from remark sets whose conditions hold; then waits at least 5 s; it turns to the player for
   a line with a gesture.
-- **R54** NPC goals pause during cut scenes and while the actor is not present. During a cut
-  scene the player's actor runs goals, as scripted actions. At other times input drives it,
-  by direct movement (R29) or click to move (R92). *Open:* how a cut scene drives NPCs. Whatever is easier
-  to author and implement wins; one scene script that sequences every character's actions is
-  probably easier to author than a script per actor. The first cut scene could be the
-  confrontation with Sentinel Mercy Rosseau in "Up in Arms" (PAN6). In faery it was goals, not
-  a cut scene (`cwLeader` in `behaviors/heroncreek.tsx`): within 5 m of the player she speaks
+- **R54** NPC goals pause during cut scenes and while the actor is not present. During a cut scene
+  the player's actor runs goals, as scripted actions. At other times input drives it, by direct
+  movement (R29) or click to move (R92). A cut scene drives NPCs from one script that sequences
+  every character's actions ([dialogue.md](dialogue.md), Cutscenes). The first could be the
+  confrontation with Sentinel Mercy Rosseau in "Up in Arms" (PAN6). In faery it was goals, not a cut
+  scene (`cwLeader` in `behaviors/heroncreek.tsx`): within 5 m of the player she speaks
   (`Rosseau.UpInArms`), advances the quest to `confront`, then turns hostile (R91).
 - **R99** Daily schedules: a goal's condition can test the game clock's hour range, wrapping
   past midnight (faery's `isHourBetween`). Tambry's NPCs sleep, sit and work by the hour

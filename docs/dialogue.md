@@ -2,7 +2,8 @@
 
 A dialogue set's text format and the checks run as it loads, and those of remarks. Which sets an
 actor draws on is [Exemplars.md](Exemplars.md)'s (Dialogue and remarks, D86); the controller is
-PAN120a's, its screen PAN120a, PAN120d and PAN120e's, remarks PAN120c's, exchanges PAN120i's.
+PAN120a's, its screen PAN120a, PAN120d and PAN120e's, remarks PAN120c's, exchanges PAN120i's,
+cutscenes PAN199's.
 
 ## Model
 
@@ -245,8 +246,7 @@ Have you come for the festival?
 
 An exchange is talk among actors that the player overhears: two guards at a gate trading gossip, two
 followers needling each other on the road. It is a remark spread across a cast, shown on the remark
-line, with no screen and no options. A cutscene would be an exchange with staging and the player's
-control taken, and would keep its lines and its hold on the floor.
+line, with no screen and no options. A cutscene is an exchange with staging (Cutscenes, below).
 
 ````markdown
 # Gate gossip {#GateGossip}
@@ -296,6 +296,81 @@ to a situation and the rest drawn at random.
   cooldown since the last exchange. `played(file#Label)` in a `when:` orders an arc.
 - None starts in combat, and combat's start ends one.
 - A save keeps the `once` exchanges played, by key.
+
+## Cutscenes
+
+A cutscene is an exchange with stage directions, written as a play's script is: lines and directions
+in the order they happen, in one entry. It takes the player's control and its cast's bodies as well
+as their voices, and runs to its end.
+
+````markdown
+# Waking {#Waking}
+
+```
+cast: Ivy = tambry.ivy
+scene
+```
+
+`player: Pose { clip: "Sleep" }`
+
+`camera(angle: 2.8)`
+
+`Ivy: Travel { to: Actor(player), distance: 1.0 }`
+
+---
+
+Ivy: Up you get. The sun's been up an hour.
+
+---
+
+`talk(Ivy)`
+````
+
+- **Format.** An exchange's entry flagged `scene`. Its `cast:` binds each role to an actor by label
+  (R72); `player` is always cast. A paragraph holding only a code span is a direction: opened by a
+  role and a colon, a goal for that role's body, a SAGA goal literal as a package's trees write it
+  ([behavior.md](behavior.md), Format); with no role, a host command, as `effect:` calls (D162).
+  Control lines (Variants) begin `if`, `else` and `endif`, so they never read as directions.
+- **Passages.** A thematic break (`---`) ends a passage. Within one, each role's lines and
+  directions run in order, and the roles run at once; the passage ends when every role's last is
+  done: a line after its reading time, a goal when satisfied, `Wait { delay }` when the time is up.
+  Passage ends are the only points at which the cast waits for each other.
+- **Running.** The cast's body and voice lanes are taken for the scene, and other actors' goals
+  pause (R54). Lines show on the remark line, with portraits hidden (X199). A host command ending
+  the last passage, as `talk(Ivy)`, hands the player to a conversation. A scene starts from a host
+  command, `play_scene("file#Label")`, in an effect.
+- **Why in a dialogue file.** Its lines are the dialogue format's, keyed and extracted for
+  translation like any other, and a script reads in order only if its directions stand between its
+  lines. A direction instantiates a goal SAGA defines, as `when:` and `effect:` already hold SAGA
+  inside the file, so the scene needs no second asset. A SAGA construct was ruled out for dialogue
+  (Alternatives, D148), and a scene is mostly lines.
+- **Skipping a line.** A click ends a line's reading time, as in a conversation. The passage still
+  waits for its other roles, so nothing settles.
+- **Skipping the scene.** Escape skips the rest of the scene, settling each passage left in order,
+  since each starts where the last left the cast. The passage is the unit settled, though the player
+  has no control to skip one alone.
+- **Settling.** A passage settles at once rather than played fast, which would still show, and which
+  physics and navigation do not survive. Each goal type a scene may use says what done is and
+  applies it: `Travel` places the actor at its route's end, within its `distance`; `Pose` sets its
+  clip's last frame, or its hold; `LookAt` sets the facing; `Wait` does nothing. Host commands run,
+  camera and fade to their end state. Lines are not shown, but what they teach (`topic:`) is
+  learned. Within a passage, a goal's target settles before the goal chasing it, so
+  `Travel { to: Actor(player) }` routes to where the player was placed.
+- **Who is present (X210).** A scene changes for its cast in two ways. A role marked optional,
+  `cast: Ivy? = tambry.ivy`, binds to no one when its actor is absent, and its lines and directions
+  drop. Variants work as in an exchange, but a group opens and closes within one passage, so passage
+  ends stay the only points the cast waits at; a longer variant is several passages, each with its
+  own group. A group's condition is evaluated once, as its passage starts, and settling takes the
+  branch chosen. Ambient lines only one follower has are exchanges (Followers, above), and a scene
+  only one has is its own entry, by its `when:`.
+- **Checks.** Errors: two roles speaking in one passage, since one speaks at a time; an empty
+  passage; a direction's role not in the cast; a goal literal or host command that fails to compile;
+  a goal of a type that cannot settle; states or options in a scene.
+
+### Open
+
+- **Across a passage end.** An action that spans passages, as Ivy crossing the room over two lines,
+  splits now, or the second line waits. A mark carrying it across waits for a scene that needs one.
 
 ## Checks
 

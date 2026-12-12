@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X210.**
+**Next: X211.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -125,7 +125,7 @@ dropped, not deferred. Numbers are never reused.
   enabled. *Gate:* content with an object that has two interactions enabled at once.
 - **X46** The player's start: a new game offers four avatars (a limited customization), then an
   opening cut scene places the chosen one at the start. Until then `spawn_player` drops a fixed
-  avatar into the playground. Not a precinct actor (D47). *Gate:* cut scenes.
+  avatar into the playground. Not a precinct actor (D47). *Gate:* PAN199 has landed.
 - **X48** One property editor for Panoply and arbor_day, in a crate both use. PAN28 forks
   arbor_day's instead, so each grows without satisfying the other. *Gate:* both have settled, or the
   same fix has to be made in both.
@@ -785,7 +785,7 @@ dropped, not deferred. Numbers are never reused.
   *Gate:* a display name too long for the ribbon at 70%.
 - **X199** Portraits hidden while the game is not interactive ([portraits.md](portraits.md),
   Layout): play's `show_play_portraits` shows them in `GameMode::Play` alone, which knows no cut
-  scene. *Gate:* cut scenes.
+  scene. *Gate:* PAN199 has landed.
 - **X200** Disabled dialogue options: `enabled:`, a second formula beside `when:`
   ([dialogue.md](dialogue.md), Conditions), shows an option the hero cannot yet take dimmed and
   refused rather than hidden, so the player learns it may open later. Legacy of Storms gates such
@@ -832,3 +832,6 @@ dropped, not deferred. Numbers are never reused.
   X53's skill assets, the first talents to show.
 - **X209** The character menu's other modes (PAN197): crafting, a journal, characters' biographies,
   each a tab. *Gate:* the system each shows.
+- **X210** A cutscene that changes for who is present ([dialogue.md](dialogue.md), Cutscenes):
+  optional roles and variants within a passage. Until then a scene plays the same for any cast.
+  *Gate:* a scene that must change for who is present, as a follower's lines in a shared scene.

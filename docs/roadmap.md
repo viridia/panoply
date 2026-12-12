@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN199.**
+**Next: PAN200.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1064,6 +1064,13 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   faery's nameplates showed one (`ActorNameplates.tsx`): a fill for the current value, pulsing when
   it drops, above the head in screen space. The name on hover is X78. Proved in `plans/actors.py`,
   striking the skirmisher.
+- **PAN199 Cutscenes.** *Needs:* PAN120i. [dialogue.md](dialogue.md)'s Cutscenes: the `scene` flag,
+  the cast bound by label, directions as goal literals and host commands, passages, the cast's lanes
+  taken and other actors' goals paused, skipping a line and the scene, settling, the checks, and
+  `play_scene` and `talk`. The camera and fade commands a first scene needs, no more. Proved on
+  faery's `start` (`los-data/meta/scenes.json`), converted: Ivy walks to the player and wakes them,
+  then hands them to her conversation. faery's other scenes are not cutscenes: `start-dev` and
+  `debug` are starting contents (PAN196), and `player-death` waits for death.
 - **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN106, PAN111, PAN120, PAN125, PAN143, PAN198. The
   first playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
   [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
@@ -1227,9 +1234,17 @@ Passes over a whole document or module, a unit at a time, each unit small enough
   `stairs`, `encounter.ts`, `FollowerTeleport`, `OceanSounds`; `work.ts`, the `Sleep`, `Sit` and
   `Converse` goals, `parking.ts`, nameplates, portraits; `CutSceneSystem`, `pronouns.ts`; the shop,
   and the character menu's inventory and quest panels.
-- **PAN195 Crates by concept.** D176 applied to the crates there are: each crate's types mapped to
-  the concept they belong to, what sits with its first user rather than its concept listed, and
-  moves proposed in order, each mechanical once agreed. Units, a session or less each: a crate at a
-  time. First candidate: reading, whose `Writing`, `Readable`, `read` command and reader screen sit
-  in `panoply_scenery` and `panoply_game_ui` beside PAN78's documents, though books and notes are
-  carried too.
+- **PAN195 Crates by concept.** *Needs:* PAN6. D176 applied to the crates there are, and
+  [goals.md](goals.md)'s data over code asked of the whole engine, in two stages. First, a crate at
+  a time, a session or less each: its types mapped to the concept they belong to, what sits with its
+  first user rather than its concept listed; and the same questions of every crate: the names,
+  enums, constants and string matches an author would want to vary, the registries and catalogs it
+  builds, what it reads from assets and what it builds in Rust. A script lists the mechanical part
+  (string literals in `match` arms, `const` tables, enums whose variants are content), and
+  `local_sweep.py` reads for the rest. Second, the summaries together: moves to each type's concept,
+  in order, each mechanical once agreed; and what moves to data, in order, each routed to a chunk or
+  a deferral. The summaries are working files; only the proposals land. Gated before content grows
+  past the first playable, since a move to data costs by the content written against what it
+  replaces. First candidate for a move: reading, whose `Writing`, `Readable`, `read` command and
+  reader screen sit in `panoply_scenery` and `panoply_game_ui` beside PAN78's documents, though
+  books and notes are carried too.
