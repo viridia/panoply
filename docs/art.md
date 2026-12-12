@@ -47,3 +47,12 @@ when done; numbers come from issues.md's counter.
   Judge in scenery mode, the Show menu's Portraits on, or in the trial. The heads have 100 to 200
   polygons, and some may need only their normals adjusted. The face is cloned once per outfit, so
   each fix is repeated; a chance to make the faces differ.
+- **I143** Sounds still wanted, from faery's wishlist (`los-assets/src/sfx/sounds.md`), by where
+  each is likeliest to come from. Recorded: a shack door's open and close (with I120's), footsteps
+  on wood, stone, grass and puddles (8 to 12 takes each), harvesting a plant, a sword's miss,
+  chitinous clacking. Layered from recorded parts: sword on flesh, on metal and on sword, mace or
+  hammer, claw. Designed or generated: a wolf's growl, an insect monster's screech, fire and ice
+  attacks (faery has `fireball-spawn` and `fireball-hit`). Ambient loops, each a bed with spot
+  sounds scheduled over it: meadow (faery's `meadow-1.ogg` is good), forest (faery has
+  `forest-birds-ambience`), swamp, icy mountains, seashore (faery has `ocean-waves`), soft rain,
+  caverns. A third party's sound needs a licence that lets the repo carry it (D81).

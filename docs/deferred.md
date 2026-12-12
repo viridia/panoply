@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X211.**
+**Next: X212.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -835,3 +835,9 @@ dropped, not deferred. Numbers are never reused.
 - **X210** A cutscene that changes for who is present ([dialogue.md](dialogue.md), Cutscenes):
   optional roles and variants within a passage. Until then a scene plays the same for any cast.
   *Gate:* a scene that must change for who is present, as a follower's lines in a shared scene.
+- **X211** The editor's value text in feathers' own Firava (bevyengine/bevy#26955): `VALUE_FONT`
+  becomes `fonts::SANS`, and the editor's copy of Firava goes (`ValueFonts`, `assets/fonts/Firava/`,
+  `artwork/fonts/Firava/`, `scripts/font_firava.py` with its allow rule and its line in
+  `AGENTS.md`). The two uses of `fonts::BOLD`, the properties pane's headings and the scenery
+  header, become `fonts::SANS` at `FontWeight::BOLD`. Feathers' text then loses Greek and Cyrillic,
+  which the editor can do without. *Gate:* Panoply's Bevy lock passing that PR's merge.
