@@ -27,6 +27,7 @@ use futures_lite::future;
 #[derive(Component)]
 pub struct ComputeFloraTask(Task<Option<FloraPlacementResult>>);
 
+/// A parcel's flora: the entity whose children are its trees, shrubs and herbs.
 #[derive(Component, Clone, Default)]
 pub struct ParcelFlora;
 

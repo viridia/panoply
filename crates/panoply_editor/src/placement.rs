@@ -352,8 +352,13 @@ fn show_dial(
     let snapped = shown.is_some_and(|drag| is_quarter_turn(drag.facing));
     for (mut hand, mut color, mut propagate) in &mut hands {
         hand.set_if_neq(FacingHand(shown.map(|drag| (drag.dial, drag.facing))));
-        let base = if snapped { css::GOLD } else { css::SILVER };
-        color.base = base.with_alpha(0.9).into();
+        // Only on a difference: a changed color rebuilds the overlay's materials.
+        let base: Color = if snapped { css::GOLD } else { css::SILVER }
+            .with_alpha(0.9)
+            .into();
+        if color.base != base {
+            color.base = base;
+        }
         propagate.set_if_neq(Propagate(layer.clone()));
     }
 }

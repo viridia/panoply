@@ -1,14 +1,17 @@
-"""Performance ablation: where does frame time go at the playground's slowest spot?
+"""Performance ablation: where does frame time go?
 
     bevy-remote-driver plans/ablate.py
 
-At one location, at camera distance DIST (default 20), with vsync off, measures the frame time with everything on, then with one
-thing switched off at a time over BRP: water, flora, ground, three quarters of the pixels
-(viewport inset), and all rendering (camera inactive). A large drop names the cost; no drop rules it out. Also prints the
-render passes' CPU times, their GPU times and shader invocations where the backend records them, and the entity count. The
-window must stay in front for the whole run.
+At one spot, at camera distance DIST (default 20), with vsync off, measures the frame time with
+everything on, then with one thing switched off at a time over BRP: leaves, bark, water, outlines,
+flora, ground, ground under water, actors, three quarters of the pixels (viewport inset), SSAO,
+SMAA, flora's shadows (`NotShadowCaster`), flora's CPU culling (`NoCpuCulling`), portals, and
+all rendering (camera inactive). A large drop names the cost; no drop
+rules it out. Also prints the render passes' CPU times, their GPU times and shader invocations
+where the backend records them (Vulkan and DX12), and the entity count. The window must stay in
+front for the whole run.
 
-    ABLATE=msaa,environment bevy-remote-driver plans/ablate.py
+    ABLATE=ssao,smaa bevy-remote-driver plans/ablate.py
 
 runs only the experiments whose names contain one of the given words, so `ABLATE=none` runs none
 and stops after the baseline's report. `ABLATE=model` hides each flora model loaded, in turn, and
@@ -16,14 +19,15 @@ and stops after the baseline's report. `ABLATE=model` hides each flora model loa
 
     AT=townsfolk bevy-remote-driver plans/ablate.py
 
-measures among the playground's townsfolk instead. The last experiments cannot be undone, so
-each is measured on top of the one before: actors' animation off, then actors despawned, then
-the environment map off.
+measures at another spot: `forest` (the default), `trees`, `ocean` (open water), `portal` (the
+mine entrance with its far end in view) or `townsfolk`. At the last spot of a run, two experiments
+that cannot be undone follow, each measured on top of the one before: actors' animation off, then
+actors despawned.
 
-    AT=portal ABLATE=portal,camera bevy-remote-driver plans/ablate.py
+    AT=forest,trees,ocean,portal,townsfolk bevy-remote-driver plans/ablate.py
 
-measures a portal's cost, at the mine entrance with its far end in view: with every portal's
-view ended, and with the portal camera running but drawing nothing.
+measures each spot in turn in one launch, and ends with a table of what each experiment saves at
+each spot: the cost survey (PAN203).
 """
 
 import math
@@ -37,7 +41,6 @@ DRIVER = PanoplyDriver
 # A measurement, not a check: a directory run leaves it out.
 TAGS = ["manual"]
 WINDOW = "bevy_window::window::Window"
-LIGHT = "bevy_light::directional_light::DirectionalLight"
 VISIBILITY = "bevy_camera::visibility::Visibility"
 SETTLE = 60
 # Camera distance to measure at; the game's normal distance is about 20. DIST=40 overrides.
@@ -53,10 +56,10 @@ LOCATIONS = {
     # Only trees, terrain and a little water, facing north-west (+x, +z).
     "trees": ("playground", [47.0, 0.0, 78.0], 0.25 * math.pi),
     "portal": ("playground", [67.5, 0.0, 163.0], 1.5 * math.pi, 11.0),
+    # Open water, as `plans/lighting.py` sees it: water is most of the view.
+    "ocean": ("playground", [189.0, 0.0, 62.0], None),
 }
-LOCATION = LOCATIONS[os.environ.get("AT", "forest")]
-if "DIST" not in os.environ and len(LOCATION) > 3:
-    DISTANCE = LOCATION[3]
+SPOTS = [spot for spot in os.environ.get("AT", "forest").split(",") if spot]
 # Flora's node names, in the models' glTF files.
 LEAF_NODES = ["leaf", "leaves"]
 BARK_NODES = ["bark"]
@@ -113,18 +116,23 @@ def window_pixels(driver):
     return window["physical_width"] * window["physical_height"]
 
 
-def opaque_summary(driver):
-    """The main opaque pass's GPU time and shading, for one experiment's line; empty where the
-    backend does not record them."""
+def gpu_summary(driver):
+    """The GPU time over every pass, and the main opaque pass's time and shading, for one
+    experiment's line: the total (None where the backend does not record it) and the text."""
     average = render_diagnostics(driver)
+    total = sum(v for k, v in average.items() if k.endswith("/elapsed_gpu"))
     name = "render/main_opaque_pass_3d"
     ms = average.get(f"{name}/elapsed_gpu")
     if ms is None:
-        return ""
+        return None, ""
     fragments = average.get(f"{name}/fragment_shader_invocations", 0.0)
     vertices = average.get(f"{name}/vertex_shader_invocations", 0.0)
     pixels = window_pixels(driver)
-    return f"; opaque pass {ms:.2f} ms, {fragments / pixels:.2f} fragments/pixel, {vertices:,.0f} vertices"
+    text = (
+        f"; GPU {total:.2f} ms, opaque pass {ms:.2f} ms, {fragments / pixels:.2f} fragments/pixel,"
+        f" {vertices:,.0f} vertices"
+    )
+    return total, text
 
 
 def gpu_report(driver):
@@ -182,24 +190,6 @@ def despawn_actors(driver):
         driver.call("world.despawn_entity", {"entity": entity})
 
 
-def remove_environment_map(driver):
-    for component in [ENV_MAP, GENERATED_ENV_MAP]:
-        try:
-            driver.call("world.remove_components", {"entity": driver.camera(), "components": [component]})
-        except Exception:
-            pass
-
-
-def lights(driver):
-    rows = driver.call("world.query", {"data": {"components": []}, "filter": {"with": [LIGHT]}})
-    return [row["entity"] for row in rows]
-
-
-def set_shadows(driver, on):
-    for light in lights(driver):
-        mutate(driver, light, LIGHT, ".shadow_maps_enabled", on)
-
-
 CAMERA = "bevy_camera::camera::Camera"
 
 
@@ -226,51 +216,77 @@ def insert(driver, entity, components):
     driver.call("world.insert_components", {"entity": entity, "components": components})
 
 
-MSAA = "bevy_render::view::Msaa"
-CASCADES = "bevy_light::cascade::CascadeShadowConfig"
-DEPTH_PREPASS = "bevy_core_pipeline::prepass::DepthPrepass"
-SHADOW_FILTER = "bevy_light::ShadowFilteringMethod"
-ENV_MAP = "bevy_light::probe::EnvironmentMapLight"
-GENERATED_ENV_MAP = "bevy_light::probe::GeneratedEnvironmentMapLight"
+SSAO = "bevy_pbr::ssao::ScreenSpaceAmbientOcclusion"
+# What SSAO requires, and nothing else in Panoply uses.
+PREPASSES = ["bevy_core_pipeline::prepass::DepthPrepass", "bevy_core_pipeline::prepass::NormalPrepass"]
+SMAA = "bevy_anti_alias::smaa::Smaa"
+CHILD_OF = "bevy_ecs::hierarchy::ChildOf"
+FLORA_MARKERS = "panoply.flora_markers"
 
 
-def get_cascades(driver):
-    light = lights(driver)[0]
-    return driver.call(
-        "world.get_components", {"entity": light, "components": [CASCADES]}
-    )["components"][CASCADES]
+removed = {}
 
 
-def set_cascades(driver, value):
-    for light in lights(driver):
-        insert(driver, light, {CASCADES: value})
+def remove_from_camera(driver, component, also=()):
+    """Removes `component` from the camera, with `also`, keeping its value for `restore`, which
+    puts back `main.rs`'s settings."""
+    camera = driver.camera()
+    removed[component] = driver.call(
+        "world.get_components", {"entity": camera, "components": [component]}
+    )["components"][component]
+    driver.call("world.remove_components", {"entity": camera, "components": [component, *also]})
 
 
-def cascades(bounds, minimum_distance=8.0):
-    return {"bounds": bounds, "overlap_proportion": 0.2, "minimum_distance": minimum_distance}
+def restore(driver, component):
+    """Puts back what `remove_from_camera` removed; a component's requirements come with it."""
+    insert(driver, driver.camera(), {component: removed.pop(component)})
 
 
-def set_depth_prepass(driver, on):
+def parent(driver, entity):
+    return driver.call("world.get_components", {"entity": entity, "components": [CHILD_OF]})[
+        "components"
+    ][CHILD_OF]
+
+
+hidden_ground = []
+
+
+def hide_ground_under_water(driver):
+    """Hides the ground of every parcel that has water: at open water, the ground the water is
+    blended over; on a shore, the dry ground beside it as well."""
+    wet = {parent(driver, entity) for entity in driver.select("Water")}
+    for entity in driver.select("Ground"):
+        if parent(driver, entity) in wet:
+            mutate(driver, entity, VISIBILITY, "", "Hidden")
+            hidden_ground.append(entity)
+    print(f"  ground hidden in {len(hidden_ground)} parcels with water")
+
+
+def show_ground_under_water(driver):
+    for entity in hidden_ground:
+        mutate(driver, entity, VISIBILITY, "", "Inherited")
+    hidden_ground.clear()
+
+
+def flora_marker(driver, marker, on):
+    """Gives every flora mesh `marker` (`no_cpu_culling` or `not_shadow_caster`), or takes it
+    back, through `panoply.flora_markers`. Bevy panics ("Binning main entity ... when it was
+    already binned") when `NoCpuCulling` comes or goes on a mesh being drawn, so flora is hidden
+    for a few frames around the change, to leave its bins first."""
+    hide = marker == "no_cpu_culling"
+    if hide:
+        set_visible(driver, "Flora", False)
+        driver.frames(3)
+    count = driver.call(FLORA_MARKERS, {"marker": marker, "on": on})
+    if hide:
+        driver.frames(3)
+        set_visible(driver, "Flora", True)
     if on:
-        insert(driver, driver.camera(), {DEPTH_PREPASS: {}})
-    else:
-        driver.call(
-            "world.remove_components", {"entity": driver.camera(), "components": [DEPTH_PREPASS]}
-        )
+        print(f"  {marker} on {count} flora meshes")
 
 
 def set_camera_active(driver, active):
     mutate(driver, driver.camera(), CAMERA, ".is_active", active)
-
-
-NAME = "bevy_ecs::name::Name"
-RENDER_LAYERS = "bevy_camera::visibility::render_layers::RenderLayers"
-
-
-def portal_cameras(driver):
-    """The portal cameras, by their names (`PortalCamera:<instance id>`)."""
-    rows = driver.call("world.query", {"data": {"components": [NAME]}, "filter": {"with": [NAME]}})
-    return [row["entity"] for row in rows if str(row["components"][NAME]).startswith("PortalCamera:")]
 
 
 PORTAL_TARGET = "panoply_portals::portal_aspect::PortalTarget"
@@ -296,38 +312,34 @@ def restore_portal_views(driver):
     portal_targets.clear()
 
 
-portal_layers = {}
-
-
-def blind_portals(driver):
-    """Empties the portal cameras' render layers: each still runs, and Bevy still checks every
-    entity's visibility for it, but it draws nothing and no light casts a shadow pass for it."""
-    for camera in portal_cameras(driver):
-        layers = driver.call(
-            "world.get_components", {"entity": camera, "components": [RENDER_LAYERS]}
-        )["components"][RENDER_LAYERS]
-        portal_layers[camera] = layers
-        insert(driver, camera, {RENDER_LAYERS: []})
-
-
-def restore_portals(driver):
-    for camera, layers in portal_layers.items():
-        insert(driver, camera, {RENDER_LAYERS: layers})
-    portal_layers.clear()
-
-
 def run(driver):
     driver.present("PrimaryCamera")
     mutate(driver, driver.window, WINDOW, ".present_mode", "AutoNoVsync")
     driver.frames(30)
     driver.screenshot("focus")
-    realm, position, azimuth = LOCATION[:3]
-    driver.goto(position, DISTANCE, azimuth, realm=realm)
+    print(f"window: {window_pixels(driver)} pixels")
+    # Each spot's base frame and GPU times, then each experiment's savings: (frame, GPU) by spot.
+    bases = {}
+    savings = {}
+    for index, spot in enumerate(SPOTS):
+        print(f"\n== {spot}")
+        last = index == len(SPOTS) - 1
+        bases[spot] = measure_spot(driver, spot, last, savings)
+    print_table(bases, savings)
+    driver.exits("Escape")
+
+
+def measure_spot(driver, spot, last, savings):
+    """Measures every experiment at `spot`, adding each one's savings to `savings`, and returns
+    the spot's base frame and GPU times. The experiments that cannot be undone run only at the
+    `last` spot."""
+    location = LOCATIONS[spot]
+    realm, position, azimuth = location[:3]
+    distance = location[3] if len(location) > 3 and "DIST" not in os.environ else DISTANCE
+    driver.goto(position, distance, azimuth, realm=realm)
     base = frame_time(driver)
-    original_cascades = get_cascades(driver)
-    print(f"camera distance {DISTANCE}; default cascades: {original_cascades['bounds']}")
-    print(f"cascades: {original_cascades}")
-    driver.screenshot("location")
+    print(f"camera distance {distance}")
+    driver.screenshot(f"location_{spot}")
 
     diagnostics = {
         d["path"]: d["value"]
@@ -346,6 +358,7 @@ def run(driver):
         print(f"  {key}: {value:.2f} ms")
     print(f"baseline: {base:.1f} ms")
     gpu_report(driver)
+    base_gpu, _ = gpu_summary(driver)
 
     def hide_all(names):
         for name in names:
@@ -361,33 +374,34 @@ def run(driver):
         ("bark hidden", lambda: hide_all(BARK_NODES), lambda: show_all(BARK_NODES)),
         # Switching shadow_maps_enabled off at runtime panics bevy_pbr 0.20's render thread
         # ("Failed to get directional light visible entities for cascade"), so there is no
-        # shadows experiment; hiding flora removes the trees from the shadow pass as well.
+        # shadows experiment; flora's shadows are taken away by `NotShadowCaster` below.
         ("water hidden", lambda: set_visible(driver, "Water", False), lambda: set_visible(driver, "Water", True)),
         ("outlines hidden", lambda: set_visible(driver, "Outline", False), lambda: set_visible(driver, "Outline", True)),
         ("flora hidden", lambda: set_visible(driver, "Flora", False), lambda: set_visible(driver, "Flora", True)),
         ("ground hidden", lambda: set_visible(driver, "Ground", False), lambda: set_visible(driver, "Ground", True)),
+        ("ground under water hidden", lambda: hide_ground_under_water(driver), lambda: show_ground_under_water(driver)),
         ("actors hidden", lambda: set_actors_visible(driver, False), lambda: set_actors_visible(driver, True)),
         # A quarter of the pixels: the 3D view shrunk to half width and half height by the
         # editor's viewport inset. (Resizing the window over BRP sets width and height on
         # separate frames, which wgpu rejects; the scale-factor override has no effect.)
         ("quarter pixels", lambda: set_inset(driver, 0.5), lambda: set_inset(driver, 0.0)),
-        # Per-pixel lighting costs, switched on the camera.
-        ("msaa off", lambda: insert(driver, driver.camera(), {MSAA: "Off"}), lambda: insert(driver, driver.camera(), {MSAA: "Sample4"})),
-        # Shadow cascades fitted to what the camera sees at distance 20 (ground about 14-45 m
-        # away), instead of realm.rs's 4 cascades at about 4/11/30/130 m.
-        ("cascades 1 [50]", lambda: set_cascades(driver, cascades([50.0])), lambda: set_cascades(driver, original_cascades)),
-        ("cascades 2 [25,50]", lambda: set_cascades(driver, cascades([25.0, 50.0])), lambda: set_cascades(driver, original_cascades)),
-        ("cascades 3 [18,30,50]", lambda: set_cascades(driver, cascades([18.0, 30.0, 50.0])), lambda: set_cascades(driver, original_cascades)),
-        ("depth prepass", lambda: set_depth_prepass(driver, True), lambda: set_depth_prepass(driver, False)),
-        ("2x2 shadow filter", lambda: insert(driver, driver.camera(), {SHADOW_FILTER: "Hardware2x2"}), lambda: insert(driver, driver.camera(), {SHADOW_FILTER: "Gaussian"})),
-        # A portal's cost, where one is in view (AT=portal): all of it, then all but drawing and its
-        # shadow pass.
+        # Per-pixel costs, switched on the camera: SSAO with the prepasses it requires.
+        ("ssao off", lambda: remove_from_camera(driver, SSAO, PREPASSES), lambda: restore(driver, SSAO)),
+        ("smaa off", lambda: remove_from_camera(driver, SMAA), lambda: restore(driver, SMAA)),
+        # The bound on cheaper flora shadows: none at all.
+        ("flora casts no shadow", lambda: flora_marker(driver, "not_shadow_caster", True), lambda: flora_marker(driver, "not_shadow_caster", False)),
+        # Flora out of Bevy's CPU visibility passes, culled on the GPU instead.
+        ("flora not culled on CPU", lambda: flora_marker(driver, "no_cpu_culling", True), lambda: flora_marker(driver, "no_cpu_culling", False)),
+        # A portal's cost, where one is in view (AT=portal). Emptying a portal camera's render
+        # layers instead, to keep all but its drawing, panics Bevy's light preparation when they
+        # come back (`light.rs`: no cascades yet for that view).
         ("portal views ended", lambda: end_portal_views(driver), lambda: restore_portal_views(driver)),
-        ("portal sees nothing", lambda: blind_portals(driver), lambda: restore_portals(driver)),
         # Nothing rendered at all: what remains is the main world's own systems.
         ("camera inactive", lambda: set_camera_active(driver, False), lambda: set_camera_active(driver, True)),
     ]
-    # ABLATE=msaa,env runs only experiments whose names contain one of the words.
+    # Screenshots of what an experiment should leave looking the same, or as intended.
+    shots = {"quarter pixels", "flora casts no shadow", "flora not culled on CPU"}
+    # ABLATE=ssao,smaa runs only experiments whose names contain one of the words.
     only = [w for w in os.environ.get("ABLATE", "").split(",") if w]
     if only:
         # One experiment per flora model, only when asked for, since each costs seconds. A model
@@ -403,29 +417,52 @@ def run(driver):
                     )
                 )
         experiments = [e for e in experiments if any(w in e[0] for w in only)]
+    again = base
     for name, apply, undo in experiments:
         apply()
         t = frame_time(driver)
-        gpu = opaque_summary(driver)
-        if name == "quarter pixels":
-            driver.screenshot("quarter_pixels")
+        gpu, text = gpu_summary(driver)
+        if name in shots:
+            driver.screenshot(f"{spot}_{name.replace(' ', '_')}")
         undo()
         again = frame_time(driver)
-        print(f"{name}: {t:.1f} ms (saves {again - t:+.1f} ms; restored {again:.1f} ms){gpu}")
+        print(f"{name}: {t:.1f} ms (saves {again - t:+.1f} ms; restored {again:.1f} ms){text}")
+        gpu_saved = base_gpu - gpu if gpu is not None and base_gpu is not None else None
+        savings.setdefault(name, {})[spot] = (again - t, gpu_saved)
 
-    # Not undone, so they run last, each on top of the ones before. Restoring animation or actors
-    # would mean rebuilding them, and image-based lighting its cubemap handles.
+    # Not undone, so they run last, each on top of the one before. Restoring animation or actors
+    # would mean rebuilding them.
     permanent = [
         ("animation off", lambda: stop_animation(driver)),
         ("actors despawned", lambda: despawn_actors(driver)),
-        ("environment map off", lambda: remove_environment_map(driver)),
     ]
     if only:
         permanent = [p for p in permanent if any(w in p[0] for w in only)]
-    reference = again if experiments else base
+    if not last:
+        permanent = []
+    reference = again
     for name, apply in permanent:
         apply()
         t = frame_time(driver)
         print(f"{name}: {t:.1f} ms (saves {reference - t:+.1f} ms)")
+        savings.setdefault(name, {})[spot] = (reference - t, None)
         reference = t
-    driver.exits("Escape")
+    return base, base_gpu
+
+
+def print_table(bases, savings):
+    """What each experiment saves at each spot, in ms of frame time, with GPU time after a slash
+    where the backend records it: a Markdown table for `docs/notes.md`."""
+    spots = list(bases)
+
+    def cell(value):
+        frame, gpu = value
+        return f"{frame:+.1f}" if gpu is None else f"{frame:+.1f} / {gpu:+.1f}"
+
+    print("\n| Experiment | " + " | ".join(spots) + " |")
+    print("| --- |" + " ---: |" * len(spots))
+    base_cells = [cell(bases[spot]).lstrip("+") for spot in spots]
+    print("| baseline | " + " | ".join(base_cells) + " |")
+    for name, by_spot in savings.items():
+        cells = [cell(by_spot[spot]) if spot in by_spot else "" for spot in spots]
+        print(f"| {name} | " + " | ".join(cells) + " |")

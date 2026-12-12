@@ -20,6 +20,7 @@ mod water_material;
 mod water_mesh;
 
 pub use biome::*;
+pub use flora::ParcelFlora;
 pub use ground_material::{GroundMaterial, GroundMaterialCache};
 pub use ground_mesh::*;
 pub use hemisphere::HemisphereLight;

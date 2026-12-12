@@ -106,12 +106,81 @@ calls for work becomes an issue in [issues.md](issues.md).
   stop on Falryn (PAN39, 2026-11-28): HEAD and the change measured alike with it playing, and the
   change fell back to the earlier rows once it stopped. A rise across every stop, game and editor
   alike, is checked against what else the machine is doing before the change.
-- Bevy 0.20 issues seen: (1) switching `DirectionalLight::shadow_maps_enabled` off at runtime
-  panics the render thread ("Failed to get directional light visible entities for cascade",
-  `bevy_pbr` `render/light.rs`); (2) an entity with two `MeshMaterial3d` components (e.g. an
-  extended material alongside `StandardMaterial`) fails wgpu validation in the shadow pass;
-  `models` now puts outlines on a child entity instead; (3) `RenderDiagnosticsPlugin` records
-  only CPU pass times on Metal.
+- Bevy 0.20 issues seen: (1) switching `DirectionalLight::shadow_maps_enabled` off at runtime panics
+  the render thread ("Failed to get directional light visible entities for cascade", `bevy_pbr`
+  `render/light.rs`); (2) an entity with two `MeshMaterial3d` components (e.g. an extended material
+  alongside `StandardMaterial`) fails wgpu validation in the shadow pass; `models` now puts outlines
+  on a child entity instead; (3) `RenderDiagnosticsPlugin` records only CPU pass times on Metal; (4)
+  inserting or removing `NoCpuCulling` on a mesh being drawn panics ("Binning main entity ... when
+  it was already binned", `render_phase/mod.rs`), so `plans/ablate.py` hides flora for a few frames
+  around it; (5) emptying a portal camera's `RenderLayers` and restoring them panics light
+  preparation (`light.rs`, no cascades yet for the view).
+- Cost survey on `Falryn` (PAN203, 2026-12-12): `AT=forest,trees,ocean,portal plans/ablate.py`, one
+  run, ms a frame saved by each experiment (noise about ±0.2). Townsfolk was not reached: the run
+  ended in a panic at the portal spot, from an experiment since removed.
+
+  | Experiment | forest | trees | ocean | portal |
+  | --- | ---: | ---: | ---: | ---: |
+  | baseline | 8.6 | 8.6 | 8.8 | 10.3 |
+  | leaves hidden | +0.3 | +0.2 | +0.0 | +0.2 |
+  | bark hidden | +0.1 | +0.2 | +0.0 | +0.2 |
+  | water hidden | +0.1 | +0.0 | +0.1 | +0.0 |
+  | outlines hidden | +0.2 | +0.0 | -0.2 | +0.1 |
+  | flora hidden | +0.3 | +0.2 | +0.1 | +0.4 |
+  | ground hidden | +0.2 | +0.1 | +0.3 | +0.3 |
+  | ground under water hidden | +0.0 | +0.2 | +0.1 | -0.1 |
+  | actors hidden | +0.1 | +0.0 | +0.1 | -0.0 |
+  | quarter pixels | +0.1 | +0.2 | +0.0 | +0.1 |
+  | ssao off | +0.1 | +0.4 | +0.2 | +0.5 |
+  | smaa off | +0.1 | +0.2 | +0.2 | -0.0 |
+  | flora casts no shadow | +0.1 | +0.1 | +0.1 | +0.1 |
+  | flora not culled on CPU | +0.0 | +0.2 | -0.1 | +0.1 |
+  | portal views ended | -0.0 | -0.0 | +0.0 | +1.1 |
+  | camera inactive | +1.8 | +1.9 | +1.6 | |
+
+- `Falryn`'s frame at playground (110, 150), distance 20 (PAN203, 2026-12-12): 8.4 to 8.6 ms, 6.7 ms
+  with the camera inactive, and no experiment in `plans/ablate.py` saves more than 0.5 ms, a quarter
+  of the pixels 0.1 (2.2 in October): the GPU finishes inside the CPU's frame, and nothing drawn is
+  a lever there. A samply profile finds the 4-thread compute pool busy a third of the time and no
+  system above 0.4 ms. A `trace_chrome` capture (9.4 ms frames under tracing) finds the frame is the
+  render thread's `Render` schedule, 7.6 ms: `render_system` 3.2 ms
+  (`submit_pending_command_buffers`, Metal's submit, 2.1; `camera_driver` 0.9), the prepare and
+  batching systems about 2.5 (`prepare_preprocess_bind_groups` 0.41, `prepare_skins` 0.34, the
+  `write_binned_instance_buffers` together 0.8, GPU clustering 0.21), and 1.9 ms with no system
+  running at all. The main world's schedules take about 4.3 ms alongside it (`Update` 1.3,
+  `PreUpdate` 1.2, `ExtractSchedule` 0.8), its largest system 0.27 ms.
+- Of that submit's 2.1 ms, about 1 ms is wgpu's `triage_submissions` freeing the last frames'
+  staging buffers (Metal buffer deallocation about 0.5 ms), and Metal's commit about 0.4 (samply,
+  same spot, 2026-12-12). wgpu's `Queue::write_buffer` creates a new staging buffer for each call
+  (`StagingBuffer::new`, 0.76 ms a frame on the compute pool), and Bevy re-uploads whole buffers
+  every frame through it, most of all each batch set's binned instance buffers
+  (`RawBufferVec::write_buffer` for `GpuRenderBinnedMeshInstance`, `GpuBinMetadata` and `u32`):
+  about 1.5 ms a frame created and freed, with no Panoply code in it. A probe of
+  `ViewBinnedRenderPhases` found no batch sets or views created from frame to frame (46 batch sets
+  over five phases, steady). Turning wgpu's validation off
+  (`WGPU_VALIDATION=0 WGPU_DEBUG=0 WGPU_VALIDATION_INDIRECT_CALL=0`) changed nothing. `show_dial`
+  set the facing hand's `OverlayColor` every frame, which rebuilt both overlay materials' bind
+  groups each frame; fixed, worth about 0.1 ms.
+- The main world on the single-threaded executor (`PANOPLY_SINGLE_THREADED=1`, render world left
+  multi-threaded), `Falryn`, `AT=forest,ocean ABLATE=camera plans/ablate.py`, each run twice
+  alternating (2026-12-12): 7.8 and 7.9 ms at (110, 150), against 9.1 and 9.2 multi-threaded; 7.4
+  and 7.7 at (189, 62), against 9.6 and 9.3. With the camera inactive, 5.3 to 6.3 ms, against 7.0 to
+  7.8. The render world cannot take it under pipelined rendering: the executor runs its main-thread
+  systems on the render thread, and Metal panics ("can only access NSView on the main thread").
+  Without pipelining (`PANOPLY_NO_PIPELINING=1`) the frame is 12.2 to 12.7 ms, the render world
+  single-threaded or not: pipelined rendering is worth about 3.3 ms there.
+- Release against dev, the same spots, launched directly and brought to the front, the four cases
+  interleaved, three readings a launch (2026-12-12): with the main world single-threaded, both
+  builds measure 7.9 to 8.1 ms at (110, 150) and 7.0 to 7.1 at (189, 62), launch after launch.
+  Multi-threaded, both are slower and vary from launch to launch, though steady within one: dev 8.1
+  to 9.4 and 8.4 to 8.9 ms, release 7.8 to 8.4 and 7.8 to 8.0. So the dev build stands for release
+  here, and the multi-threaded executor's cost changes from launch to launch, by up to 1.5 ms.
+- Tracing recipe: `cargo build -p panoply --features bevy/trace_chrome`, then run the game with
+  `TRACE_CHROME=<file>` and
+  `RUST_LOG=info,wgpu=error,naga=warn,bevy_ecs::query::state=warn,bevy_ecs::schedule::executor::multi_threaded=warn`
+  (every system's span, without the per-query and executor spans). It writes about 7 GB a minute
+  even so: capture a few seconds at the spot and exit. The main world's thread is `tid` 4 in the
+  trace, the render world's is named `Render thread`.
 - Gizmos draw in every camera whose render layers overlap their group's `GizmoConfig`, and the
   default is layer 0, which here only the HUD camera has (realms take layers from 1,
   `ReservedLayers`). A gizmo group for the world needs realm layers, as `PhysicsGizmos` has;

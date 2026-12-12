@@ -1101,21 +1101,35 @@ mechanism, not taken with the mechanic the brainstorm gave it.
 
 ## Performance
 
-Improvement, not only holding the line: the costs in [notes.md](notes.md) are one and two months
-old, and the camera has changed since (no environment map, SSAO, SMAA in place of MSAA).
+Improvement, not only holding the line. On `Falryn` the frame is the render thread's own work, not
+drawing ([notes.md](notes.md), the cost survey and the entries after it). What is Bevy's to fix is
+in X169, the executor choice in X212.
 
-- **PAN203 Cost survey.** A current ranking of what a frame costs, so each improvement chunk after
-  it takes the largest measured win. First `plans/ablate.py` is brought up to date: its `msaa off`
-  and `2x2 shadow filter` experiments restore a camera Panoply no longer has, so they become SSAO
-  off and SMAA off, each restoring `main.rs`'s settings; a spot `ocean` (189, 62,
-  `plans/lighting.py`'s open water), where water is most of the view; and three experiments: the
-  ground hidden beneath water only (ground and water are both drawn there, the water blended over
-  fully lit ground), flora given `NotShadowCaster` (the bound on PAN112's shadow stand-ins, since
-  the shadow pass is missing from the GPU figures), and flora given `NoCpuCulling` (PAN112's first
-  experiment). Then every spot with every experiment, on `Falryn` for frame time and `Aerdra` for
-  GPU time per pass as well, through one window size, each machine run twice for its noise. The
-  result goes in [notes.md](notes.md) as one dated table, the old figures kept as history, and the
-  Performance section is reordered by it, with a chunk proposed for each win worth taking.
+- **PAN203 Cost survey.** *In progress; the rest runs on `Aerdra`.* Done on `Falryn`, all in
+  [notes.md](notes.md): `plans/ablate.py` brought up to date (SSAO off, SMAA off, ground under
+  water, flora `NotShadowCaster` and `NoCpuCulling`, the `ocean` spot, several spots a launch with a
+  table at the end); one survey run (the table, dated 2026-12-12); a samply profile and a
+  `trace_chrome` capture of the frame; the Metal submit's cost; the executors, pipelining, and
+  release against dev. Switches for comparing, read at startup: `PANOPLY_SINGLE_THREADED=1` (the
+  main world on the single-threaded executor) and `PANOPLY_NO_PIPELINING=1` (no pipelined rendering,
+  and with the first, the render world single-threaded too). What remains, on `Aerdra`, whose Vulkan
+  backend records GPU time per pass, which Metal does not:
+  1. One survey run, about 25 minutes with the window kept in front; townsfolk last, since its actor
+     experiments cannot be undone. Each experiment's line, and the table at the end, carry GPU ms
+     beside frame ms:
+     `AT=forest,trees,ocean,portal,townsfolk ~/.local/bin/bevy-remote-driver <panoply>/plans/ablate.py`
+     (the absolute path of the plan).
+  2. The executor and pipelining comparison for X212, the three cases alternated, each twice:
+     `AT=forest,ocean ABLATE=camera` with no switch, with `PANOPLY_SINGLE_THREADED=1`, and with
+     `PANOPLY_NO_PIPELINING=1`.
+  3. In [notes.md](notes.md), `Aerdra`'s table beside `Falryn`'s, dated, with the baseline's GPU
+     time per pass at each spot, and the comparison under X212's note.
+  4. PAN112's two experiments settled by those figures. `NoCpuCulling` saved nothing on `Falryn`:
+     its paragraph goes unless `Aerdra` saves 0.5 ms or more. The shadow stand-ins are bounded by
+     `flora casts no shadow`, which `Falryn` cannot show, its GPU being idle: their paragraph goes
+     unless `Aerdra` saves 0.5 ms or more of GPU time at forest or trees.
+  5. This section reordered by measured win, with a chunk proposed for each win of 0.5 ms or more on
+     either machine; then PAN203's landing as AGENTS.md has it.
 - **PAN112 Entity budget.** The playground's mine entrance holds about 37,500 entities, 15,600 of
   them meshes, and every camera checks each mesh's visibility, so a portal pays for them again
   ([notes.md](notes.md), a portal's cost). Flora is most of them: a tree is about seven entities

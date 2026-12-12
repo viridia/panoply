@@ -47,25 +47,32 @@ use panoply_terrain::PanoplyTerrainPlugin;
 
 fn main() {
     let mut app = App::new();
-    app.add_plugins((
-        DefaultPlugins
-            .set(WindowPlugin {
-                primary_window: Some(Window {
-                    title: "Untitled Bevy Game".into(),
-                    ..default()
-                }),
-                // Intercept exit so that settings can be saved.
-                exit_condition: ExitCondition::DontExit,
-                // The close button asks first, while there is unsaved work (`QuitGate`).
-                close_when_requested: false,
+    let mut default_plugins = DefaultPlugins
+        .set(WindowPlugin {
+            primary_window: Some(Window {
+                title: "Untitled Bevy Game".into(),
                 ..default()
-            })
-            .set(AssetPlugin::default())
-            // Widgets get their keys from the mapper (`widget_keys`).
-            .disable::<InputDispatchPlugin>()
-            // Never shown (its keys are off), it inserts into every camera the frame it first
-            // sees it, and panics when the camera was despawned that frame, as a portrait's can be.
-            .disable::<RenderDebugOverlayPlugin>(),
+            }),
+            // Intercept exit so that settings can be saved.
+            exit_condition: ExitCondition::DontExit,
+            // The close button asks first, while there is unsaved work (`QuitGate`).
+            close_when_requested: false,
+            ..default()
+        })
+        .set(AssetPlugin::default())
+        // Widgets get their keys from the mapper (`widget_keys`).
+        .disable::<InputDispatchPlugin>()
+        // Never shown (its keys are off), it inserts into every camera the frame it first
+        // sees it, and panics when the camera was despawned that frame, as a portrait's can be.
+        .disable::<RenderDebugOverlayPlugin>();
+    // The render world on the main thread, after the main world, rather than on a thread of its
+    // own a frame behind, for comparing the two: `PANOPLY_NO_PIPELINING=1`.
+    if std::env::var_os("PANOPLY_NO_PIPELINING").is_some() {
+        default_plugins = default_plugins
+            .disable::<bevy::render::pipelined_rendering::PipelinedRenderingPlugin>();
+    }
+    app.add_plugins((
+        default_plugins,
         // Plans run with `BEVY_SETTINGS_DIR` set to a directory of their own, so a plan run never
         // changes the developer's saved window position or zoom.
         SettingsPlugin::new("org.viridia.panoply"),

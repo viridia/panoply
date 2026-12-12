@@ -1,12 +1,13 @@
 //! Development diagnostics: the location readout, view readiness and its survey, where a point
-//! shows on screen, and profiling diagnostics. Render diagnostics record CPU time per render pass
-//! (GPU time needs Vulkan or DX12); test plans read them, view readiness, the survey and screen
-//! points through the remote driver.
+//! shows on screen, markers on flora for the cost survey, and profiling diagnostics. Render
+//! diagnostics record CPU time per render pass (GPU time needs Vulkan or DX12); test plans read
+//! them, view readiness, the survey, screen points and flora markers through the remote driver.
 
 use bevy::{color::palettes, prelude::*};
 use panoply_core::{metrics::PRECINCT_SIZE_F, Realm, ViewOverlay, Viewpoint};
 use panoply_terrain::PARCEL_SIZE_F;
 
+mod flora_markers;
 mod hitch;
 mod screen_point;
 mod survey;
@@ -31,6 +32,7 @@ impl Plugin for EditorDiagnosticsPlugin {
                 spawn_location_text,
                 survey::register,
                 screen_point::register,
+                flora_markers::register,
             ),
         )
         .add_systems(Update, update_location_text)
@@ -40,6 +42,32 @@ impl Plugin for EditorDiagnosticsPlugin {
             app.add_plugins(hitch::HitchLogPlugin);
         }
     }
+
+    fn finish(&self, app: &mut App) {
+        // The main world's schedules on Bevy's single-threaded executor, for comparing the
+        // executors' cost: `PANOPLY_SINGLE_THREADED=1`. The render world's too only without
+        // pipelined rendering (`PANOPLY_NO_PIPELINING=1`): with it, that executor runs the render
+        // world's main-thread systems on the render thread, and Metal panics ("can only access
+        // NSView on the main thread").
+        if std::env::var_os("PANOPLY_SINGLE_THREADED").is_some() {
+            single_threaded(app.world_mut());
+            if std::env::var_os("PANOPLY_NO_PIPELINING").is_some() {
+                if let Some(render_app) = app.get_sub_app_mut(bevy::render::RenderApp) {
+                    single_threaded(render_app.world_mut());
+                }
+            }
+        }
+    }
+}
+
+fn single_threaded(world: &mut World) {
+    let mut schedules = world.resource_mut::<Schedules>();
+    let mut count = 0;
+    for (_, schedule) in schedules.iter_mut() {
+        schedule.set_executor(bevy::ecs::schedule::SingleThreadedExecutor::new());
+        count += 1;
+    }
+    info!("{count} schedules on the single-threaded executor");
 }
 
 /// The marker on the text showing where the view is centered.

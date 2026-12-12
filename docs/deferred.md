@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X212.**
+**Next: X213.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -174,12 +174,13 @@ dropped, not deferred. Numbers are never reused.
   in-game dialogs. Plans start from empty settings, so they measure the defaults and `docs/perf.csv`
   stays comparable. The options should be the ones that matter to this engine, not a general list: a
   game whose camera cannot see the horizon has no use for a draw distance. By the measurements so
-  far: MSAA (3.9 ms, and `plans/ablate.py` already switches it live); a render scale, if
-  `MainPassResolutionOverride` proves to save the pixels' cost without an upscaler (about 4 ms at
-  1080p's pixel count, untested); and outlines (0.5 ms). Thinning trees would save the most after
-  those, but trees have colliders (`flora_physics.rs`), so a tree thinned from view alone would
-  still block the player: not a setting unless collision is settled first. *Gate:* a build goes to
-  players, or the author wants lower settings for their own play on `Aerdra`, whichever comes first.
+  far: SSAO and SMAA (`plans/ablate.py` switches both live; PAN203 measures them on `Aerdra`); a
+  render scale, if `MainPassResolutionOverride` proves to save the pixels' cost without an upscaler
+  (about 4 ms at 1080p's pixel count, untested); and outlines (0.5 ms). Thinning trees would save
+  the most after those, but trees have colliders (`flora_physics.rs`), so a tree thinned from view
+  alone would still block the player: not a setting unless collision is settled first. *Gate:* a
+  build goes to players, or the author wants lower settings for their own play on `Aerdra`,
+  whichever comes first.
 - **X55** Tracy, for frame-to-frame problems the averages hide. An opt-in build
   (`--features bevy/trace_tracy`, so `Cargo.toml` need not change). `tracy-capture` records a run
   headless, and `tracy-csvexport` should turn it into a table an agent can read, so nobody need read
@@ -688,6 +689,16 @@ dropped, not deferred. Numbers are never reused.
     built only for cameras already active. `plans/ablate.py`'s `camera inactive` hits it, and once
     ended the app silently at (23, 23) in the lair
     ([bevy#26758](https://github.com/bevyengine/bevy/issues/26758)).
+  - `NoCpuCulling` inserted or removed on a mesh being drawn panics ("Binning main entity ... when
+    it was already binned", `render_phase/mod.rs`). `plans/ablate.py` hides flora for a few frames
+    around the change (`flora_marker`).
+  - A camera's `RenderLayers` emptied and then restored panics in `prepare_lights` (`light.rs`, no
+    cascades yet for the view), kin to the item above. `plans/ablate.py` no longer blinds a portal
+    camera, so nothing works around it.
+  - Bevy re-uploads whole buffers every frame through `Queue::write_buffer`, each batch set's binned
+    instance buffers above all, and wgpu creates and frees a staging buffer for each call: about 1.5
+    ms of `Falryn`'s frame ([notes.md](notes.md), the submit). Retaining what has not changed is the
+    likely fix. No workaround.
 - **X170** Holding Up or Down in the Go To list steps once: `chooser` binds them as `Button`
   actions, which see no OS key repeats. *Gate:* `bevy_action_map`'s chunk 208; then bump the lock
   and add `.key_repeat()` to the two bindings.
@@ -843,3 +854,9 @@ dropped, not deferred. Numbers are never reused.
   `AGENTS.md`). The two uses of `fonts::BOLD`, the properties pane's headings and the scenery
   header, become `fonts::SANS` at `FontWeight::BOLD`. Feathers' text then loses Greek and Cyrillic,
   which the editor can do without. *Gate:* Panoply's Bevy lock passing that PR's merge.
+- **X212** The main world on Bevy's single-threaded executor: 14 to 20% off `Falryn`'s frame
+  (`PANOPLY_SINGLE_THREADED=1`), and steady from launch to launch where the multi-threaded executor
+  varies by up to 1.5 ms ([notes.md](notes.md), the main world on the single-threaded executor).
+  Decided against for now: nthtensor's forte executor, Bevy's coming replacement, may change the
+  answer, and the switch stays for the comparison. *Gate:* forte can be tried in Panoply; then both
+  executors against it on `Falryn` and `Aerdra`, and a decision.
