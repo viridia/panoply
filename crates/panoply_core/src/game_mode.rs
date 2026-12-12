@@ -11,9 +11,9 @@ pub enum GameMode {
     Edit,
 }
 
-/// Which screen is open in play, one at a time. While one is, the world runs on behind it, but
-/// what would act on the player unseen holds still: goals, the player's input, actors' body
-/// actions.
+/// Which screen is open in play: the top one, when one opens over another, as the reader over the
+/// character menu. While one is, the world runs on behind it, but what would act on the player
+/// unseen holds still: goals, the player's input, actors' body actions.
 #[derive(SubStates, Reflect, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[source(GameMode = GameMode::Play)]
 pub enum GameScreen {
@@ -25,6 +25,8 @@ pub enum GameScreen {
     Reader,
     /// A conversation with an actor.
     Conversation,
+    /// The player's character menu, in one of its modes.
+    CharacterMenu,
 }
 
 /// An actor whose goals run on behind an open screen, as the one speaking in a conversation

@@ -89,7 +89,9 @@ pub fn add_items(
         if left == 0 {
             break;
         }
-        let mut held = world.get_mut::<StackCount>(entry).expect("an entry has a count");
+        let mut held = world
+            .get_mut::<StackCount>(entry)
+            .expect("an entry has a count");
         let added = limit.saturating_sub(held.0).min(left);
         held.0 += added;
         left -= added;
@@ -110,7 +112,10 @@ pub fn remove_items(world: &mut World, container: Entity, definition: Entity, co
         if taken == count {
             break;
         }
-        let held = world.get::<StackCount>(entry).expect("an entry has a count").0;
+        let held = world
+            .get::<StackCount>(entry)
+            .expect("an entry has a count")
+            .0;
         let took = held.min(count - taken);
         if took == held {
             world.despawn(entry);
@@ -131,7 +136,11 @@ pub(crate) fn spawn_entry(
     count: u32,
 ) -> Entity {
     let entry = world
-        .spawn((ItemType(definition), StackCount(count), ContainedBy(container)))
+        .spawn((
+            ItemType(definition),
+            StackCount(count),
+            ContainedBy(container),
+        ))
         .id();
     settle_entry(world, entry);
     entry
@@ -143,7 +152,10 @@ pub(crate) fn settle_entry(world: &mut World, entry: Entity) {
     let Some(ItemType(definition)) = world.get::<ItemType>(entry).copied() else {
         return;
     };
-    let Some(aspects) = world.get::<OwnedAspects>(definition).map(OwnedAspects::to_vec) else {
+    let Some(aspects) = world
+        .get::<OwnedAspects>(definition)
+        .map(OwnedAspects::to_vec)
+    else {
         return;
     };
     if let Some(PendingState(saved)) = world.entity_mut(entry).take::<PendingState>() {

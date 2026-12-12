@@ -27,6 +27,7 @@ pub use reader::{parse_writing, Block, OpenReader, ReaderStyle};
 pub use screen::ScreenDialog;
 pub use speech::{speech_card, SpeechCard, SpokenLine};
 pub use stack::{BottomStack, RemarkCard};
+pub use styles::{PanelDialogStyle, PANEL_EDGE};
 pub use system_menu::{GameMenuControl, OpenSystemMenu};
 pub use transition::{CloseDialogExt, DialogStart, DialogTransition};
 

@@ -2086,7 +2086,11 @@ fn a_voice_tree_keeps_the_voice_until_a_higher_band_takes_it() {
     );
     assert_eq!(saying(&app, actor), Some("a"));
     set_alert(&mut app, true);
-    assert_eq!(saying(&app, actor), Some("c"), "the higher band did not take the voice");
+    assert_eq!(
+        saying(&app, actor),
+        Some("c"),
+        "the higher band did not take the voice"
+    );
     let a = roots(&app, actor)[0];
     let started = app.world().get::<SayState>(a).unwrap().started;
     assert_eq!(started, None, "the pre-empted tree was not reset");
@@ -2153,7 +2157,11 @@ fn a_remark_ending_quiets_the_voice_before_the_next_is_drawn() {
     assert_eq!(saying(&app, actor), Some("a"));
     // The evaluation in which `a` ends draws nothing: the quiet `a` leaves already holds.
     advance(&mut app, 1.0);
-    assert_eq!(saying(&app, actor), None, "a second remark followed at once");
+    assert_eq!(
+        saying(&app, actor),
+        None,
+        "a second remark followed at once"
+    );
     advance(&mut app, 10.0);
     assert_eq!(saying(&app, actor), Some("b"));
 }
@@ -2174,7 +2182,11 @@ fn a_quiet_voice_finishes_its_tree_and_starts_no_other() {
     );
     assert_eq!(saying(&app, actor), Some("a"));
     advance(&mut app, 1.0);
-    assert_eq!(saying(&app, actor), Some("b"), "the quiet cut the tree short");
+    assert_eq!(
+        saying(&app, actor),
+        Some("b"),
+        "the quiet cut the tree short"
+    );
     advance(&mut app, 1.0);
     assert_eq!(saying(&app, actor), None);
     set_alert(&mut app, true);

@@ -27,7 +27,11 @@ impl Plugin for EditorDiagnosticsPlugin {
         .init_resource::<ViewReady>()
         .add_systems(
             Startup,
-            (spawn_location_text, survey::register, screen_point::register),
+            (
+                spawn_location_text,
+                survey::register,
+                screen_point::register,
+            ),
         )
         .add_systems(Update, update_location_text)
         .add_systems(Last, view_ready::update_view_ready);

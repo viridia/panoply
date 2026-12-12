@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 
 use crate::{
     definition::{item_definition, ItemDefinition},
-    stack::{settle_entry, Contents, ContainedBy, ItemType, PendingState, StackCount},
+    stack::{settle_entry, ContainedBy, Contents, ItemType, PendingState, StackCount},
 };
 
 /// The item exemplar paths a chunk's entries name, each written once and named by its index, as a
@@ -137,7 +137,10 @@ pub fn save_contents(
         let mut extras = EntryExtras::default();
         // Native aspects' state would save through save-games.md's `Aspect::save`; no item's
         // native aspect has state yet.
-        let aspects = world.get::<OwnedAspects>(*definition).into_iter().flat_map(OwnedAspects::iter);
+        let aspects = world
+            .get::<OwnedAspects>(*definition)
+            .into_iter()
+            .flat_map(OwnedAspects::iter);
         for aspect in aspects.filter(|aspect| aspect.has_state()) {
             let Some(scripted_aspect) = aspect.as_any().downcast_ref::<ScriptedAspect>() else {
                 continue;
@@ -170,7 +173,10 @@ pub fn restore_contents(
 ) {
     for entry in saved {
         let Some(path) = table.get(entry.item_type) else {
-            error!("A saved entry names item {}, which the save does not list", entry.item_type);
+            error!(
+                "A saved entry names item {}, which the save does not list",
+                entry.item_type
+            );
             continue;
         };
         let definition = item_definition(world, path);

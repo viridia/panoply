@@ -34,8 +34,6 @@ pub struct DialogTransition {
     phase: Phase,
     /// From 0, closed, to 1, open.
     progress: f32,
-    /// The barriers' alpha at rest, taken from their colour as spawned.
-    barrier_alpha: f32,
     /// Whether focus has moved inside, which waits until its contents are visible, so that no key
     /// presses a button not yet shown.
     focused: bool,
@@ -47,6 +45,22 @@ pub struct DialogTransition {
 #[reflect(Component, Clone, Default)]
 pub struct DialogStart;
 
+impl DialogTransition {
+    /// Whether the dialog has been asked to close and is fading out.
+    pub fn is_closing(&self) -> bool {
+        self.phase == Phase::Closing
+    }
+
+    /// A transition already closing, for tests.
+    #[cfg(test)]
+    pub(crate) fn closing() -> Self {
+        Self {
+            phase: Phase::Closing,
+            ..default()
+        }
+    }
+}
+
 impl Default for DialogTransition {
     fn default() -> Self {
         Self {
@@ -54,7 +68,6 @@ impl Default for DialogTransition {
             focus_start: true,
             phase: Phase::default(),
             progress: 0.,
-            barrier_alpha: 0.,
             focused: false,
         }
     }
@@ -86,7 +99,7 @@ fn show_laid_out(
         &ComputedNode,
         Option<&ModalBarriers>,
     )>,
-    mut barriers: Query<(&mut BackgroundColor, &mut Visibility), Without<DialogTransition>>,
+    mut barriers: Query<&mut Visibility, Without<DialogTransition>>,
     mut commands: Commands,
 ) {
     for (dialog, mut transition, node, dialog_barriers) in &mut dialogs {
@@ -96,9 +109,7 @@ fn show_laid_out(
         transition.phase = Phase::Opening;
         transition.progress = 0.;
         for barrier in dialog_barriers.into_iter().flat_map(|b| b.iter()) {
-            if let Ok((mut color, mut visibility)) = barriers.get_mut(barrier) {
-                transition.barrier_alpha = color.0.alpha();
-                color.0.set_alpha(0.);
+            if let Ok(mut visibility) = barriers.get_mut(barrier) {
                 *visibility = Visibility::Inherited;
             }
         }
@@ -118,16 +129,14 @@ fn animate(
         &mut DialogTransition,
         &mut CompositeLayer,
         &mut Visibility,
-        Option<&ModalBarriers>,
     )>,
-    mut barriers: Query<&mut BackgroundColor>,
     children: Query<&Children>,
     starts: Query<&InheritedVisibility, With<DialogStart>>,
     mut focus: ResMut<InputFocus>,
     mut commands: Commands,
 ) {
     let dt = time.delta_secs();
-    for (dialog, mut transition, mut layer, mut visibility, dialog_barriers) in &mut dialogs {
+    for (dialog, mut transition, mut layer, mut visibility) in &mut dialogs {
         match transition.phase {
             Phase::Opening => {
                 // Shown a frame after the layer went offscreen, so never drawn directly before.
@@ -163,11 +172,6 @@ fn animate(
         let eased = EaseFunction::CubicOut.sample_clamped(transition.progress);
         layer.opacity = eased;
         layer.scale = transition.start_scale.lerp(1., eased);
-        for barrier in dialog_barriers.into_iter().flat_map(|b| b.iter()) {
-            if let Ok(mut color) = barriers.get_mut(barrier) {
-                color.0.set_alpha(transition.barrier_alpha * eased);
-            }
-        }
     }
 }
 
@@ -252,7 +256,6 @@ mod tests {
                 DialogTransition {
                     phase,
                     progress: if phase == Phase::Open { 1. } else { 0.5 },
-                    barrier_alpha: 0.33,
                     focused: phase == Phase::Open,
                     ..default()
                 },

@@ -42,6 +42,20 @@ impl CatalogEntry for ItemCategory {
     const EXTENSION: &'static str = "item_category.json";
 }
 
+impl ItemCategory {
+    /// The category at `path` (`file#Label`), if its catalog has loaded.
+    pub fn at<'a>(
+        server: &AssetServer,
+        categories: &'a Assets<ItemCategory>,
+        path: &str,
+    ) -> Option<&'a ItemCategory> {
+        categories.iter().find_map(|(id, category)| {
+            let found = server.get_path(id)?;
+            (found.to_string() == path).then_some(category)
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use bevy::reflect::TypeRegistry;

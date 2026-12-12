@@ -1,6 +1,5 @@
-//! Dialog styles: each a modal scene, its frame centred on the game's view over a barrier dimming
-//! the game, the contents a dialog gives laid out inside the frame; or, for the stack's style, no
-//! frame and no dimming.
+//! Dialog styles: each a modal scene, its frame centred on the game's view over a barrier, the
+//! contents a dialog gives laid out inside the frame; or, for the stack's style, no frame.
 //!
 //! The art is exported at 192 dpi, twice the logical pixel, so each piece is drawn at half its size
 //! in pixels, and a sliced frame's corners at half scale (`max_corner_scale`). Each piece carries
@@ -23,13 +22,11 @@ use crate::{
 /// Logical pixels per pixel of the art.
 const ART_SCALE: f32 = 0.5;
 
-/// Dims the game behind a dialog.
-pub(crate) const BARRIER_COLOR: Color = Color::srgba(0., 0., 0., 0.33);
-
-/// Above the game's UI, and one below feathers' menus, as feathers' own dialogs are.
-const DIALOG_Z: i32 = 99;
+/// Above the game's UI, and one below feathers' menus, as feathers' own dialogs are. A screen
+/// under another steps down below it (`screen`).
+pub(crate) const DIALOG_Z: i32 = 99;
 /// Below its dialog.
-const BARRIER_Z: i32 = 98;
+pub(crate) const BARRIER_Z: i32 = 98;
 
 /// The column frame's middle, nine-sliced: `column-dialog-middle.png`, 672 by 660 pixels.
 const COLUMN_FRAME: &str = "modals/column-dialog-middle.png";
@@ -87,7 +84,7 @@ impl ColumnDialogStyle {
         let top = COLUMN_TOP_SIZE * ART_SCALE;
         let bottom = COLUMN_BOTTOM_SIZE * ART_SCALE;
         bsn! {
-            @modal(BARRIER_COLOR)
+            @modal()
             Children [
                 // The frame is never smaller than its art, which would shrink its corners.
                 Node {
@@ -156,7 +153,7 @@ impl ConfirmDialogStyle {
     pub fn scene(props: DialogStyleProps) -> impl Scene {
         let size = CONFIRM_FRAME_SIZE * ART_SCALE;
         bsn! {
-            @modal(BARRIER_COLOR)
+            @modal()
             Children [
                 Node {
                     flex_direction: FlexDirection::Column,
@@ -172,9 +169,43 @@ impl ConfirmDialogStyle {
     }
 }
 
+/// A plain bordered panel, with no art: a wireframe for a screen whose layout is still changing, the
+/// character menu's. Its contents stack, the first at the top, filling it.
+#[derive(SceneComponent, Default, Clone, Reflect)]
+#[scene(DialogStyleProps)]
+#[reflect(Component, Clone, Default)]
+pub struct PanelDialogStyle;
+
+/// The panel's size, in logical pixels.
+const PANEL_SIZE: Vec2 = Vec2::new(720., 560.);
+const PANEL_COLOR: Color = Color::srgba(0.05, 0.06, 0.05, 0.92);
+/// Its border; the wireframe's lines inside it take the same colour.
+pub const PANEL_EDGE: Color = Color::srgb(0.55, 0.75, 0.6);
+const PANEL_PADDING: f32 = 16.;
+
+impl PanelDialogStyle {
+    pub fn scene(props: DialogStyleProps) -> impl Scene {
+        bsn! {
+            @modal()
+            Children [
+                Node {
+                    flex_direction: FlexDirection::Column,
+                    width: px(PANEL_SIZE.x),
+                    height: px(PANEL_SIZE.y),
+                    padding: UiRect::all(px(PANEL_PADDING)),
+                    row_gap: px(PANEL_PADDING / 2.),
+                    border: UiRect::all(px(2)),
+                }
+                BackgroundColor(PANEL_COLOR)
+                BorderColor::all(PANEL_EDGE)
+                Children [ {props.contents} ]
+            ]
+        }
+    }
+}
+
 /// No frame: the contents take play's bottom stack above its prompt slot, which shows through
-/// (`ScreenPrompt`), laid out in a row across it, over a barrier that dims nothing but still closes
-/// the dialog when clicked: the conversation's. It fades in and out without scaling, as the stack's
+/// (`ScreenPrompt`), laid out in a row across it: the conversation's. It fades in and out without scaling, as the stack's
 /// parts sit still. The empty action bar slot below the prompt adds a gap.
 #[derive(SceneComponent, Default, Clone, Reflect)]
 #[scene(DialogStyleProps)]
@@ -184,7 +215,7 @@ pub struct StackDialogStyle;
 impl StackDialogStyle {
     pub fn scene(props: DialogStyleProps) -> impl Scene {
         bsn! {
-            @modal(Color::NONE)
+            @modal()
             Node {
                 flex_direction: FlexDirection::Column,
                 justify_content: JustifyContent::FlexEnd,
@@ -213,9 +244,9 @@ impl StackDialogStyle {
 }
 
 /// The root of every style: sized to the game's view (`modal`), centring the frame, letting clicks
-/// outside the frame through to its barrier, which dims the game with `barrier` and closes the
-/// dialog when clicked. Both start hidden; the transition shows them.
-pub(crate) fn modal(barrier: Color) -> impl Scene {
+/// outside the frame through to its barrier, which is clear, keeping clicks from the game and
+/// closing the dialog when clicked. Both start hidden; the transition shows them.
+pub(crate) fn modal() -> impl Scene {
     bsn! {
         Node {
             position_type: PositionType::Absolute,
@@ -236,7 +267,6 @@ pub(crate) fn modal(barrier: Color) -> impl Scene {
                 bottom: px(0),
             }
             GlobalZIndex(BARRIER_Z)
-            BackgroundColor(barrier)
             Visibility::Hidden
         ]
     }

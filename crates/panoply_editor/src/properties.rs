@@ -2291,7 +2291,9 @@ fn contents_row(
             .0
             .iter()
             .map(|(item, count)| {
-                let label = item.rsplit_once('#').map_or(item.as_str(), |(_, label)| label);
+                let label = item
+                    .rsplit_once('#')
+                    .map_or(item.as_str(), |(_, label)| label);
                 match count {
                     1 => label.to_string(),
                     count => format!("{label} ×{count}"),

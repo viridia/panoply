@@ -51,11 +51,14 @@ A category is a catalog entry (D90): its name, its order in the inventory, its i
 item makes moving into or out of the player's inventory, and whether the player may dispose of its
 items. An item's `Item` aspect names its category. Its own sound is an aspect, `ItemSound`, which
 overrides the category's, so every item makes a sound while its own are few, and foley is curated
-one item at a time. The inventory lists items by category, then by name; an entry has no position
-of its own.
+one item at a time. The inventory lists items by category, then by name; an entry has no position of
+its own. Each entry is a row, its icon, name and count, and its item's description shows below the
+list while the row is pointed at or has focus.
 
 - An item's interactions show as buttons on its row: a book shows Read because it is `Readable`, not
-  because of its category, so a readable item in any category shows it.
+  because of its category, so a readable item in any category shows it. Performed from the row, an
+  interaction acts on the entry, and the reader it opens shows over the inventory, which it returns
+  to.
 - Currency is an item, not a stat as some games make it, so a coin moves between containers as any
   item does. Panels outside the inventory, a shop's, show the count held (X205).
 
@@ -73,7 +76,7 @@ An aspect that native systems read is native; behavior over it is a scripted asp
 
 | Aspect | Kind | Holds |
 | --- | --- | --- |
-| `Item` | native | category, icon |
+| `Item` | native | category, icon, description |
 | `Stackable` | native | most per stack |
 | `ItemSound` | native | the sound moving into or out of an inventory |
 | `ItemModel` | native | the model, wielded or in a pile |

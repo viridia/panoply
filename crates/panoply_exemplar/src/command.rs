@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use super::{Aspect, Exemplar, InstanceAspects};
-use crate::{aspect::OwnedAspects, new_aspect, SharedAspectConfig, InstanceKind};
+use crate::{aspect::OwnedAspects, new_aspect, InstanceKind, SharedAspectConfig};
 use bevy::{ecs::system::EntityCommand, prelude::*, reflect::TypeRegistry};
 use smallvec::SmallVec;
 

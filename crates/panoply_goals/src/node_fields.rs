@@ -223,7 +223,9 @@ pub(crate) fn after_node(cx: &mut GoalContext, node: Entity, outcome: &GoalOutco
 /// `when` the value last seen. A node with a cooldown that started and had not ended ends now, so
 /// one cut short has had its turn as one that ran to its end has.
 pub(crate) fn reset_node_fields(world: &mut World, node: Entity) {
-    let now = world.get_resource::<GoalClock>().map_or(0.0, |clock| clock.0);
+    let now = world
+        .get_resource::<GoalClock>()
+        .map_or(0.0, |clock| clock.0);
     let mut entity = world.entity_mut(node);
     if entity
         .get::<GoalCooldownState>()

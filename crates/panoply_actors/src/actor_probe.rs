@@ -288,7 +288,13 @@ pub(crate) fn update_interaction_prompt(
     mut prompt: Single<&mut Visibility, With<InteractionPrompt>>,
     mut icon: Single<(&mut ImageNode, &mut Node), With<InteractionPromptIcon>>,
     asset_server: Res<AssetServer>,
-    mut keycap: Single<&mut Node, (With<InteractionPromptKeycap>, Without<InteractionPromptIcon>)>,
+    mut keycap: Single<
+        &mut Node,
+        (
+            With<InteractionPromptKeycap>,
+            Without<InteractionPromptIcon>,
+        ),
+    >,
     mut key_text: Single<&mut Text, With<InteractionPromptKey>>,
     mut caption: Single<
         &mut Text,

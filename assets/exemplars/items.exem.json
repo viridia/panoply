@@ -4,7 +4,9 @@
     "display_name": "Drachma",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Currency"
+        "category": "catalog/items.item_category.json#Currency",
+        "icon": "icons/items/coins.png",
+        "description": "The common currency of eastern Besh"
       },
       "Stackable": {
         "max": 1000000000
@@ -16,7 +18,9 @@
     "display_name": "Battle Scar",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Currency"
+        "category": "catalog/items.item_category.json#Currency",
+        "icon": "icons/items/coins.png",
+        "description": "Experience is what you get when you didn't get what you want"
       },
       "Stackable": {
         "max": 1000000000
@@ -28,7 +32,8 @@
     "display_name": "Linen Cloth",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Ingredient"
+        "category": "catalog/items.item_category.json#Ingredient",
+        "icon": "icons/items/cloth-linen.png"
       },
       "Stackable": {
         "max": 20
@@ -40,7 +45,9 @@
     "display_name": "Cloth Strips",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Ingredient"
+        "category": "catalog/items.item_category.json#Ingredient",
+        "icon": "icons/items/cloth-strips.png",
+        "description": "Useful for making bandages"
       },
       "Stackable": {
         "max": 100

@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I144.**
+**Next: I145.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -194,3 +194,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   one outline material for every portrait, so a canine framed from further off (PAN191) has outlines
   under half a human's on screen. Scaling the width by the framing's distance over the style's, an
   outline material per framing, would even them. Seen by the author (PAN163c).
+- **I144** `perf.py` on Falryn runs 0.5 to 0.7 ms a stop above PAN156's line with the code
+  unchanged, and no cleanup short of a reboot brought it back ([notes.md](notes.md), drift). Settled
+  by a reboot, then `perf.py` at HEAD: back near 8.4 ms at `16_16` puts it on the desktop, and a
+  reboot joins the cleanup; still up points at the code since PAN156's run, or the machine. Run
+  (PAN197).

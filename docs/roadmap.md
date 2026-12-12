@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN200.**
+**Next: PAN202.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -331,8 +331,7 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
 
 PAN78, Signs and books, in lettered parts: things to read. The frames are in `assets/modals/books/`
 and the first documents in `assets/documents/`. A carried book is `Readable`, and is read from the
-inventory once PAN197 lists it; until then a document is read off scenery: a lectern, a notice
-board, a book on a table.
+inventory, as a document on scenery is read off a lectern, a notice board or a table.
 
 - **PAN78b Documents.** The text is a Markdown file (D143, `*.doc.md` in `assets/documents/`), not
   an exemplar, loaded as an asset and checked by `cargo test` on the documents already there: `#`
@@ -874,16 +873,18 @@ D111.
 Items (PAN150) put to use: the player's inventory, chests and bodies. [items.md](items.md) owns
 their design.
 
-- **PAN197 Character menu.** The player's modal, a `GameScreen` with a mode per tab, opened from
-  play by a key per mode and closed by it or Escape, as faery's `CharMenu.tsx`; focus moves as in
-  PAN175's menus. Wireframe art, plain panels and borders, since the layout will change as modes
-  arrive; the art comes later. Its first mode, Inventory: the player's `Contents` (R5), listed by
-  category, then name ([items.md](items.md), Categories), each row its icon, name and count, its
-  interactions as buttons (Read on a carried note, D157), and a description, a field this adds to
-  `Item`, shown on hover. Further modes come with their content: stats and abilities, with a Talents
-  button, X208; quests, PAN120b; crafting, a journal and biographies, X209.
-- **PAN106 Containers.** *Needs:* PAN71, PAN125, PAN197. What a container holds. An open chest shows
-  its contents on an inventory screen whose style its container type names (`chest` and `stone` in
+- **PAN200 Faery's inventories.** What faery's actors and containers carried ([faery.md](faery.md),
+  Inventories) becomes `StartingContents` on the instances Panoply has of them, so the playground's
+  chests and Holm's townsfolk hold their items. Settled in the chunk: whether a script writes them
+  into the precincts or the author enters them in the editor's dialog.
+- **PAN201 Item exemplars in the editor.** An item exemplar is placed nowhere, so no editor mode
+  selects one, and its aspects (`Item`'s name, category, icon and description, `Stackable`, a
+  `Writing`) are edited only in JSON. Catalogs mode lists them as a kind beside the catalog entries,
+  their aspects in the property editor as an instance's are, saved into their files as exemplars are
+  (D73). Settled in the chunk: whether the list shows every exemplar with `Item`, or the files under
+  `exemplars/` holding items.
+- **PAN106 Containers.** *Needs:* PAN71, PAN125. What a container holds. An open chest shows its
+  contents on an inventory screen whose style its container type names (`chest` and `stone` in
   `assets/modals/containers/`), with the container's name and its item list placed where the art
   leaves room for them, and items move between it and the player, listed by category, each making
   its sound as it moves; a locked one opens for the key its instance names. Built as D105 divides
@@ -912,18 +913,17 @@ Arms". faery's `Guardsman.Remarks`, `Guardsman.Dialogue` and `Guardsman.Lunch`
 (`los-data/meta/regional/tambry.json`) and its `Freelunch` quest (`regional/playground.json`) are
 converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
 
-- **PAN120b Quest and inventory.** *Needs:* PAN197. The `Quest` catalog kind and quest state: stages
-  whose conditions are reactive formulas (`has_item(player, GuardLunch)`), set from dialogue by
-  `gostage`, and a stage's entry taking the lunch from the player. `has_item` and host commands to
-  give and remove items, wrapping `add_items` and `remove_items`; `add_items` needs its definition
-  resolved, so a gift of an item still loading waits for it. The lunch in a stone sarcophagus near
-  the guardsman, its `StartingContents`. The character menu's Quests mode (PAN197), listing the
-  player's quests and their stages. `Guardsman.Lunch` is the guardsman's second set, so `Dialogues`
-  gains `inherit` and the walk up the exemplar chain ([Exemplars.md](Exemplars.md), Dialogue and
-  remarks); its "Goodbye." takes `id: @exit`. Settled in the chunk: whether a quest is JSON with
-  embedded formulas, as faery's were and as json-schema completion serves, or a SAGA module; whether
-  taking the lunch uses PAN106's container screen or a plain Take; and X123, whose gate this quest
-  meets.
+- **PAN120b Quest and inventory.** The `Quest` catalog kind and quest state: stages whose conditions
+  are reactive formulas (`has_item(player, GuardLunch)`), set from dialogue by `gostage`, and a
+  stage's entry taking the lunch from the player. `has_item` and host commands to give and remove
+  items, wrapping `add_items` and `remove_items`; `add_items` needs its definition resolved, so a
+  gift of an item still loading waits for it. The lunch in a stone sarcophagus near the guardsman,
+  its `StartingContents`. The character menu's Quests mode, listing the player's quests and their
+  stages. `Guardsman.Lunch` is the guardsman's second set, so `Dialogues` gains `inherit` and the
+  walk up the exemplar chain ([Exemplars.md](Exemplars.md), Dialogue and remarks); its "Goodbye."
+  takes `id: @exit`. Settled in the chunk: whether a quest is JSON with embedded formulas, as
+  faery's were and as json-schema completion serves, or a SAGA module; whether taking the lunch uses
+  PAN106's container screen or a plain Take; and X123, whose gate this quest meets.
 - **PAN120h Variants.** [dialogue.md](dialogue.md)'s Variants: control lines and their checks (a
   group left open, a reply that could speak no line), and the guardsman greeting the player by
   gender, a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale` read as
@@ -950,9 +950,9 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   once the inspector leaves the portrait in view (I140) and number inputs drag. At the end, on
   Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`, `every_frame` and
   `shared`, whose means join the portrait cost note in [notes.md](notes.md). Then the trial goes.
-- **PAN182 Equipment.** *Needs:* PAN197. What the player and followers have equipped from their
-  inventories, shown on their slots' bones (R14) in place of the `WieldedItems` aspect, which other
-  NPCs keep (D152), equipped from PAN197's inventory by Equip and Unequip. Equipping marks an entry
+- **PAN182 Equipment.** What the player and followers have equipped from their inventories, shown on
+  their slots' bones (R14) in place of the `WieldedItems` aspect, which other NPCs keep (D152),
+  equipped from the character menu's inventory by Equip and Unequip. Equipping marks an entry
   `Equipped(slot)` (D175), and `EquipSlot` gains the slot an item excludes, as a bow or two-handed
   weapon takes both hands (faery's `equipSlotExclude`). Likely split in lettered parts, such as the
   player's equipment, then a follower's.

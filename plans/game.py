@@ -19,6 +19,9 @@
   once `goto` returns, the readiness survey shows nothing pending.
 - Screens: in play, with the system menu open, the goal lab's wander actor stops where it walked
   and stands, its route held, and walks on once the menu closes (`GameScreen`).
+- Character menu: in play, I opens it on the inventory (`character_menu`); the carried note's Read
+  opens the reader over it (`reader_over_menu`), and Escape returns to the menu, the note's
+  description showing under the pointer, then I closes it.
 - System menu: in play, Escape opens it and closes it again, each over a moment; its Quit swaps it
   for the quit confirmation, whose Cancel returns to play; screenshots of each at rest
   (`system_menu`, `quit_confirmation`). The plan then quits by keys alone: focus starts on Resume,
@@ -92,12 +95,17 @@ def run(driver):
     parcels(driver)
     driver.caption("screens")
     screen_holds_actors(driver)
+    driver.caption("character menu")
+    character_menu(driver)
     driver.caption("system menu")
     system_menu(driver)
 
 
 #: Seconds after a dialog spawns by which it has opened, with margin (`OPEN_SECS` is 0.18).
 OPENED = 0.4
+TEXT = "bevy_ui::widget::text::Text"
+# The note the player carries (`PLAYER_CARRIES`), by its row's name, and its Read.
+NOTE_READ = "CharacterMenu/Latin Writing/read"
 # The goal lab's wander actor, which walks from spot to spot in its region (`actors.py`).
 WANDERER = "Actor:lab.wander.actor"
 WANDER_REGION = [8.62, 0.0, 238.25]
@@ -164,6 +172,32 @@ def screen_holds_actors(driver):
         return flat_distance(still, at) > 0.2, lambda: f"at {at}"
 
     driver.wait(walked_on, "the wander actor to walk on", {"seconds": 3})
+    driver.mode("Edit")
+
+
+def character_menu(driver):
+    """I in play opens the character menu on the inventory; the carried note's Read opens the
+    reader over it, and closing the reader returns to the menu, which I then closes. That a row
+    follows its category is checked by eye, in the screenshot."""
+    driver.goto(SPOT, 20.0)
+    driver.mode("Play")
+    driver.key("KeyI")
+    driver.present(NOTE_READ)
+    driver.seconds(OPENED)
+    driver.screenshot("character_menu")
+    driver.click(NOTE_READ)
+    driver.present("Reader")
+    driver.seconds(OPENED)
+    driver.screenshot("reader_over_menu")
+    driver.key("Escape")
+    driver.absent("Reader")
+    # The pointer stays on the note's row, so its description shows.
+    description = driver.get("CharacterMenu/ItemDescription", TEXT)
+    assert "Latin" in str(description), f"the description reads {description}"
+    # The menu's key closes it only while its screen is the top one again.
+    driver.key("KeyI")
+    driver.absent("CharacterMenu")
+    assert game_mode(driver) == "Play", f"closing the menu left {game_mode(driver)}"
     driver.mode("Edit")
 
 

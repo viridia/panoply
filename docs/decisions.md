@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D177.**
+**Next: D178.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1529,3 +1529,9 @@ never reused.
   base also builds faster than a deep chain. Given up: a type placed with its first user, as
   `Writing` sits in scenery and `ItemModel` sat in actors, which scatters a concept as its users
   grow (PAN195). Reversing it means crates by implementation layer. (PAN150)
+- **D177** A screen may open over another, as the reader over the character menu: `GameScreen` is
+  the top one's, and when the top closes, the one below becomes the screen again, its focus back
+  where it was, rather than play. So reading a carried note leaves the player in the inventory.
+  Rejected: the reader replacing the menu, as the quit confirmation replaces the system menu, which
+  returns the player to play after every read. Reversing it means one screen at a time again,
+  `ScreenStack` gone. (PAN197)

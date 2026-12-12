@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN197** I opens the character menu on your inventory, where a carried note can be read.
 - **PAN156** The editor shows values (list rows, a picker's choice, summaries) lighter than buttons.
 - **PAN196** Actors, fixtures and walls can start out holding items, counted in an editor dialog.
 - **PAN150** Items have categories and stack sizes, and can be held and saved, though none shows.

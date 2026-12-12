@@ -264,7 +264,9 @@ pub fn end_conversation(world: &mut World) {
             talk.asked = false;
         }
     }
-    let now = world.get_resource::<GoalClock>().map_or(0., |clock| clock.0);
+    let now = world
+        .get_resource::<GoalClock>()
+        .map_or(0., |clock| clock.0);
     SpeechFloor::release(world, speaker, now);
     world.trigger(ConversationEnded { speaker });
 }

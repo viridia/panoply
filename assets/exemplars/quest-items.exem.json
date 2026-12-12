@@ -13,7 +13,8 @@
     "display_name": "Reward Offered",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Quest"
+        "category": "catalog/items.item_category.json#Quest",
+        "icon": "icons/items/note.png"
       }
     }
   },
@@ -22,7 +23,8 @@
     "display_name": "Note",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Quest"
+        "category": "catalog/items.item_category.json#Quest",
+        "icon": "icons/items/note.png"
       }
     }
   },
@@ -31,7 +33,13 @@
     "display_name": "Latin Writing",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Book"
+        "category": "catalog/items.item_category.json#Book",
+        "icon": "icons/items/note.png",
+        "description": "A page of Latin, copied out in a careful hand."
+      },
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "text": "# Lorem Ipsum\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
       }
     }
   }

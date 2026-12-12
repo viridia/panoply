@@ -148,7 +148,9 @@ fn nodes_set_their_fields_on_the_goals_default() {
         Some(Band::Social)
     );
     assert_eq!(
-        idle.lane.as_ref().and_then(|l| Lane::from_reflect(l.as_ref())),
+        idle.lane
+            .as_ref()
+            .and_then(|l| Lane::from_reflect(l.as_ref())),
         Some(Lane::Voice)
     );
     assert_eq!(
@@ -335,7 +337,11 @@ fn an_error_disables_only_its_aspect() {
             "Sequence [ Idle { lane: Voice } ]",
             "lane is only taken on a tree's root",
         ),
-        ("", "Idle { lane: Loud }", "lane must be a constant of type Lane"),
+        (
+            "",
+            "Idle { lane: Loud }",
+            "lane must be a constant of type Lane",
+        ),
         (
             "",
             "Idle { timeout: 1, timeout: 2 }",

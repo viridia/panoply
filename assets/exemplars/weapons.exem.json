@@ -4,7 +4,8 @@
     "display_name": "Axe",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "description": "Melee weapon"
       },
       "ItemModel": "props/weapons.glb#Axe",
       "EquipSlot": "weapon.R"
@@ -12,9 +13,12 @@
   },
   "Bow": {
     "kind": "Item",
+    "display_name": "Bow",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/bow.png",
+        "description": "Ranged weapon"
       },
       "ItemModel": "props/weapons.glb#RecurveBow",
       "EquipSlot": "weapon.L"
@@ -22,9 +26,12 @@
   },
   "Broadsword": {
     "kind": "Item",
+    "display_name": "Broadsword",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/sword.png",
+        "description": "Melee weapon"
       },
       "ItemModel": "props/weapons.glb#Broadsword",
       "EquipSlot": "weapon.R"
@@ -32,9 +39,12 @@
   },
   "Shortsword": {
     "kind": "Item",
+    "display_name": "Shortsword",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/sword.png",
+        "description": "Melee weapon"
       },
       "ItemModel": "props/weapons.glb#Shortsword",
       "EquipSlot": "weapon.R"
@@ -42,9 +52,12 @@
   },
   "Sabre": {
     "kind": "Item",
+    "display_name": "Sabre",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/sword.png",
+        "description": "Melee weapon"
       },
       "ItemModel": "props/weapons.glb#Sabre",
       "EquipSlot": "weapon.R"
@@ -52,9 +65,12 @@
   },
   "Cutlass": {
     "kind": "Item",
+    "display_name": "Cutlass",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/sword.png",
+        "description": "Melee weapon"
       },
       "ItemModel": "props/weapons.glb#Cutlass",
       "EquipSlot": "weapon.R"
@@ -62,9 +78,12 @@
   },
   "Dagger": {
     "kind": "Item",
+    "display_name": "Dagger",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/dagger.png",
+        "description": "A short-range melee weapon"
       },
       "ItemModel": "props/weapons.glb#Dagger",
       "EquipSlot": "weapon.R"
@@ -72,9 +91,11 @@
   },
   "Mace": {
     "kind": "Item",
+    "display_name": "Mace",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "description": "Melee weapon"
       },
       "ItemModel": "props/weapons.glb#Mace",
       "EquipSlot": "weapon.R"
@@ -82,9 +103,11 @@
   },
   "WarHammer": {
     "kind": "Item",
+    "display_name": "Warhammer",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "description": "Melee weapon"
       },
       "ItemModel": "props/weapons.glb#WarHammer",
       "EquipSlot": "weapon.R"
@@ -92,9 +115,12 @@
   },
   "KitchenKnife": {
     "kind": "Item",
+    "display_name": "Kitchen Knife",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/dagger.png",
+        "description": "An ordinary cooking implement"
       },
       "ItemModel": "props/weapons.glb#KitchenKnife",
       "EquipSlot": "weapon.R"
@@ -102,9 +128,11 @@
   },
   "StirringSpoon": {
     "kind": "Item",
+    "display_name": "Stirring Spoon",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "description": "An ordinary cooking implement"
       },
       "ItemModel": "props/weapons.glb#StirringSpoon",
       "EquipSlot": "weapon.R"
@@ -112,9 +140,11 @@
   },
   "StaffPlain": {
     "kind": "Item",
+    "display_name": "Staff",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "description": "A wooden staff"
       },
       "ItemModel": "props/weapons.glb#StaffPlain",
       "EquipSlot": "weapon.R"
@@ -122,6 +152,7 @@
   },
   "StaffOrbed": {
     "kind": "Item",
+    "display_name": "Staff",
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon"
@@ -132,9 +163,11 @@
   },
   "WandOrbRed": {
     "kind": "Item",
+    "display_name": "Staff",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/wand.png"
       },
       "ItemModel": "props/weapons.glb#WandOrbRed",
       "EquipSlot": "weapon.R"
@@ -145,7 +178,9 @@
     "display_name": "Pot-metal Sword",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/sword.png",
+        "description": "Barely qualifies as a sword"
       },
       "EquipSlot": "weapon.R"
     }
@@ -155,7 +190,8 @@
     "display_name": "Rusty Iron Sword",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/sword.png"
       },
       "EquipSlot": "weapon.R"
     }
@@ -180,6 +216,7 @@
   },
   "SmithingTongs": {
     "kind": "Item",
+    "display_name": "Smithing Tongs",
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon"
@@ -190,6 +227,7 @@
   },
   "PickAxe": {
     "kind": "Item",
+    "display_name": "Pick Axe",
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon"
@@ -200,6 +238,7 @@
   },
   "Rake": {
     "kind": "Item",
+    "display_name": "Rake",
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon"
@@ -210,9 +249,11 @@
   },
   "Hoe": {
     "kind": "Item",
+    "display_name": "Hoe",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "description": "Farming tool"
       },
       "ItemModel": "props/weapons.glb#Hoe",
       "EquipSlot": "weapon.L"
@@ -220,6 +261,7 @@
   },
   "Broom": {
     "kind": "Item",
+    "display_name": "Broom",
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon"
@@ -233,7 +275,8 @@
     "display_name": "Vorpal Blade",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/sword.png"
       },
       "ItemModel": "props/weapons.glb#Shortsword",
       "EquipSlot": "weapon.R"

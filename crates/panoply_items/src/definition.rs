@@ -4,10 +4,11 @@
 //! not the definition they share.
 
 use bevy::{platform::collections::HashMap, prelude::*};
-use panoply_exemplar::{SharedAspectConfig, CatalogServer, Exemplar, UpdateAspects};
+use panoply_exemplar::{CatalogServer, Exemplar, SharedAspectConfig, UpdateAspects};
 
 use crate::{
-    aspects::Stackable,
+    aspects::{Item, Stackable},
+    category::ItemCategory,
     stack::{has_state, settle_entry, spawn_entry, stack_limit, ContainedBy, ItemType, StackCount},
 };
 
@@ -25,6 +26,11 @@ impl ItemDefinition {
     /// The item exemplar's path, `file#Label`.
     pub fn path(&self) -> &str {
         &self.path
+    }
+
+    /// The item's exemplar, once its catalog has loaded.
+    pub fn exemplar(&self) -> Option<&Handle<Exemplar>> {
+        self.exemplar.as_ref()
     }
 }
 
@@ -100,6 +106,19 @@ pub(crate) fn resolve_definitions(
                     exemplar,
                     finish: DefinitionResolved,
                 });
+        }
+    }
+}
+
+/// Starts loading the category of each definition just given its `Item`, which the inventory groups
+/// it by. The catalog stays loaded once asked for.
+pub(crate) fn load_categories(
+    definitions: Query<&Item, (With<ItemDefinition>, Changed<Item>)>,
+    mut catalogs: CatalogServer,
+) {
+    for item in &definitions {
+        if !item.category.0.is_empty() {
+            catalogs.get::<ItemCategory>(&item.category.0);
         }
     }
 }
@@ -192,7 +211,10 @@ pub(crate) mod tests {
     /// Resolves `definition` from `exemplar` and settles its entries, as the systems do once the
     /// exemplar has loaded.
     pub(crate) fn resolve(world: &mut World, definition: Entity, exemplar: &Handle<Exemplar>) {
-        world.get_mut::<ItemDefinition>(definition).unwrap().exemplar = Some(exemplar.clone());
+        world
+            .get_mut::<ItemDefinition>(definition)
+            .unwrap()
+            .exemplar = Some(exemplar.clone());
         world.entity_mut(definition).remove::<ResolveDefinition>();
         UpdateAspects {
             exemplar: exemplar.clone(),

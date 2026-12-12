@@ -373,7 +373,11 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
                         let lacks = "priorities, which this host lacks";
                         (self.host.goal_priority, &mut node.priority, lacks)
                     } else {
-                        (self.host.goal_lane, &mut node.lane, "lanes, which this host lacks")
+                        (
+                            self.host.goal_lane,
+                            &mut node.lane,
+                            "lanes, which this host lacks",
+                        )
                     };
                     let Some(info) = info else {
                         return Err(CompilationError::Unsupported(field.location, lacks));

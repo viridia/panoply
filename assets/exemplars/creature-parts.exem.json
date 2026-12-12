@@ -16,7 +16,8 @@
     "display_name": "Ruined Wolf Pelt",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Ingredient"
+        "category": "catalog/items.item_category.json#Ingredient",
+        "icon": "icons/items/scraps.png"
       },
       "Stackable": {
         "max": 5
@@ -28,7 +29,8 @@
     "display_name": "Animal Tooth",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Ingredient"
+        "category": "catalog/items.item_category.json#Ingredient",
+        "icon": "icons/items/tooth.png"
       },
       "Stackable": {
         "max": 5

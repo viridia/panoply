@@ -7,6 +7,7 @@ use panoply_core::{
 use panoply_exemplar::{
     CatalogServer, Exemplar, InstanceAspects, ScriptComponentAppExt, UpdateAspects,
 };
+use panoply_items::StartingContents;
 use panoply_saga::SagaHostBuilder;
 use panoply_scenery::CutawaySystems;
 
@@ -25,6 +26,7 @@ mod actor_route;
 mod actor_slots;
 mod actor_travel;
 mod actor_wield;
+mod character_menu;
 mod health;
 mod portrait;
 mod portrait_frame;
@@ -51,6 +53,9 @@ pub use actor_travel::{
     faces, heading_toward, rounded, ActionFailed, ActionFinished, TravelTo, TurnTo, FACING_DISTANCE,
 };
 pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
+pub use character_menu::{
+    CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleInventory,
+};
 pub use health::{Health, HealthMax, HealthState};
 pub use portrait::{
     ActorPortrait, PortraitCopy, PortraitFraming, PortraitImage, PortraitLight, PortraitReady,
@@ -251,6 +256,7 @@ impl Plugin for ActorsPlugin {
             portrait_frame::PortraitFramePlugin,
             portrait_trial::PortraitTrialPlugin,
             target::TargetPlugin,
+            character_menu::CharacterMenuPlugin,
         ));
         script_player::add_script_player(app);
         app.register_type::<Talk>();
@@ -264,12 +270,21 @@ impl Plugin for ActorsPlugin {
     }
 }
 
-/// TODO(X46): a new game places the player. Until then, the player's actor drops from 2 m over
-/// the playground's ground level, near a table on a floor at 0, and the camera follows it.
+/// TODO(X46): a new game places the player and fills their inventory. Until then, the player's
+/// actor drops from 2 m over the playground's ground level, near a table on a floor at 0, carrying
+/// `PLAYER_CARRIES`, and the camera follows it.
 const PLAYER_EXEMPLAR: &str = "exemplars/characters.exem.json#Farmer1";
 const PLAYER_REALM: &str = "playground";
 const PLAYER_POSITION: Vec3 = Vec3::new(37.0, 2.0, 47.0);
 const PLAYER_WIELDS: &str = "exemplars/weapons.exem.json#Broadsword";
+/// What the player carries: a stack, a few categories, and a note to read.
+const PLAYER_CARRIES: &[(&str, u32)] = &[
+    ("exemplars/items.exem.json#Drachma", 25),
+    ("exemplars/items.exem.json#Linen", 3),
+    ("exemplars/weapons.exem.json#Dagger", 1),
+    ("exemplars/books.exem.json#FTP1", 1),
+    ("exemplars/quest-items.exem.json#LoremIpsum", 1),
+];
 
 fn spawn_player(
     mut commands: Commands,
@@ -296,9 +311,15 @@ fn spawn_player(
         },
         PlayerActor,
         ActorIntent::default(),
-        InstanceAspects(vec![std::sync::Arc::new(WieldedItems(vec![
-            PLAYER_WIELDS.to_owned()
-        ]))]),
+        InstanceAspects(vec![
+            std::sync::Arc::new(WieldedItems(vec![PLAYER_WIELDS.to_owned()])),
+            std::sync::Arc::new(StartingContents(
+                PLAYER_CARRIES
+                    .iter()
+                    .map(|&(path, count)| (path.to_owned(), count))
+                    .collect(),
+            )),
+        ]),
         ActorRebuildAspects,
         Transform::from_translation(PLAYER_POSITION),
         Visibility::default(),

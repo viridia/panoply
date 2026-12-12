@@ -438,7 +438,10 @@ mod tests {
         let mut entity = world.spawn_empty();
         aspect.attach(&mut entity);
         assert!(scripted::contains(&entity, KEY, false));
-        assert!(!scripted::contains(&entity, KEY, true), "attach inserts config only");
+        assert!(
+            !scripted::contains(&entity, KEY, true),
+            "attach inserts config only"
+        );
         aspect.attach_state(&mut entity);
         let entity = entity.id();
         assert!(enabled(&world, entity));

@@ -63,7 +63,10 @@ fn world() -> World {
 fn exemplar(world: &mut World, aspects: Vec<Arc<dyn Aspect>>) -> Handle<Exemplar> {
     world
         .resource_mut::<Assets<Exemplar>>()
-        .add(Exemplar(Arc::new(ExemplarData::new(InstanceKind::Item, aspects))))
+        .add(Exemplar(Arc::new(ExemplarData::new(
+            InstanceKind::Item,
+            aspects,
+        ))))
 }
 
 /// The definition of `path`, resolved from an exemplar of `aspects`.
@@ -184,7 +187,11 @@ fn an_entry_reads_config_through_its_definition() {
         .unwrap()
         .apply(&mut world);
     assert_eq!(lit(&world, entries[0]), Some(true));
-    assert_eq!(lit(&world, entries[1]), Some(false), "each entry has its own state");
+    assert_eq!(
+        lit(&world, entries[1]),
+        Some(false),
+        "each entry has its own state"
+    );
     assert!(!offered(&world, entries[0]).unwrap());
 }
 
@@ -257,7 +264,10 @@ fn contents_save_and_restore() {
     let saved = save_contents(&world, pack, &mut table).unwrap();
     assert_eq!(saved.len(), 3);
     assert_eq!(table.get(saved[0].item_type), Some(COIN));
-    assert!(saved[1].extras.state.is_empty(), "authored state is not saved");
+    assert!(
+        saved[1].extras.state.is_empty(),
+        "authored state is not saved"
+    );
     assert!(saved[2].extras.state.contains_key(LANTERN_KEY));
     // An array of two, a fixint and a 16-bit 340.
     let size = rmp_serde::to_vec(&saved[0]).unwrap().len();
@@ -269,7 +279,10 @@ fn contents_save_and_restore() {
     restore_contents(&mut world, other, &read, &table);
     assert_eq!(counts(&world, other, coin), [340]);
     let lanterns = entries_of(&world, other, lantern);
-    assert_eq!(lanterns.iter().map(|&e| lit(&world, e)).collect::<Vec<_>>(), [Some(false), Some(true)]);
+    assert_eq!(
+        lanterns.iter().map(|&e| lit(&world, e)).collect::<Vec<_>>(),
+        [Some(false), Some(true)]
+    );
 }
 
 /// Contents restored before their definition resolves get their saved state as it does.
@@ -333,7 +346,10 @@ fn starting_contents_wait_for_their_items() {
     let chest = chest_of(&mut world, 3);
     starting::fill_starting_contents(&mut world);
     let coin = world.resource::<ItemDefinitions>().get(COIN).unwrap();
-    assert!(world.get::<Contents>(chest).is_none(), "the coin has not resolved");
+    assert!(
+        world.get::<Contents>(chest).is_none(),
+        "the coin has not resolved"
+    );
     assert!(world.entity(chest).contains::<starting::FillContents>());
 
     let exemplar = exemplar(&mut world, vec![Arc::new(Stackable { max: 20 })]);
@@ -351,19 +367,24 @@ fn changed_starting_contents_replace_what_the_container_held() {
     remove_items(&mut world, chest, coin, 2);
 
     // The same contents reattached, as any edit to the chest's aspects does: play's changes stay.
-    world
-        .entity_mut(chest)
-        .insert((StartingContents([(COIN.to_string(), 5)].into()), starting::FillContents));
+    world.entity_mut(chest).insert((
+        StartingContents([(COIN.to_string(), 5)].into()),
+        starting::FillContents,
+    ));
     starting::fill_starting_contents(&mut world);
     assert_eq!(counts(&world, chest, coin), [3]);
 
-    world
-        .entity_mut(chest)
-        .insert((StartingContents([(COIN.to_string(), 8)].into()), starting::FillContents));
+    world.entity_mut(chest).insert((
+        StartingContents([(COIN.to_string(), 8)].into()),
+        starting::FillContents,
+    ));
     starting::fill_starting_contents(&mut world);
     assert_eq!(counts(&world, chest, coin), [8]);
 
-    world.entity_mut(chest).remove::<StartingContents>().insert(starting::FillContents);
+    world
+        .entity_mut(chest)
+        .remove::<StartingContents>()
+        .insert(starting::FillContents);
     starting::fill_starting_contents(&mut world);
     assert!(counts(&world, chest, coin).is_empty());
 }

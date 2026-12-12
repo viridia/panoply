@@ -246,7 +246,10 @@ calls for work becomes an issue in [issues.md](issues.md).
   `blender-mcp` servers, Preview open and 7 of 8 GB of swap in use, though no process showed
   sustained CPU. Killing the servers and restarting VS Code put the same code back on the morning's
   rows within 0.1 ms. An even rise across every stop is cleaned up after and run again before it is
-  laid on the change.
+  laid on the change. The next morning (PAN197) every stop was again 0.5 to 0.7 ms up, and HEAD
+  without the chunk measured the same; resetting a browser tab running faery took 0.15 ms off, while
+  closing idle Claude sessions with their `blender-mcp` servers, restarting VS Code, and quitting
+  Zed, Discord and Inkscape took nothing: those servers were not the cause (I144).
 - Bevy's transform gizmo, at Bevy a35f1b5 (PAN92, 2026-11-25; `bevy_gizmos/src/transform_gizmo.rs`,
   `bevy_gizmos_render/src/transform_gizmo_render.rs`): opt-in (`TransformGizmoPlugin`); its render
   plugin comes with `GizmoRenderPlugin` when PBR is there. One entity at a time carries

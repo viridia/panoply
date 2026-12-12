@@ -22,8 +22,8 @@ use bevy::{
     },
     input_focus::AutoFocus,
     prelude::*,
-    text::{EditableText, FontStyle, Placeholder},
     reflect::ParsedPath,
+    text::{EditableText, FontStyle, Placeholder},
     ui_widgets::{
         Activate, ControlOrientation, NumericValue, RequestClose, ScrollArea, ValueChange,
     },
@@ -108,10 +108,16 @@ pub(crate) fn open_contents_dialog(
         if exemplar.0.is_abstract {
             continue;
         }
-        let shown = exemplar.0.display_name.clone().unwrap_or_else(|| name.clone());
+        let shown = exemplar
+            .0
+            .display_name
+            .clone()
+            .unwrap_or_else(|| name.clone());
         let heading = Exemplar::find_aspect::<Item>(&exemplars, id)
-            .and_then(|item| category(&server, &categories, &item.category.0))
-            .unwrap_or((i32::MAX, "No category".to_string()));
+            .and_then(|item| ItemCategory::at(&server, &categories, &item.category.0))
+            .map_or((i32::MAX, "No category".to_string()), |category| {
+                (category.order, category.name.clone())
+            });
         groups
             .entry(heading)
             .or_default()
@@ -125,25 +131,18 @@ pub(crate) fn open_contents_dialog(
         })
         .collect();
     let rows: Box<dyn SceneList> = Box::new(rows);
-    commands
-        .spawn_scene(dialog(rows))
-        .insert((Name::new("ContentsDialog"), ContentsDialog { root, path, had }));
-}
-
-/// The order and name of the category at `path`, if it has loaded.
-fn category(
-    server: &AssetServer,
-    categories: &Assets<ItemCategory>,
-    path: &str,
-) -> Option<(i32, String)> {
-    categories.iter().find_map(|(id, category)| {
-        let found = server.get_path(id)?;
-        (found.to_string() == path).then(|| (category.order, category.name.clone()))
-    })
+    commands.spawn_scene(dialog(rows)).insert((
+        Name::new("ContentsDialog"),
+        ContentsDialog { root, path, had },
+    ));
 }
 
 /// A category's heading, then a count row per item in it.
-fn group_rows(heading: String, items: &CategoryItems, had: &StartingContents) -> Box<dyn SceneList> {
+fn group_rows(
+    heading: String,
+    items: &CategoryItems,
+    had: &StartingContents,
+) -> Box<dyn SceneList> {
     let rows: Vec<Box<dyn SceneList>> = items
         .iter()
         .map(|(shown, name, path)| {
@@ -226,7 +225,10 @@ fn show_counts(
     }
     for (group, CategoryGroup(name)) in &groups {
         let mut held = 0;
-        for row in children.iter_descendants(group).filter(|e| rows.contains(*e)) {
+        for row in children
+            .iter_descendants(group)
+            .filter(|e| rows.contains(*e))
+        {
             let count = children
                 .iter_descendants(row)
                 .find_map(|e| counts.get(e).ok())
@@ -480,11 +482,19 @@ mod tests {
     #[test]
     fn counts_replace_the_listed_items_and_keep_the_rest() {
         let had = StartingContents(
-            [(COIN.to_string(), 4), (SWORD.to_string(), 1), (LOST.to_string(), 2)].into(),
+            [
+                (COIN.to_string(), 4),
+                (SWORD.to_string(), 1),
+                (LOST.to_string(), 2),
+            ]
+            .into(),
         );
         let listed = [(COIN.to_string(), 9), (SWORD.to_string(), 0)].into_iter();
         let counted = counted_contents(&had, listed);
-        assert_eq!(counted, [(COIN.to_string(), 9), (LOST.to_string(), 2)].into());
+        assert_eq!(
+            counted,
+            [(COIN.to_string(), 9), (LOST.to_string(), 2)].into()
+        );
     }
 
     #[test]

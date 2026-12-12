@@ -4912,6 +4912,7 @@ dependencies = [
  "futures-lite",
  "panoply_core",
  "panoply_exemplar",
+ "panoply_game_ui",
  "panoply_items",
  "panoply_nav",
  "panoply_precinct",

@@ -63,7 +63,9 @@ impl SpeechFloor {
         let waiting = std::mem::take(&mut floor.waiting);
         for actor in waiting {
             if let Ok(mut actor) = world.get_entity_mut(actor) {
-                let wake = actor.get::<GoalWake>().map_or(free_at, |wake| wake.0.min(free_at));
+                let wake = actor
+                    .get::<GoalWake>()
+                    .map_or(free_at, |wake| wake.0.min(free_at));
                 actor.insert(GoalWake(wake));
             }
         }
@@ -82,7 +84,9 @@ impl SpeechFloor {
 /// Says the next line of the remark the floor is finishing once the one shown ends, and after the
 /// last gives the floor up and quiets the speaker's voice, as its `Speak` would have.
 pub(crate) fn finish_remarks(world: &mut World) {
-    let now = world.get_resource::<GoalClock>().map_or(0., |clock| clock.0);
+    let now = world
+        .get_resource::<GoalClock>()
+        .map_or(0., |clock| clock.0);
     let Some(floor) = world.get_resource::<SpeechFloor>() else {
         return;
     };
@@ -147,12 +151,19 @@ fn remark_lines(
     line: &str,
 ) -> Result<Option<Vec<String>>, String> {
     let Some((path, id)) = split_line(line) else {
-        return Err(format!("{line:?} names no remark, as `dialogue/x.dialogue.md#Entry/id`"));
+        return Err(format!(
+            "{line:?} names no remark, as `dialogue/x.dialogue.md#Entry/id`"
+        ));
     };
-    let entry = match cx.world.get::<SpeakState>(node).and_then(|s| s.entry.clone()) {
+    let entry = match cx
+        .world
+        .get::<SpeakState>(node)
+        .and_then(|s| s.entry.clone())
+    {
         Some(entry) => entry,
         None => {
-            let entry: Handle<DialogueSet> = cx.world.resource::<AssetServer>().load(path.to_owned());
+            let entry: Handle<DialogueSet> =
+                cx.world.resource::<AssetServer>().load(path.to_owned());
             if let Some(mut state) = cx.world.get_mut::<SpeakState>(node) {
                 state.entry = Some(entry.clone());
             }
@@ -165,7 +176,11 @@ fn remark_lines(
             None => Err(format!("{path} has no remark {id}")),
         };
     }
-    let failed = cx.world.resource::<AssetServer>().load_state(&entry).is_failed();
+    let failed = cx
+        .world
+        .resource::<AssetServer>()
+        .load_state(&entry)
+        .is_failed();
     if failed {
         Err(format!("{path} did not load"))
     } else {
@@ -271,7 +286,11 @@ impl Goal for Speak {
         let Some(speaker) = state.speaker else {
             return;
         };
-        if world.get_resource::<SpeechFloor>().map(|floor| floor.holder) != Some(Some(speaker)) {
+        if world
+            .get_resource::<SpeechFloor>()
+            .map(|floor| floor.holder)
+            != Some(Some(speaker))
+        {
             return;
         }
         let rest: Vec<String> = world
@@ -280,7 +299,14 @@ impl Goal for Speak {
             .zip(state.entry.as_ref())
             .and_then(|(id, entry)| {
                 let set = world.resource::<Assets<DialogueSet>>().get(entry)?;
-                Some(set.remark(&id)?.lines.iter().skip(state.line + 1).cloned().collect())
+                Some(
+                    set.remark(&id)?
+                        .lines
+                        .iter()
+                        .skip(state.line + 1)
+                        .cloned()
+                        .collect(),
+                )
             })
             .unwrap_or_default();
         // The voice is quiet from now until the cooldown after the floor's last line, since its
@@ -321,17 +347,21 @@ pub(crate) fn show_remark(
     let Some(floor) = floor.filter(|floor| floor.is_changed()) else {
         return;
     };
-    let line = floor.line.as_ref().zip(floor.holder).map(|(text, speaker)| {
-        let speaker = actors
-            .get(speaker)
-            .ok()
-            .and_then(|actor| Exemplar::display_name_of(&exemplars, &actor.exemplar))
-            .unwrap_or_default();
-        SpokenLine {
-            speaker,
-            text: text.clone(),
-        }
-    });
+    let line = floor
+        .line
+        .as_ref()
+        .zip(floor.holder)
+        .map(|(text, speaker)| {
+            let speaker = actors
+                .get(speaker)
+                .ok()
+                .and_then(|actor| Exemplar::display_name_of(&exemplars, &actor.exemplar))
+                .unwrap_or_default();
+            SpokenLine {
+                speaker,
+                text: text.clone(),
+            }
+        });
     for mut card in &mut cards {
         if card.line != line {
             card.line = line.clone();
@@ -367,18 +397,21 @@ mod tests {
         .add_sub_state::<GameScreen>();
         app.finish();
         app.world_mut().run_schedule(StateTransition);
-        let entry = app.world_mut().resource_mut::<Assets<DialogueSet>>().add(DialogueSet {
-            key: "t.dialogue#R".into(),
-            intros: Vec::new(),
-            states: Vec::new(),
-            remarks: vec![Remark {
-                key: "t.dialogue#R/hi".into(),
-                id: "hi".into(),
-                lines: vec!["Hi there.".into(), "Nice day.".into()],
-                topic: None,
-                note: None,
-            }],
-        });
+        let entry = app
+            .world_mut()
+            .resource_mut::<Assets<DialogueSet>>()
+            .add(DialogueSet {
+                key: "t.dialogue#R".into(),
+                intros: Vec::new(),
+                states: Vec::new(),
+                remarks: vec![Remark {
+                    key: "t.dialogue#R/hi".into(),
+                    id: "hi".into(),
+                    lines: vec!["Hi there.".into(), "Nice day.".into()],
+                    topic: None,
+                    note: None,
+                }],
+            });
         let actor = app.world_mut().spawn_empty().id();
         (app, actor, entry)
     }
@@ -456,7 +489,11 @@ mod tests {
         assert_eq!(floor(&app).line, None, "the remark still shows");
         advance(&mut app, 2.);
         assert!(app.world().get::<SpeakState>(node).unwrap().done);
-        assert_eq!(floor(&app).holder, Some(other), "the remark took the floor back");
+        assert_eq!(
+            floor(&app).holder,
+            Some(other),
+            "the remark took the floor back"
+        );
     }
 
     #[test]
@@ -477,4 +514,3 @@ mod tests {
         assert_eq!(floor(&app).line.as_deref(), Some("Hi there."));
     }
 }
-

@@ -315,17 +315,26 @@ fn a_read_through_supplies_what_the_entity_lacks() {
     let definition = definition.id();
     let mut entry = world.spawn(Through(definition));
     let lit: Vec<Box<dyn Reflect>> = vec![Box::new(false)];
-    scripted::insert(&mut entry, ScriptedFields::new(decl.clone(), true, lit).unwrap());
+    scripted::insert(
+        &mut entry,
+        ScriptedFields::new(decl.clone(), true, lit).unwrap(),
+    );
     let entry = entry.id();
     let light = interaction(&decl, "light");
     let when = light.field("when").unwrap();
 
     assert!(
-        module.run_formula::<bool>(&world, &host, entry, when).is_err(),
+        module
+            .run_formula::<bool>(&world, &host, entry, when)
+            .is_err(),
         "without a read-through, the entry has no config"
     );
     host.set_read_through(|world, entity| world.get::<Through>(entity).map(|through| through.0));
-    assert!(module.run_formula::<bool>(&world, &host, entry, when).unwrap());
+    assert!(
+        module
+            .run_formula::<bool>(&world, &host, entry, when)
+            .unwrap()
+    );
 
     module
         .run_effect(&world, &host, entry, light.field("perform").unwrap())
@@ -338,7 +347,11 @@ fn a_read_through_supplies_what_the_entity_lacks() {
     );
     let (_, state) = scripted::get(&world, definition, &decl.key, true);
     assert!(state.is_none(), "the write stays on the entry");
-    assert!(!module.run_formula::<bool>(&world, &host, entry, when).unwrap());
+    assert!(
+        !module
+            .run_formula::<bool>(&world, &host, entry, when)
+            .unwrap()
+    );
 }
 
 #[test]

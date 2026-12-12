@@ -16,13 +16,13 @@ mod starting;
 mod tests;
 
 pub use aspects::{EquipSlot, Item, ItemModel, ItemSound, Stackable};
-pub use starting::StartingContents;
 pub use category::ItemCategory;
 pub use definition::{item_definition, ItemDefinition, ItemDefinitions};
 pub use save::{restore_contents, save_contents, EntryExtras, ItemTypeTable, SavedEntry};
 pub use stack::{
     add_items, entries_of, remove_items, stack_limit, ContainedBy, Contents, ItemType, StackCount,
 };
+pub use starting::StartingContents;
 
 pub struct ItemsPlugin;
 
@@ -50,6 +50,7 @@ impl Plugin for ItemsPlugin {
                     starting::fill_starting_contents,
                     definition::resolve_definitions,
                     definition::settle_resolved_definitions,
+                    definition::load_categories,
                 )
                     .chain(),
             );

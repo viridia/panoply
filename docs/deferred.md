@@ -124,8 +124,10 @@ dropped, not deferred. Numbers are never reused.
   offer both close and lock, but nothing in the game calls for locking one), so E performs the one
   enabled. *Gate:* content with an object that has two interactions enabled at once.
 - **X46** The player's start: a new game offers four avatars (a limited customization), then an
-  opening cut scene places the chosen one at the start. Until then `spawn_player` drops a fixed
-  avatar into the playground. Not a precinct actor (D47). *Gate:* PAN199 has landed.
+  opening cut scene places the chosen one at the start and fills their inventory, as faery's story
+  and debug scenes did. Until then `spawn_player` drops a fixed avatar into the playground carrying
+  `PLAYER_CARRIES`. Not a precinct actor (D47). *Gate:* PAN199 has landed, and PAN120b's commands
+  that give items.
 - **X48** One property editor for Panoply and arbor_day, in a crate both use. PAN28 forks
   arbor_day's instead, so each grows without satisfying the other. *Gate:* both have settled, or the
   same fix has to be made in both.

@@ -2,12 +2,16 @@
 //! item's definition and read by its entries through it.
 
 use bevy::{annotations::DisplayName, prelude::*};
-use panoply_exemplar::{annotations::AspectIcon, *};
+use panoply_exemplar::{
+    annotations::{AspectIcon, Multiline},
+    *,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::category::ItemCategory;
 
-/// What every item has: the category the inventory lists it under, and its icon there.
+/// What every item has: the category the inventory lists it under, its icon there, and what the
+/// inventory says of it.
 #[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
 #[reflect(Aspect, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/package-open.png"))]
@@ -18,6 +22,11 @@ pub struct Item {
     /// The icon's path from the assets folder.
     #[reflect(@DisplayName("Icon"))]
     pub icon: String,
+    /// Shown in the inventory while the item's row is pointed at or has focus. Left out of a file
+    /// when empty.
+    #[reflect(@DisplayName("Description"), @Multiline)]
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub description: String,
 }
 
 impl NativeAspect for Item {

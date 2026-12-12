@@ -17,10 +17,7 @@ use panoply_core::{GameScreen, CARVED_FONT};
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    styles::{modal, BARRIER_COLOR},
-    CloseDialogExt, ScreenDialog,
-};
+use crate::{styles::modal, CloseDialogExt, DialogStart, ScreenDialog};
 
 /// How a writing is shown: the face it is lettered on.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Reflect, Serialize, Deserialize)]
@@ -194,12 +191,12 @@ fn reader(look: &'static CarvedLook, blocks: Vec<Block>, scale: f32) -> impl Sce
         .map(|block| carved(look, block, &offsets))
         .collect();
     bsn! {
-        @modal(BARRIER_COLOR)
+        @modal()
         #Reader
         ScreenDialog({GameScreen::Reader})
         on(close_requested)
         Children [
-            // Focusable, having nothing else to focus, so that Escape reaches the dialog.
+            // Focus starts here, having nowhere else, so that Escape reaches the dialog.
             Node {
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Stretch,
@@ -210,6 +207,7 @@ fn reader(look: &'static CarvedLook, blocks: Vec<Block>, scale: f32) -> impl Sce
             }
             ImageNode { image: frame }
             Focusable
+            DialogStart
             Children [
                 // Centred on the face by its auto margins, which, unlike centring by the frame,
                 // fall to zero when the text is taller than the face, so the title stays in view

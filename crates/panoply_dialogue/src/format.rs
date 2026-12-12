@@ -210,7 +210,9 @@ impl Reader<'_> {
                     let (at, captions) = quote.take().expect("a quote open");
                     let caption = captions.join(" ");
                     match state.as_deref() {
-                        _ if self.in_remarks() => self.error(at, "An entry of remarks has no options"),
+                        _ if self.in_remarks() => {
+                            self.error(at, "An entry of remarks has no options")
+                        }
                         None => self.error(at, "An option outside a state"),
                         Some(INTRO) => self.error(at, "An intro has no caption"),
                         Some(_) if caption.is_empty() => self.error(at, "An option has no caption"),
@@ -615,7 +617,11 @@ fn check(sets: &[ParsedSet]) -> Vec<(usize, Problem)> {
         for remark in &set.remarks {
             let id = remark.id.as_deref().unwrap_or_default();
             if !ids.insert(id) {
-                problem(remark.offset, format!("Another remark has the id {id}"), true);
+                problem(
+                    remark.offset,
+                    format!("Another remark has the id {id}"),
+                    true,
+                );
             }
             if remark.reply.is_empty() {
                 problem(remark.offset, format!("The remark {id} has no line"), true);
@@ -933,7 +939,10 @@ I'd like to keep it that way.
         assert_eq!(festival.note.as_deref(), Some("the bumbee faire"));
         assert_eq!(
             peaceful.reply,
-            ["This is a peaceful town.", "I\u{2019}d like to keep it that way."]
+            [
+                "This is a peaceful town.",
+                "I\u{2019}d like to keep it that way."
+            ]
         );
     }
 
@@ -941,10 +950,19 @@ I'd like to keep it that way.
     fn mistakes_in_remarks_are_errors() {
         let head = "# R {#R}\n\n```\nremarks\n```\n\n";
         let cases = [
-            ("## a\n\nHi.\n\n## a\n\nHo.\n", "11:1 Another remark has the id a"),
+            (
+                "## a\n\nHi.\n\n## a\n\nHo.\n",
+                "11:1 Another remark has the id a",
+            ),
             ("## a\n\n## b\n\nHo.\n", "7:1 The remark a has no line"),
-            ("## a\n\nHi.\n\n> Ho.\n", "11:1 An entry of remarks has no options"),
-            ("## a\n\n```\nnext: b\n```\n\nHi.\n", "10:1 Not a property of a remark: next"),
+            (
+                "## a\n\nHi.\n\n> Ho.\n",
+                "11:1 An entry of remarks has no options",
+            ),
+            (
+                "## a\n\n```\nnext: b\n```\n\nHi.\n",
+                "10:1 Not a property of a remark: next",
+            ),
             ("## @a\n", "7:1 A remark's id cannot begin with @: @a"),
             ("Hi.\n", "7:1 A line outside an option"),
         ];
