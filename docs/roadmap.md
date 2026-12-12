@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN204.**
+**Next: PAN205.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -401,8 +401,18 @@ set an edit is one of (`EditKind`).
   exemplar and whose aspects are its overrides, after which the instance names the new exemplar and
   its overrides are cleared, as one undoable edit (Unreal's Blueprint from selection, Unity's prefab
   variant). Until then, `precinct.py show --label` prints an instance's overrides as catalog JSON.
-  Catalogs mode's New… and Clone… (`TODO(PAN28g)` in `catalogs_panel.rs`) add catalog entries the
-  same way.
+  Catalogs mode's New… and Clone… (`TODO(PAN28g)` in `catalogs_panel.rs`) add catalog entries and
+  item exemplars the same way.
+- **PAN204 Asset file fields.** A field naming a file under `assets/` (an item's or category's icon,
+  a category's sound, `ItemSound`, a particle effect's texture, a floor's, a nav point's icon) is a
+  plain `String`, so nothing chooses one and a misspelled path goes unseen; `asset_xref.py` checks
+  none of these. Per D45, a newtype: `AssetFile<K>`, serialized as its path, whose kind `K` names
+  the folders and extensions it lists, as `EntryRef<T>` names its entries' type. Its row keeps the
+  text and adds a button opening a chooser of the kind's files by folder, as the model picker groups
+  glTFs, an image kind's rows with thumbnails; a path that does not resolve shows on the row as an
+  error. faery's `ResourceKey` (`ResourceKeyEditor.tsx` in `../faery/packages/editor/src/`
+  `reflex-ui-faery/`) is the precedent. `asset_xref.py` checks the converted fields. Settled in the
+  chunk: what a scripted aspect's field declares to be one.
 - **PAN152 Editor fixes.** Small fixes found in use, each proved by `cargo test` or the editor plan
   of its area; split by letter if it runs long.
   - Removing an aspect checks again the formulas of its exemplar and those extending it:
@@ -898,12 +908,6 @@ their design.
   Inventories) becomes `StartingContents` on the instances Panoply has of them, so the playground's
   chests and Holm's townsfolk hold their items. Settled in the chunk: whether a script writes them
   into the precincts or the author enters them in the editor's dialog.
-- **PAN201 Item exemplars in the editor.** An item exemplar is placed nowhere, so no editor mode
-  selects one, and its aspects (`Item`'s name, category, icon and description, `Stackable`, a
-  `Writing`) are edited only in JSON. Catalogs mode lists them as a kind beside the catalog entries,
-  their aspects in the property editor as an instance's are, saved into their files as exemplars are
-  (D73). Settled in the chunk: whether the list shows every exemplar with `Item`, or the files under
-  `exemplars/` holding items.
 - **PAN106 Containers.** *Needs:* PAN71, PAN125. What a container holds. An open chest shows its
   contents on an inventory screen whose style its container type names (`chest` and `stone` in
   `assets/modals/containers/`), with the container's name and its item list placed where the art

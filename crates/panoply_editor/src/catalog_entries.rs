@@ -2,7 +2,10 @@
 //! listed as its exemplars are; in catalogs mode, the entries of the kind chosen there
 //! (`catalogs_panel`). The chosen entry's fields show in the property editor, and a field naming an
 //! entry, an [`EntryRef`], is chosen from its kind's entries. A kind is added with
-//! [`EditCatalogEntryAppExt::edit_catalog_entry`]; nothing else here names a kind.
+//! [`EditCatalogEntryAppExt::edit_catalog_entry`]; nothing else here names a kind. Catalogs mode
+//! also lists the exemplars of a kind no editor mode places, added with
+//! [`EditCatalogEntryAppExt::edit_exemplar_kind`], which `exemplar_list` lists and
+//! `scenery_properties` inspects.
 
 use std::{any::TypeId, marker::PhantomData, sync::Arc};
 
@@ -14,7 +17,8 @@ use bevy::{
     reflect::{CreateTypeData, TypeInfo},
     settings::{ReflectSettingsGroup, SaveSettingsDeferred, SettingsGroup},
 };
-use panoply_exemplar::{CatalogEntry, EntryCatalog, EntryRef};
+use panoply_exemplar::{CatalogEntry, EntryCatalog, EntryRef, InstanceKind};
+use panoply_items::ItemCategory;
 use panoply_particles::ParticleEffect;
 use panoply_scenery::{FloorSurface, TerrainEffect};
 
@@ -34,17 +38,23 @@ impl Plugin for CatalogEntriesPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Update, save_entry_choice)
             .edit_catalog_entry::<FloorSurface>()
+            .edit_exemplar_kind(InstanceKind::Item)
+            .edit_catalog_entry::<ItemCategory>()
             .edit_catalog_entry::<ParticleEffect>()
             .edit_catalog_entry::<TerrainEffect>();
     }
 }
 
-/// Adds a kind of catalog entry to the editor.
+/// Adds a kind of catalog entry, or of exemplar, to the editor.
 pub trait EditCatalogEntryAppExt {
     /// Lists `T`'s entries for the tool that places them (`placed_entry`) and in catalogs mode,
     /// shows the chosen one in the property editor, saves its files, and lets a field naming one
     /// choose it from a list.
     fn edit_catalog_entry<T: CatalogEntry>(&mut self) -> &mut Self;
+
+    /// Lists the exemplars of `kind` in catalogs mode, captioned with the kind's name, for a kind
+    /// no scenery tool places.
+    fn edit_exemplar_kind(&mut self, kind: InstanceKind) -> &mut Self;
 }
 
 impl EditCatalogEntryAppExt for App {
@@ -53,7 +63,7 @@ impl EditCatalogEntryAppExt for App {
         self.world_mut()
             .resource_mut::<CatalogKinds>()
             .0
-            .push((TypeId::of::<T>(), kind_caption::<T>()));
+            .push((CatalogKind::Entries(TypeId::of::<T>()), kind_caption::<T>()));
         self.register_type::<EntryRoot<T>>()
             .register_type::<EntryRef<T>>()
             .register_type_data::<EntryRef<T>, ReflectEntryRef>()
@@ -66,12 +76,30 @@ impl EditCatalogEntryAppExt for App {
                     .before(read_inspected_values),
             )
     }
+
+    fn edit_exemplar_kind(&mut self, kind: InstanceKind) -> &mut Self {
+        self.init_resource::<CatalogKinds>();
+        self.world_mut()
+            .resource_mut::<CatalogKinds>()
+            .0
+            .push((CatalogKind::Exemplars(kind), kind.name().to_string()));
+        self
+    }
 }
 
-/// The kinds of catalog entry, in the order added, each with its caption, its type's
-/// `DisplayName`.
+/// What a kind in catalogs mode lists.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum CatalogKind {
+    /// The catalog entries of one type.
+    Entries(TypeId),
+    /// The exemplars of one kind.
+    Exemplars(InstanceKind),
+}
+
+/// The kinds catalogs mode lists, in the order added, each with its caption: an entry type's
+/// `DisplayName`, or an exemplar kind's name.
 #[derive(Resource, Default)]
-pub(crate) struct CatalogKinds(pub(crate) Vec<(TypeId, String)>);
+pub(crate) struct CatalogKinds(pub(crate) Vec<(CatalogKind, String)>);
 
 /// What is chosen in catalogs mode, saved between runs: the kind, by its caption, and each kind's
 /// entry, by its name in the list.
@@ -85,7 +113,7 @@ pub struct CatalogChoices {
 
 impl CatalogChoices {
     /// The kind chosen, or the first while none is.
-    pub(crate) fn kind<'a>(&self, kinds: &'a CatalogKinds) -> Option<&'a (TypeId, String)> {
+    pub(crate) fn kind<'a>(&self, kinds: &'a CatalogKinds) -> Option<&'a (CatalogKind, String)> {
         kinds
             .0
             .iter()
@@ -211,16 +239,16 @@ fn places<T: CatalogEntry>(tool: SceneryTool) -> bool {
     placed_entry(tool) == Some(TypeId::of::<T>())
 }
 
-/// A chooser in catalogs mode listing the entries of one kind.
+/// A chooser in catalogs mode listing the entries, or exemplars, of one kind.
 #[derive(Component, Clone)]
 pub(crate) struct EntryChooser {
-    pub(crate) kind: TypeId,
+    pub(crate) kind: CatalogKind,
 }
 
 impl Default for EntryChooser {
     fn default() -> Self {
         Self {
-            kind: TypeId::of::<()>(),
+            kind: CatalogKind::Entries(TypeId::of::<()>()),
         }
     }
 }
@@ -246,7 +274,7 @@ fn list_entries<T: CatalogEntry>(
     }
     for (mut chooser, tool, kind) in &mut choosers {
         let lists = tool.is_some_and(|list| places::<T>(list.tool))
-            || kind.is_some_and(|list| list.kind == TypeId::of::<T>());
+            || kind.is_some_and(|list| list.kind == CatalogKind::Entries(TypeId::of::<T>()));
         if !lists {
             continue;
         }
@@ -302,7 +330,8 @@ impl ChosenEntryParams<'_> {
             }
             Some(EditorMode::Catalogs) => {
                 let (kind, caption) = self.catalogs.kind(&self.kinds)?;
-                (*kind == TypeId::of::<T>()).then(|| self.catalogs.entries.get(caption).cloned())
+                (*kind == CatalogKind::Entries(TypeId::of::<T>()))
+                    .then(|| self.catalogs.entries.get(caption).cloned())
             }
             _ => None,
         }

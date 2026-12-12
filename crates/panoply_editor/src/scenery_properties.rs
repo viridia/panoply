@@ -1,9 +1,9 @@
 //! The property editor in scenery mode, for the exemplar chosen in the tool's list, or in
-//! selection mode the selected instance: a pane captioned with its kind and name ("Fixture:
-//! WoodenChairSmall"), holding the root's own fields (an exemplar's, or an instance's label) and
-//! then a subpane per aspect the root resolves to, own or inherited. The caption's menu adds the
-//! root's absent fields, and a button beside it opens the aspects chooser (`aspect_chooser`), as
-//! Blender's Add Modifier does.
+//! selection mode the selected instance, and in catalogs mode for the item exemplar chosen there:
+//! a pane captioned with its kind and name ("Fixture: WoodenChairSmall"), holding the root's own
+//! fields (an exemplar's, or an instance's label) and then a subpane per aspect the root resolves
+//! to, own or inherited. The caption's menu adds the root's absent fields, and a button beside it
+//! opens the aspects chooser (`aspect_chooser`), as Blender's Add Modifier does.
 //!
 //! The aspects are in the order of the root's exemplar chain, from its farthest exemplar to the
 //! root, each where it first appears, then those the root adds that nothing along the chain has
@@ -45,6 +45,7 @@ use panoply_scenery::precinct::Precinct;
 
 use crate::{
     aspect_chooser::open_aspect_chooser,
+    catalog_entries::{CatalogChoices, CatalogKind, CatalogKinds},
     chooser::{chooser_dialog, ItemChosen},
     exemplar_list::{chosen_exemplar, named_exemplars, placed_entry, SceneryChoices},
     instance_selection::ScenerySelection,
@@ -658,6 +659,8 @@ struct InspectParams<'w, 's> {
     settings: Res<'w, EditorModeSettings>,
     choices: Res<'w, SceneryChoices>,
     selection: Res<'w, ScenerySelection>,
+    catalogs: Res<'w, CatalogChoices>,
+    kinds: Res<'w, CatalogKinds>,
     precincts: Query<'w, 's, &'static Precinct>,
     assets: Res<'w, Assets<PrecinctAsset>>,
     server: Res<'w, AssetServer>,
@@ -666,17 +669,40 @@ struct InspectParams<'w, 's> {
 }
 
 impl InspectParams<'_, '_> {
-    /// The roots of the exemplar chosen in the current tool's list: the exemplar, then its
-    /// aspects' panes.
-    fn exemplar_roots(&self, tool: SceneryTool) -> Option<Vec<Arc<dyn PropertyRoot>>> {
+    /// The roots of the exemplar chosen in the current tool's list.
+    fn tool_exemplar_roots(&self, tool: SceneryTool) -> Option<Vec<Arc<dyn PropertyRoot>>> {
         let name = self.choices.choice(tool)?;
         let id = chosen_exemplar(&self.server, &self.exemplars, tool, &name)?;
+        self.exemplar_roots(id, kind(tool), name)
+    }
+
+    /// The roots of the exemplar of `kind` chosen in catalogs mode, its list captioned `caption`.
+    fn catalog_exemplar_roots(
+        &self,
+        kind: InstanceKind,
+        caption: &str,
+    ) -> Option<Vec<Arc<dyn PropertyRoot>>> {
+        let name = self.catalogs.entries.get(caption)?;
+        let (_, id) = named_exemplars(&self.server, &self.exemplars, Some(kind))
+            .into_iter()
+            .find(|(found, _)| found == name)?;
+        self.exemplar_roots(id, kind.name(), name.clone())
+    }
+
+    /// The roots of exemplar `id`, named `name` in its list and its pane captioned with `kind`: the
+    /// exemplar, then its aspects' panes.
+    fn exemplar_roots(
+        &self,
+        id: AssetId<Exemplar>,
+        kind: &'static str,
+        name: String,
+    ) -> Option<Vec<Arc<dyn PropertyRoot>>> {
         let path = self.server.get_path(id)?.clone_owned();
         let chain = Exemplar::chain(&self.exemplars, id);
         let (_, data) = chain.first()?;
         let root = ExemplarRoot {
             exemplar: path.clone(),
-            kind: kind(tool),
+            kind,
             name,
         };
         let holder = root.key();
@@ -776,18 +802,24 @@ fn forget_inspected(mut roots: ResMut<InspectedRoots>, mut values: ResMut<Inspec
     values.values.clear();
 }
 
-/// Inspects the exemplar chosen in the current tool's list, or in selection mode the selected
-/// instance, if any, in scenery mode. A tool that places catalog entries, and catalogs mode, are
+/// Inspects, in scenery mode, the exemplar chosen in the current tool's list, or in selection mode
+/// the selected instance, if any; in catalogs mode, the exemplar chosen in a kind of exemplar's
+/// list. A tool that places catalog entries, and catalogs mode's kinds of entry, are
 /// `catalog_entries`'. The roots are replaced only when they change, keys, captions or panes.
 fn inspect_scenery_roots(params: InspectParams, mut inspected: ResMut<InspectedRoots>) {
     let tool = params.settings.scenery_tool;
-    let scenery = params.mode.as_deref().map(State::get) == Some(&EditorMode::Scenery);
-    if !scenery || placed_entry(tool).is_some() {
-        return;
-    }
-    let roots = match tool {
-        SceneryTool::SelectInstance => params.instance_roots(),
-        _ => params.exemplar_roots(tool),
+    let roots = match params.mode.as_deref().map(State::get) {
+        Some(EditorMode::Scenery) if placed_entry(tool).is_none() => match tool {
+            SceneryTool::SelectInstance => params.instance_roots(),
+            _ => params.tool_exemplar_roots(tool),
+        },
+        Some(EditorMode::Catalogs) => match params.catalogs.kind(&params.kinds) {
+            Some((CatalogKind::Exemplars(kind), caption)) => {
+                params.catalog_exemplar_roots(*kind, caption)
+            }
+            _ => return,
+        },
+        _ => return,
     }
     .unwrap_or_default();
     let registry = params.registry.read();

@@ -1,6 +1,7 @@
 //! What a scenery tool places, in a [`Chooser`]: the exemplars of its type, abstract ones too, in
 //! italics, so they can be edited, though they cannot be placed; or the catalog entries of its
-//! kind (`catalog_entries`). Every file under `exemplars/` and `catalog/` loads when scenery mode
+//! kind (`catalog_entries`). Catalogs mode lists the exemplars of a kind no tool places, items, in
+//! the same way. Every file under `exemplars/` and `catalog/` loads when scenery or catalogs mode
 //! is first entered, since the game loads them only as precincts name them. Each tool's choice is
 //! saved, so returning to the tool, or restarting, keeps it.
 
@@ -16,6 +17,7 @@ use panoply_exemplar::{Exemplar, InstanceKind};
 use panoply_scenery::{FloorSurface, TerrainEffect};
 
 use crate::{
+    catalog_entries::{CatalogKind, EntryChooser},
     chooser::{chooser, Chooser},
     mode_selector::{EditorMode, SceneryTool},
     shell::SAVE_DELAY,
@@ -146,18 +148,18 @@ pub(crate) fn load_catalogs(mut folders: ResMut<CatalogFolders>, server: Res<Ass
     }
 }
 
-/// Lists, in each [`ToolChooser`] whose tool places exemplars, those exemplars, once every catalog
-/// and the catalogs they extend have loaded, so that the list is whole when it first shows: rows
-/// arriving later would sort in above a selected row that had scrolled into view, and push it out.
-/// After that, lists again as a catalog reloads.
+/// Lists, in each [`ToolChooser`] whose tool places exemplars and each [`EntryChooser`] of a kind
+/// of exemplar, those exemplars, once every catalog and the catalogs they extend have loaded, so
+/// that the list is whole when it first shows: rows arriving later would sort in above a selected
+/// row that had scrolled into view, and push it out. After that, lists again as a catalog reloads.
 fn list_exemplars(
     mut events: MessageReader<AssetEvent<Exemplar>>,
-    added: Query<(), Added<ToolChooser>>,
+    added: Query<(), Or<(Added<ToolChooser>, Added<EntryChooser>)>>,
     folders: Res<CatalogFolders>,
     mut was_loaded: Local<bool>,
     server: Res<AssetServer>,
     exemplars: Res<Assets<Exemplar>>,
-    mut choosers: Query<(&mut Chooser, &ToolChooser)>,
+    mut choosers: Query<(&mut Chooser, Option<&ToolChooser>, Option<&EntryChooser>)>,
 ) {
     let changed = events.read().count() > 0;
     let loaded = folders
@@ -169,8 +171,14 @@ fn list_exemplars(
     if !loaded || !(just_loaded || changed || !added.is_empty()) {
         return;
     }
-    for (mut chooser, list) in &mut choosers {
-        let Some(kind) = placed_kind(list.tool) else {
+    for (mut chooser, tool, entries) in &mut choosers {
+        let tool = tool.map(|list| list.tool);
+        let kind = match (tool, entries.map(|list| list.kind)) {
+            (Some(tool), _) => placed_kind(tool),
+            (_, Some(CatalogKind::Exemplars(kind))) => Some(kind),
+            _ => None,
+        };
+        let Some(kind) = kind else {
             continue;
         };
         let named = named_exemplars(&server, &exemplars, Some(kind));
@@ -180,7 +188,7 @@ fn list_exemplars(
             .filter(|(_, id)| exemplars.get(*id).is_some_and(|ex| ex.0.is_abstract))
             .map(|(name, _)| name.clone())
             .collect();
-        if list.tool == SceneryTool::PlaceWall {
+        if tool == Some(SceneryTool::PlaceWall) {
             items.insert(0, ERASE.to_string());
         }
         if chooser.items != items || chooser.italic != italic {

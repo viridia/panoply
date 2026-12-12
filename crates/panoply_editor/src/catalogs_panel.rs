@@ -1,9 +1,8 @@
 //! Catalogs mode's panel, laid out as faery's and as scenery mode's: a grid whose left column holds
 //! the kinds of catalog entry, then New… and Clone…; whose right column holds the chosen kind's
 //! entries; and whose last row, across both, holds the chosen entry's properties. The kinds are
-//! those added with `edit_catalog_entry` (`catalog_entries`), in that order.
-
-use std::any::TypeId;
+//! those added with `edit_catalog_entry` and `edit_exemplar_kind` (`catalog_entries`), in that
+//! order.
 
 use bevy::{
     ecs::system::SystemParam,
@@ -23,7 +22,7 @@ use bevy_immediate::{
 };
 
 use crate::{
-    catalog_entries::{CatalogChoices, CatalogKinds, EntryChooser},
+    catalog_entries::{CatalogChoices, CatalogKind, CatalogKinds, EntryChooser},
     chooser::chooser,
     exemplar_list::load_catalogs,
     mode_selector::EditorMode,
@@ -127,7 +126,7 @@ struct CatalogKindListParams<'w, 's> {
     kinds: Res<'w, CatalogKinds>,
     choices: ResMut<'w, CatalogChoices>,
     /// The kind the buttons last showed: `is_changed` would miss the list's own changes.
-    shown: Local<'s, Option<TypeId>>,
+    shown: Local<'s, Option<CatalogKind>>,
     commands: Commands<'w, 's>,
 }
 

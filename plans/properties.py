@@ -21,7 +21,8 @@ each saved and restored.
   count saved there is written into the chest's entry (restored afterwards).
 - Text commit: a map key retyped and left by a click is committed, and Save writes the rename.
 - Catalogs mode: the kinds of catalog entry, particle effects among them, each listing its entries
-  and the chosen one's fields; a rate saved writes that one line.
+  and the chosen one's fields; a rate saved writes that one line. Items list beside them, an item's
+  aspects showing as an exemplar's do; a stack size saved writes that one line.
 
 The other fields' edits, and the lines each saves, are checked by `cargo test`
 (`properties/edit.rs`, `panoply_exemplar`'s `save.rs`). Settings start empty, so the panel starts
@@ -61,6 +62,7 @@ FURNISHINGS = ASSETS / "exemplars" / "furnishings.exem.json"
 FLOORS = ASSETS / "catalog" / "floors.floor.json"
 TERRAIN_EFFECTS = ASSETS / "catalog" / "terrain-effects.terrainfx.json"
 PARTICLES = ASSETS / "catalog" / "particles.particles.json"
+ITEMS = ASSETS / "exemplars" / "items.exem.json"
 # Inside the playground's precinct (0, 0), among its floors.
 FLOORS_SPOT = [8.0, 0.0, 8.0]
 # The tilled rows (`Tilled.Z`) in the playground's precinct (1, 0).
@@ -213,7 +215,8 @@ def text_commit(driver):
 
 def catalogs_mode(driver):
     """Catalogs mode lists the kinds of catalog entry; choosing particle effects lists them, and the
-    chosen one's fields show below. A rate typed there is saved into that entry alone."""
+    chosen one's fields show below. A rate typed there is saved into that entry alone. Items, a
+    kind of exemplar, list and save likewise."""
     driver.click("CatalogsMode")
     wait_mode(driver, editor_mode, "Catalogs")
     driver.click("Kinds/Particle effect")
@@ -228,6 +231,22 @@ def catalogs_mode(driver):
     driver.key("Enter")
     driver.expect(rate, NUMERIC, {"F64": 30.0})
     saved_diff(driver, PARTICLES, row, ['-    "rate": 6,', '+    "rate": 30,'])
+
+    # Items, exemplars listed beside the entries: linen's aspects, its category an entry, and a
+    # stack size saved into that exemplar alone.
+    driver.click("Kinds/Item")
+    row = "Entries/Linen"
+    driver.present(row, timeout=WAIT)
+    driver.absent("Entries/WhiteSmoke")
+    driver.click(row)
+    driver.expect("Properties/Item/category/pick/name", TEXT, "Ingredient", timeout=WAIT)
+    stack = "Properties/Stackable/max/input"
+    driver.expect(stack, NUMERIC, {"I64": 20})
+    driver.screenshot("item_exemplar")
+    retype(driver, stack, "40")
+    driver.key("Enter")
+    driver.expect(stack, NUMERIC, {"I64": 40})
+    saved_diff(driver, ITEMS, row, ['-        "max": 20', '+        "max": 40'])
 
 
 def exemplar_properties(driver):

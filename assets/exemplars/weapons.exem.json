@@ -5,7 +5,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
-        "description": "Melee weapon"
+        "description": "Splits wood, opinions, and the occasional shield"
       },
       "ItemModel": "props/weapons.glb#Axe",
       "EquipSlot": "weapon.R"
@@ -18,7 +18,7 @@
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/bow.png",
-        "description": "Ranged weapon"
+        "description": "Quieter than a quarrel and twice as patient"
       },
       "ItemModel": "props/weapons.glb#RecurveBow",
       "EquipSlot": "weapon.L"
@@ -31,7 +31,7 @@
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/sword.png",
-        "description": "Melee weapon"
+        "description": "Cuts through what a courtesy would not"
       },
       "ItemModel": "props/weapons.glb#Broadsword",
       "EquipSlot": "weapon.R"
@@ -44,7 +44,7 @@
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/sword.png",
-        "description": "Melee weapon"
+        "description": "For work too close for a long blade and too honest for a dagger"
       },
       "ItemModel": "props/weapons.glb#Shortsword",
       "EquipSlot": "weapon.R"
@@ -70,7 +70,7 @@
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/sword.png",
-        "description": "Melee weapon"
+        "description": "The reason one boards a ship politely"
       },
       "ItemModel": "props/weapons.glb#Cutlass",
       "EquipSlot": "weapon.R"
@@ -83,7 +83,7 @@
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/dagger.png",
-        "description": "A short-range melee weapon"
+        "description": "The last word in many a disputed succession"
       },
       "ItemModel": "props/weapons.glb#Dagger",
       "EquipSlot": "weapon.R"
@@ -95,7 +95,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
-        "description": "Melee weapon"
+        "description": "Harder than most heads"
       },
       "ItemModel": "props/weapons.glb#Mace",
       "EquipSlot": "weapon.R"
@@ -107,7 +107,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
-        "description": "Melee weapon"
+        "description": "Points out the flaws in an opponent’s helmet"
       },
       "ItemModel": "props/weapons.glb#WarHammer",
       "EquipSlot": "weapon.R"
@@ -120,7 +120,7 @@
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/dagger.png",
-        "description": "An ordinary cooking implement"
+        "description": "The onion was asking for it"
       },
       "ItemModel": "props/weapons.glb#KitchenKnife",
       "EquipSlot": "weapon.R"
@@ -132,7 +132,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
-        "description": "An ordinary cooking implement"
+        "description": "An implement of diplomacy in a well-run pot"
       },
       "ItemModel": "props/weapons.glb#StirringSpoon",
       "EquipSlot": "weapon.R"
@@ -144,7 +144,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
-        "description": "A wooden staff"
+        "description": "Old men lean on them and pretend that’s all they’re doing"
       },
       "ItemModel": "props/weapons.glb#StaffPlain",
       "EquipSlot": "weapon.R"
@@ -155,7 +155,8 @@
     "display_name": "Staff",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "description": "Ordinary walking staff, save for the orb that is plainly not for walking"
       },
       "ItemModel": "props/weapons.glb#StaffOrbed",
       "EquipSlot": "weapon.R"
@@ -180,7 +181,7 @@
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/sword.png",
-        "description": "Barely qualifies as a sword"
+        "description": "Barely qualifies as a sword, and knows it"
       },
       "EquipSlot": "weapon.R"
     }
@@ -200,7 +201,12 @@
     "kind": "Item",
     "display_name": "Battle Axe",
     "aspects": {
-      "ItemModel": "props/weapons.glb#BattleAxe"
+      "ItemModel": "props/weapons.glb#BattleAxe",
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "",
+        "description": "An elegant weapon, for an age less civilized"
+      }
     },
     "extends": "#Axe"
   },
@@ -253,7 +259,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
-        "description": "Farming tool"
+        "description": "A farming tool that has seen the sharp end of more than dirt"
       },
       "ItemModel": "props/weapons.glb#Hoe",
       "EquipSlot": "weapon.L"
@@ -264,7 +270,8 @@
     "display_name": "Broom",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "description": "To describe it as a tool would be a sweeping generalization"
       },
       "ItemModel": "props/weapons.glb#Broom",
       "EquipSlot": "weapon.L"
@@ -276,7 +283,8 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
-        "icon": "icons/items/sword.png"
+        "icon": "icons/items/sword.png",
+        "description": "Goes snicker-snack"
       },
       "ItemModel": "props/weapons.glb#Shortsword",
       "EquipSlot": "weapon.R"
@@ -287,7 +295,12 @@
     "display_name": "Flame Wand",
     "aspects": {
       "ItemModel": "props/weapons.glb#WandOrbRed",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": "weapon.R",
+      "Item": {
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/wand.png",
+        "description": "The last argument of pedants"
+      }
     },
     "extends": "#WandOrbRed"
   }

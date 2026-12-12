@@ -73,10 +73,11 @@ class PanoplyDriver(Driver):
 
     @contextmanager
     def sped_up(self, what, speed=FAST):
-        """Runs game time at `speed` inside the block, for a wait on actors walking (D173). The
-        fixed step keeps its length, so physics and bumping behave as at 1×; but each frame shows
-        `speed` times as much, so a check of a passing moment, or a screenshot, goes after the
-        block. Prints the block's wall time and the speed reached, which a slow frame clips."""
+        """Runs game time at `speed` inside the block, for a wait on actors walking (D173), or below
+        1× to widen a moment the plan's steps must land in, as an option's fade. The fixed step
+        keeps its length, so physics and bumping behave as at 1×; but each frame shows `speed`
+        times as much, so a check of a passing moment, or a screenshot, goes after the block.
+        Prints the block's wall time and the speed reached, which a slow frame clips."""
         self.set_resource(VIRTUAL, speed, at="context.relative_speed")
         start = time.monotonic()
         try:
