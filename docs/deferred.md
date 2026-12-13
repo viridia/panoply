@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X217.**
+**Next: X219.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -405,7 +405,8 @@ dropped, not deferred. Numbers are never reused.
   resolves an import as the script compiles, the handle held as a loader dependency, and it is
   checked once its catalog loads: a missing label, or an exemplar of the wrong instance type for the
   function given it. A spawn or loot table could then be a function rather than data with paths
-  written as strings. Shares X65's id scheme. *Gate:* the first spawn or loot table.
+  written as strings, and a keeper's collection (X218) could ask whether a container holds one
+  exemplar. Shares X65's id scheme. *Gate:* the first spawn or loot table, or X218.
 - **X119** Simulation through portals: faery simulated, and built navigation meshes for, the
   precincts within 8 m of each active portal's target in its realm (`SECONDARY_SIMULATION_RADIUS` in
   `NavigationController.ts`), after the viewpoint's (R8). *Gate:* PAN16f lands.
@@ -887,3 +888,25 @@ dropped, not deferred. Numbers are never reused.
   concept for a Bevy feature, text shaped once and shown across several nodes, with what Panoply
   found: a document wants a column of blocks, not one layout, for its alignments, gaps and indents.
   *Gate:* the Bevy maintainer who sketched it, or another, wanting it.
+- **X217** Chained shelves: a container whose contents can be read (PAN206) but not taken, as early
+  modern libraries chained their books to the shelf, so the rule explains itself without a crime
+  system. A flag on `Container` saying whether its entries may be taken, true by default; a row that
+  cannot be taken says why ("Chained to the shelf"). Fixtures that are books stay fixtures, read by
+  their interaction. *Gate:* the academy's library, or the first other shelf that must not be
+  emptied.
+- **X218** A keeper's collection: a container someone watches over, its theme all data, so the
+  mechanism serves more than one story. The first is the academy's library: leaving past her desk
+  while one of its shelves is short of its authored contents, the librarian remarks "Please return
+  those books when you are finished with them", a check on the shelf, not a crime; in conversation
+  she takes the books back and returns them to the shelf, through PAN120b's commands to give and
+  take items. Pressure without prohibition, so the shelf stays takeable. The same giving makes a
+  quest: the keeper also takes items the player found elsewhere, and a stage's condition, a reactive
+  formula as PAN120b's are, is true once the container holds enough that are not among its authored
+  contents, so an item taken and returned does not count. Native: two host functions on any
+  container, by exemplar against its `StartingContents`, one counting what is missing and one what
+  was added, optionally of one category or of exemplars the script names, as a collection of one
+  person's belongings is, which X118's imports check as the script compiles. Either counts items or
+  distinct exemplars, as the mineralogical survey office, a second use, wants different rocks, not a
+  stack of one. The keeper, the remark, the dialogue, what counts and how many are each use's own.
+  *Gate:* the academy's librarian, and remarks a place sets off (PAN120's dialogue and an area the
+  player enters).

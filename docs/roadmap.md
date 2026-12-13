@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN206.**
+**Next: PAN207.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -869,6 +869,14 @@ their design.
   container's `open` ([faery.md](faery.md), Aspects), and a game saved with the screen up never
   loads an open chest. The screen opens once `SceneryAnimations` reports the lid's clip done, not
   after faery's fixed `openDelay`, which needs that event.
+- **PAN206 Read from a container.** A `Readable` entry's row on the container screen
+  (`container_screen.rs`) shows a Read button, `assets/cursors/read.png`, as faery's `InventoryList`
+  did (`packages/game-ui/src/modals/container/InventoryList.tsx`): the reader opens over the screen
+  and returns to it, and the book stays where it was, so a library can be read without being
+  emptied. The button holds a column on every readable row, so rows keep their layout; a title that
+  fills the row is cut short with an ellipsis. Settled in the chunk: where the full title shows,
+  since the screen has no description below its list as the inventory will (items.md, Categories),
+  and how the keyboard reaches Read when the row itself is Take.
 - **PAN106c Scripted locks.** *Needs:* PAN71. A locked container opens for the key its instance
   names, checked by a scripted `Lock` in its own module, which `Container` requires by path (PAN71);
   scripts reach the player's items through host functions (`has_item(actor, key)`). Doors keep their
