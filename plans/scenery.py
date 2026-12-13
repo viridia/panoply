@@ -486,15 +486,16 @@ def gizmo_handle(driver, window, scale, start, step):
 
 def select_instance(driver):
     """Selection mode, over the playground at `SPOT`: hovering a fixture outlines it and a click
-    selects it, its pane showing it has no name. An actor is selected by a click too. The list's
-    filter menu shows unlabelled instances, the pot among them, and narrows them by kind to actors,
-    where the actor is chosen, then renamed through Rename…, whose box starts with the name;
-    a click outside the dialog closes it and keeps the selection, and undo takes the rename back.
+    selects it, its pane showing it has no name; the fixture, a pitcher, has no collider, so it is
+    picked by its mesh. An actor is selected by a click too, by its capsule. The list's filter menu
+    shows unlabelled instances, the pitcher among them, and narrows them by kind to actors, where
+    the actor is chosen, then renamed through Rename…, whose box starts with the name; a click
+    outside the dialog closes it and keeps the selection, and undo takes the rename back.
     A scripted aspect added to the actor is saved and reloaded. The precinct is restored
     afterwards."""
     driver.click("PlaceFixture")
     wait_mode(driver, scenery_tool, "PlaceFixture")
-    choose(driver, "fixture", "FlowerPot")
+    choose(driver, "fixture", "WhitePitcher")
     driver.goto(SPOT, 20.0, azimuth=0.0)
     window, scale, middle, _ = view_points(driver)
     below = (middle[0], middle[1] + 100)
@@ -510,7 +511,7 @@ def select_instance(driver):
         return driver.get_resource(SCENERY_SELECTION)
 
     try:
-        # A flower pot in the middle of the view, and an actor below it, along the strip of open
+        # A pitcher in the middle of the view, and an actor below it, along the strip of open
         # ground between the trees and the water: among the trees, the actor would stand on the
         # canopy, over the ground the click placed it on.
         base = element_count(driver)
@@ -540,9 +541,9 @@ def select_instance(driver):
         move_pointer(driver, window, scale, middle)
         assert gizmo_shown(), "the gizmo is hidden with the pointer over the view"
 
-        # The gizmo: right of the pot, the pointer meets one of its handles, and a drag of it
-        # moves or turns the pot, as one edit. Delete removes the pot, leaving nothing selected,
-        # and undo puts it back.
+        # The gizmo: right of the pitcher, the pointer meets one of its handles, and a drag of it
+        # moves or turns the pitcher, as one edit. Delete removes the pitcher, leaving nothing
+        # selected, and undo puts it back.
         point, handle = gizmo_handle(driver, window, scale, middle, (8, 0))
         verb = "Turn" if handle == "Ring" else "Move"
         button(driver, window, "Pressed")
@@ -552,12 +553,12 @@ def select_instance(driver):
         button(driver, window, "Released")
         assert selected()["instance"] is not None, "the drag changed the selection"
         undo(driver)
-        driver.expect("Toast/ToastText", TEXT, f"Undo: {verb} FlowerPot")
+        driver.expect("Toast/ToastText", TEXT, f"Undo: {verb} WhitePitcher")
         driver.key("Delete")
         expect_elements(driver, base)
-        assert selected()["instance"] is None, "the deleted pot is still selected"
+        assert selected()["instance"] is None, "the deleted pitcher is still selected"
         undo(driver)
-        driver.expect("Toast/ToastText", TEXT, "Undo: Delete FlowerPot")
+        driver.expect("Toast/ToastText", TEXT, "Undo: Delete WhitePitcher")
         expect_elements(driver, base + 1)
 
         # The actor is outlined on hover once it stands there with its collider, and a click
@@ -588,7 +589,7 @@ def select_instance(driver):
         driver.expect("Portraits", INHERITED, False)
 
         # The list holds labelled instances only, until the filter menu's Labeled is turned off;
-        # then it holds every instance, the flower pot, which has no key, among them, by exemplar
+        # then it holds every instance, the pitcher, which has no key, among them, by exemplar
         # and place.
         def unlabelled(prefix):
             return [r for r in by_name(driver, prefix) if ", " in r["components"][NAME]]
@@ -599,12 +600,12 @@ def select_instance(driver):
         driver.click("Exemplars/Labeled")
         expect_checked(driver, "Exemplars/Labeled", False)
         driver.screenshot("instance_filter")
-        pots = unlabelled("FlowerPot")
-        assert pots, "no flower pot in the list with Labeled off"
-        driver.click(f"Exemplars/{pots[-1]['components'][NAME]}")
+        pitchers = unlabelled("WhitePitcher")
+        assert pitchers, "no pitcher in the list with Labeled off"
+        driver.click(f"Exemplars/{pitchers[-1]['components'][NAME]}")
         driver.wait(
             lambda: (selected()["instance"] not in (None, clicked), lambda: str(selected())),
-            "the flower pot chosen in the list",
+            "the pitcher chosen in the list",
             {"seconds": 5},
         )
 
@@ -615,7 +616,7 @@ def select_instance(driver):
         driver.click("Exemplars/Wall")
         driver.click("Exemplars/Fixture")
         expect_checked(driver, "Exemplars/Fixture", False)
-        driver.absent(f"Exemplars/{pots[-1]['components'][NAME]}")
+        driver.absent(f"Exemplars/{pitchers[-1]['components'][NAME]}")
         rows = unlabelled("Marcus")
         assert rows, "no actor in the list"
         row = rows[-1]["components"][NAME]

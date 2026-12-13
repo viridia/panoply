@@ -1,6 +1,9 @@
 use std::collections::BTreeMap;
 
-use bevy::{camera::visibility::VisibilitySystems, prelude::*, transform::TransformSystems};
+use bevy::{
+    app::HierarchyPropagatePlugin, camera::visibility::VisibilitySystems, prelude::*,
+    transform::TransformSystems,
+};
 use cutaways::{hide_cut_away_scenery, Cutaways};
 use floor_surface::{build_floor_materials, FloorMaterials};
 use panoply_exemplar::{CatalogEntryAppExt, ScriptComponentAppExt};
@@ -38,6 +41,7 @@ pub mod floor_region;
 mod floor_surface;
 mod lock_aspect;
 mod marker_aspect;
+mod model_pick;
 
 mod writing_aspect;
 
@@ -45,6 +49,7 @@ pub use door_aspect::{Door, DoorState};
 pub use floor_surface::{FloorMaterial, FloorSurface};
 pub use lock_aspect::{Lock, LockState};
 pub use marker_aspect::{MarkerArea, MarkerAreaShape, MarkerPath, MarkerPin};
+pub use model_pick::{nearer, MeshPicked, ModelPick};
 pub use writing_aspect::{add_read_command, ReadWriting, Writing};
 mod pending;
 pub mod precinct;
@@ -132,6 +137,7 @@ impl Plugin for PanoplySceneryPlugin {
             .register_type::<BTreeMap<String, Vec<Vec3>>>()
             .register_type::<BTreeMap<String, String>>()
             .init_resource::<Cutaways>()
+            .add_plugins(HierarchyPropagatePlugin::<MeshPicked>::new(PostUpdate))
             .configure_sets(
                 PostUpdate,
                 CutawaySystems

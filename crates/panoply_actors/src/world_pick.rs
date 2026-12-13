@@ -14,10 +14,11 @@ use bevy::{
 };
 use panoply_core::{
     realm_physics::{collision_groups, owner_shown},
-    GameMode, PrimaryCamera, RealmPhysics, Viewpoint,
+    GameMode, PrimaryCamera, Realm, RealmPhysics, Viewpoint,
 };
 use panoply_exemplar::{hover_cursor, OwnedAspects, DEFAULT_INTERACTION_CURSOR};
 use panoply_saga::SagaHost;
+use panoply_scenery::{nearer, ModelPick};
 
 use crate::{actor_control::PlayerActor, actor_physics::WALKABLE_NORMAL_Y, Actor, Pace, RouteTo};
 
@@ -183,19 +184,21 @@ fn ground_point(
         .map_or(hit, |(_, distance)| down.get_point(distance))
 }
 
-/// A picking backend. Casts each pointer's ray into the viewed realm's colliders, and reports the
-/// first thing it hits if that offers an interaction or is an actor other than the player's, which
-/// a click targets, so that nothing is picked through a wall. Its cursor is set here, on that
-/// entity alone, so it follows the entries offered at the moment; an actor that offers none shows
-/// the world's cursor. Actors stop the ray as walls do. The canopy is passed through (D39), and so are the editor's markers
-/// and whatever is hidden, such as cutaways (R15).
-/// Every ray also reports the backstop, with the point the ray first hits, if any, which a click
-/// on the backstop routes to.
+/// A picking backend. Casts each pointer's ray into the viewed realm's colliders and the meshes of
+/// models picked by them ([`ModelPick`]), and reports the first thing it hits if that offers an
+/// interaction or is an actor other than the player's, which a click targets, so that nothing is
+/// picked through a wall. Its cursor is set here, on that entity alone, so it follows the entries
+/// offered at the moment; an actor that offers none shows the default interaction cursor, so that
+/// the cursor changes over everything a click does not walk to. Actors stop the ray as walls do,
+/// by their capsules. The canopy is passed through (D39), and so are the editor's markers and
+/// whatever is hidden, such as cutaways (R15). Every ray also reports the backstop, with the point
+/// the ray first hits, if any, which a click on the backstop routes to.
 pub(crate) fn pick_world(
     rays: Res<RayMap>,
     cameras: Query<&Camera, With<PrimaryCamera>>,
     viewpoint: Res<Viewpoint>,
-    realms: Query<&RealmPhysics>,
+    realms: Query<(&RealmPhysics, &Realm)>,
+    mut models: ModelPick,
     pickable: Query<(
         Option<&OwnedAspects>,
         Option<&EntityCursor>,
@@ -212,7 +215,7 @@ pub(crate) fn pick_world(
 ) {
     let host = host.get();
     let shown = owner_shown(&visibility);
-    let physics = viewpoint.realm.and_then(|realm| realms.get(realm).ok());
+    let viewed = viewpoint.realm.and_then(|realm| realms.get(realm).ok());
     let groups = collision_groups::BLOCKING
         .union(collision_groups::ACTOR)
         .difference(collision_groups::CANOPY);
@@ -220,10 +223,13 @@ pub(crate) fn pick_world(
         let Ok(camera) = cameras.get(id.camera) else {
             continue;
         };
-        let Some(physics) = physics else {
+        let Some((physics, realm)) = viewed else {
             continue;
         };
-        let picked = physics.pick_surface(ray, PICK_RANGE, groups, &shown);
+        let picked = nearer(
+            physics.pick_surface(ray, PICK_RANGE, groups, &shown),
+            models.pick(ray, PICK_RANGE, &realm.layer),
+        );
         let point = picked.map(|(_, distance, normal)| {
             ground_point(physics, ray.get_point(distance), normal, &shown)
         });
@@ -241,7 +247,7 @@ pub(crate) fn pick_world(
         let offered = aspects.and_then(|aspects| hover_cursor(aspects, ecs, host, target));
         let name = match offered {
             Some(name) => name,
-            None if actor && !player => WORLD_CURSOR.to_owned(),
+            None if actor && !player => DEFAULT_INTERACTION_CURSOR.to_owned(),
             None => continue,
         };
         let cursor = cursors.get(&name);

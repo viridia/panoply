@@ -96,15 +96,6 @@ reference (`REFERENCE(PAN95)`): each chunk that replaces a part of it deletes th
   as an overlay and kept as the scenery selection with its precinct. As faery's
   `editor/src/tools/SelectSceneryRectTool.ts`, where a drag that began on the same precinct grew the
   rect to include it.
-- **PAN130 Picking colliderless scenery**, on PAN88's picking. Selection mode cannot pick an element
-  whose exemplar has no solid or marker collider: about three dozen walls, mostly roofs, skirts and
-  gables (`CottageWallSkirt`, `TiledRoof`, `SepiaBrickWallGable`). Bevy's mesh picking backend,
-  `MeshPickingPlugin` with `require_markers`, picks them by their triangles: such an element gets
-  `Propagate(Pickable)`, and the primary camera `MeshPickingCamera` only in `SelectInstance`, so
-  nothing else is tested and play is untouched. Its hits fall on the model's meshes, which a click
-  bubbles up from to the element; the hover outline walks up to its instance too. Picking sorts both
-  backends' hits by depth, so nothing is picked through a wall. A decision beside D93: markers stay
-  the handle of what is invisible, meshes pick what is visible and has no collider.
 
 - **PAN76b Cutaway editing.** *Needs:* PAN77. On its selection, adding, removing and resizing a
   tier's cutaway rects, each edit undoable and marking the precinct unsaved, and a Show menu item

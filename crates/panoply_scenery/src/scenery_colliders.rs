@@ -105,10 +105,6 @@ pub struct ColliderDesc {
     #[reflect(@Step(0.05), @DisplayName("Offset"))]
     pub offset: Option<Vec3>,
 
-    /** Whether this collider receives mouse events. */
-    #[reflect(@DisplayName("Pickable"))]
-    pub pickable: Option<bool>,
-
     /// The node of the model this collider follows, by name, as a door's leaf follows the node its
     /// clip turns. The clip itself is chosen in `SceneryAnimations`.
     #[reflect(@DisplayName("Follow"))]

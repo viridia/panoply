@@ -348,7 +348,6 @@
           "shape": "ramp",
           "offset": [0.5, 0, 0],
           "half_extents": [0.5, 1, 1],
-          "pickable": true,
           "walkable": true
         },
         {
@@ -387,7 +386,6 @@
           "shape": "ramp",
           "offset": [0.5, 0, 0],
           "half_extents": [0.5, 1, 1],
-          "pickable": true,
           "walkable": true
         }
       ]
@@ -449,7 +447,6 @@
           "offset": [0, 0, 0.35],
           "half_extents": [0.05, 0.8, 0.4],
           "origin": [-0.1, 0, -0.35],
-          "pickable": true,
           "follow": "DoorSingle"
         }
       ],
@@ -518,7 +515,6 @@
           "offset": [0, 0, 0.4],
           "half_extents": [0.05, 0.75, 0.4],
           "origin": [0, 0, -0.5],
-          "pickable": true,
           "follow": "DoorRight"
         },
         {
@@ -527,7 +523,6 @@
           "offset": [0, 0, 0.25],
           "half_extents": [0.05, 0.75, 0.4],
           "origin": [0, 0, 1.5],
-          "pickable": true,
           "follow": "DoorLeft"
         }
       ],
@@ -643,7 +638,6 @@
           "offset": [0, 0, -0.35],
           "half_extents": [0.05, 0.8, 0.4],
           "origin": [-0.1, 0, -0.35],
-          "pickable": true,
           "follow": "MetalDoor"
         }
       ],
@@ -675,8 +669,7 @@
         {
           "shape": "box",
           "offset": [-0.25, 1.05, 0],
-          "half_extents": [0.15, 0.2, 0.15],
-          "pickable": true
+          "half_extents": [0.15, 0.2, 0.15]
         }
       ],
       "scripts::toggle_switch::ToggleSwitch": {},

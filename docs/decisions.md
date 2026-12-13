@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D180.**
+**Next: D181.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1518,3 +1518,13 @@ never reused.
   field: an item's icon lists every icon, a floor's texture every texture, three kinds for seven
   fields. Reversing it means a manifest per package, worth it only if a package must keep a kind's
   files elsewhere. (PAN204)
+- **D180** Play and selection mode pick a model by its triangles too where its placement sets
+  `pick_by_mesh`, each backend casting at those meshes beside its colliders and taking the nearer
+  hit: a mesh catches the thin part a collider misses, a collider stays the forgiving target, and a
+  wall's collider still hides a mesh behind it. It is opt-in, per model rather than per exemplar,
+  since a part that sweeps over the ground, as a door's leaf or a windmill's sails, would take the
+  clicks meant for the ground; an exemplar with no collider sets it on each model in its catalog,
+  not by a rule that it has none. Skinned meshes are left out, being tested in their bind pose
+  (X215), so actors pick by their capsules. Every actor a click targets shows the hand cursor, even
+  one offering nothing: an unchanged cursor reads as the ground, and the click would walk there.
+  Reversing it means a pick shape authored per model. (PAN130)

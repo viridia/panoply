@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X215.**
+**Next: X216.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -878,3 +878,8 @@ dropped, not deferred. Numbers are never reused.
   something collects what is left behind, and the containers' art leaves no room for controls in
   that direction. *Gate:* a quest that has the player place an item in a container, or a design for
   storage.
+- **X215** Picking an actor by its posed mesh, not its capsule (D180). Bevy's mesh ray cast tests a
+  skinned mesh in its bind pose, arms out where the standing clip has them relaxed, so the mesh
+  would be skinned on the CPU for the test: each vertex by its joints' matrices, only for a mesh
+  whose posed bounds (`DynamicSkinnedMeshBounds`) the ray crosses. *Gate:* a capsule missing or
+  stealing a click on an actor, as one lying dead or a raised arm.

@@ -62,6 +62,13 @@ pub struct ModelComponent {
     /// Random variance of model scale.
     #[reflect(@DisplayName("Scale variance"))]
     pub scale_variance: Option<f32>,
+
+    /// Whether a pointer over the model's own triangles picks the element, as well as over its
+    /// colliders: for a part too thin for a collider, or an element with none. Off for a part
+    /// that sweeps over the ground, as a door's leaf or a windmill's sails, which would take a
+    /// click meant for the ground.
+    #[reflect(@DisplayName("Pick by mesh"))]
+    pub pick_by_mesh: Option<bool>,
 }
 
 impl PropertySummary for ModelComponent {

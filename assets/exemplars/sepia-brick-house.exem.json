@@ -45,7 +45,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/sepia-brick-house.glb#SepiaBrickWallGable"
+          "asset": "scenery/models/sepia-brick-house.glb#SepiaBrickWallGable",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -93,7 +94,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/sepia-brick-house.glb#SepiaBrickWallWide"
+          "asset": "scenery/models/sepia-brick-house.glb#SepiaBrickWallWide",
+          "pick_by_mesh": true
         }
       ]
     }

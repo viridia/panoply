@@ -1,8 +1,8 @@
 //! Scenery mode's selection mode, as faery's `SelectSceneryInstanceMode`: a click selects the wall,
 //! fixture or actor under the pointer, with its precinct, and a click on anything else selects the
 //! precinct there and no instance. The pointer comes through picking (D94): a backend casts its ray
-//! as play's picking casts it (D61), at walls, fixtures, actors, floors and ground alike, and
-//! reports the instance it first meets, so nothing is picked through a wall, and a click on a
+//! as play's picking casts it (D61), at walls, fixtures, actors, floors and ground alike, and at
+//! the meshes of models picked by them, and reports the instance it first meets, so nothing is picked through a wall, and a click on a
 //! widget or dialog in front of the view is theirs; markers stop the ray too, the handles of things
 //! the player never sees (D93). A click on the ground arrives on the parcel `parcel_selection`'s
 //! backend reports. The player's actor stops the ray but is no precinct's, so it is not picked.
@@ -40,7 +40,8 @@ use panoply_overlays::{
 };
 use panoply_precinct::{PrecinctAsset, SceneryInstanceId};
 use panoply_scenery::{
-    precinct::Precinct, scenery_element::SceneryElement, MarkerPath, SceneryColliders,
+    nearer, precinct::Precinct, scenery_element::SceneryElement, MarkerPath, ModelPick,
+    SceneryColliders,
 };
 use panoply_terrain::Parcel;
 
@@ -355,29 +356,32 @@ fn reselect(
 /// What selection mode picks: scenery elements, and the actors precincts place.
 type Instance = Or<(With<SceneryElement>, With<PlacedAs>)>;
 
-/// A picking backend in selection mode. Casts each pointer's ray in the view realm and reports the
-/// instance it first meets, if what it first meets is one, with the point hit.
+/// A picking backend in selection mode. Casts each pointer's ray in the view realm, at its
+/// colliders and at the meshes of models picked by them ([`ModelPick`]), and reports the instance
+/// it first meets, if what it first meets is one, with the point hit.
 fn pick_scenery(
     rays: Res<RayMap>,
     cameras: Query<&Camera, With<PrimaryCamera>>,
     viewpoint: Res<Viewpoint>,
-    realms: Query<&RealmPhysics>,
+    realms: Query<(&RealmPhysics, &Realm)>,
+    mut models: ModelPick,
     instances: Query<(), Instance>,
     visibility: Query<&InheritedVisibility>,
     mut hits: MessageWriter<PointerHits>,
 ) {
     let shown = owner_shown(&visibility);
-    let Some(physics) = viewpoint.realm.and_then(|realm| realms.get(realm).ok()) else {
+    let Some((physics, realm)) = viewpoint.realm.and_then(|realm| realms.get(realm).ok()) else {
         return;
     };
     for (&id, &ray) in rays.iter() {
         let Ok(camera) = cameras.get(id.camera) else {
             continue;
         };
-        let Some((instance, distance)) = physics
-            .pick(ray, PICK_RANGE, !collision_groups::CANOPY, &shown)
-            .filter(|(entity, _)| instances.contains(*entity))
-        else {
+        let Some((instance, distance, _)) = nearer(
+            physics.pick_surface(ray, PICK_RANGE, !collision_groups::CANOPY, &shown),
+            models.pick(ray, PICK_RANGE, &realm.layer),
+        )
+        .filter(|(entity, ..)| instances.contains(*entity)) else {
             continue;
         };
         let hit = HitData::new(id.camera, distance, Some(ray.get_point(distance)), None);

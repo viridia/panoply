@@ -7,7 +7,10 @@ use panoply_exemplar::*;
 use panoply_precinct::SceneryInstanceId;
 use std::sync::Arc;
 
-use super::scenery_aspect::{ModelComponent, SceneryModels};
+use super::{
+    model_pick::MeshPicked,
+    scenery_aspect::{ModelComponent, SceneryModels},
+};
 
 #[derive(Debug, Component, Clone, Default)]
 pub struct SceneryElement {
@@ -102,7 +105,7 @@ pub fn spawn_se_models(
         for model in models.into_iter().flat_map(|models| models.0.iter()) {
             if let Some((fname, fragment)) = model.asset.0.split_once('#') {
                 let handle: Handle<Gltf> = server.load(fname.to_owned());
-                commands.spawn((
+                let mut spawned = commands.spawn((
                     SceneryElementMesh {
                         handle,
                         label: String::from(fragment),
@@ -111,6 +114,9 @@ pub fn spawn_se_models(
                     Propagate(layers.clone()),
                     ChildOf(entity),
                 ));
+                if model.pick_by_mesh == Some(true) {
+                    spawned.insert(Propagate(MeshPicked(entity)));
+                }
             }
         }
         commands

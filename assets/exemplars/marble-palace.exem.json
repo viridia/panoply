@@ -295,7 +295,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/marble-palace.glb#TiledRoof"
+          "asset": "scenery/models/marble-palace.glb#TiledRoof",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -536,7 +537,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/slate-roof.glb#SlateRoof"
+          "asset": "scenery/models/slate-roof.glb#SlateRoof",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -546,7 +548,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/slate-roof.glb#SlateRoofConcave"
+          "asset": "scenery/models/slate-roof.glb#SlateRoofConcave",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -556,7 +559,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/slate-roof.glb#SlateRoofConvex"
+          "asset": "scenery/models/slate-roof.glb#SlateRoofConvex",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -566,7 +570,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/palisade.glb#CanvasRoofGold"
+          "asset": "scenery/models/palisade.glb#CanvasRoofGold",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -576,7 +581,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/palisade.glb#CanvasRoofBlue"
+          "asset": "scenery/models/palisade.glb#CanvasRoofBlue",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -586,7 +592,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/slate-roof.glb#TiledRoofConcave"
+          "asset": "scenery/models/slate-roof.glb#TiledRoofConcave",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -596,7 +603,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/slate-roof.glb#TiledRoofConvex"
+          "asset": "scenery/models/slate-roof.glb#TiledRoofConvex",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -606,7 +614,8 @@
     "aspects": {
       "SceneryModels": [
         {
-          "asset": "scenery/models/slate-roof.glb#TiledRoofWide"
+          "asset": "scenery/models/slate-roof.glb#TiledRoofWide",
+          "pick_by_mesh": true
         }
       ]
     }
@@ -667,7 +676,6 @@
           "facing": 1,
           "shape": "ramp",
           "half_extents": [0.5, 0.5, 0.5],
-          "pickable": true,
           "walkable": true
         }
       ]
@@ -690,7 +698,6 @@
           "facing": 1,
           "shape": "ramp",
           "half_extents": [0.5, 0.5, 0.5],
-          "pickable": true,
           "walkable": true
         },
         {
@@ -724,7 +731,6 @@
           "facing": 1,
           "shape": "ramp",
           "half_extents": [0.5, 0.5, 0.5],
-          "pickable": true,
           "walkable": true
         },
         {
@@ -758,7 +764,6 @@
           "facing": 1,
           "shape": "ramp",
           "half_extents": [0.5, 0.5, 0.5],
-          "pickable": true,
           "walkable": true
         },
         {
@@ -792,7 +797,6 @@
           "facing": 1,
           "shape": "ramp",
           "half_extents": [0.5, 0.5, 0.5],
-          "pickable": true,
           "walkable": true
         },
         {
