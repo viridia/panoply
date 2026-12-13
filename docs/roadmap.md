@@ -1170,18 +1170,6 @@ X212.
   step where the plan provokes it. Every plan runs once to find the rest. WARN lines are left as
   they are.
 
-## Docs
-
-- **PAN205 Search by meaning.** `scripts/find.py "<description>"` prints the ledger entries and
-  design-doc sections closest in meaning to a description in any words, each with its id or
-  `file:line`, through a local Ollama embedding model, as `local_sweep.py` uses Ollama. A unit is a
-  ledger entry, as `show.py` prints it, or a design-doc section under its heading. Embeddings are
-  cached outside git, and a unit is embedded again only when its text changes. It runs on both
-  machines, gets an allow rule and a line in AGENTS.md's Tools. The test is a search that failed:
-  "making the engine asset-driven instead of hard-coding things in Rust, to reuse it for adjacent
-  games that make other aesthetic or behavioural choices" puts goals.md's Data over code,
-  modding.md's Why and D115 in its first five. The model is chosen by that test.
-
 ## Technical debt
 
 Code that works but stands in the way: a pattern the rest of the code has moved past, or a

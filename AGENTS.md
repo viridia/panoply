@@ -37,6 +37,9 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 - `msgpack_dump.py`: prints any MessagePack asset as JSON (terrain contours and maps, precincts), in
   place of a throwaway decoder: one key path (`--select`), byte strings whole (`--bytes`).
 - `show.py`: prints ledger entries by id.
+- `find.py "<description>"`: the ledger entries and doc passages closest in meaning to a description
+  in any words, through a local Ollama embedding model, for when the id, the file and the words are
+  forgotten. Each machine pulls the model once (`ollama pull qwen3-embedding:0.6b`).
 - `chunk_deps.py OUT.html`: draws the roadmap's `*Needs:*` as a page of the dependency graph, its
   longest chains and the chunks that can start now, for publishing as an artifact.
 - `outlines.py`: lists the meshes in `assets/` drawn without an outline, and whether faery outlined

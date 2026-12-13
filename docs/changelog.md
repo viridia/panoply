@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN205** `scripts/find.py` searches the docs and ledgers by meaning, in any words.
 - **PAN204** Icon, texture and sound fields offer a chooser of files, and show a missing one in red.
 - **PAN203** `plans/ablate.py` measures what each part of the scene costs a frame, on any machine.
 - **PAN201** The editor's catalogs mode edits items and item categories beside the other entries.
