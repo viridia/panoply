@@ -1,7 +1,7 @@
-# A history of heretical beliefs
-
-By Perenal, High Canon of Brill
-
+---
+title: A history of heretical beliefs
+subtitle: By Perenal, High Canon of Brill
+---
 ## Part 1: The origin of heresies.
 
 Most laypersons do not properly understand the meaning of the word "heresy", or how heretical beliefs come to be. I will attempt, in this treatise, to correct some of these misunderstandings.

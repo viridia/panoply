@@ -1654,6 +1654,7 @@
   "NoticeBoard": {
     "kind": "Fixture",
     "display_name": "Notice Board",
+    "extends": "#Proto.Container",
     "aspects": {
       "SceneryModels": [
         {
@@ -1788,6 +1789,7 @@
   },
   "ChestSmaller": {
     "kind": "Fixture",
+    "display_name": "Small Wooden Chest",
     "extends": "#Proto.Container",
     "aspects": {
       "SceneryAnimations": [
@@ -1908,6 +1910,7 @@
   "BookshelfTall": {
     "kind": "Fixture",
     "display_name": "Book Shelf",
+    "extends": "#Proto.Container",
     "aspects": {
       "SceneryModels": [
         {
@@ -1925,6 +1928,7 @@
   "WoodenWardrobe": {
     "kind": "Fixture",
     "display_name": "Wardrobe",
+    "extends": "#Proto.Container",
     "aspects": {
       "SceneryModels": [
         {

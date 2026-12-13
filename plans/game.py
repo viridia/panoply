@@ -20,8 +20,10 @@
 - Screens: in play, with the system menu open, the goal lab's wander actor stops where it walked
   and stands, its route held, and walks on once the menu closes (`GameScreen`).
 - Character menu: in play, I opens it on the inventory (`character_menu`); the carried note's Read
-  opens the reader over it (`reader_over_menu`), and Escape returns to the menu, the note's
-  description showing under the pointer, then I closes it.
+  opens the reader over it, on parchment (`reader_over_menu`), and Escape returns to the menu, the
+  note's description showing under the pointer. The carried book's Read opens it as a codex, its
+  chapter filling more than a spread (`codex`), and the right arrow key turns it
+  (`codex_turned`); then I closes the menu.
 - System menu: in play, Escape opens it and closes it again, each over a moment; its Quit swaps it
   for the quit confirmation, whose Cancel returns to play; screenshots of each at rest
   (`system_menu`, `quit_confirmation`). The plan then quits by keys alone: focus starts on Resume,
@@ -106,6 +108,10 @@ OPENED = 0.4
 TEXT = "bevy_ui::widget::text::Text"
 # The note the player carries (`PLAYER_CARRIES`), by its row's name, and its Read.
 NOTE_READ = "CharacterMenu/Latin Writing/read"
+# The book the player carries, and how a paged reader's state is read.
+BOOK_READ = "CharacterMenu/Fundamentals, Book 1/read"
+PAGED_TEXT = "panoply_game_ui::paged_text::PagedText"
+READER_PAGES = "panoply_game_ui::reader::ReaderPages"
 # The goal lab's wander actor, which walks from spot to spot in its region (`actors.py`).
 WANDERER = "Actor:lab.wander.actor"
 WANDER_REGION = [8.62, 0.0, 238.25]
@@ -194,11 +200,37 @@ def character_menu(driver):
     # The pointer stays on the note's row, so its description shows.
     description = driver.get("CharacterMenu/ItemDescription", TEXT)
     assert "Latin" in str(description), f"the description reads {description}"
+    read_book(driver)
     # The menu's key closes it only while its screen is the top one again.
     driver.key("KeyI")
     driver.absent("CharacterMenu")
     assert game_mode(driver) == "Play", f"closing the menu left {game_mode(driver)}"
     driver.mode("Edit")
+
+
+def read_book(driver):
+    """The carried book's Read opens it as a codex, its chapter broken into pages; the right arrow
+    key turns to the next spread, and Escape closes it."""
+    driver.click(BOOK_READ)
+    driver.present("ReaderPages")
+
+    def paged():
+        pages = component(driver, "ReaderText", PAGED_TEXT)
+        return pages is not None and pages["pages"] > 2, lambda: f"{pages}"
+
+    driver.wait(paged, "the book's chapter to fill more than a spread", {"seconds": 3})
+    driver.seconds(OPENED)
+    driver.screenshot("codex")
+    driver.key("ArrowRight")
+
+    def turned():
+        spread = component(driver, "ReaderPages", READER_PAGES)["spread"]
+        return spread == 1, lambda: f"spread {spread}"
+
+    driver.wait(turned, "the book to turn to its second spread", {"seconds": 1})
+    driver.screenshot("codex_turned")
+    driver.key("Escape")
+    driver.absent("Reader")
 
 
 def system_menu(driver):

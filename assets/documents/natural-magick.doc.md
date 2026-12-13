@@ -1,13 +1,11 @@
-# Natural Magick
-
 # Concerning NATURAL MAGICK:
 
 ## With Diverse OBSERVATIONS & EXPERIMENTS touching the Hidden Properties & Operations of Bodies
 ### By Josiah Black, Professor of Alchymical Practice
 *Anno SE 2945*
 
-To the RIGHT HONOURABLE
-The Lord EDMUND ASHWORTH,
+To the RIGHT HONOURABLE  \
+The Lord EDMUND ASHWORTH,  \
 Chancellor of the High College
 
 My Lord,

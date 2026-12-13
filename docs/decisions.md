@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D182.**
+**Next: D183.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1534,3 +1534,14 @@ never reused.
   are kept. A file with labels loads as the whole text, every entry in order under one frontmatter,
   besides an asset per entry, so a reference to the file alone reads the book through. Reversing the
   break means a page break the paginator obeys. (PAN78b)
+- **D182** A paged reader shapes its text once and shows it a page at a time (`paged_text.rs`),
+  after a Bevy maintainer's sketch of one text layout split across several nodes: a hidden column of
+  block texts, laid out by Bevy, and a node per page whose children are fragments, each holding a
+  `TextLayoutInfo` copied from a block, only its lines' glyphs, and no `Text`. Bevy's text systems
+  skip such a node and its renderer draws it, which is the renderer's behaviour, not a promise:
+  `plans/game.py`'s `codex` screenshot is what notices it break. Pages break between lines, since
+  Bevy gives no character offsets per line; a heading is kept with the line after it. The source is
+  a column of blocks, not one layout as the sketch had, because one layout aligns all its lines one
+  way and has no space between paragraphs nor indents. A fragment's glyphs take its block's colour,
+  and carry no underline, strikethrough or shadow. Reversing it means breaking text into entities
+  per page, which needs each line's place in the string. (PAN78e)

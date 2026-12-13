@@ -1,6 +1,6 @@
 # On the Nature and History of the Tessean Faith
 
-*By Scholar-Historian Aldren Blackwood*
+*By Scholar-Historian Aldren Blackwood*  \
 *Written in the Year 2924 of the Shadow Era*
 
 To His Most Noble and Distinguished Excellence, Lord Doreah Blackmere, whose generous patronage has made possible these humble studies into our shared history, I offer my most profound gratitude. Your lordship's keen interest in preserving knowledge of our past for future generations marks you as a true heir to the traditions of enlightened nobility that have long distinguished your noble house.

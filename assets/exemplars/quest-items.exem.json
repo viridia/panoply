@@ -18,7 +18,13 @@
         "icon": "icons/items/note.png",
         "description": "Those pesky bandits!"
       },
-      "ItemSound": "sfx/scroll-close.ogg"
+      "ItemSound": "sfx/scroll-close.ogg",
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "text": "",
+        "document": "documents/tambry.bandits.doc.md",
+        "style": "parchment"
+      }
     }
   },
   "ArmoryOrders": {
@@ -42,7 +48,8 @@
       },
       "scripts::readable::Readable": {},
       "Writing": {
-        "text": "# Lorem Ipsum\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+        "text": "# Lorem Ipsum\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+        "style": "parchment"
       }
     }
   }

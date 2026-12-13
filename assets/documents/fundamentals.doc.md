@@ -10,6 +10,20 @@ One can observe in nature a universal principle towards self-organization and co
 
 Viridia is neither matter nor energy, but rather an observed tendency for complex systems to complexify and grow richer over time. Viridia is, paradoxically, both a cause and an effect (although this may be the result of our incomplete understanding of the phenomena). To be more precise, there is an observed correlation and co-evolution between elevated levels of viridia and the formation of rich, organized structures. It is believed that complex structures are both generative of, and influenced by, the viridian field strength.
 
+This inquiry admits of two parts, and a student who neglects either will learn only half the craft. The first part concerns *where viridia resides and how it behaves*; the second concerns the *limits of our knowledge*: what we must admit we do not understand. The chapters that follow are arranged accordingly, and it will help the reader to know at the outset the ground they will cover.
+
+We shall first consider Magick's *situation* -- for viridian potential is not spread evenly across the world, but runs in strands beneath the Earth and within the bodies of living beings; a practitioner's power depends as much on where they stand and who they are as anything they choose to do. This is the subject of geography, and of the second book.
+
+We shall also consider magick's *history* -- for this art has not always been as it is now, and the prudent student should know something of the Four Great Ages, and above all, of the cataclysm we call *the Recoil*, before they trust any account of how the craft ought to be practiced today.
+
+After that we descend to the matter that most students imagine is the whole of the art: the *elements*, those five organizing principles through which the caster imposes form -- and the reforming of that ancient scheme in our own time, which has proved as useful to the manufactory as the mage.
+
+From the elements, we rise again, to two questions that reach beyond them. The first is *cognition* -- the uncomfortable fact that a spell accomplishes feats of arrangement that no mortal mind could direct alone. The second is the *limits of our knowing* -- why the attempt to reduce natural law to equations, so triumphant in the heavens, founders here on Aerdra for a reason that the reader is prepared to understand.
+
+Last of all come the applications, of which this volume treats methods such as *enchantment*: the binding of immaterial pattern to material substance, which is as close as the working mage comes to building something that endures.
+
+Let the reader expect no mysteries to be reveal and no secrets dispensed. What follows is a manual of *explanation*, and it is written in the conviction that the truth of these arts, once it is plainly laid out, is more to be wondered at then any tale of them. The reality is much more mundane... and yet far more interesting.
+
 ## Book 2: Magick and Geography {#Geography}
 
 It has been known since ancient times that Magickal potential varies with geography, although the precise nature of this relationship was not understood until relatively recently (refer to the seminal work by Revis of Caeth, *A Structured Analysis of Geo-Thaumetic Potentials*, 2712 S.E.).

@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X216.**
+**Next: X217.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -883,3 +883,7 @@ dropped, not deferred. Numbers are never reused.
   would be skinned on the CPU for the test: each vertex by its joints' matrices, only for a mesh
   whose posed bounds (`DynamicSkinnedMeshBounds`) the ray crosses. *Gate:* a capsule missing or
   stealing a click on an actor, as one lying dead or a raised arm.
+- **X216** Paged text upstream (D182): `PagedText`, `TextPage` and their fragments as a proof of
+  concept for a Bevy feature, text shaped once and shown across several nodes, with what Panoply
+  found: a document wants a column of blocks, not one layout, for its alignments, gaps and indents.
+  *Gate:* the Bevy maintainer who sketched it, or another, wanting it.

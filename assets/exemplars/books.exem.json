@@ -1,23 +1,49 @@
 {
   "FTP1": {
     "kind": "Item",
-    "display_name": "Fundamentals, Vol. 1",
+    "display_name": "Fundamentals, Book 1",
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Book",
         "icon": "icons/items/book.png",
-        "description": "Fundamentals of Thaumaturgical Practice, Vol 1"
+        "description": "Fundamentals of Thaumaturgical Practice, Book 1: The Nature of Magick"
+      },
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "document": "documents/fundamentals.doc.md#Nature",
+        "style": "codex"
       }
     }
   },
   "FTP2": {
     "kind": "Item",
-    "display_name": "Fundamentals, Vol. 2",
+    "display_name": "Fundamentals, Book 2",
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Book",
         "icon": "icons/items/book.png",
-        "description": "Fundamentals of Thaumaturgical Practice, Vol 2"
+        "description": "Fundamentals of Thaumaturgical Practice, Book 2: Magick and Geography"
+      },
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "document": "documents/fundamentals.doc.md#Geography",
+        "style": "codex"
+      }
+    }
+  },
+  "FTP3": {
+    "kind": "Item",
+    "display_name": "Fundamentals, Book 3",
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Book",
+        "icon": "icons/items/book.png",
+        "description": "Fundamentals of Thaumaturgical Practice, Book 3: History"
+      },
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "document": "documents/fundamentals.doc.md#History",
+        "style": "codex"
       }
     }
   },
@@ -29,6 +55,11 @@
         "category": "catalog/items.item_category.json#Book",
         "icon": "icons/items/book.png",
         "description": "Concerning Natural Magick: Observations and Experiments"
+      },
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "document": "documents/natural-magick.doc.md",
+        "style": "codex"
       }
     }
   },
@@ -40,6 +71,11 @@
         "category": "catalog/items.item_category.json#Book",
         "icon": "icons/items/book.png",
         "description": "Perenal's classic treatise"
+      },
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "document": "documents/heretical-beliefs.doc.md",
+        "style": "codex"
       }
     }
   },
@@ -51,6 +87,11 @@
         "category": "catalog/items.item_category.json#Book",
         "icon": "icons/items/book.png",
         "description": "By Seltrin the Younger"
+      },
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "document": "documents/foundations-of-law.doc.md",
+        "style": "codex"
       }
     }
   },
@@ -62,6 +103,11 @@
         "category": "catalog/items.item_category.json#Book",
         "icon": "icons/items/book.png",
         "description": "On the Nature and History of the Tessean Faith"
+      },
+      "scripts::readable::Readable": {},
+      "Writing": {
+        "document": "documents/the-tessean-faith.doc.md",
+        "style": "codex"
       }
     }
   }

@@ -163,23 +163,27 @@ impl FloorMaterial {
                 roughness,
             } => {
                 // An empty path, as a file written by hand may hold, is no texture.
-                let texture = texture.as_ref().filter(|file| !file.is_empty()).map(|file| {
-                    server
-                        .load_builder()
-                        .with_settings(|settings: &mut ImageLoaderSettings| {
-                            settings.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
-                                label: Some("Floor Region".to_string()),
-                                address_mode_u: ImageAddressMode::Repeat,
-                                address_mode_v: ImageAddressMode::Repeat,
-                                address_mode_w: ImageAddressMode::Repeat,
-                                mag_filter: ImageFilterMode::Linear,
-                                min_filter: ImageFilterMode::Linear,
-                                mipmap_filter: ImageFilterMode::Linear,
-                                ..default()
-                            });
-                        })
-                        .load(file.path().to_owned())
-                });
+                let texture = texture
+                    .as_ref()
+                    .filter(|file| !file.is_empty())
+                    .map(|file| {
+                        server
+                            .load_builder()
+                            .with_settings(|settings: &mut ImageLoaderSettings| {
+                                settings.sampler =
+                                    ImageSampler::Descriptor(ImageSamplerDescriptor {
+                                        label: Some("Floor Region".to_string()),
+                                        address_mode_u: ImageAddressMode::Repeat,
+                                        address_mode_v: ImageAddressMode::Repeat,
+                                        address_mode_w: ImageAddressMode::Repeat,
+                                        mag_filter: ImageFilterMode::Linear,
+                                        min_filter: ImageFilterMode::Linear,
+                                        mipmap_filter: ImageFilterMode::Linear,
+                                        ..default()
+                                    });
+                            })
+                            .load(file.path().to_owned())
+                    });
                 FloorMaterialHandle::Standard(std_materials.add(StandardMaterial {
                     base_color_texture: texture,
                     base_color: color.map_or(Srgba::WHITE, |color| color.0).into(),

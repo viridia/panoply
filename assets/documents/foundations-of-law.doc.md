@@ -1,6 +1,7 @@
-# Foundations of Law
-By Seltrin the Younger
-
+---
+title: Foundations of Law
+subtitle: By Seltrin the Younger
+---
 Although many who possess arcane talent would prefer to spend all of their time in study and research, they cannot deny their duty, which is to be the leaders and administrators of the social order.
 
 It must be so, for only those who possess the talent are capable of free will and of independent thought which is vital to good governance.

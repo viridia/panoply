@@ -4,9 +4,9 @@
 use bevy::{annotations::DisplayName, prelude::*};
 use panoply_exemplar::{
     annotations::{AspectIcon, Multiline},
-    InstanceKind, NativeAspect, ReflectAspect,
+    DocumentFile, InstanceKind, NativeAspect, ReflectAspect,
 };
-use panoply_game_ui::{OpenReader, ReaderStyle};
+use panoply_game_ui::{OpenReader, ReaderStyle, ReaderText};
 use panoply_items::ItemType;
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 use serde::{Deserialize, Serialize};
@@ -22,6 +22,11 @@ pub struct Writing {
     /// In the subset of Markdown a sign uses: `#` its title, then paragraphs.
     #[reflect(@DisplayName("Text"), @Multiline)]
     pub text: String,
+    /// A document, or an entry of one as `file#Label`, shown in place of the text. Left out of a
+    /// file when empty.
+    #[reflect(@DisplayName("Document"))]
+    #[serde(skip_serializing_if = "DocumentFile::is_empty")]
+    pub document: DocumentFile,
     /// The face it is lettered on in the reader. Left out of a file when `sign`, so writings saved
     /// before it had a style save unchanged.
     #[serde(skip_serializing_if = "is_sign")]
@@ -33,6 +38,7 @@ impl Default for Writing {
     fn default() -> Self {
         Self {
             text: "The author forgot to write anything here.".into(),
+            document: DocumentFile::default(),
             style: ReaderStyle::default(),
         }
     }
@@ -94,10 +100,13 @@ impl Command for ReadWriting {
             error!("read: {} has no writing", self.target);
             return;
         };
-        OpenReader {
-            text: writing.text.clone(),
-            style: writing.style,
-        }
-        .apply(world);
+        let style = writing.style;
+        let text = if writing.document.is_empty() {
+            ReaderText::Phrase(writing.text.clone())
+        } else {
+            let path = writing.document.path().to_string();
+            ReaderText::Document(world.resource::<AssetServer>().load(path))
+        };
+        OpenReader { text, style }.apply(world);
     }
 }

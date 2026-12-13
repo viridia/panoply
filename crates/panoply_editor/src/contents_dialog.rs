@@ -180,13 +180,7 @@ fn group_rows(
 
 /// The row of the item at `path`, named `name`, with display name `shown`: `caption`, and an
 /// input, named `count`, holding `count`.
-fn count_row(
-    caption: &str,
-    shown: &str,
-    name: &str,
-    path: &str,
-    count: u32,
-) -> Box<dyn SceneList> {
+fn count_row(caption: &str, shown: &str, name: &str, path: &str, count: u32) -> Box<dyn SceneList> {
     let caption = caption.to_string();
     let (shown, name, path) = (shown.to_string(), name.to_string(), path.to_string());
     Box::new(bsn! {

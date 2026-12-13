@@ -11,6 +11,7 @@ mod confirm;
 mod container;
 mod document;
 mod modal;
+mod paged_text;
 mod reader;
 mod screen;
 mod speech;
@@ -28,7 +29,8 @@ pub use confirm::{ConfirmDialog, ConfirmDialogProps, Confirmed};
 pub use container::{ContainerDialogProps, ContainerDialogStyle, ContainerList, ContainerLook};
 pub use document::Document;
 pub use modal::{ModalBarrierOf, ModalBarriers, ModalDialog};
-pub use reader::{OpenReader, ReaderStyle};
+pub use paged_text::{KeepWithNext, PagedText, TextPage};
+pub use reader::{OpenReader, ReaderPages, ReaderStyle, ReaderText};
 pub use screen::ScreenDialog;
 pub use speech::{speech_card, SpeechCard, SpokenLine};
 pub use stack::{BottomStack, RemarkCard};
@@ -49,7 +51,11 @@ impl Plugin for GameUiPlugin {
             speech::SpeechPlugin,
             stack::StackPlugin,
             system_menu::SystemMenuPlugin,
+            paged_text::PagedTextPlugin,
+            reader::ReaderPlugin,
         ))
+        .register_type::<PagedText>()
+        .register_type::<ReaderPages>()
         .init_asset::<Document>()
         .init_asset_loader::<document::DocumentLoader>()
         .add_systems(PostUpdate, button::show_focus.run_if(button::focus_changed));

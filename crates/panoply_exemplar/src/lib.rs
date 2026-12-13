@@ -5,8 +5,8 @@
 
 pub mod annotations;
 mod aspect;
-mod asset_file;
 mod aspect_list;
+mod asset_file;
 mod catalogs;
 mod command;
 mod entry;
@@ -28,11 +28,11 @@ use panoply_saga::{SagaHostBuilder, SagaPlugin};
 
 pub use aspect::*;
 pub use aspect_list::AspectList;
-pub use asset_file::{
-    AssetFile, AssetFileKind, IconFile, IconKind, ReflectAssetFile, SoundFile, SoundKind,
-    TextureFile, TextureKind,
-};
 pub use aspect_list::AspectListDeserializer;
+pub use asset_file::{
+    AssetFile, AssetFileKind, DocumentFile, DocumentKind, IconFile, IconKind, ReflectAssetFile,
+    SoundFile, SoundKind, TextureFile, TextureKind,
+};
 pub use catalogs::{CatalogMember, CatalogRoots, CatalogServer};
 pub use command::{required_aspect, UpdateAspects};
 pub use entry::{

@@ -245,11 +245,13 @@ pub(crate) fn open_file_picker(
         .map(|(folder, files)| folder_row(folder, files, kind.image))
         .collect();
     let rows: Box<dyn SceneList> = Box::new(rows);
-    commands.spawn_scene(picker_dialog("Choose file", rows)).insert((
-        Name::new("FilePicker"),
-        ModelPicker { button },
-        SelectModel(current),
-    ));
+    commands
+        .spawn_scene(picker_dialog("Choose file", rows))
+        .insert((
+            Name::new("FilePicker"),
+            ModelPicker { button },
+            SelectModel(current),
+        ));
 }
 
 /// Adds to `paths` the asset path of each file under the folder `dir`, whose asset path is
@@ -308,7 +310,9 @@ fn folder_row(folder: &str, files: &[String], image: bool) -> impl Scene {
     let files: Vec<_> = files
         .iter()
         .map(|path| {
-            let file = path.rsplit_once('/').map_or(path.as_str(), |(_, file)| file);
+            let file = path
+                .rsplit_once('/')
+                .map_or(path.as_str(), |(_, file)| file);
             let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
             file_entry_row(stem, path, image)
         })

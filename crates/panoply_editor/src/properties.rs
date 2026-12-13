@@ -2229,7 +2229,9 @@ fn asset_file_row(
     let mut missing = false;
     if let Ok(Some(mut found)) = row.cap_get_component_mut::<FileFound>() {
         if found.path != value {
-            found.found = asset_file(Path::new(value)).is_file();
+            // A labeled asset's file is the path before its `#`.
+            let file = value.split_once('#').map_or(value, |(file, _)| file);
+            found.found = asset_file(Path::new(file)).is_file();
             found.path = value.to_string();
         }
         missing = !value.is_empty() && !found.found;
@@ -2949,11 +2951,20 @@ mod tests {
         assert_eq!(file_edit(None, true, false), set(""));
         assert_eq!(file_edit(None, true, true), Some(FileEdit::Remove));
         // An emptied input removes an optional field's value, and empties any other's path.
-        assert_eq!(file_edit(Some(String::new()), false, true), Some(FileEdit::Remove));
+        assert_eq!(
+            file_edit(Some(String::new()), false, true),
+            Some(FileEdit::Remove)
+        );
         assert_eq!(file_edit(Some(String::new()), false, false), set(""));
         // A path typed or chosen is set either way, and nothing done is nothing.
-        assert_eq!(file_edit(coins(), false, true), set("icons/items/coins.png"));
-        assert_eq!(file_edit(coins(), false, false), set("icons/items/coins.png"));
+        assert_eq!(
+            file_edit(coins(), false, true),
+            set("icons/items/coins.png")
+        );
+        assert_eq!(
+            file_edit(coins(), false, false),
+            set("icons/items/coins.png")
+        );
         assert_eq!(file_edit(None, false, true), None);
     }
 

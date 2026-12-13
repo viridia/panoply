@@ -1,4 +1,4 @@
-//! Fields naming a file under `assets/` (D45): an icon, a texture, a sound. Each is an
+//! Fields naming a file under `assets/` (D45): an icon, a texture, a sound, a document. Each is an
 //! [`AssetFile`] of a kind, which names the folders and extensions its files have, so the editor
 //! offers a chooser of them and shows a path that names no file as an error.
 
@@ -132,8 +132,20 @@ impl AssetFileKind for SoundKind {
     const IMAGE: bool = false;
 }
 
+/// A document, `*.doc.md`, or one entry of it, as `file#Label`.
+#[derive(TypePath)]
+pub struct DocumentKind;
+
+impl AssetFileKind for DocumentKind {
+    const FOLDERS: &'static [&'static str] = &["documents"];
+    const EXTENSIONS: &'static [&'static str] = &["md"];
+    const IMAGE: bool = false;
+}
+
 /// A field naming an icon.
 pub type IconFile = AssetFile<IconKind>;
+/// A field naming a document or an entry of one.
+pub type DocumentFile = AssetFile<DocumentKind>;
 /// A field naming a texture.
 pub type TextureFile = AssetFile<TextureKind>;
 /// A field naming a sound effect.
@@ -145,6 +157,7 @@ pub(crate) fn register_asset_files(app: &mut App) {
     app.register_type::<IconFile>()
         .register_type::<TextureFile>()
         .register_type::<SoundFile>()
+        .register_type::<DocumentFile>()
         .register_type::<Option<TextureFile>>();
     add_host_types(&mut app.world_mut().resource_mut::<SagaHostBuilder>().0);
 }
@@ -155,6 +168,7 @@ pub(crate) fn add_host_types(host: &mut HostState) {
     host.add_host_type::<IconFile>("IconFile");
     host.add_host_type::<TextureFile>("TextureFile");
     host.add_host_type::<SoundFile>("SoundFile");
+    host.add_host_type::<DocumentFile>("DocumentFile");
 }
 
 #[cfg(test)]

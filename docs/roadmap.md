@@ -321,21 +321,13 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
   cover only the doors their routes pass.
 
 PAN78, Signs and books, in lettered parts: things to read. The frames are in `assets/modals/books/`
-and the first documents in `assets/documents/`. A carried book is `Readable`, and is read from the
+and the documents in `assets/documents/`. A carried book is `Readable`, and is read from the
 inventory, as a document on scenery is read off a lectern, a notice board or a table.
 
-- **PAN78c Corath Italic.** Emphasis is an italic Corath, a slanted copy that `font_corath.py`
-  builds; there is no bold.
-- **PAN78e Books.** *Needs:* PAN78c. `Writing` gains a document entry (`file#Label`, D181), shown in
-  place of its text, and a style, `codex`, two pages facing: text broken into pages, turned by arrow
-  widgets and by keys, the arrows coloured by the style. Titles and headings are in Fondamento (OFL,
-  Google Fonts), for now (I126). A sign opens in its own style, whether its text is a phrase or a
-  document. The play plan reads a book and turns a page.
-- **PAN78f Parchment, scroll and sounds.** *Needs:* PAN78e. faery's `parchment` and `scroll` frames,
-  each style setting whether pages turn sideways or scroll (a plaque too long for its face scrolls),
-  and its open, page and close sounds. `parchment` is in Felipa (OFL, Google Fonts), the free face
-  nearest faery's Quill, a handwriting still legible; the sounds are faery's `book-page-turn.ogg`
-  and `scroll-page-turn.ogg`, in `los-assets/src/sfx/`.
+- **PAN78f Long signs.** A sign or plaque too long for its face pages, as a scroll does, its arrows
+  above and below. The carved letters are copies of the text, each with a shadow, which a page's
+  fragments do not carry (D182): either the fragments carry `TextShadow`, or each copy is a
+  `PagedText` of its own.
 
 ## Editor
 

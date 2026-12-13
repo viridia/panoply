@@ -7,7 +7,9 @@ use bevy::{
 };
 use panoply_exemplar::{interactions_of, Exemplar, OwnedAspects, ScriptedInteraction};
 use panoply_game_ui::PANEL_EDGE;
-use panoply_items::{Contents, Item, ItemCategory, ItemDefinition, ItemSound, ItemType, StackCount};
+use panoply_items::{
+    Contents, Item, ItemCategory, ItemDefinition, ItemSound, ItemType, StackCount,
+};
 use panoply_saga::SagaHost;
 
 /// An entry, as its row shows it.
