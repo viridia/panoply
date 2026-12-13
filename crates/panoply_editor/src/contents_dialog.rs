@@ -1,5 +1,6 @@
 //! The dialog a `StartingContents` row opens: every item exemplar under a heading per category, in
-//! the categories' order, each with a count, zero unless the contents hold it. So that the few
+//! the categories' order, each with a count, zero unless the contents hold it, and by its display
+//! name, followed by its name in lists where items share a display name. So that the few
 //! items held stand out, a name is dim while its count is zero, and a heading counts its items
 //! held. A filter box below the list narrows it (`search_filter`), matching an item's display
 //! name or its name in lists. Save writes the nonzero counts as one edit; an item the dialog did
@@ -101,6 +102,7 @@ pub(crate) fn open_contents_dialog(
 ) {
     // Keyed by order, then name, so headings come in the inventory's order.
     let mut groups: BTreeMap<(i32, String), CategoryItems> = BTreeMap::new();
+    let mut uses: BTreeMap<String, usize> = BTreeMap::new();
     for (name, id) in named_exemplars(&server, &exemplars, Some(InstanceKind::Item)) {
         let (Some(exemplar), Some(path)) = (exemplars.get(id), server.get_path(id)) else {
             continue;
@@ -118,6 +120,7 @@ pub(crate) fn open_contents_dialog(
             .map_or((i32::MAX, "No category".to_string()), |category| {
                 (category.order, category.name.clone())
             });
+        *uses.entry(shown.clone()).or_default() += 1;
         groups
             .entry(heading)
             .or_default()
@@ -127,7 +130,7 @@ pub(crate) fn open_contents_dialog(
         .into_iter()
         .map(|((_, heading), mut items)| {
             items.sort();
-            group_rows(heading, &items, &had)
+            group_rows(heading, &items, &uses, &had)
         })
         .collect();
     let rows: Box<dyn SceneList> = Box::new(rows);
@@ -137,16 +140,23 @@ pub(crate) fn open_contents_dialog(
     ));
 }
 
-/// A category's heading, then a count row per item in it.
+/// A category's heading, then a count row per item in it. An item whose display name `uses`
+/// counts more than once is told apart by its name in lists, after it.
 fn group_rows(
     heading: String,
     items: &CategoryItems,
+    uses: &BTreeMap<String, usize>,
     had: &StartingContents,
 ) -> Box<dyn SceneList> {
     let rows: Vec<Box<dyn SceneList>> = items
         .iter()
         .map(|(shown, name, path)| {
-            count_row(shown, name, path, had.0.get(path).copied().unwrap_or(0))
+            let caption = match uses.get(shown) {
+                Some(&count) if count > 1 => format!("{shown} ({name})"),
+                _ => shown.clone(),
+            };
+            let count = had.0.get(path).copied().unwrap_or(0);
+            count_row(&caption, shown, name, path, count)
         })
         .collect();
     let rows: Box<dyn SceneList> = Box::new(rows);
@@ -168,9 +178,16 @@ fn group_rows(
     })
 }
 
-/// The row of the item at `path`, named `name`: `shown`, its display name, and an input, named
-/// `count`, holding `count`.
-fn count_row(shown: &str, name: &str, path: &str, count: u32) -> Box<dyn SceneList> {
+/// The row of the item at `path`, named `name`, with display name `shown`: `caption`, and an
+/// input, named `count`, holding `count`.
+fn count_row(
+    caption: &str,
+    shown: &str,
+    name: &str,
+    path: &str,
+    count: u32,
+) -> Box<dyn SceneList> {
+    let caption = caption.to_string();
     let (shown, name, path) = (shown.to_string(), name.to_string(), path.to_string());
     Box::new(bsn! {
         Name({name.clone()})
@@ -180,7 +197,7 @@ fn count_row(shown: &str, name: &str, path: &str, count: u32) -> Box<dyn SceneLi
             column_gap: px(8),
         }
         Children [
-            @label(shown.clone())
+            @label(caption.clone())
             CountLabel
             // Sized by the row, not the name, so every input starts at the same place.
             Node { flex_grow: 1.0, flex_basis: px(0), min_width: px(0) }

@@ -17,6 +17,7 @@ use bevy::{
         theme::{ThemeBackgroundColor, ThemedText},
         tokens,
     },
+    input_focus::tab_navigation::TabGroup,
     prelude::*,
     settings::{ReflectSettingsGroup, SaveSettingsDeferred, SettingsGroup},
     ui::{InteractionDisabled, UiGlobalTransform, UiSystems},
@@ -175,6 +176,8 @@ fn shell() -> impl Scene {
                 @FeathersPane { @size: 1.0, @min_size: MIN_PANEL_WIDTH }
                 #EditorPanel
                 PanelPane
+                // Tab moves through the panel's controls, in tree order.
+                TabGroup
                 ThemeBackgroundColor(tokens::WINDOW_BG)
                 Children [
                     Node {
@@ -263,18 +266,21 @@ fn toggle_panel(
 /// Hides the panel and its handle while the panel is off, so the view pane fills the window.
 fn show_panel(
     settings: Res<EditorPanelSettings>,
-    mut nodes: Query<&mut Node, Or<(With<PanelPane>, With<PanelHandle>)>>,
+    mut nodes: Query<(&mut Node, &mut Visibility), Or<(With<PanelPane>, With<PanelHandle>)>>,
 ) {
     if !settings.is_changed() {
         return;
     }
-    let display = if settings.visible {
-        Display::Flex
+    // Hidden as well as laid out as none, so that tab navigation, which skips only what is
+    // hidden, does not focus a control in it.
+    let (display, visibility) = if settings.visible {
+        (Display::Flex, Visibility::Inherited)
     } else {
-        Display::None
+        (Display::None, Visibility::Hidden)
     };
-    for mut node in &mut nodes {
+    for (mut node, mut shown) in &mut nodes {
         node.display = display;
+        *shown = visibility;
     }
 }
 

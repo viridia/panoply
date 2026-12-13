@@ -401,8 +401,10 @@ pub fn root_pane(
                         return;
                     }
                     rows.add_menu(ui, value, &ParsedPath::empty());
-                    // A map of given keys adds an entry from its key's row instead.
-                    if !has_map_keys(registry, value) {
+                    // A map of given keys adds an entry from its key's row instead, and starting
+                    // contents from their dialog.
+                    let counted = value.try_downcast_ref::<StartingContents>().is_some();
+                    if !has_map_keys(registry, value) && !counted {
                         let (inner, path) = through_newtypes(value, ParsedPath::empty());
                         rows.add_button(ui, inner, &path);
                     }
