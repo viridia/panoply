@@ -985,12 +985,13 @@ never reused.
   aspects are the interface `self` has, as in D59. The probe sweeps a box from feet to head, as D59
   had it. Reversing it means interactions written in exemplars again, apart from the state they
   change.
-- **D115** Behavior lives in assets, not Rust. Rust holds the state that native systems read
-  (physics, routing, animation), host functions and host commands; what is done with them is SAGA by
-  default: a sensor's filter, a lock's key check, a trap's timing, an interaction's action. Native
-  code needs a reason, a system that reads the result or a cost a script cannot meet. So a mod
-  reaches as far as the game's own content does, and game design is tuned without a rebuild. With
-  D105, which keeps the state native. Reversing it means behavior that only Rust can change.
+- **D115** Behavior lives in assets, not Rust ([goals.md](goals.md), Data over code). Rust holds the
+  state that native systems read (physics, routing, animation), host functions and host commands;
+  what is done with them is SAGA by default: a sensor's filter, a lock's key check, a trap's timing,
+  an interaction's action. Native code needs a reason, a system that reads the result or a cost a
+  script cannot meet. So a mod reaches as far as the game's own content does, and game design is
+  tuned without a rebuild. With D105, which keeps the state native. Reversing it means behavior that
+  only Rust can change.
 - **D116** A native aspect follows scripted state through a read-only formula in its config: a
   scenery animation's `when`, replacing the `AnimationInput` enum, plays its clips forward while it
   is true. Native code holds the author's formula and never a script's field name, so D105 holds.

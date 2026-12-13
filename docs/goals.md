@@ -78,6 +78,10 @@ The author's estimates for the finished world, for designs to size against:
 - The north star: what the parameters of combat are, which stats exist, what an item can do, is
   authoring, not engine work, as in Unreal or Godot, where the engine is native and most content is
   Blueprint, GDScript or data.
+- The reason: the engine is for games adjacent to Panoply that make other aesthetic and behavioural
+  choices, another art style, another combat, other stats. Such a game changes assets and adds
+  primitives, and does not rewrite the engine. A choice hard-coded in the engine's Rust is every
+  such game's choice.
 - Panoply will get nowhere near that generality, and a game that plays comes first. Each design asks
   how much of it can be content, and settles for less where generality would delay play.
 

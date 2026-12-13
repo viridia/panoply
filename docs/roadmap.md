@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN205.**
+**Next: PAN206.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1170,6 +1170,18 @@ X212.
   step where the plan provokes it. Every plan runs once to find the rest. WARN lines are left as
   they are.
 
+## Docs
+
+- **PAN205 Search by meaning.** `scripts/find.py "<description>"` prints the ledger entries and
+  design-doc sections closest in meaning to a description in any words, each with its id or
+  `file:line`, through a local Ollama embedding model, as `local_sweep.py` uses Ollama. A unit is a
+  ledger entry, as `show.py` prints it, or a design-doc section under its heading. Embeddings are
+  cached outside git, and a unit is embedded again only when its text changes. It runs on both
+  machines, gets an allow rule and a line in AGENTS.md's Tools. The test is a search that failed:
+  "making the engine asset-driven instead of hard-coding things in Rust, to reuse it for adjacent
+  games that make other aesthetic or behavioural choices" puts goals.md's Data over code,
+  modding.md's Why and D115 in its first five. The model is chosen by that test.
+
 ## Technical debt
 
 Code that works but stands in the way: a pattern the rest of the code has moved past, or a
@@ -1242,11 +1254,15 @@ sooner when it bites.
 
 Passes over a whole document or module, a unit at a time, each unit small enough for one session.
 
-- **PAN15 Design out of decisions.** Many decisions carry mechanism (how it works now) beside
-  their reason, D10, D35 and D38 most. Move the mechanism into a new `docs/design.md`, in
-  numbered sections (`TD<n>`), leaving each decision its choice, its reason and what reversing it
-  would break. One area per unit (physics, rendering, loading, plans, ...), taken when a chunk
-  touches that area.
+- **PAN15 Design out of decisions.** Many decisions carry design (how it works now) beside their
+  reason, so it is found only by date: D121 holds all of how a scripted aspect's `#[require]` is
+  checked, which [exemplars.md](exemplars.md) lacks. Move each decision's design into the section of
+  the design doc that owns its subject, leaving the decision its choice, its reason, what was given
+  up and what reversing it would break, and a citation of that section. A principle found split
+  across files gets one owner, stated whole, which the others cite. An area with no design doc
+  (physics, loading, plans: D10, D35 and D38 most) gets one with its first unit. One design doc per
+  unit, exemplars.md first: about 200 lines of decisions name aspects or exemplars, and it cites
+  about 20 of them.
 - **PAN131 faery destinations.** Every faery module gets a destination in a Destinations section of
   [faery.md](faery.md): the chunk or deferral that carries it, a new one-line deferral with a gate,
   or dropped with a reason. Gaps get gates, not designs; each is designed when its gate comes, as

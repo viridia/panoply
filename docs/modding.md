@@ -9,8 +9,8 @@ dialogues are content on the engine's primitives, which are Rust.
 - **The game can be sold while the engine stays open source.** Its content lives in a private
   repository.
 - **Story content stays private**, so the public repository spoils nothing.
-- **Other games of the genre can use the engine.** Thematic content (skills, spells) stays out of
-  it.
+- **Other games of the genre can use the engine** ([goals.md](goals.md), Data over code). Thematic
+  content (skills, spells) stays out of it.
 
 ## Packages
 
