@@ -27,6 +27,8 @@ pub enum GameScreen {
     Conversation,
     /// The player's character menu, in one of its modes.
     CharacterMenu,
+    /// What a chest or other container holds, open to take from.
+    Container,
 }
 
 /// An actor whose goals run on behind an open screen, as the one speaking in a conversation

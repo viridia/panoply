@@ -15,7 +15,7 @@ Fallen into a hole or off the map, the actor is put back where it last stood. It
 reloaded, it is rebuilt with its hair and sword.
 The movement keys drive the actor only in play (`GameMode`); in editing W moves the camera. In
 play the arrows do as WASD, and Go To moves the actor. Facing a chest shows its prompt, and E
-opens and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
+opens it on the container screen, whose rows the player takes, and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
 its swing, and an opened gate lets it through. Facing the wall switch shows Use, and E throws it, its lever following the
 state the interaction writes. Facing the goal lab's signpost shows Read, and E opens the reader
 on its two lines, which Escape closes. In play the player's portrait stands top left. A click on
@@ -75,6 +75,7 @@ IDLE = "panoply_actors::actor_animation::ActorIdle"
 SKELETON = "Actor/HumanoidArmature"
 VIEW_READY = "panoply_editor::diagnostics::view_ready::ViewReady"
 LOCK_STATE = "panoply_scenery::lock_aspect::LockState"
+CONTENTS = "panoply_items::stack::Contents"
 HEALTH_STATE = "panoply_actors::health::HealthState"
 TEXT = "bevy_ui::widget::text::Text"
 WINDOW = "bevy_window::window::Window"
@@ -732,20 +733,26 @@ def expect_reach(driver):
 
 @stage
 def check_chest(driver):
-    """Facing the chest nearest `SPOT`, the prompt offers Open, E opens it, reaching for it, and
-    goes back to its idle once the reach has played; the prompt offers Close, and E shuts it. Locked, it offers nothing: no prompt, E leaves it shut, and the pointer is not
-    over it. Walking away clears the prompt. Whether it is open is scripted state, which the
-    remote protocol cannot read, so the prompts tell it, and the containers are found by their
-    `Lock`. Checked by eye in `chest_shut.png`: the prompt leads with the open chest's icon, as BRP
-    cannot read an image handle; and in `chest_open.png`: the lid raised."""
+    """Facing the sarcophagus in precinct (0, 0) that holds a pelt and a lunch, the prompt offers
+    Open, and E opens it, reaching for it, and shows what it holds on the container screen. A
+    click on the lunch's row takes it into the player's inventory, focus stays on the pelt's, and
+    Enter takes that, which empties it and closes the screen. The actor goes back to its idle once
+    the reach has played; the prompt offers Close, and E shuts it. Locked, it offers nothing: no
+    prompt, E leaves it shut, and the pointer is not over it. Walking away clears the prompt.
+    Whether it is open is scripted state, which the remote protocol cannot read, so the prompts
+    tell it, and the container is found by its `Lock` and its `Contents`. Checked by eye in
+    `chest_shut.png`: the prompt leads with the open chest's icon, as BRP cannot read an image
+    handle; in `container_screen.png`: the stone frame, its name on the plate beside the close
+    button, the two rows by name on the panel, the first highlighted; and in
+    `chest_open.png`: the lid raised."""
     rows = driver.call(
         "world.query",
         {
             "data": {"components": [LOCK_STATE, GLOBAL_TRANSFORM]},
-            "filter": {"with": [LOCK_STATE]},
+            "filter": {"with": [LOCK_STATE, CONTENTS]},
         },
     )
-    assert rows, "no containers near the player"
+    assert rows, "no container holding anything near the player"
 
     def translation(row):
         # An affine: three axes, then the translation.
@@ -775,10 +782,20 @@ def check_chest(driver):
         )
         driver.frames(5)
 
+    carried = len(component(driver, "Actor", CONTENTS))
     driver.key("KeyE")
+    expect_reach(driver)
+    driver.present("ContainerScreen")
+    driver.seconds(OPENED)
+    driver.screenshot("container_screen")
+    driver.click("ContainerScreen/Guardsman's Lunch")
+    driver.absent("ContainerScreen/Guardsman's Lunch")
+    driver.key("Enter")
+    driver.absent("ContainerScreen")
+    held = len(component(driver, "Actor", CONTENTS))
+    assert held == carried + 2, f"the player holds {held} entries, not {carried} and the two taken"
     driver.frames(5)
     assert prompt(driver) == "[E] Close", f"E did not open it: prompt {prompt(driver)!r}"
-    expect_reach(driver)
     # The sarcophagus's lid clip, `OpenLid2`, runs 1.25 s.
     driver.seconds(1.25)
     driver.screenshot("chest_open")
@@ -803,8 +820,9 @@ def check_chest(driver):
     assert prompt(driver) == "[E] Open", f"prompt {prompt(driver)!r} on the unlocked chest"
     assert over_chest() == chest, "the pointer did not pick the unlocked chest"
 
+    # Along the row of sarcophagi (+z), since west faces the next one.
     motion = driver.get("Actor", MOTION)
-    motion.update(facing=-math.pi / 2)
+    motion.update(facing=0.0)
     driver.set("Actor", MOTION, motion)
     driver.frames(5)
     assert prompt(driver) == "", f"prompt not cleared: {prompt(driver)!r}"

@@ -8,6 +8,7 @@
 mod button;
 mod composite;
 mod confirm;
+mod container;
 mod modal;
 mod reader;
 mod screen;
@@ -22,6 +23,7 @@ use bevy::prelude::*;
 pub use button::{DialogButton, DialogButtonProps};
 pub use composite::CompositeLayer;
 pub use confirm::{ConfirmDialog, ConfirmDialogProps, Confirmed};
+pub use container::{ContainerDialogProps, ContainerDialogStyle, ContainerList, ContainerLook};
 pub use modal::{ModalBarrierOf, ModalBarriers, ModalDialog};
 pub use reader::{parse_writing, Block, OpenReader, ReaderStyle};
 pub use screen::ScreenDialog;

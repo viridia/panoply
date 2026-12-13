@@ -22,14 +22,15 @@ use bevy::{
 };
 use bevy_action_map::prelude::*;
 use panoply_core::{GameMode, GameScreen, GAME_UI_FONT};
-use panoply_exemplar::{interactions_of, Exemplar, OwnedAspects, ScriptedInteraction};
 use panoply_game_ui::{
     CloseDialogExt, DialogButton, DialogStart, PanelDialogStyle, ScreenDialog, PANEL_EDGE,
 };
-use panoply_items::{Contents, Item, ItemCategory, ItemDefinition, ItemType, StackCount};
 use panoply_saga::SagaHost;
 
-use crate::PlayerActor;
+use crate::{
+    entry_rows::{count_text, entry_rows, item_icon, RowData},
+    PlayerActor,
+};
 
 /// Opens the character menu on its inventory, or closes it from there.
 #[derive(InputAction)]
@@ -70,17 +71,6 @@ pub struct CharacterMenu;
 #[derive(Resource, Default)]
 struct InventoryRows(Vec<RowData>);
 
-struct RowData {
-    entry: Entity,
-    /// The category's order and name.
-    category: (i32, String),
-    name: String,
-    count: u32,
-    icon: String,
-    description: String,
-    interactions: Vec<ScriptedInteraction>,
-}
-
 /// The inventory row pointed at, if any.
 #[derive(Resource, Default)]
 struct HoveredRow(Option<usize>);
@@ -101,8 +91,8 @@ struct RowAction {
 #[derive(Component, Default, Clone)]
 struct ItemDescription;
 
-const TEXT_SIZE: f32 = 18.;
-const HEADING_SIZE: f32 = 20.;
+const TEXT_SIZE: f32 = 14.;
+const HEADING_SIZE: f32 = 15.;
 const TEXT_COLOR: Color = Color::WHITE;
 const DIM_COLOR: Color = Color::srgb(0.7, 0.75, 0.7);
 /// The box an icon is fitted into, and the icon's height in it.
@@ -201,49 +191,9 @@ fn inventory_rows(world: &mut World) -> Vec<RowData> {
     else {
         return Vec::new();
     };
-    let entries: Vec<Entity> = world
-        .get::<Contents>(player)
-        .map(|contents| contents.iter().collect())
-        .unwrap_or_default();
-    let host = world.resource::<SagaHost>().clone();
-    let server = world.resource::<AssetServer>();
-    let exemplars = world.resource::<Assets<Exemplar>>();
-    let categories = world.resource::<Assets<ItemCategory>>();
-    let mut rows: Vec<RowData> = entries
-        .into_iter()
-        .filter_map(|entry| {
-            let &ItemType(definition) = world.get::<ItemType>(entry)?;
-            let count = world.get::<StackCount>(entry).map_or(1, |count| count.0);
-            let item = world.get::<Item>(definition).cloned().unwrap_or_default();
-            let path = world.get::<ItemDefinition>(definition)?;
-            let name = path
-                .exemplar()
-                .and_then(|exemplar| Exemplar::display_name_of(exemplars, exemplar))
-                .unwrap_or_else(|| path.path().rsplit('#').next().unwrap_or_default().into());
-            let category = ItemCategory::at(server, categories, &item.category.0)
-                .map_or((i32::MAX, "Other".into()), |category| {
-                    (category.order, category.name.clone())
-                });
-            let interactions = world
-                .get::<OwnedAspects>(definition)
-                .map(|aspects| {
-                    interactions_of(aspects)
-                        .filter(|interaction| interaction.enabled(world, host.get(), entry))
-                        .collect()
-                })
-                .unwrap_or_default();
-            Some(RowData {
-                entry,
-                category,
-                name,
-                count,
-                icon: item.icon.0,
-                description: item.description,
-                interactions,
-            })
-        })
-        .collect();
-    rows.sort_by(|a, b| (&a.category, &a.name).cmp(&(&b.category, &b.name)));
+    let mut rows = entry_rows(world, player);
+    // Stable, so each category's rows stay in order of name.
+    rows.sort_by(|a, b| a.category.cmp(&b.category));
     rows
 }
 
@@ -374,13 +324,9 @@ fn category_heading(name: String) -> impl SceneList {
 /// An entry's row: its icon, name and count, then a button per interaction. Focusable, so a
 /// player without a pointer can read its description.
 fn inventory_row(index: usize, row: &RowData) -> impl Scene {
-    let icon = item_icon(&row.icon);
+    let icon = item_icon(&row.icon, ICON_BOX, ICON_HEIGHT);
     let name = row.name.clone();
-    let count = if row.count > 1 {
-        format!("\u{d7}{}", row.count)
-    } else {
-        String::new()
-    };
+    let count = count_text(row.count);
     let buttons: Vec<_> = row
         .interactions
         .iter()
@@ -431,33 +377,6 @@ fn inventory_row(index: usize, row: &RowData) -> impl Scene {
             {buttons}
         ]
     }
-}
-
-/// The item's icon centred in its box, or the box's outline where it has none.
-fn item_icon(icon: &str) -> Box<dyn SceneList> {
-    if icon.is_empty() {
-        return Box::new(bsn_list! {
-            Node {
-                width: px(ICON_BOX),
-                height: px(ICON_BOX),
-                border: UiRect::all(px(1)),
-            }
-            BorderColor::all(PANEL_EDGE)
-        });
-    }
-    let image = icon.to_owned();
-    Box::new(bsn_list! {
-        Node {
-            width: px(ICON_BOX),
-            height: px(ICON_BOX),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-        }
-        Children [
-            Node { height: px(ICON_HEIGHT) }
-            ImageNode { image: image }
-        ]
-    })
 }
 
 fn row_entered(

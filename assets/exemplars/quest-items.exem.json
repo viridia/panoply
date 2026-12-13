@@ -17,7 +17,8 @@
         "category": "catalog/items.item_category.json#Quest",
         "icon": "icons/items/note.png",
         "description": "Those pesky bandits!"
-      }
+      },
+      "ItemSound": "sfx/scroll-close.ogg"
     }
   },
   "ArmoryOrders": {

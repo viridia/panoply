@@ -1,35 +1,43 @@
 {
   "Weapon": {
     "name": "Weapons",
-    "order": 0
+    "order": 0,
+    "sound": "sfx/deselect.ogg"
   },
   "Garb": {
     "name": "Garb",
-    "order": 1
+    "order": 1,
+    "sound": "sfx/deselect.ogg"
   },
   "Potion": {
     "name": "Potions",
-    "order": 2
+    "order": 2,
+    "sound": "sfx/deselect.ogg"
   },
   "Food": {
     "name": "Food",
-    "order": 3
+    "order": 3,
+    "sound": "sfx/deselect.ogg"
   },
   "Book": {
     "name": "Books",
-    "order": 4
+    "order": 4,
+    "sound": "sfx/deselect.ogg"
   },
   "Ingredient": {
     "name": "Ingredients",
-    "order": 5
+    "order": 5,
+    "sound": "sfx/deselect.ogg"
   },
   "Currency": {
     "name": "Currency",
-    "order": 6
+    "order": 6,
+    "sound": "sfx/deselect.ogg"
   },
   "Quest": {
     "name": "Quest items",
     "order": 7,
+    "sound": "sfx/deselect.ogg",
     "disposable": false
   }
 }

@@ -1,9 +1,14 @@
-// A fixture or wall tile that opens and closes, such as a chest or a sarcophagus.
+// A fixture or wall tile that opens and closes, such as a chest or a sarcophagus. Opening it shows
+// what its native `Contents` hold, on the container screen.
 #[accessor(container)]
 #[icon("editor/icons/lucide/package-open.png")]
+#[require(StartingContents)]
 aspect Container for Fixture, Wall {
     // Whether it is open or opening.
     state open: bool = false,
+
+    // The container screen's frame: `chest` or `stone`.
+    style: String = "chest",
 
     interaction open {
         caption: "Open",
@@ -11,7 +16,10 @@ aspect Container for Fixture, Wall {
         distance: 1.0,
         gesture: "StandPoint",
         when: !open && !self.lock.locked,
-        perform: { open = true },
+        perform: {
+            open = true;
+            show_contents(self, style)
+        },
     }
 
     interaction close {

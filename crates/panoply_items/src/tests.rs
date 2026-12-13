@@ -195,6 +195,35 @@ fn an_entry_reads_config_through_its_definition() {
     assert!(!offered(&world, entries[0]).unwrap());
 }
 
+/// A stack moved merges into the stacks there; an item with state moves as itself, its state
+/// kept.
+#[test]
+fn a_moved_entry_merges_or_keeps_its_state() {
+    let host = host();
+    let mut world = world();
+    let coin = coins(&mut world, 20);
+    let lantern = lantern(&mut world, &host);
+    let (chest, pack) = (world.spawn_empty().id(), world.spawn_empty().id());
+    add_items(&mut world, chest, coin, 15).unwrap();
+    add_items(&mut world, pack, coin, 10).unwrap();
+    let stack = entries_of(&world, chest, coin)[0];
+    move_entry(&mut world, stack, pack).unwrap();
+    assert_eq!(counts(&world, pack, coin), [20, 5]);
+    assert!(counts(&world, chest, coin).is_empty());
+
+    add_items(&mut world, chest, lantern, 1).unwrap();
+    let entry = entries_of(&world, chest, lantern)[0];
+    let module = lantern_module(&host);
+    let light = &module.aspects()[0].interactions[0];
+    module
+        .run_effect(&world, &host, entry, light.field("perform").unwrap())
+        .unwrap()
+        .apply(&mut world);
+    move_entry(&mut world, entry, pack).unwrap();
+    assert_eq!(entries_of(&world, pack, lantern), [entry]);
+    assert_eq!(lit(&world, entry), Some(true));
+}
+
 /// A reloaded exemplar settles the entries already out: a lower cap splits them.
 #[test]
 fn a_reloaded_exemplar_splits_its_entries() {

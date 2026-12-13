@@ -27,6 +27,8 @@ mod actor_slots;
 mod actor_travel;
 mod actor_wield;
 mod character_menu;
+mod container_screen;
+mod entry_rows;
 mod health;
 mod portrait;
 mod portrait_frame;
@@ -56,6 +58,7 @@ pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
 pub use character_menu::{
     CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleInventory,
 };
+pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
 pub use health::{Health, HealthMax, HealthState};
 pub use portrait::{
     ActorPortrait, PortraitCopy, PortraitFraming, PortraitImage, PortraitLight, PortraitReady,
@@ -257,6 +260,7 @@ impl Plugin for ActorsPlugin {
             portrait_trial::PortraitTrialPlugin,
             target::TargetPlugin,
             character_menu::CharacterMenuPlugin,
+            container_screen::ContainerScreenPlugin,
         ));
         script_player::add_script_player(app);
         app.register_type::<Talk>();
@@ -266,6 +270,7 @@ impl Plugin for ActorsPlugin {
             .expect("ActorsPlugin builds after SagaPlugin")
             .0;
         health::add_damage_command(host);
+        container_screen::add_show_contents(host);
         talk::add_talk(host);
     }
 }

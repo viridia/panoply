@@ -198,7 +198,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   unchanged, and no cleanup short of a reboot brought it back ([notes.md](notes.md), drift). Settled
   by a reboot, then `perf.py` at HEAD: back near 8.4 ms at `16_16` puts it on the desktop, and a
   reboot joins the cleanup; still up points at the code since PAN156's run, or the machine. Run
-  (PAN197).
+  (PAN197). PAN106a's run read 0.4 to 0.7 ms a stop above PAN203's from the same day, within the
+  day's spread (`a065fff`), adding no per-frame work with no screen open.
 - **I145** A preview pane in the asset file picker (PAN204) for kinds a thumbnail cannot show: a
   sound played as its row is selected, with a play button; an image shown larger than its row's
   thumbnail. Raised by the author.

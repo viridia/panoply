@@ -20,7 +20,8 @@ pub use category::ItemCategory;
 pub use definition::{item_definition, ItemDefinition, ItemDefinitions};
 pub use save::{restore_contents, save_contents, EntryExtras, ItemTypeTable, SavedEntry};
 pub use stack::{
-    add_items, entries_of, remove_items, stack_limit, ContainedBy, Contents, ItemType, StackCount,
+    add_items, entries_of, move_entry, remove_items, stack_limit, ContainedBy, Contents, ItemType,
+    StackCount,
 };
 pub use starting::StartingContents;
 

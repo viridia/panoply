@@ -127,6 +127,22 @@ pub fn remove_items(world: &mut World, container: Entity, definition: Entity, co
     taken
 }
 
+/// Moves `entry` whole into `container`: into its entries of the same item as `add_items` does,
+/// despawning `entry`, or, for an item that holds one per entry, as itself, keeping its state.
+pub fn move_entry(world: &mut World, entry: Entity, container: Entity) -> Result<(), BevyError> {
+    let Some(&ItemType(definition)) = world.get::<ItemType>(entry) else {
+        return Err(format!("{entry} is not an entry").into());
+    };
+    if stack_limit(world, definition) == 1 {
+        world.entity_mut(entry).insert(ContainedBy(container));
+        return Ok(());
+    }
+    let count = world.get::<StackCount>(entry).map_or(1, |count| count.0);
+    add_items(world, container, definition, count)?;
+    world.despawn(entry);
+    Ok(())
+}
+
 /// Spawns an entry of `count` of `definition` in `container`, with its state if the definition
 /// has resolved; if not, the definition gives it its state as it resolves.
 pub(crate) fn spawn_entry(

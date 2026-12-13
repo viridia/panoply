@@ -3705,7 +3705,9 @@
     "kind": "Wall",
     "abstract": true,
     "aspects": {
-      "scripts::container::Container": {},
+      "scripts::container::Container": {
+        "style": "stone"
+      },
       "Lock": {}
     }
   },
