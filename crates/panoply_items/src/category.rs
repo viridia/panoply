@@ -2,7 +2,7 @@
 //! the sound they make by default, and whether the player may dispose of them.
 
 use bevy::{annotations::DisplayName, prelude::*};
-use panoply_exemplar::CatalogEntry;
+use panoply_exemplar::{CatalogEntry, IconFile, SoundFile};
 
 /// A category of items, as weapons or quest items are.
 #[derive(Asset, Reflect, Clone, Debug)]
@@ -14,13 +14,12 @@ pub struct ItemCategory {
     /// Where it comes in the inventory: lower first.
     #[reflect(@DisplayName("Order"))]
     pub order: i32,
-    /// The icon's path from the assets folder.
     #[reflect(@DisplayName("Icon"))]
-    pub icon: String,
+    pub icon: IconFile,
     /// The sound its items make moving into or out of the player's inventory, unless an item's
-    /// `ItemSound` names its own: a path from the assets folder.
+    /// `ItemSound` names its own.
     #[reflect(@DisplayName("Sound"))]
-    pub sound: String,
+    pub sound: SoundFile,
     /// Whether the player may sell, drop or destroy its items. Scripts may, whatever it says.
     #[reflect(@DisplayName("Disposable"))]
     pub disposable: bool,
@@ -31,8 +30,8 @@ impl Default for ItemCategory {
         Self {
             name: String::new(),
             order: 0,
-            icon: String::new(),
-            sound: String::new(),
+            icon: IconFile::default(),
+            sound: SoundFile::default(),
             disposable: true,
         }
     }

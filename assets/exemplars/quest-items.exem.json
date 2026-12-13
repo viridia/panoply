@@ -4,7 +4,8 @@
     "display_name": "Guardsman's Lunch",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Quest"
+        "category": "catalog/items.item_category.json#Quest",
+        "description": "Hungry guardsman is hungry!"
       }
     }
   },

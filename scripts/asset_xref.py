@@ -6,11 +6,13 @@
 
 A precinct (`assets/scenery/precincts/<realm>/*.msgpack`) names floors and terrain effects, catalog
 entries (`file#Label`) whose `.floor.json` or `.terrainfx.json` file must exist and hold the label,
-and exemplars (`file#Label`), whose catalog must exist and hold the label or an alias of it. A floor
-entry (`assets/catalog/**/*.floor.json`) names its texture, a file. An exemplar catalog
+and exemplars (`file#Label`), whose catalog must exist and hold the label or an alias of it. A
+catalog entry (`assets/catalog/**`) names files in its `AssetFile` fields: a floor's texture, an
+item category's icon and sound, a particle effect's texture. An exemplar catalog
 (`assets/exemplars/**/*.exem.json`) names, in its aspects, models as
 `file.glb#Name`: the file must exist and hold a scene of that name (`SceneryModels`, `Skin`,
-`ItemModel`). A `SceneryAnimations` transition's sound names a file. An `extends` must resolve as a
+`ItemModel`). Files: an `Item`'s icon, an `ItemSound`, a `SceneryAnimations` transition's
+sound. An empty path names no file. An `extends` must resolve as a
 precinct's exemplar does. An exemplar with an `Armature` and a `Skin`, its own or inherited, needs
 the armature in the Skin's file: the one `Armature.node` names, or else the file's only one; and
 its clips file, `Armature.clips` or else the Skin's file, must hold clips. An exemplar's own
@@ -414,6 +416,22 @@ MODEL_FIELDS = [
 ]
 
 
+# The aspects that name files (`AssetFile`), as (aspect, field or None for the aspect's own value).
+# An empty path names none.
+FILE_FIELDS = [
+    ("Item", "icon"),
+    ("ItemSound", None),
+]
+
+# The catalog entries that name files, as (extension, path of keys to the field within an entry).
+ENTRY_FILE_FIELDS = [
+    (".floor.json", ("material", "Standard", "texture")),
+    (".item_category.json", ("icon",)),
+    (".item_category.json", ("sound",)),
+    (".particles.json", ("texture",)),
+]
+
+
 def check_exemplars(assets, report):
     for file in sorted(EXEMPLARS.glob("**/*.exem.json")):
         source = asset_name(file)
@@ -432,6 +450,12 @@ def check_exemplars(assets, report):
                     reference = value if field is None else value.get(field)
                     if reference is not None:
                         report(where, reference, assets.model_problem(reference, kind))
+            for aspect, field in FILE_FIELDS:
+                if aspect in aspects:
+                    value = aspects[aspect]
+                    reference = value if field is None else value.get(field)
+                    if reference:
+                        report(where, reference, assets.file_problem(reference))
             for animation in aspects.get("SceneryAnimations", []):
                 for transition in animation.get("transitions", []):
                     if "sound" in transition:
@@ -450,14 +474,16 @@ def check_exemplars(assets, report):
 
 
 def check_entries(assets, report):
-    """The files catalog entries name: a floor's texture."""
-    for file in sorted(CATALOG.glob("**/*.floor.json")):
-        source = asset_name(file)
-        for label, entry in json.loads(file.read_text()).items():
-            standard = entry.get("material", {}).get("Standard", {})
-            if "texture" in standard:
-                reference = standard["texture"]
-                report(f"{source}#{label}", reference, assets.file_problem(reference))
+    """The files catalog entries name (ENTRY_FILE_FIELDS)."""
+    for extension, keys in ENTRY_FILE_FIELDS:
+        for file in sorted(CATALOG.glob(f"**/*{extension}")):
+            source = asset_name(file)
+            for label, entry in json.loads(file.read_text()).items():
+                reference = entry
+                for key in keys:
+                    reference = reference.get(key) if isinstance(reference, dict) else None
+                if reference:
+                    report(f"{source}#{label}", reference, assets.file_problem(reference))
 
 
 def check_slots(assets, report, where, skin, aspects):

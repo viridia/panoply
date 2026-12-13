@@ -176,7 +176,7 @@ pub(crate) fn resolve_effects(
                 .effect
                 .as_ref()
                 .and_then(|effect| effects.get(effect))
-                .map(|effect| server.load(&effect.texture));
+                .map(|effect| server.load(effect.texture.path().to_owned()));
             if let Some(texture) = texture {
                 emitter.texture = texture;
             }

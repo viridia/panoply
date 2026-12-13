@@ -57,7 +57,7 @@
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/sword.png",
-        "description": "Melee weapon"
+        "description": "Theirs was not to reason why"
       },
       "ItemModel": "props/weapons.glb#Sabre",
       "EquipSlot": "weapon.R"
@@ -205,7 +205,7 @@
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "",
-        "description": "An elegant weapon, for an age less civilized"
+        "description": "An sincere weapon, for a less civilized age"
       }
     },
     "extends": "#Axe"

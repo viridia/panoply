@@ -5,6 +5,7 @@
 
 pub mod annotations;
 mod aspect;
+mod asset_file;
 mod aspect_list;
 mod catalogs;
 mod command;
@@ -27,6 +28,10 @@ use panoply_saga::{SagaHostBuilder, SagaPlugin};
 
 pub use aspect::*;
 pub use aspect_list::AspectList;
+pub use asset_file::{
+    AssetFile, AssetFileKind, IconFile, IconKind, ReflectAssetFile, SoundFile, SoundKind,
+    TextureFile, TextureKind,
+};
 pub use aspect_list::AspectListDeserializer;
 pub use catalogs::{CatalogMember, CatalogRoots, CatalogServer};
 pub use command::{required_aspect, UpdateAspects};
@@ -55,6 +60,7 @@ impl Plugin for ExemplarPlugin {
         let host = &mut app.world_mut().resource_mut::<SagaHostBuilder>().0;
         add_interaction_fields(host);
         annotations::add_editor_attributes(host);
+        asset_file::register_asset_files(app);
         app.init_resource::<CatalogRoots>()
             .init_asset::<ExemplarCatalog>()
             .init_asset::<Exemplar>()

@@ -237,7 +237,7 @@ fn inventory_rows(world: &mut World) -> Vec<RowData> {
                 category,
                 name,
                 count,
-                icon: item.icon,
+                icon: item.icon.0,
                 description: item.description,
                 interactions,
             })

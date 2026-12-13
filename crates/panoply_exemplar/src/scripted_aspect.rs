@@ -338,6 +338,32 @@ mod tests {
         .to_vec()
     }
 
+    #[test]
+    fn a_field_declared_an_asset_file_holds_one() {
+        let mut host = HostState::new();
+        crate::asset_file::add_host_types(&mut host);
+        let decls = block_on(compile_module(
+            "scripts/banner.saga",
+            "aspect Banner for Fixture { icon: IconFile }",
+            &host,
+            &NoImports,
+        ))
+        .unwrap()
+        .aspects()
+        .to_vec();
+        let mut registry = TypeRegistry::new();
+        registry.register::<crate::IconFile>();
+        let file = json!({ "icon": "icons/items/coins.png" });
+        let aspect = ScriptedAspect::from_json(&decls[0], &file, &registry, "t").unwrap();
+        let icon = aspect.config().get("icon").unwrap();
+        let icon = icon.downcast_ref::<crate::IconFile>().unwrap();
+        assert_eq!(icon.path(), "icons/items/coins.png");
+        assert_eq!(aspect.to_json(&registry).unwrap(), file);
+        let empty = ScriptedAspect::from_json(&decls[0], &json!({}), &registry, "t").unwrap();
+        let icon = empty.config().get("icon").unwrap();
+        assert!(icon.downcast_ref::<crate::IconFile>().unwrap().is_empty());
+    }
+
     fn switch_decls() -> Vec<Arc<AspectDecl>> {
         declare(
             r#"#[accessor(toggle_switch)]

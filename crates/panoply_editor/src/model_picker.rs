@@ -1,9 +1,10 @@
 //! The dialog a model field's button opens: the models of the field's kind (an actor's body, a
 //! wall's or fixture's model), a disclosure row per glTF file holding a row per named scene in it,
 //! with the field's model selected and its file open; for a clips field, a row per character file
-//! holding clips. A click
-//! on a file's row opens or closes it; Save, or a double-click on a model, sets the field. Cancel,
-//! Esc or a click outside closes it.
+//! holding clips. An asset file field's button opens it too, listing its kind's files
+//! ([`AssetFile`](panoply_exemplar::AssetFile)), a disclosure row per folder, an image's row
+//! showing it. A click on a file's or folder's row opens or closes it; Save, or a double-click on
+//! a model, sets the field. Cancel, Esc or a click outside closes it.
 
 use bevy::{
     asset::LoadedFolder,
@@ -26,10 +27,13 @@ use bevy::{
     },
 };
 
+use std::path::Path;
+
 use panoply_actors::{ClipsFile, Skin};
+use panoply_exemplar::ReflectAssetFile;
 use panoply_scenery::SceneryModel;
 
-use crate::toast::ShowToast;
+use crate::{toast::ShowToast, unsaved::asset_file};
 
 /// The scene Blender's glTF export adds to every file, holding all of its objects: not a model.
 const DEFAULT_SCENE: &str = "Scene";
@@ -223,6 +227,128 @@ pub(crate) fn open_model_picker(
         ModelPicker { button },
         SelectModel(current),
     ));
+}
+
+/// Opens a picker of the files of `kind` for the button `button`, whose field holds `current`: the
+/// files in the kind's folders, read from disk as it opens, so a file just added is listed.
+pub(crate) fn open_file_picker(
+    In((button, kind, current)): In<(Entity, ReflectAssetFile, String)>,
+    mut commands: Commands,
+) {
+    let mut paths = Vec::new();
+    for folder in kind.folders {
+        walk(&asset_file(Path::new(folder)), folder, &mut paths);
+    }
+    let groups = file_groups(paths, kind.extensions);
+    let rows: Vec<_> = groups
+        .iter()
+        .map(|(folder, files)| folder_row(folder, files, kind.image))
+        .collect();
+    let rows: Box<dyn SceneList> = Box::new(rows);
+    commands.spawn_scene(picker_dialog("Choose file", rows)).insert((
+        Name::new("FilePicker"),
+        ModelPicker { button },
+        SelectModel(current),
+    ));
+}
+
+/// Adds to `paths` the asset path of each file under the folder `dir`, whose asset path is
+/// `folder`.
+fn walk(dir: &Path, folder: &str, paths: &mut Vec<String>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let path = format!("{folder}/{name}");
+        match entry.file_type() {
+            Ok(kind) if kind.is_dir() => walk(&entry.path(), &path, paths),
+            Ok(kind) if kind.is_file() => paths.push(path),
+            _ => {}
+        }
+    }
+}
+
+/// The paths among `paths` with one of `extensions`, grouped by folder: each folder's asset path
+/// and its files' paths, both sorted.
+fn file_groups(paths: Vec<String>, extensions: &[&str]) -> Vec<(String, Vec<String>)> {
+    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+    for path in paths {
+        let Some((folder, file)) = path.rsplit_once('/') else {
+            continue;
+        };
+        let listed = file
+            .rsplit_once('.')
+            .is_some_and(|(_, extension)| extensions.contains(&extension));
+        if !listed {
+            continue;
+        }
+        let folder = folder.to_string();
+        match groups.iter_mut().find(|(name, _)| *name == folder) {
+            Some((_, files)) => files.push(path),
+            None => groups.push((folder, vec![path])),
+        }
+    }
+    groups.sort_by_key(|(folder, _)| folder.to_lowercase());
+    for (_, files) in &mut groups {
+        files.sort_by_key(|file| file.to_lowercase());
+    }
+    groups
+}
+
+/// A folder's row, captioned with its asset path and named by its last folder, as a plan's paths
+/// split on `/`, holding a row per file in it, captioned by the file's name, showing an `image`
+/// file.
+fn folder_row(folder: &str, files: &[String], image: bool) -> impl Scene {
+    let shown = folder.to_string();
+    let name = folder
+        .rsplit_once('/')
+        .map_or(folder, |(_, last)| last)
+        .to_string();
+    let files: Vec<_> = files
+        .iter()
+        .map(|path| {
+            let file = path.rsplit_once('/').map_or(path.as_str(), |(_, file)| file);
+            let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
+            file_entry_row(stem, path, image)
+        })
+        .collect();
+    let files: Box<dyn SceneList> = Box::new(files);
+    bsn! {
+        @FeathersTreeItem {
+            @expandable: true,
+            @label: bsn_list! { @caption(shown.clone()) },
+            @children: {files},
+        }
+        Name({name.clone()})
+    }
+}
+
+/// The height of a file's thumbnail in its row.
+const THUMBNAIL: f32 = 20.0;
+
+/// A row choosing the file at `path`, captioned and named `name`, an `image` file's row showing it
+/// before its name.
+fn file_entry_row(name: &str, path: &str, image: bool) -> impl Scene {
+    let name = name.to_string();
+    let path = path.to_string();
+    let label: Box<dyn SceneList> = if image {
+        let (image, name) = (path.clone(), name.clone());
+        Box::new(bsn_list! {
+            Node { width: px(THUMBNAIL), height: px(THUMBNAIL), flex_shrink: 0.0 }
+            ImageNode { image: image }
+            --
+            @caption(name.clone())
+        })
+    } else {
+        let name = name.clone();
+        Box::new(bsn_list! { @caption(name.clone()) })
+    };
+    bsn! {
+        @FeathersTreeItem { @label: {label} }
+        ModelRow({path.clone()})
+        Name({name.clone()})
+    }
 }
 
 /// The picker, titled `title`, listing `rows`.
@@ -539,7 +665,32 @@ fn enable_save(
 
 #[cfg(test)]
 mod tests {
-    use super::{model_file, ModelKind};
+    use super::{file_groups, model_file, ModelKind};
+
+    #[test]
+    fn a_file_picker_groups_its_kinds_files_by_folder_sorted() {
+        let paths = [
+            "icons/items/sword.png",
+            "icons/Book.png",
+            "icons/items/LICENSE",
+            "icons/items/coins.png",
+            "icons/items/old.ogg",
+        ];
+        let groups = file_groups(paths.map(String::from).to_vec(), &["png"]);
+        assert_eq!(
+            groups,
+            vec![
+                ("icons".to_string(), vec!["icons/Book.png".to_string()]),
+                (
+                    "icons/items".to_string(),
+                    vec![
+                        "icons/items/coins.png".to_string(),
+                        "icons/items/sword.png".to_string(),
+                    ]
+                ),
+            ]
+        );
+    }
 
     fn listed(kind: ModelKind, scenes: &[&str], animated: bool) -> Option<Vec<String>> {
         let path = "characters/canine.glb".to_string();

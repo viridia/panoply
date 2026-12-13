@@ -43,7 +43,7 @@
 
 pub mod edit;
 
-use std::{ops::RangeInclusive, sync::Arc};
+use std::{ops::RangeInclusive, path::Path, sync::Arc};
 
 use bevy::{
     annotations::{DisplayName, ReadOnly, Step, ValueRange},
@@ -59,7 +59,9 @@ use bevy::{
             NumberInputPrecision, NumberInputSnapToStep, NumberInputStep, OptionIndex,
         },
         display::{caption as option_caption, icon, label},
-        theme::{ThemeBorderColor, ThemeTextColor, ThemeToken, ThemedText},
+        theme::{
+            InheritableThemeTextColor, ThemeBorderColor, ThemeTextColor, ThemeToken, ThemedText,
+        },
         tokens,
     },
     input_focus::InputFocus,
@@ -102,7 +104,7 @@ use panoply_exemplar::{
     annotations::{
         intern, AspectIcon, Multiline, Precision, ReflectPropertyMapKeys, ReflectPropertySummary,
     },
-    ScriptedAspect,
+    ReflectAssetFile, ScriptedAspect,
 };
 use panoply_items::StartingContents;
 
@@ -110,9 +112,10 @@ use crate::{
     catalog_entries::{open_entry_chooser, ChosenEntry, ReflectEntryRef},
     contents_dialog::open_contents_dialog,
     instance_list::open_label_dialog,
-    model_picker::{model_field, open_model_picker, ChosenModel, ModelKind},
+    model_picker::{model_field, open_file_picker, open_model_picker, ChosenModel, ModelKind},
     scenery_properties::{open_extends_chooser, ExemplarRef, InstanceLabel},
     text_commit::TextEdited,
+    unsaved::asset_file,
     VALUE_FONT, VALUE_WEIGHT,
 };
 use edit::{EditKind, InspectedValue, PaneRole, PathSteps, PropertyEdits, PropertyRoot};
@@ -150,14 +153,15 @@ impl_capability_set!(
     )
 );
 
-/// Lets the panel take the model a model field's picker last chose, and the entry a catalog entry
-/// field's chooser last chose.
+/// Lets the panel take the model or file a picker last chose and the entry a catalog entry
+/// field's chooser last chose, and keep an asset file row's [`FileFound`].
 pub struct CapabilityModelPicker;
 
 impl ImmCapability for CapabilityModelPicker {
     fn build<Caps: CapSet>(app: &mut App, cap_req: &mut ImmCapAccessRequests<Caps>) {
         cap_req.request_component_write::<ChosenModel>(app.world_mut());
         cap_req.request_component_write::<ChosenEntry>(app.world_mut());
+        cap_req.request_component_write::<FileFound>(app.world_mut());
     }
 }
 
@@ -1022,16 +1026,26 @@ impl Rows<'_> {
                 return;
             }
         }
+        let type_id = value.get_represented_type_info().map(TypeInfo::type_id);
+        let inner = newtype_field(value).and_then(|field| field.try_downcast_ref::<String>());
+        // A file under `assets/`, typed or chosen from its kind's files.
+        let file_kind = type_id
+            .and_then(|id| self.registry.get_type_data::<ReflectAssetFile>(id))
+            .copied();
+        if let (Some(kind), Some(file)) = (file_kind, inner) {
+            if attrs.get::<ReadOnly>().is_none() {
+                let row = ui.ch_id(path.clone());
+                if let Some(chosen) = asset_file_row(row, head, kind, file, remove) {
+                    self.set(&path.with_tuple(0), chosen);
+                }
+                return;
+            }
+        }
         // A catalog entry, chosen from its kind's entries.
-        let entry_kind = value
-            .get_represented_type_info()
-            .and_then(|info| {
-                self.registry
-                    .get_type_data::<ReflectEntryRef>(info.type_id())
-            })
+        let entry_kind = type_id
+            .and_then(|id| self.registry.get_type_data::<ReflectEntryRef>(id))
             .cloned();
-        let entry = newtype_field(value).and_then(|field| field.try_downcast_ref::<String>());
-        if let (Some(kind), Some(entry)) = (entry_kind, entry) {
+        if let (Some(kind), Some(entry)) = (entry_kind, inner) {
             if attrs.get::<ReadOnly>().is_none() {
                 let row = ui.ch_id(path.clone());
                 if let Some(chosen) = entry_ref_row(row, head, caption, kind, entry, remove) {
@@ -1557,7 +1571,7 @@ impl Rows<'_> {
                 value,
                 &path,
                 Some(remove),
-                |_, ui| committed = text_field(ui, "key", key, false),
+                |_, ui| committed = text_field(ui, "key", key, false, false),
                 |rows, ui| {
                     rows.add_menu(ui, inner, &inner_path);
                     rows.add_button(ui, inner, &inner_path);
@@ -1581,7 +1595,7 @@ impl Rows<'_> {
         }
         row.on_spawn_insert(move || (name, widget_line()))
             .add(|ui| {
-                committed = text_field(ui, "key", key, false);
+                committed = text_field(ui, "key", key, false, false);
                 ui.ch()
                     .on_spawn_insert(move || layout.value_node())
                     .add(|ui| {
@@ -1931,11 +1945,15 @@ fn text_row(
         } else {
             head.caption_cell(ui);
         }
-        committed = text_field(ui, "input", value, multiline);
+        committed = text_field(ui, "input", value, multiline, false);
         remove_button(ui, remove);
     });
     committed
 }
+
+/// The colour of a value in error, as a path naming no file. Feathers has no token for an error;
+/// the x axis's red serves.
+const ERROR_TEXT: ThemeToken = tokens::TEXT_INPUT_X_AXIS;
 
 /// The height of a single-line text input, feathers' row height.
 const TEXT_LINE_ROW: f32 = 24.0;
@@ -1949,12 +1967,13 @@ const TEXT_BOX_LINES: f32 = 3.0;
 /// undo, only while it is neither focused nor holding an edit not yet committed
 /// ([`TextEdited`]), and `value` again after a commit the panel did not
 /// make. A `multiline` input is a box [`TEXT_BOX_LINES`] tall that wraps, Enter breaking a line,
-/// so it commits only on losing focus.
+/// so it commits only on losing focus. An `error` input's text is in [`ERROR_TEXT`].
 fn text_field(
     ui: &mut Imm<CapsPanel>,
     name: &'static str,
     value: &str,
     multiline: bool,
+    error: bool,
 ) -> Option<String> {
     let mut committed = None;
     let container = if multiline {
@@ -1979,6 +1998,13 @@ fn text_field(
             }
         })
     };
+    let color = if error {
+        ERROR_TEXT
+    } else {
+        tokens::TEXT_INPUT_TEXT
+    };
+    let container =
+        container.on_hash_change_insert("error", &error, || InheritableThemeTextColor(color));
     container.add(|ui| {
         let input = ui.ch();
         let input = if multiline {
@@ -2173,6 +2199,106 @@ fn model_row(
     });
     chosen.filter(|model| model != value)
 }
+
+/// On an asset file's row: the path it last checked, and whether a file is there, so the disk is
+/// read only as the path changes.
+#[derive(Component, Default)]
+pub(crate) struct FileFound {
+    path: String,
+    found: bool,
+}
+
+/// A caption, a text input, named `input`, showing the path `value`, in [`ERROR_TEXT`] while it
+/// names no file, and a button, named `pick`, opening a picker of the files of `kind`
+/// (`open_file_picker`), then a ×, which [`file_edit`] says what it does. Returns the path typed,
+/// chosen or cleared. An empty path names no file, and is no error. With `remove`, the row sets it
+/// to remove its value; without, the × shows only while there is a path to clear.
+fn asset_file_row(
+    row: ImmEntity<CapsPanel>,
+    head: RowHead,
+    kind: ReflectAssetFile,
+    value: &str,
+    remove: Option<&mut bool>,
+) -> Option<String> {
+    let mut chosen = None;
+    let optional = remove.is_some();
+    let mut crossed = false;
+    let mut row = row.on_spawn_insert(move || (head.node(), FileFound::default()));
+    let mut missing = false;
+    if let Ok(Some(mut found)) = row.cap_get_component_mut::<FileFound>() {
+        if found.path != value {
+            found.found = asset_file(Path::new(value)).is_file();
+            found.path = value.to_string();
+        }
+        missing = !value.is_empty() && !found.found;
+    }
+    row.add(|ui| {
+        head.caption_cell(ui);
+        chosen = text_field(ui, "input", value, false, missing);
+        let mut button = ui.ch_id("pick").on_spawn_apply_scene(|| {
+            bsn! {
+                @FeathersToolButton { @variant: {ButtonVariant::Plain} }
+                #pick
+                ChosenModel
+            }
+        });
+        if let Ok(Some(mut model)) = button.cap_get_component_mut::<ChosenModel>() {
+            if let Some(model) = model.0.take() {
+                chosen = Some(model);
+            }
+        }
+        if button.activated() {
+            let (entity, current) = (button.entity(), value.to_string());
+            button
+                .commands()
+                .run_system_cached_with(open_file_picker, (entity, kind, current));
+        }
+        button.add(|ui| {
+            ui.ch_id("icon").on_spawn_apply_scene(|| {
+                bsn! {
+                    @icon(FOLDER_ICON) Node { height: px(14) }
+                    TextColor ThemeTextColor(tokens::TEXT_DIM)
+                }
+            });
+        });
+        let shown = optional || !value.is_empty();
+        remove_button(ui, shown.then_some(&mut crossed));
+    });
+    match file_edit(chosen, crossed, optional) {
+        Some(FileEdit::Set(file)) => (file != value).then_some(file),
+        Some(FileEdit::Remove) => {
+            if let Some(remove) = remove {
+                *remove = true;
+            }
+            None
+        }
+        None => None,
+    }
+}
+
+/// What an asset file row does to its field.
+#[derive(Debug, PartialEq)]
+enum FileEdit {
+    /// Sets its path.
+    Set(String),
+    /// Removes the row's value: an optional file's, or a list's or map's entry.
+    Remove,
+}
+
+/// What an asset file row does, given the path `chosen` in its input or picker, and whether its ×
+/// was `crossed`. Where the row removes (an `optional` file), the × and an emptied input remove it;
+/// elsewhere the × empties the path.
+fn file_edit(chosen: Option<String>, crossed: bool, optional: bool) -> Option<FileEdit> {
+    match (crossed, optional) {
+        (true, true) => Some(FileEdit::Remove),
+        (true, false) => Some(FileEdit::Set(String::new())),
+        (false, true) if chosen.as_deref() == Some("") => Some(FileEdit::Remove),
+        (false, _) => chosen.map(FileEdit::Set),
+    }
+}
+
+/// The icon of an asset file row's button.
+const FOLDER_ICON: &str = "editor/icons/lucide/folder-open.png";
 
 /// A caption with a button, named `pick`, whose text, named `name`, is the label of the catalog
 /// entry `value` names, or "none". The button opens a chooser, titled `title`, of the entries of
@@ -2811,7 +2937,23 @@ fn color_input(ui: &mut Imm<CapsPanel>, color: &mut Color) {
 
 #[cfg(test)]
 mod tests {
-    use super::{caption_width, shown_f32, CAPTION_WIDTH, INDENT};
+    use super::{caption_width, file_edit, shown_f32, FileEdit, CAPTION_WIDTH, INDENT};
+
+    #[test]
+    fn an_asset_files_cross_clears_it_and_removes_an_optional_one() {
+        let set = |path: &str| Some(FileEdit::Set(path.into()));
+        let coins = || Some("icons/items/coins.png".to_string());
+        // The × empties a field's path, and removes an optional field's value.
+        assert_eq!(file_edit(None, true, false), set(""));
+        assert_eq!(file_edit(None, true, true), Some(FileEdit::Remove));
+        // An emptied input removes an optional field's value, and empties any other's path.
+        assert_eq!(file_edit(Some(String::new()), false, true), Some(FileEdit::Remove));
+        assert_eq!(file_edit(Some(String::new()), false, false), set(""));
+        // A path typed or chosen is set either way, and nothing done is nothing.
+        assert_eq!(file_edit(coins(), false, true), set("icons/items/coins.png"));
+        assert_eq!(file_edit(coins(), false, false), set("icons/items/coins.png"));
+        assert_eq!(file_edit(None, false, true), None);
+    }
 
     #[test]
     fn a_nested_caption_column_ends_where_the_top_level_one_does() {

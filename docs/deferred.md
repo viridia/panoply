@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X213.**
+**Next: X214.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -212,14 +212,15 @@ dropped, not deferred. Numbers are never reused.
 - **X65** Package identity, for more than one package: ids namespaced by package, so two mods'
   `Sword` cannot collide; an order for packages that override the same exemplar or catalog entry, an
   entry's override being a redirect from its reference to the mod's, applied in `CatalogServer`
-  ([modding.md](modding.md), Catalog entries); a mod's files in the editor's lists; what a save
-  keeps of a removed mod's aspects (X20 covers only the editor); and a mod built against an older
-  version of its game's primitives. The model for ids is WESL's imports
-  ([spec](https://github.com/wgsl-tooling-wg/wesl-spec/blob/main/Imports.md)), which Panoply's
-  shaders already use: `package::` names the package's own items, any other first segment names a
-  dependency declared in its manifest (`wesl.toml`), and visibility (`public`, package, `private`)
-  decides what a package exports, as PAN79's precinct exports do. SAGA's imports and asset ids would
-  share one scheme. *Gate:* a second package loads beside the game.
+  ([modding.md](modding.md), Catalog entries); a mod's files in the editor's lists, its asset files
+  among them (PAN204's chooser lists, and its rows check, the default source only, so a `mymod://`
+  path shows as an error); what a save keeps of a removed mod's aspects (X20 covers only the
+  editor); and a mod built against an older version of its game's primitives. The model for ids is
+  WESL's imports ([spec](https://github.com/wgsl-tooling-wg/wesl-spec/blob/main/Imports.md)), which
+  Panoply's shaders already use: `package::` names the package's own items, any other first segment
+  names a dependency declared in its manifest (`wesl.toml`), and visibility (`public`, package,
+  `private`) decides what a package exports, as PAN79's precinct exports do. SAGA's imports and
+  asset ids would share one scheme. *Gate:* a second package loads beside the game.
 - **X72** Undo of an edit that is off-screen: the camera does not move on undo, so the change can
   happen out of sight. Candidate: an action optionally reports where it happened, and the camera
   moves only if that is off-screen or in another realm. *Gate:* PAN38 or PAN94, the first edits with
@@ -867,3 +868,8 @@ dropped, not deferred. Numbers are never reused.
   public but experimental, the `forte_integration` branch of NthTensor's Bevy fork, from early
   November 2026, not yet proposed upstream. *Gate:* forte can be tried in Panoply; then both
   executors against it on `Falryn` and `Aerdra`, and a decision.
+- **X213** A nav point's map icon as an `IconFile` (PAN204), not a name from a set of six written
+  into `NavPoint`'s comment (`village`, `keep`, …): a closed set is content in the engine, which
+  other games of the genre would not share ([modding.md](modding.md), Why). `NavPoint` is not
+  reflected and no editor row shows the field, so it took no part in PAN204. *Gate:* the in-game map
+  drawing nav points' icons.

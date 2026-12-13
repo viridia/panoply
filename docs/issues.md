@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I145.**
+**Next: I146.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -199,3 +199,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   by a reboot, then `perf.py` at HEAD: back near 8.4 ms at `16_16` puts it on the desktop, and a
   reboot joins the cleanup; still up points at the code since PAN156's run, or the machine. Run
   (PAN197).
+- **I145** A preview pane in the asset file picker (PAN204) for kinds a thumbnail cannot show: a
+  sound played as its row is selected, with a play button; an image shown larger than its row's
+  thumbnail. Raised by the author.

@@ -7,7 +7,7 @@ use bevy::{
     prelude::*,
 };
 use panoply_core::HexColor;
-use panoply_exemplar::CatalogEntry;
+use panoply_exemplar::{CatalogEntry, TextureFile};
 use serde::{Deserialize, Serialize};
 
 /// A particle effect: textured billboards spawned at a steady rate from a disc, rising and
@@ -15,9 +15,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Asset, Reflect, Clone, Debug)]
 #[reflect(Default, @DisplayName("Particle effect"))]
 pub struct ParticleEffect {
-    /// The particles' texture, as an asset path.
+    /// The particles' texture.
     #[reflect(@DisplayName("Texture"))]
-    pub texture: String,
+    pub texture: TextureFile,
     /// The most particles alive at once; spawning waits while there are this many.
     #[reflect(@DisplayName("Max particles"))]
     pub max_particles: u32,
@@ -78,7 +78,7 @@ pub enum ParticleBlend {
 impl Default for ParticleEffect {
     fn default() -> Self {
         Self {
-            texture: String::new(),
+            texture: TextureFile::default(),
             max_particles: 100,
             max_age: None,
             rate: 0.,
@@ -250,7 +250,7 @@ mod tests {
     fn white_smoke_reads_from_the_catalog() {
         let smoke = catalog_entry("WhiteSmoke");
         assert_eq!(smoke.blend, ParticleBlend::Alpha);
-        assert_eq!(smoke.texture, "textures/puff1.png");
+        assert_eq!(smoke.texture.path(), "textures/puff1.png");
         assert_eq!(smoke.max_particles, 60);
         assert_eq!(smoke.max_age(), 6.);
         assert_eq!(smoke.preroll, 6.);

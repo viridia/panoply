@@ -22,7 +22,8 @@ each saved and restored.
 - Text commit: a map key retyped and left by a click is committed, and Save writes the rename.
 - Catalogs mode: the kinds of catalog entry, particle effects among them, each listing its entries
   and the chosen one's fields; a rate saved writes that one line. Items list beside them, an item's
-  aspects showing as an exemplar's do; a stack size saved writes that one line.
+  aspects showing as an exemplar's do; a stack size saved writes that one line, and so does an icon
+  chosen from its button's picker of files.
 
 The other fields' edits, and the lines each saves, are checked by `cargo test`
 (`properties/edit.rs`, `panoply_exemplar`'s `save.rs`). Settings start empty, so the panel starts
@@ -247,6 +248,29 @@ def catalogs_mode(driver):
     driver.key("Enter")
     driver.expect(stack, NUMERIC, {"I64": 40})
     saved_diff(driver, ITEMS, row, ['-        "max": 20', '+        "max": 40'])
+
+    # An asset file field: linen's icon, a path typed or chosen from the icons' folders, its own
+    # folder open. Chosen once, to show it wired; listing is checked by `cargo test`
+    # (`model_picker.rs`).
+    driver.click(row)
+    # The input's text is not readable by a plan; the saved line shows the choice.
+    icon = "Properties/Item/icon"
+    driver.present(f"{icon}/input")
+    driver.click(f"{icon}/pick")
+    driver.present("FilePicker/items/cloth-silk", timeout=WAIT)
+    driver.screenshot("file_picker")
+    driver.click("FilePicker/items/cloth-silk")
+    driver.click("FilePicker/Save")
+    driver.absent("FilePicker")
+    saved_diff(
+        driver,
+        ITEMS,
+        row,
+        [
+            '-        "icon": "icons/items/cloth-linen.png"',
+            '+        "icon": "icons/items/cloth-silk.png"',
+        ],
+    )
 
 
 def exemplar_properties(driver):

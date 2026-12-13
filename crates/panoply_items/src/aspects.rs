@@ -19,9 +19,8 @@ use crate::category::ItemCategory;
 pub struct Item {
     #[reflect(@DisplayName("Category"))]
     pub category: EntryRef<ItemCategory>,
-    /// The icon's path from the assets folder.
     #[reflect(@DisplayName("Icon"))]
-    pub icon: String,
+    pub icon: IconFile,
     /// Shown in the inventory while the item's row is pointed at or has focus. Left out of a file
     /// when empty.
     #[reflect(@DisplayName("Description"), @Multiline)]
@@ -72,11 +71,11 @@ impl NativeAspect for Stackable {
 }
 
 /// The sound the item makes moving into or out of the player's inventory, in place of its
-/// category's: a path from the assets folder.
+/// category's.
 #[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
 #[reflect(Aspect, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/volume-2.png"))]
-pub struct ItemSound(pub String);
+pub struct ItemSound(pub SoundFile);
 
 impl NativeAspect for ItemSound {
     type Config = Self;

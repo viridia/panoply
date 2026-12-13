@@ -36,9 +36,8 @@ pub struct AnimationTransition {
 #[derive(Debug, Reflect, Clone, Serialize, Deserialize)]
 #[reflect(Default, Serialize, Deserialize)]
 pub struct TransitionSound {
-    /// The audio file.
     #[reflect(@DisplayName("Audio file"))]
-    pub asset: String,
+    pub asset: SoundFile,
 
     /// How long after the clips start to play it, in seconds.
     #[serde(default)]
@@ -54,7 +53,7 @@ pub struct TransitionSound {
 impl Default for TransitionSound {
     fn default() -> Self {
         Self {
-            asset: String::new(),
+            asset: SoundFile::default(),
             delay: 0.,
             volume: full_volume(),
         }
@@ -99,7 +98,7 @@ impl SceneryAnimation {
             sound: transition
                 .and_then(|transition| transition.sound.as_ref())
                 .map(|sound| BoundSound {
-                    source: asset_server.load(&sound.asset),
+                    source: asset_server.load(sound.asset.path().to_owned()),
                     delay: sound.delay,
                     volume: sound.volume,
                 }),

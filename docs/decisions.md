@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D179.**
+**Next: D180.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1541,3 +1541,11 @@ never reused.
   ground's is many textures blended in one shader, which seamless biomes and roads over a large
   terrain need. Reversing it means changing the art style; weaker machines get X54's settings
   instead. (PAN203)
+- **D179** An asset file's kind (`AssetFile<K>`, after D45) names its folders by a layout every
+  package shares, `icons/`, `textures/` and `sfx/` from the package's root, not by a manifest that
+  says where each package keeps them. A mod is an asset source of its own ([modding.md](modding.md),
+  Catalog entries), so the same folders inside it hold its files, as Bevy's and Godot's projects
+  keep theirs by convention; a game adds kinds of its own in Rust. Kinds are by folder, not by
+  field: an item's icon lists every icon, a floor's texture every texture, three kinds for seven
+  fields. Reversing it means a manifest per package, worth it only if a package must keep a kind's
+  files elsewhere. (PAN204)

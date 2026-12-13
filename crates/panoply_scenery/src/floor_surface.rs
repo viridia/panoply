@@ -12,7 +12,7 @@ use bevy::{
     prelude::*,
 };
 use panoply_core::HexColor;
-use panoply_exemplar::CatalogEntry;
+use panoply_exemplar::{CatalogEntry, TextureFile};
 use panoply_render::{FloorNoisyMaterial, FloorNoisyMaterialExt};
 
 use crate::floor_region::{FloorRegion, RebuildFloorMaterials, RebuildFloorMesh};
@@ -58,9 +58,8 @@ impl CatalogEntry for FloorSurface {
 pub enum FloorMaterial {
     /// Lit, with an optional texture tiled once a meter.
     Standard {
-        /// The texture's path from the assets folder.
         #[reflect(default, @DisplayName("Texture"))]
-        texture: Option<String>,
+        texture: Option<TextureFile>,
         #[reflect(default, @DisplayName("Color"))]
         color: Option<HexColor>,
         #[reflect(default, @DisplayName("Roughness"))]
@@ -163,7 +162,8 @@ impl FloorMaterial {
                 color,
                 roughness,
             } => {
-                let texture = texture.as_ref().map(|path| {
+                // An empty path, as a file written by hand may hold, is no texture.
+                let texture = texture.as_ref().filter(|file| !file.is_empty()).map(|file| {
                     server
                         .load_builder()
                         .with_settings(|settings: &mut ImageLoaderSettings| {
@@ -178,7 +178,7 @@ impl FloorMaterial {
                                 ..default()
                             });
                         })
-                        .load(path.clone())
+                        .load(file.path().to_owned())
                 });
                 FloorMaterialHandle::Standard(std_materials.add(StandardMaterial {
                     base_color_texture: texture,
@@ -258,7 +258,10 @@ mod tests {
         else {
             panic!("{:?}", marble.material);
         };
-        assert_eq!(texture.as_deref(), Some("textures/beige-marble.png"));
+        assert_eq!(
+            texture.as_ref().map(TextureFile::path),
+            Some("textures/beige-marble.png")
+        );
         assert_eq!(*roughness, Some(0.35));
         assert!(marble.sides);
     }

@@ -178,10 +178,12 @@ aspect ToggleSwitch for Wall, Fixture {
 - `for` lists the kinds of instance it attaches to (`Actor`, `Wall`, `Fixture`, `Item`), as a file
   writes an exemplar's `kind`.
 - A field is config, or `state`, which play changes and a save keeps, starting from its authored
-  value (D74). Its type is one the host knows (`bool`, `i32`, `f32`, `String`, `Vec3`, …). Its
-  default is a literal; without one, it takes its type's default. A file that leaves out a field
-  gives it its default, and a field a file names that the aspect does not declare is skipped, so a
-  file written before the module changed still loads; a save keeps state by field name the same way.
+  value (D74). Its type is one the host knows (`bool`, `i32`, `f32`, `String`, `Vec3`, …); a file
+  under `assets/` is `IconFile`, `TextureFile` or `SoundFile` (D179), which the editor offers a
+  chooser for. Its default is a literal, of a primitive or a string; without one, it takes its
+  type's default, so a file field starts empty. A file that leaves out a field gives it its default,
+  and a field a file names that the aspect does not declare is skipped, so a file written before the
+  module changed still loads; a save keeps state by field name the same way.
 - `#[accessor(name)]` lets formulas read its fields from an entity, `self.toggle_switch.on`. An
   aspect without it cannot be read. A formula sees the scripted aspects its catalog file names,
   until the accessor index (X139):

@@ -403,16 +403,6 @@ set an edit is one of (`EditKind`).
   variant). Until then, `precinct.py show --label` prints an instance's overrides as catalog JSON.
   Catalogs mode's New… and Clone… (`TODO(PAN28g)` in `catalogs_panel.rs`) add catalog entries and
   item exemplars the same way.
-- **PAN204 Asset file fields.** A field naming a file under `assets/` (an item's or category's icon,
-  a category's sound, `ItemSound`, a particle effect's texture, a floor's, a nav point's icon) is a
-  plain `String`, so nothing chooses one and a misspelled path goes unseen; `asset_xref.py` checks
-  none of these. Per D45, a newtype: `AssetFile<K>`, serialized as its path, whose kind `K` names
-  the folders and extensions it lists, as `EntryRef<T>` names its entries' type. Its row keeps the
-  text and adds a button opening a chooser of the kind's files by folder, as the model picker groups
-  glTFs, an image kind's rows with thumbnails; a path that does not resolve shows on the row as an
-  error. faery's `ResourceKey` (`ResourceKeyEditor.tsx` in `../faery/packages/editor/src/`
-  `reflex-ui-faery/`) is the precedent. `asset_xref.py` checks the converted fields. Settled in the
-  chunk: what a scripted aspect's field declares to be one.
 - **PAN152 Editor fixes.** Small fixes found in use, each proved by `cargo test` or the editor plan
   of its area; split by letter if it runs long.
   - Removing an aspect checks again the formulas of its exemplar and those extending it:
