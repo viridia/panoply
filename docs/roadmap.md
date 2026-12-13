@@ -254,7 +254,7 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
   - A scripted aspect's `derived` field (`derived staggering: bool = hurt > 0.6`) is a formula
     recomputed as what it reads changes, a cell per attached aspect (PAN105), named bare inside its
     aspect and read through its accessor, never stored or saved. It writes nothing, so it needs no
-    queue of later passes. PAN79's gates, PAN106's `open` and X123's exported quest signals are its
+    queue of later passes. PAN79's gates, PAN106b's `open` and X123's exported quest signals are its
     later customers.
 - **PAN79a Plate and spears.** *Needs:* PAN116. The first mechanism, from faery's `spearTrap2` and
   `pressurePlate` (`game/src/behaviors/playground.ts`, `game/src/aspects/mechanisms.ts`). The
@@ -898,23 +898,28 @@ their design.
   Inventories) becomes `StartingContents` on the instances Panoply has of them, so the playground's
   chests and Holm's townsfolk hold their items. Settled in the chunk: whether a script writes them
   into the precincts or the author enters them in the editor's dialog.
-- **PAN106 Containers.** *Needs:* PAN71, PAN125. What a container holds. An open chest shows its
-  contents on an inventory screen whose style its container type names (`chest` and `stone` in
-  `assets/modals/containers/`), with the container's name and its item list placed where the art
-  leaves room for them, and items move between it and the player, listed by category, each making
-  its sound as it moves; a locked one opens for the key its instance names. Built as D105 divides
-  it: the scripted `Container` (`scripts/container.saga`) already holds whether it is open; its Open
-  now opens the screen rather than raising the lid, and it requires a native `Contents`, the item
-  list, which scripts reach through host functions (`has_item(actor, key)`), since a container makes
-  no sense without contents (D121). `Lock` becomes scripted too. The screen is native, a
-  `GameScreen` as the reader is, opened by a host command naming its style and the container.
-  `Container`'s `open` becomes a `derived` field (PAN125), `showing(self)`, a native memo true while
-  the screen shows this container, so the lid stays open as long as the screen does, the screen
-  never writes a script's field, as faery's wrote the container's `open` ([faery.md](faery.md),
-  Aspects), and a game saved with the screen up never loads an open chest. It opens once
-  `SceneryAnimations` reports the lid's clip done, not after faery's fixed `openDelay`, which needs
-  that event.
-- **PAN198 Lootable bodies.** *Needs:* PAN106. A body killed in combat (PAN111a) is looted as a
+- **PAN106a Container screen.** An open chest shows its contents on an inventory screen whose style
+  its container type names (`chest` and `stone` in `assets/modals/containers/`), with the
+  container's name and its item list placed where the art leaves room for them, listed by category,
+  and the player takes items from it, each making its inventory sound as it moves. Taking only:
+  putting items in waits on X214. Built as D105 divides it: the scripted `Container`
+  (`scripts/container.saga`) still raises the lid on Open, which now also opens the screen, and it
+  requires the native `Contents` (D121), since a container makes no sense without contents. The
+  screen is native, a `GameScreen` as the reader is, opened by a host command naming its style and
+  the container. The lid stays up until the player chooses Close, as it does now, since the screen
+  never writes a script's field (PAN106b).
+- **PAN106b Lid follows the screen.** *Needs:* PAN106a, PAN125. `Container`'s `open` becomes a
+  `derived` field, `showing(self)`, a native memo true while the screen shows this container, so the
+  lid stays open as long as the screen does, the screen never writes a script's field, as faery's
+  wrote the container's `open` ([faery.md](faery.md), Aspects), and a game saved with the screen up
+  never loads an open chest. The screen opens once `SceneryAnimations` reports the lid's clip done,
+  not after faery's fixed `openDelay`, which needs that event.
+- **PAN106c Scripted locks.** *Needs:* PAN106a, PAN71. A locked container opens for the key its
+  instance names, checked by a scripted `Lock` in its own module, which `Container` requires by path
+  (PAN71); scripts reach the player's items through host functions (`has_item(actor, key)`). Doors
+  keep their locked state native, since routing reads it (D105), so what moves into script is
+  settled in the chunk: the state, or only the key check.
+- **PAN198 Lootable bodies.** *Needs:* PAN106a. A body killed in combat (PAN111a) is looted as a
   chest is, on the container screen in its `corpse` style ([goals.md](goals.md), step 7):
   `Combatant` requires `Contents` (D121), so every body has contents, filled from its
   `StartingContents`, which hold only what is worth collecting, apart from what it wielded (D152). A
@@ -938,7 +943,7 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   walk up the exemplar chain ([Exemplars.md](Exemplars.md), Dialogue and remarks); its "Goodbye."
   takes `id: @exit`. Settled in the chunk: whether a quest is JSON with embedded formulas, as
   faery's were and as json-schema completion serves, or a SAGA module; whether taking the lunch uses
-  PAN106's container screen or a plain Take; and X123, whose gate this quest meets.
+  PAN106a's container screen or a plain Take; and X123, whose gate this quest meets.
 - **PAN120h Variants.** [dialogue.md](dialogue.md)'s Variants: control lines and their checks (a
   group left open, a reply that could speak no line), and the guardsman greeting the player by
   gender, a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale` read as
@@ -1086,7 +1091,7 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   faery's `start` (`los-data/meta/scenes.json`), converted: Ivy walks to the player and wakes them,
   then hands them to her conversation. faery's other scenes are not cutscenes: `start-dev` and
   `debug` are starting contents (PAN196), and `player-death` waits for death.
-- **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN106, PAN111, PAN120, PAN125, PAN143, PAN198. The
+- **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN106a, PAN111, PAN120, PAN125, PAN143, PAN198. The
   first playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
   [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
   presence (D123), with both latches: an actor appears and disappears only out of view, whether its

@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X214.**
+**Next: X215.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -873,3 +873,8 @@ dropped, not deferred. Numbers are never reused.
   other games of the genre would not share ([modding.md](modding.md), Why). `NavPoint` is not
   reflected and no editor row shows the field, so it took no part in PAN204. *Gate:* the in-game map
   drawing nav points' icons.
+- **X214** Putting items into a container (PAN106a takes only). Many games of the genre never allow
+  it. A container that takes anything is a bank, which makes the player's inventory unlimited unless
+  something collects what is left behind, and the containers' art leaves no room for controls in
+  that direction. *Gate:* a quest that has the player place an item in a container, or a design for
+  storage.

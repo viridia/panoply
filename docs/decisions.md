@@ -878,7 +878,7 @@ never reused.
   aspects composed through one namespace of fields per instance, so `wall:directDoor` drove `door`'s
   `open` by name, and its container screen closed the lid by writing it ([faery.md](faery.md),
   Aspects). A door's open and locked state stays native, since routing reads it (PAN16j), while a
-  key check or a trap's timing can be a script (PAN106). Reversing it means native systems reading
+  key check or a trap's timing can be a script (PAN106c). Reversing it means native systems reading
   scripted fields by name. (PAN99)
 - **D106** Superseded by D123. Whether an actor is present (R10) is a native component, since the
   actor controller, the editor and paused goals read it (D105), and the conditions it combines come
