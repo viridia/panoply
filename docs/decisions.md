@@ -124,10 +124,10 @@ never reused.
   Within a precinct, each tier (a floor level with its own cutaways) is an entity, a child of the
   precinct, with its floor regions as its children. Persisted play state follows the same unit
   (PAN82).
-- **D25** An aspect type no plugin has registered is skipped with a warning
-  (`panoply_exemplar::aspect_list`), not an error that fails the whole catalog or precinct, so
-  modules can be restored one at a time (the wall-tile catalog uses portals' `Portal`). Saving such
-  a precinct drops the skipped aspects; see X20.
+- **D25** An aspect type no plugin has registered is skipped with a warning, not an error that fails
+  the whole catalog or precinct ([Exemplars.md](Exemplars.md), Loading), so modules can be restored
+  one at a time (the wall-tile catalog uses portals' `Portal`). Given up: saving such a precinct
+  drops the skipped aspects (X20).
 - **D26** No pipeline compiles while scrolling. Bevy 0.20 creates render pipelines
   synchronously on macOS (`bevy_render` `create_pipeline_task`), about 35 ms each, the first
   time a material and mesh-layout combination is drawn. `panoply_render`'s warm-up loads the model folders
@@ -139,17 +139,13 @@ never reused.
   scenery otherwise arrive as 300-500 scenes in one frame. `plans/scroll.py` fails if a
   pipeline is created during its cold walk.
 - **D27** Exemplars and catalog entries (D91) are loaded by path through
-  `panoply_exemplar::CatalogServer`, never `AssetServer::load("file#Label")`. Bevy 0.20 starts a
-  separate load of the whole file for each `file#Label` requested before the file has loaded
-  (`bevy_asset` `load_internal`, `HandleLoadingMode::Force`; Bevy issue #10549): the playground's
-  first precinct read `wall-tiles.exem.json` 128 times. `CatalogServer::get` loads the catalog root,
-  held in the `CatalogRoots` resource, and returns `None` until it has loaded, then the labeled
-  handle (labels are registered before the root counts as loaded). The catalog holds every label's
-  handle, aliases included, so labels stay loaded. Precincts wait for their catalogs
-  (`ReadPrecinctData`), and a parcel's ground waits for the precinct as before (D11). In the loader,
-  `extends` within the same catalog uses `LoadContext::get_label_handle`, since a load by path would
-  reload the file being loaded; a missing target is a warning. Checked with a temporary log in the
-  loader: `plans/scenery.py` loads each of ten catalogs once.
+  `panoply_exemplar::CatalogServer`, never `AssetServer::load("file#Label")`
+  ([Exemplars.md](Exemplars.md), Loading). Bevy 0.20 starts a separate load of the whole file for
+  each `file#Label` requested before the file has loaded (`bevy_asset` `load_internal`,
+  `HandleLoadingMode::Force`; Bevy issue #10549): the playground's first precinct read
+  `wall-tiles.exem.json` 128 times. Checked with a temporary log in the loader: `plans/scenery.py`
+  loads each of ten catalogs once. A parcel's ground waits for its precinct as before (D11), and the
+  precinct for its catalogs.
 - **D28** Actor models stay one glTF per species as authored (`humanoid-male.glb` holds every male
   body and feature; `humanoid-armature.glb` the shared clips), with no split transform. Bevy always
   loads a glTF whole, labels included, and uploads all its meshes; the files are small (humanoid
@@ -570,18 +566,16 @@ never reused.
   forked, wrote through `&mut dyn PartialReflect` as it drew, which undo could not record. Reversing
   it means widgets bound to the data again, with undo snapshotting whole values. (PAN28a)
 - **D73** Saving a catalog writes its edits into the file's own JSON, read again at save time,
-  rather than writing the exemplars out. Each edited exemplar is serialized as loaded and as it is
-  now, and only where the two differ does the file change. The exemplars are not the whole file: the
-  loader skips aspect types no plugin registers, serde ignores fields no type has, and the file
-  omits defaults and writes `extends` relative to itself. What they never held is in neither
-  serialization, so it survives, and a save's diff shows only the edit. Reversing it means saving
-  the model and losing all of that, or a model that keeps every unknown. Creating an exemplar
-  (PAN28g) needs an insert path beside the merge. (PAN28b)
+  rather than writing the exemplars out ([Exemplars.md](Exemplars.md), Saving). The exemplars are
+  not the whole file: the loader skips aspect types no plugin registers, serde ignores fields no
+  type has, and the file omits defaults and writes `extends` relative to itself. A merge keeps all
+  of that, and a save's diff shows only the edit. Reversing it means saving the model and losing all
+  of that, or a model that keeps every unknown. Creating an exemplar (PAN28g) needs an insert path
+  beside the merge. (PAN28b)
 - **D74** A stateful aspect is its authored state, serialized in the exemplar or the authored
-  instance; the state play changes is a separate component the aspect inserts, saved in the save
-  game, and left out when it equals the authored state ([save-games.md](save-games.md), Chunk
-  format). The asset stays the author's, editable while the game runs, and a save holds only what
-  play changed. `Lock` and `LockState` already work so; it is the rule for every stateful aspect.
+  instance; the state play changes is a separate component the aspect inserts
+  ([Exemplars.md](Exemplars.md), Config and state). The asset stays the author's, editable while the
+  game runs, and a save holds only what play changed. `Lock` and `LockState` worked so first.
   Reversing it means aspects whose fields play overwrites, so saves must hold whole aspects and an
   edited asset cannot reach a saved game. (PAN28b)
 - **D75** A text input's edit is committed on Enter or on losing focus, and Escape puts its text
@@ -672,12 +666,11 @@ never reused.
   and not shown; `asset_xref.py` reports it. Reversing it means hand lists again, which a validator
   would have to check against the meshes. (PAN28k)
 - **D85** An aspect's map with string keys is a `BTreeMap`, and the catalogs keep each such map
-  sorted by key, so saving changes only the lines of the keys edited. Saving puts a key the file
-  lacks after the nearest key before it in the type's serialization (D73); a `HashMap` serialized in
-  hash order, so a renamed key, or one whose removal was undone, landed on an arbitrary line. Order
-  means nothing to these maps: each is looked up by key, and the panel shows keys sorted anyway. The
-  catalogs' maps were sorted once, here. Reversing it means an ordered map keeping each file's
-  order, with undo putting a removed key back at its index. (PAN28k)
+  sorted by key, so saving changes only the lines of the keys edited ([Exemplars.md](Exemplars.md),
+  Saving). A `HashMap` serialized in hash order, so a renamed key, or one whose removal was undone,
+  landed on an arbitrary line. Order means nothing to these maps: each is looked up by key, and the
+  panel shows keys sorted anyway. The catalogs' maps were sorted once, here. Reversing it means an
+  ordered map keeping each file's order, with undo putting a removed key back at its index. (PAN28k)
 - **D86** Revised by D172 for remarks. Dialogue and remarks compose apart from goals, each through
   one native aspect listing set assets, with a flag to inherit the parent's list
   ([Exemplars.md](Exemplars.md), Dialogue and remarks). An aspect per package needs keyed or
@@ -693,13 +686,12 @@ never reused.
   fixtures, most of a precinct, carry none, which keeps them featherweight. Whether a door or chest
   is open does not save, so it needs no key for that. Reversing it means internal ids saved and kept
   stable through every edit. (PAN99, PAN110)
-- **D88** An aspect's config is what is authored: its fields, written on an exemplar, or on an
-  instance to override the exemplar's aspect of that type; the two are layers of one kind, not two
-  kinds as faery's props and config were. Its state is what play changes and a saved game keeps (a
-  container's contents, a lock), declared by `Aspect::has_state`; app preferences are settings
-  (`SettingsGroup`). So an instance whose exemplar chain has an aspect with state gets a key (D87)
-  when its precinct saves. Reversing it means a save game finding an instance some other way.
-  (PAN94, PAN110)
+- **D88** An aspect's config is what is authored, on an exemplar or on an instance overriding it,
+  and its state what play changes and a saved game keeps ([Exemplars.md](Exemplars.md), Config and
+  state). Exemplar and instance are layers of one kind, not two kinds as faery's props and config
+  were; app preferences are settings (`SettingsGroup`). Since an aspect declares its state, an
+  instance with one gets a key (D87) as its precinct saves. Reversing it means a save game finding
+  an instance some other way. (PAN94, PAN110)
 - **D89** A placing tool only places: a press puts the instance where its own shapes, cast along the
   pointer's ray, first touch, dropped onto what is under them, and a drag turns it toward the
   pointer on a dial, before the release commits it (`placement.rs`). So a mug goes on a table
@@ -711,24 +703,19 @@ never reused.
   a wall. Reversing it means place mode also selecting, as a sequencer's notes do, and an instance
   on another losing to the instance under it. (PAN96)
 - **D90** An asset type is an exemplar when its instances may differ in which parts they have, and
-  gain from composing aspects into entities: walls, fixtures, actors, items. Every other asset type
-  loaded and saved is a catalog entry, a typed record with no aspects and no prototype: floors,
-  terrain effects, books, quests, dialogues, spawn tables. Catalog entries share one generic loader,
-  list, property editor root (D78) and save path, each monomorphized per kind (D91), so a new kind
-  needs its type, not an editor of its own, as faery's `IMetadata` was the base of everything its
-  editor loaded and saved. Floors and terrain effects compose nothing: a floor has no parts, every
-  terrain effect holds the one aspect `TerrainEffect` but the hole, which holds `TerrainHole`, none
-  extends another, and none spawns. D79 made them exemplars for the editor exemplars had. Reversing
-  it means aspects on records that have no parts.
-- **D91** A file of catalog entries holds one kind: a JSON object from label to entry, its extension
-  naming the kind (`floors.floor.json`), any number of files per kind. An entry is `file#Label`, as
-  an exemplar is, loaded through `CatalogServer` (D27); it has no aliases, so a rename rewrites its
-  references. A kind is a Rust type (`CatalogEntry`), read through reflection onto its default, so a
-  file leaves out what is at its default, and saved as D73 saves a catalog, a field edited back to
-  its default leaving the file. Shared code is generic over the kind, not type-erased: the loader
-  (`EntryCatalog<T>`), the editor's root (`EntryRoot<T>`) and list, a line per kind. Files mixing
-  kinds, as regional bundles of spawn tables and dialogues might want, are X117. Reversing it means
-  type data per kind and untyped handles throughout. (PAN74a)
+  gain from composing aspects into entities; every other asset type loaded and saved is a catalog
+  entry, a typed record with no aspects and no prototype ([Exemplars.md](Exemplars.md), Catalogs).
+  Catalog entries share one generic loader, list, property editor root (D78) and save path, so a new
+  kind needs its type, not an editor of its own, as faery's `IMetadata` was the base of everything
+  its editor loaded and saved. Floors and terrain effects compose nothing: a floor has no parts,
+  every terrain effect holds the one aspect `TerrainEffect` but the hole, which holds `TerrainHole`,
+  none extends another, and none spawns. D79 made them exemplars for the editor exemplars had.
+  Reversing it means aspects on records that have no parts.
+- **D91** A file of catalog entries holds one kind, its extension naming it, and a kind is a Rust
+  type, so code shared across kinds is generic over the kind, not type-erased
+  ([Exemplars.md](Exemplars.md), Catalogs). An entry has no aliases, so a rename rewrites its
+  references. Files mixing kinds, as regional bundles of spawn tables and dialogues might want, are
+  X117. Reversing it means type data per kind and untyped handles throughout. (PAN74a)
 - **D92** A loader of a catalog entry does no GPU work: an entry is data, and what is built from it,
   as a floor's material, is built by a system and rebuilt on `AssetEvent::Modified`. So an edit in
   the property editor, or a reload, shows at once; the floor loader built its material once, and no
@@ -865,12 +852,8 @@ never reused.
 - **D104** An instance may add aspects its exemplar chain lacks, but never remove an inherited one,
   as in faery, which added them 23 times, for per-character behavior and for logic doors
   ([faery.md](faery.md), Aspects). So `Lock` is a mixin any chest takes, rather than a chest and a
-  lockable chest being two exemplars. A formula on the exemplar that reads an aspect only instances
-  add reads it as optional (`?.`, `??`), which D71's check allows ([Exemplars.md](Exemplars.md),
-  Config and state), and an instance that adds an aspect with state gets an external id, as D88
-  gives one whose chain has it. Dropping inherited content is the aspect's own, as `Dialogues`'
-  `inherit` flag does (D86). Reversing it means behavior and wiring on per-instance exemplars.
-  (PAN99)
+  lockable chest being two exemplars ([Exemplars.md](Exemplars.md), Config and state). Reversing it
+  means behavior and wiring on per-instance exemplars. (PAN99)
 - **D105** State that native systems read is a native component, and behavior over it may be
   scripted. A scripted aspect writes its own state and the native components declared for scripts to
   write, never another scripted aspect's fields, so native code never knows a script's field names,
@@ -891,30 +874,18 @@ never reused.
   animation state (D48) that comes with combat, falling back to `Stand`; a character's own idle clip
   is `ClipNames`', and idle activities are `Pose` goals. Reversing it means presence decided by one
   aspect, or an idle hook choosing clips. (PAN99)
-- **D107** An aspect is native, a Rust type, or scripted, declared in a `.saga` module (PAN104);
-  behavior packages are scripted aspects ([Exemplars.md](Exemplars.md), Packages written in SAGA).
-  Both are aspects in every sense: the union, `OwnedAspects`, the editor, undo and the files key
-  them by an aspect key, not a `TypeId`: a native aspect's short type name, as the files write it
-  now, or a scripted one's package path and name, whose `::` keeps the two apart. An aspect's state
-  is a component on its entity, as D74 has it for native aspects, so reactions and saves treat both
-  kinds alike. So is its config by default: attach inserts the resolved config, as every native
-  aspect does now, so systems query it, formulas track it, and a reapplied aspect reaches them as a
-  change; an aspect whose config nothing queries may skip it, where memory or archetype counts ask.
-  A native aspect's config is a `Bundle`: several components where systems want them apart, `()`
-  where nothing queries it, so skipping is a type, and detaching is a generic `remove` of the bundle
-  rather than a hand-written detach per aspect. `Aspect` itself stays dyn-compatible, the bundle
-  typed behind a per-type erased layer, as `GoalEval::of::<Self>()` is for goals
-  ([behavior.md](behavior.md)). A scripted aspect's config is one registered component, or none when
-  it declares no config. The entity's union also keeps each aspect's resolved definition, beside its
-  detach, so that gathering like data from aspects of different kinds (an actor's goals from several
-  packages), which Bevy's queries cannot, iterates one entity's aspect list and calls trait methods;
-  where there is no entity, as for an item in an inventory, the definition is read from the asset
-  (`find_aspect`). Gathering across kinds for every entity every frame stays dear, and nothing needs
-  it. Native and scripted aspects look and behave the same in the editor, as far as that can be made
-  true: one aspect list, one add menu, the same inherited and overridden display, rows edited
-  through reflection, and an instance part grouped with its aspect, the aspects it requires (D121),
-  scripted or native. So an author never needs to know which kind an aspect is. Given up: a package
-  as an asset type of its own. Reversing it means behavior kept out of the aspect list. (PAN99)
+- **D107** An aspect is native, a Rust type, or scripted, declared in a `.saga` module (PAN104), and
+  both are aspects in every sense, known by a key rather than a `TypeId`; behavior packages are
+  scripted aspects ([Exemplars.md](Exemplars.md), Aspects). Config is inserted as components by
+  default, as every native aspect's already was, so systems query it, formulas track it, and a
+  reapplied aspect reaches them as a change; an aspect whose config nothing queries may skip it,
+  where memory or archetype counts ask. A native aspect's config is a `Bundle`, so skipping is a
+  type and detaching a generic `remove`, rather than a hand-written detach per aspect. The entity's
+  union keeps each aspect's resolved definition, since gathering like data from aspects of different
+  kinds (an actor's goals from several packages) is beyond Bevy's queries; gathering across kinds
+  for every entity every frame stays dear, and nothing needs it. The editor shows the two kinds
+  alike, so an author never needs to know which kind an aspect is. Given up: a package as an asset
+  type of its own. Reversing it means behavior kept out of the aspect list. (PAN99)
 - **D108** A missing piece costs only itself. A quest role whose actor is missing stays unbound and
   is logged, as a missing fixture is, and the quest goes on (D47). A scripted aspect whose module is
   missing or fails to compile is not attached, and its instance's data for it is kept as written, so
@@ -1040,16 +1011,13 @@ never reused.
   react to formula captions.
 - **D121** A scripted aspect has no `instance` block: fields set at different stages are different
   aspects, scripted as native ones are (D103), and an aspect that needs another names it,
-  `#[require(SignalInput)]`. The requirement is checked as an instance spawns, against the aspects
-  it resolves to, its own and then its chain's, and never against an exemplar, so a base exemplar
-  holds no empty default for it, and an instance and a derived exemplar override the required aspect
-  alike, whole. A required aspect the resolved aspects lack attaches at its defaults; if a field of
-  it has no default, it cannot, and the aspect requiring it is not attached, logged with the
-  instance and the field (D108). So a field without a default is required, as QML's
-  `required property` is, rather than taking its type's default. The editor shows an aspect with the
-  aspects it requires (D107). Given up: an instance's fields named bare in its aspect's interactions
-  and read through that aspect's accessor; they are read through the required aspect's. Reversing it
-  means instance overrides that differ from a derived exemplar's. (PAN104b)
+  `#[require(SignalInput)]`, checked against the aspects an instance resolves to, never against an
+  exemplar ([Exemplars.md](Exemplars.md), Config and state). So a base exemplar holds no empty
+  default for the required aspect, and an instance and a derived exemplar override it alike, whole.
+  A field without a default is required, as QML's `required property` is, rather than taking its
+  type's default, and its absence is logged (D108). Given up: an instance's fields named bare in its
+  aspect's interactions and read through that aspect's accessor; they are read through the required
+  aspect's. Reversing it means instance overrides that differ from a derived exemplar's. (PAN104b)
 - **D122** Mechanisms are wired by signal bindings, pulled by the sink: a binding names an instance,
   one of its aspects and a field of it, is held in an aspect of the sink, and is never known to the
   source. Only a field marked as an output can be bound, `#[signal]` on a scripted field and

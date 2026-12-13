@@ -1238,14 +1238,14 @@ sooner when it bites.
 Passes over a whole document or module, a unit at a time, each unit small enough for one session.
 
 - **PAN15 Design out of decisions.** Many decisions carry design (how it works now) beside their
-  reason, so it is found only by date: D121 holds all of how a scripted aspect's `#[require]` is
-  checked, which [exemplars.md](exemplars.md) lacks. Move each decision's design into the section of
-  the design doc that owns its subject, leaving the decision its choice, its reason, what was given
-  up and what reversing it would break, and a citation of that section. A principle found split
-  across files gets one owner, stated whole, which the others cite. An area with no design doc
-  (physics, loading, plans: D10, D35 and D38 most) gets one with its first unit. One design doc per
-  unit, exemplars.md first: about 200 lines of decisions name aspects or exemplars, and it cites
-  about 20 of them.
+  reason, so it is found only by date. Move each decision's design into the section of the design
+  doc that owns its subject, leaving the decision its choice, its reason, what was given up and what
+  reversing it would break, and a citation of that section. A principle found split across files
+  gets one owner, stated whole, which the others cite. An area with no design doc (physics, loading,
+  plans: D10, D35 and D38 most) gets one with its first unit. One design doc per unit, each a
+  lettered part. Exemplars.md landed as PAN15a; decisions left for the docs that own them:
+  [saga.md](saga.md) (D105, D113, D116, D117, D120), [items.md](items.md) (D174),
+  [behavior.md](behavior.md) (D86, D123, D172), and an editor doc, which none yet is (D78, D128).
 - **PAN131 faery destinations.** Every faery module gets a destination in a Destinations section of
   [faery.md](faery.md): the chunk or deferral that carries it, a new one-line deferral with a gate,
   or dropped with a reason. Gaps get gates, not designs; each is designed when its gate comes, as

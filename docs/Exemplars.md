@@ -54,13 +54,27 @@ attached to the exemplar since there will be many instances of a given portal ty
 each portal will reference a different target location, so the `PortalTarget` aspect is separate,
 and is generally attached directly to the instance rather than to the exemplar.
 
-An aspect is known by its key (`Aspect::key`): a native aspect's short type name, a scripted one's
-package path and name (D107). A native aspect implements `NativeAspect`, whose `Config` bundle
-attaching inserts and detaching removes: usually the aspect itself, `()` when nothing queries it.
-Its state, if it has any, `attach_state` inserts where the entity lacks it, and detaching leaves. A
-scripted aspect, `ScriptedAspect`, is declared in a `.saga` module ([saga.md](saga.md), Aspects) and
-behaves the same way: its config is a component that attaching inserts and detaching removes, and
-its state one that attaching inserts where the entity lacks it.
+An aspect is native, a Rust type, or scripted, declared in a `.saga` module ([saga.md](saga.md),
+Aspects); behavior packages are scripted aspects (Packages written in SAGA, below). The two are one
+kind of thing wherever aspects are handled (D107): the union, `OwnedAspects`, the editor, undo and
+the files know an aspect by its key (`Aspect::key`), never a `TypeId`: a native aspect's short type
+name, a scripted one's module path and name, whose `::` keeps the two apart.
+
+Attaching an aspect inserts its config as components, and its state, if it has any, where the entity
+lacks it; detaching removes the config and leaves the state. So systems query config, formulas track
+it, and a reapplied aspect reaches them as a change; reactions and saves treat the state of both
+kinds alike.
+
+- A native aspect implements `NativeAspect`, whose `Config` is a `Bundle`: usually the aspect
+  itself, several components where systems want them apart, `()` where nothing queries it. Detaching
+  removes the bundle. `attach_state` inserts its state. A blanket impl of `Aspect` over
+  `NativeAspect` is the typed layer behind the trait object, so `Aspect` stays dyn-compatible.
+- A scripted aspect, `ScriptedAspect`, has a registered component for its config, none when it
+  declares no config, and one for its state ([saga.md](saga.md), Aspects).
+
+The editor shows both kinds alike: one aspect list, one add menu, the same inherited and overridden
+display, rows edited through reflection, and an aspect grouped with those it requires (Config and
+state), so an author never needs to know which kind an aspect is.
 
 Two links between things that hold aspects, named apart:
 
@@ -74,9 +88,15 @@ Two links between things that hold aspects, named apart:
 
 ## Config and state
 
-An aspect's fields are config, what is authored, or state, what play changes (D88). Config is
-authored at two stages: on the exemplar, as a kind is designed, and on the instance, as it is
-placed. A chest has all three:
+An aspect's fields are config, what is authored, or state, what play changes (D88). State is a
+component of its own, which the aspect inserts starting from the authored value, so the asset stays
+the author's, editable while the game runs, and a saved game keeps state only where play changed it
+([save-games.md](save-games.md), Chunk format; D74). An aspect with state says so
+(`Aspect::has_state`), and an instance any of whose aspects has state, its own or its chain's, gets
+a key as its precinct saves ([instances.md](instances.md), Ids).
+
+Config is authored at two stages: on the exemplar, as a kind is designed, and on the instance, as it
+is placed. A chest has all three:
 
 - its container type, which background the inventory screen shows when it opens, set on the
   exemplar;
@@ -90,7 +110,8 @@ inherited, and no field inherits on its own (X99).
 
 An instance may add aspects its exemplar lacks, and never removes an inherited one (D104). So `Lock`
 is a mixin any chest takes, and a lockable chest needs no exemplar of its own. An added aspect shows
-in the property editor as an aspect, beside the inherited ones.
+in the property editor as an aspect, beside the inherited ones; dropping inherited content is the
+aspect's own, as `Dialogues`' `inherit` flag does (Dialogue and remarks, below).
 
 - Bevy's required components do not express this. `Container` cannot require `Lock`, since not every
   container is locked, and `Lock` cannot require `Container`, since doors take it too. What the
@@ -101,27 +122,73 @@ in the property editor as an aspect, beside the inherited ones.
   is offered not while locked, reading `LockState`. The container's entries read a missing
   `LockState` as unlocked through SAGA's `Option` (`?.`, `??`; [saga.md](saga.md), Values), and D71
   checks such a read as optional, rather than composing entries from the aspects an instance has.
-- A scripted aspect whose fields span both stages, as a sign's frame and text or a trap's tuning and
-  input, is two aspects, the first requiring the second (`#[require(SignalInput)]`, D121), as
-  `Portal`'s instance part is `PortalTarget`. The requirement is checked as an instance spawns,
-  against its resolved aspects, so an instance and a derived exemplar set the second alike, and a
-  field without a default is one they must supply. The editor shows an aspect with those it requires
-  (D107).
+- An aspect that needs another requires it, by key: a native one through `NativeAspect::requires`, a
+  scripted one by `#[require(SignalInput)]` ([saga.md](saga.md), Aspects). A scripted aspect whose
+  fields span both stages, as a sign's frame and text or a trap's tuning and input, is two aspects,
+  the first requiring the second, as `Portal`'s instance part is `PortalTarget` (D121).
 
-## Loading Exemplars
+  A requirement is checked as an instance spawns, against the aspects it resolves to, its own and
+  then its chain's, and never against an exemplar. So a base exemplar holds no empty default for the
+  required aspect, and an instance and a derived exemplar override it alike, whole. A required
+  aspect the resolved aspects lack attaches at its defaults, and so do those it requires in turn. If
+  a field of it has no default it cannot, and the aspect requiring it is not attached, nor anything
+  only that aspect brought in, logged with the instance and the field. So a field without a default
+  is one an instance or a derived exemplar must supply. The requiring aspect's interactions read the
+  required one's fields through its accessor, not bare. The editor shows an aspect with those it
+  requires.
 
-To load an exemplar, you'll need to register the exemplar asset loader.
+## Catalogs
 
-Once an exemplar is loaded, you can attach it to an entity by issuing the `UpdateAspects`
-custom command. This command will merge the aspects from the instance, the exemplar, and
-any extension exemplars, eliminating duplicate aspects. If the entity already had aspects
-attached, then the command will do a "diff" of the old and new state, adding and removing
-aspects as needed, while preserving the state of aspects that didn't change.
+An asset type is an exemplar when its instances may differ in which parts they have, and gain from
+composing aspects into entities: walls, fixtures, actors, items. Every other asset type the game
+loads and the editor saves is a catalog entry, a typed record with no aspects and no prototype:
+floors, terrain effects, books, quests, dialogues, spawn tables (D90). Both are kept in catalogs,
+JSON files mapping labels to what they hold, and named `file#Label`.
+
+- A catalog of exemplars (`wall-tiles.exem.json`) may give an exemplar an `alias` list, other labels
+  that name it.
+- A catalog of entries holds one kind, its extension naming the kind (`floors.floor.json`), any
+  number of files per kind (D91). An entry has no aliases, so a rename rewrites its references. A
+  kind is a Rust type implementing `CatalogEntry`, read through reflection onto its default, so a
+  file leaves out what is at its default. Code shared across kinds is generic over the kind: the
+  loader, `EntryCatalog<T>`, and the editor's root, `EntryRoot<T>`, and list, a line per kind.
+
+### Loading
+
+Exemplars and entries are loaded by path through `CatalogServer`, never
+`AssetServer::load("file#Label")` (D27). `CatalogServer::get` loads the catalog's root, held in the
+`CatalogRoots` resource, and returns `None` until it has loaded, then the labeled handle; labels are
+registered before the root counts as loaded. The catalog holds every label's handle, aliases
+included, so labels stay loaded. A precinct waits for its catalogs (`ReadPrecinctData`). In the
+loader, an `extends` within the same catalog takes `LoadContext::get_label_handle`, since a load by
+path would reload the file being loaded; a missing target is a warning.
+
+An aspect type no plugin has registered is skipped with a warning, not an error that fails the whole
+catalog or precinct (D25), and so are the aspects of a module that fails to load. Saving a precinct
+drops skipped aspects (X20); saving a catalog keeps them (Saving, below).
+
+### Attaching
+
+`UpdateAspects` attaches an exemplar to an entity. It merges the aspects of the instance and of each
+exemplar along the chain, instance first, an aspect keeping the nearest of its key. If the entity
+already had aspects attached, it detaches those no longer resolved, through their old definitions,
+and attaches the rest, so the state of an aspect that stays is kept.
 
 The entity's `OwnedAspects` holds the definition of each aspect attached, shared with the asset
-(`Arc<dyn Aspect>`), in the order they were resolved. An aspect whose key is no longer resolved is
-detached through its old definition. Gathering like data from aspects of different kinds iterates
-it, calling trait methods.
+(`Arc<dyn Aspect>`), in the order they were resolved. Gathering like data from aspects of different
+kinds, which Bevy's queries cannot, iterates it, calling trait methods: an actor's goals from
+several packages. Read without an entity, an aspect comes from the asset along the chain
+(`Exemplar::find_aspect`).
+
+### Saving
+
+Saving a catalog writes its edits into the file's own JSON, read again at save time (D73). Each
+edited exemplar or entry is serialized as loaded and as it is now, and only where the two differ
+does the file change, so what neither serialization holds survives: aspect types no plugin
+registers, fields no type has. The file omits defaults, so a field edited back to its default leaves
+it, and writes `extends` relative to itself. A key the file lacks goes after the nearest key before
+it in the type's serialization. An aspect's map with string keys is a `BTreeMap`, and the catalogs
+keep each such map sorted by key, so a save changes only the lines of the keys edited (D85).
 
 ## Editing workflow
 

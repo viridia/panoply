@@ -116,11 +116,12 @@ combat pipeline (X149). Only the player and followers equip from an inventory; o
 
 What an actor, fixture or wall holds as it spawns is its `StartingContents`, a native aspect: a
 count of each item, by the item exemplar's path. An instance's replaces its exemplar's whole, as any
-aspect's does (D121), so an instance cannot add one coin to what its exemplar holds. As the
-container spawns, its `Contents` fill from them once every item they name has resolved. Changed, as
-an editor edit changes them, they replace what the container holds; reattached unchanged, as any
-edit to its other aspects reattaches them, they leave what play changed. In the editor, the aspect's
-row opens a dialog of every item under its category, each with a count.
+aspect's does ([Exemplars.md](Exemplars.md), Config and state), so an instance cannot add one coin
+to what its exemplar holds. As the container spawns, its `Contents` fill from them once every item
+they name has resolved. Changed, as an editor edit changes them, they replace what the container
+holds; reattached unchanged, as any edit to its other aspects reattaches them, they leave what play
+changed. In the editor, the aspect's row opens a dialog of every item under its category, each with
+a count.
 
 ## Not carried over
 

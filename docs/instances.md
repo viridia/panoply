@@ -39,14 +39,14 @@ instance list shows the label, or, for an instance without one, its exemplar and
   reports one between mods, naming both (X109). A precinct file holds a key as 16 bytes, and JSON
   and the screen in its hyphenated form. A key is never typed.
 - **Which instances get one.** An instance has a key while it has a reason for one: it is an actor,
-  its exemplar chain has an aspect with state (D88), it has a label, or something references it.
-  Picking an instance as a reference's target gives it a key and marks its precinct as changed. Most
-  walls and fixtures have none. A key goes when its reason goes: saving takes the key from an
-  instance with no reason left, such as one whose label was cleared, and if a reason returns, it
-  gets a new key. Members of a class, such as a town's guards, have keys and no labels, and a
-  guard's own patrol path, referenced only from its precinct, has a key and no label. Encounter
-  monsters are transient (R7), with no keys: what saves is the encounter's state, under its
-  fixture's key.
+  one of its aspects, its own or its chain's, has state ([Exemplars.md](Exemplars.md), Config and
+  state), it has a label, or something references it. Picking an instance as a reference's target
+  gives it a key and marks its precinct as changed. Most walls and fixtures have none. A key goes
+  when its reason goes: saving takes the key from an instance with no reason left, such as one whose
+  label was cleared, and if a reason returns, it gets a new key. Members of a class, such as a
+  town's guards, have keys and no labels, and a guard's own patrol path, referenced only from its
+  precinct, has a key and no label. Encounter monsters are transient (R7), with no keys: what saves
+  is the encounter's state, under its fixture's key.
 - **Labels.** The author gives them, in the instance pane, and clears them there. A label is for an
   instance found from outside its precinct, or by name, as a quest names Sergeant Stone. It is also
   how an instance that is hard to pick is found: a music region covering a wide area cannot be
@@ -190,7 +190,8 @@ aspect state and goal state. It drops its goal trees, its model and its handles.
 saved and rebuilt through the read-out and write-back, the path hot reload uses
 ([behavior.md](behavior.md), Saves), so coming back into range is the same spawn a precinct load
 does. Formulas can still read a kernel's state. They cannot read its aspects' config, which only
-attaching an aspect inserts (D107), and a formula that tries suspends.
+attaching an aspect inserts ([Exemplars.md](Exemplars.md), Aspects), and a formula that tries
+suspends.
 
 Two alternatives were rejected:
 
