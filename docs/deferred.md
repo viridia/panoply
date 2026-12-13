@@ -14,30 +14,31 @@ dropped, not deferred. Numbers are never reused.
   beyond the steps the roadmap holds (PAN71, PAN104). *Gate:* PAN104d, when the next step of
   saga.md's Order of work becomes a chunk.
 - **X11** Water, continued in small steps, each checked by eye in motion (`plans/lighting.py`,
-  `bluff` and `shore`). D31 landed colors, alpha, the seabed and a little more sky. The sky
-  weight is still well below three.js's (`mix(water, sky * 0.5, opacity * 0.5)`, about
-  0.1-0.3; three.js had `mix(water, sky, opacity)`, fully sky at grazing angles); tune further
-  by eye. Compared with the three.js version, the water lacks its large, soft, pale sky
-  reflections over deep indigo (most of what made it read as water), is teal-gray rather than
-  blue (its blue came from the sky term), and has narrower, dimmer foam without the ragged
-  breakup at the seaward edge; our sun glint is new (three.js water was unlit) and large. Use
-  `plans/lighting.py`'s `ocean` spot (189, 62, open water only). The sky term is the blocker:
-  `water-clouds.png` is nearly binary, and the lookup follows the rippled reflection, which
-  jumps between neighboring far pixels (no mips), so where the sky weight is high (grazing
-  angles, far water) it reads as hard-edged blotches; near water it is weighted almost to
-  zero, so it looks flat. Confirmed by turning `ENABLE_SKY` off (blotches gone). Neither a
-  lower lookup frequency (`* 0.1`) nor clamping `reflect_vector /= y` toward the horizon
-  helped. Next try a soft (blurred) cloud texture, then raise the sky weight; then foam; then
-  the glint. Shaders now hot-reload in editor builds (D32). Optionally tie the sky colors to `HemisphereLight` so water dims at
-  night and in interiors (X12). Blur the seabed with depth (`textureSampleBias`), now that
-  textures have mips (D33). Water is always at sea level (the ground's underwater tint depends on it),
-  so reflections of scenery could use one mirrored camera (planar reflection), if their cost
-  fits the budget; Bevy's SSR needs deferred rendering and does not reach blended surfaces
-  (see [notes.md](notes.md)). Texture noise in place of `snoise` was a deliberate performance
-  change; keep it. Findings from a reverted attempt: restoring the old blend at full sky weight made the
-  cloud texture read as fractal discoloration; replacing the clouds with a smooth elevation
-  gradient lost the look of fluid. The ripple normal map loads as sRGB, offset by an
-  empirical `- 0.25`; decoding it properly changes the ripples' strength and bias.
+  `bluff` and `shore`). D31 landed colors, alpha, the seabed and a little more sky. The sky weight
+  is still well below three.js's (`mix(water, sky * 0.5, opacity * 0.5)`, about 0.1-0.3; three.js
+  had `mix(water, sky, opacity)`, fully sky at grazing angles); tune further by eye. Compared with
+  the three.js version, the water lacks its large, soft, pale sky reflections over deep indigo (most
+  of what made it read as water), is teal-gray rather than blue (its blue came from the sky term),
+  and has narrower, dimmer foam without the ragged breakup at the seaward edge; our sun glint is new
+  (three.js water was unlit) and large. Use `plans/lighting.py`'s `ocean` spot (189, 62, open water
+  only). The sky term is the blocker: `water-clouds.png` is nearly binary, and the lookup follows
+  the rippled reflection, which jumps between neighboring far pixels (no mips), so where the sky
+  weight is high (grazing angles, far water) it reads as hard-edged blotches; near water it is
+  weighted almost to zero, so it looks flat. Confirmed by turning `ENABLE_SKY` off (blotches gone).
+  Neither a lower lookup frequency (`* 0.1`) nor clamping `reflect_vector /= y` toward the horizon
+  helped. Next try a soft (blurred) cloud texture, then raise the sky weight; then foam; then the
+  glint. Shaders now hot-reload in editor builds (D32). Optionally tie the sky colors to
+  `HemisphereLight` so water dims at night and in interiors (X12). Blur the seabed with depth
+  (`textureSampleBias`), now that textures have mips (D33). Water is always at sea level (the
+  ground's underwater tint depends on it), so reflections of scenery could use one mirrored camera
+  (planar reflection), if their cost fits the budget; Bevy's SSR needs deferred rendering and does
+  not reach blended surfaces (see [notes.md](notes.md)). Texture noise in place of `snoise` was a
+  deliberate performance change; keep it. Findings from a reverted attempt: restoring the old blend
+  at full sky weight made the cloud texture read as fractal discoloration; replacing the clouds with
+  a smooth elevation gradient lost the look of fluid. The ripple normal map loads as sRGB, offset by
+  an empirical `- 0.25`; decoding it properly changes the ripples' strength and bias. Water costs
+  2.3 ms a frame on `Aerdra` at open sea ([notes.md](notes.md), the cost survey). The author would
+  like a different approach to water, its requirements unchanged, and has no idea for one yet.
   *Gate:* author's direction.
 - **X12** Art direction for lighting: painterly (pre-Raphaelite, art nouveau). D30 restored the
   three.js balance (no tone mapping, ambient over sun); tune `Sunlight` and `HemisphereLight` by eye
@@ -700,7 +701,9 @@ dropped, not deferred. Numbers are never reused.
   - Bevy re-uploads whole buffers every frame through `Queue::write_buffer`, each batch set's binned
     instance buffers above all, and wgpu creates and frees a staging buffer for each call: about 1.5
     ms of `Falryn`'s frame ([notes.md](notes.md), the submit). Retaining what has not changed is the
-    likely fix. No workaround.
+    likely fix. No workaround. [bevy#26580](https://github.com/bevyengine/bevy/pull/26580), batching
+    the scene-unpacking uploads, saved nothing measurable on `Falryn` (`plans/perf.py`, two runs
+    each against Bevy main, 2026-12-12), so it likely misses the binned instance buffers.
 - **X170** Holding Up or Down in the Go To list steps once: `chooser` binds them as `Button`
   actions, which see no OS key repeats. *Gate:* `bevy_action_map`'s chunk 208; then bump the lock
   and add `.key_repeat()` to the two bindings.
@@ -860,5 +863,7 @@ dropped, not deferred. Numbers are never reused.
   (`PANOPLY_SINGLE_THREADED=1`), and steady from launch to launch where the multi-threaded executor
   varies by up to 1.5 ms; on `Aerdra`, no difference ([notes.md](notes.md), the main world on the
   single-threaded executor). Decided against for now: nthtensor's forte executor, Bevy's coming
-  replacement, may change the answer, and the switch stays for the comparison. *Gate:* forte can be
-  tried in Panoply; then both executors against it on `Falryn` and `Aerdra`, and a decision.
+  replacement, may change the answer, and the switch stays for the comparison. Its integration is
+  public but experimental, the `forte_integration` branch of NthTensor's Bevy fork, from early
+  November 2026, not yet proposed upstream. *Gate:* forte can be tried in Panoply; then both
+  executors against it on `Falryn` and `Aerdra`, and a decision.

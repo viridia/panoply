@@ -1106,43 +1106,32 @@ mechanism, not taken with the mechanic the brainstorm gave it.
 ## Performance
 
 Improvement, not only holding the line. On `Falryn` the frame is the render thread's own work, not
-drawing ([notes.md](notes.md), the cost survey and the entries after it). What is Bevy's to fix is
-in X169, the executor choice in X212.
+drawing; on `Aerdra` it is the GPU's ([notes.md](notes.md), the cost surveys and the entries after
+them). Lower settings for weaker machines are X54, what is Bevy's to fix X169, the executor choice
+X212.
 
-- **PAN203 Cost survey.** *In progress; the rest is a discussion, on `Falryn`.* Measured on both
-  machines, all in [notes.md](notes.md): the survey table at each, `Falryn`'s profiles and executor
-  comparison, `Aerdra`'s GPU time per pass and its executor comparison; PAN112's `NoCpuCulling`
-  paragraph gone, saving nothing on either. Switches for comparing, read at startup:
-  `PANOPLY_SINGLE_THREADED=1` (the main world on the single-threaded executor) and
-  `PANOPLY_NO_PIPELINING=1` (no pipelined rendering, and with the first, the render world
-  single-threaded too). What remains is one discussion per win of 0.5 ms or more, whether it becomes
-  a chunk, a deferral, or nothing; then this section reordered by measured win, and PAN203's landing
-  as AGENTS.md has it. The wins, in ms a frame on `Aerdra`, whose frame is the GPU's, unless named:
-  - A render scale (a quarter of the pixels, 3.7 to 7.1), SSAO (2.8 to 5.2) and SMAA (0.6 to 1.1):
-    X54's settings, whose gate includes lower settings for the author's own play on `Aerdra`.
-  - Flora, 4.0 to 5.8 where trees are in view, and the portal's views, 2.9: PAN112.
-  - Leaves, 2.8 to 4.4, from fragments per pixel 1.6 to 2.3 down to 1.0: their shading and fill,
-    which PAN112's entity count does not touch.
-  - Ground, 2.8 to 4.4: its shading, of which November's edits put textures and blending at about 1
-    ms and lighting at 0.5.
-  - Actors at townsfolk, 3.5 despawned against 1.7 after PAN3p, with 98 actors loaded.
-  - Ground under water, a bound of 1.9 to 3.1 at forest and trees, since the experiment hides each
-    wet parcel's dry shore with it.
-  - Flora's shadows, 0.8 to 2.6: PAN112's stand-ins, kept by reading its test's "GPU time" as
-    `Aerdra`'s frame time, the shadow maps not being among the listed passes.
-  - Water at ocean, 2.3.
-  - On `Falryn`: the single-threaded executor, 1.3 to 1.9 (X212, nothing on `Aerdra`), and Bevy's
-    buffer re-uploads, about 1.5 (X169).
 - **PAN112 Entity budget.** The playground's mine entrance holds about 37,500 entities, 15,600 of
   them meshes, and every camera checks each mesh's visibility, so a portal pays for them again
-  ([notes.md](notes.md), a portal's cost). Flora is most of them: a tree is about seven entities
-  (its scene root, a node and a mesh each for bark and leaves, and outline children), and about
-  3,800 trees and shrubs were loaded; outline children are 5,900 more. First the rest of the census:
-  parcels shown and hidden, and flora per parcel, since D101 loads the simulated precincts' parcels
-  with their flora's models though actors need only their colliders. Then, from what it shows: flora
-  models only for parcels near the view; trees spawned as their meshes, without the glTF scene's
-  root and nodes; flora instanced, an entity per parcel, model and part; or outlines drawn by a pass
-  of their own rather than as child entities. The last two are structural, proposed before code.
+  ([notes.md](notes.md), a portal's cost), 2.9 ms a frame on `Aerdra`. Flora is most of them: a tree
+  is about seven entities (its scene root, a node and a mesh each for bark and leaves, and outline
+  children), and about 3,800 trees and shrubs were loaded; outline children are 5,900 more. Most are
+  in hidden parcels: at game zoom the view is about 28 m about the viewpoint, while D101 keeps up to
+  64 parcels of the simulated precincts loaded and D19's cache up to 128. PAN203's survey hid
+  things, and a hidden entity still costs its transforms, visibility checks and extraction, which
+  only despawning measures: despawning the townsfolk's 98 actors saved 3.5 ms on `Aerdra`, where
+  hiding them or stopping their animation saved nothing.
+
+  First, on both machines: two `plans/ablate.py` experiments, flora despawned in hidden parcels and
+  all flora despawned, each respawned after; a profile at townsfolk of where the actors' 3.5 ms
+  goes; and the census of parcels shown and hidden and flora per parcel. Then, only as far as those
+  justify, in order: a parcel's ground, water and flora spawned only while it is shown (D20), its
+  colliders still built for every loaded parcel, so simulation and actors' footing (D67) do not
+  change; trees spawned as their meshes, without the glTF scene's root and nodes, which also makes
+  spawning on show cheaper; flora cut off finer than a parcel, at the view plus D20's shadow sweep,
+  with a margin and a per-frame spawn budget so a band spawns ahead of the camera; flora instanced,
+  an entity per parcel, model and part; or outlines drawn by a pass of their own rather than as
+  child entities. The last two are structural, proposed before code. The actors' remedy comes from
+  their profile.
 
   Also: flora shadows cast by simpler stand-ins. Flora casting no shadow at all bounds the win: on
   `Aerdra`, whose frame is the GPU's, 1.3 ms at forest, 0.8 at trees and 2.6 at the portal; on

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D178.**
+**Next: D179.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1535,3 +1535,9 @@ never reused.
   Rejected: the reader replacing the menu, as the quit confirmation replaces the system menu, which
   returns the player to play after every read. Reversing it means one screen at a time again,
   `ScreenStack` gone. (PAN197)
+- **D178** Leaves' and ground's GPU cost is the price of the look, not work to do. On `Aerdra` each
+  costs 2.8 to 4.4 ms a frame ([notes.md](notes.md), the cost survey). The leaves' cost is their
+  overdraw, which fewer or smaller leaf cards would cut only by changing how trees read; the
+  ground's is many textures blended in one shader, which seamless biomes and roads over a large
+  terrain need. Reversing it means changing the art style; weaker machines get X54's settings
+  instead. (PAN203)
