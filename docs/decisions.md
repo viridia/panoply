@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D181.**
+**Next: D182.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1528,3 +1528,9 @@ never reused.
   (X215), so actors pick by their capsules. Every actor a click targets shows the hand cursor, even
   one offering nothing: an unchanged cursor reads as the ground, and the click would walk there.
   Reversing it means a pick shape authored per model. (PAN130)
+- **D181** In a document, `---` is a scene break, not a page break: pages are the codex's to break
+  by its own size (PAN78e), and a break forced among them would leave a page short wherever the face
+  or the font changes. A document's line breaks within a paragraph join, as Markdown's do; a sign's
+  are kept. A file with labels loads as the whole text, every entry in order under one frontmatter,
+  besides an asset per entry, so a reference to the file alone reads the book through. Reversing the
+  break means a page break the paginator obeys. (PAN78b)

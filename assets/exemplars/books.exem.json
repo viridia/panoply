@@ -20,5 +20,49 @@
         "description": "Fundamentals of Thaumaturgical Practice, Vol 2"
       }
     }
+  },
+  "NaturalMagick": {
+    "kind": "Item",
+    "display_name": "Natural Magick",
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Book",
+        "icon": "icons/items/book.png",
+        "description": "Concerning Natural Magick: Observations and Experiments"
+      }
+    }
+  },
+  "HereticalBeliefs": {
+    "kind": "Item",
+    "display_name": "A History of Heretical Beliefs",
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Book",
+        "icon": "icons/items/book.png",
+        "description": "Perenal's classic treatise"
+      }
+    }
+  },
+  "FoundationsOfLaw": {
+    "kind": "Item",
+    "display_name": "Foundations of Law",
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Book",
+        "icon": "icons/items/book.png",
+        "description": "By Seltrin the Younger"
+      }
+    }
+  },
+  "TheTesseanFaith": {
+    "kind": "Item",
+    "display_name": "The Tessean Faith",
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Book",
+        "icon": "icons/items/book.png",
+        "description": "On the Nature and History of the Tessean Faith"
+      }
+    }
   }
 }

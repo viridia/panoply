@@ -324,31 +324,13 @@ PAN78, Signs and books, in lettered parts: things to read. The frames are in `as
 and the first documents in `assets/documents/`. A carried book is `Readable`, and is read from the
 inventory, as a document on scenery is read off a lectern, a notice board or a table.
 
-- **PAN78b Documents.** The text is a Markdown file (D143, `*.doc.md` in `assets/documents/`), not
-  an exemplar, loaded as an asset and checked by `cargo test` on the documents already there: `#`
-  its title, `##` a heading, paragraphs as written, `*` emphasis. YAML frontmatter (`title`,
-  `subtitle`) heads every entry in its file. A file may hold several entries, as a multi-volume
-  tract and a region's short notices do: a heading of any level carrying a label
-  (`## Book 2: Magick and Geography {#Geography}`) starts one, referenced as `file#Label` as D91's
-  entries are; a heading without one is a heading within the entry, and a file with no labels is one
-  entry. An entry has no fields of its own; one that needs them gets a file. `---` past the
-  frontmatter separates nothing (a page or scene break, the chunk's choice). A heading is centered
-  by a class (`# Reward Offered {.center}`); a paragraph is aligned by a blockquote opening with a
-  marker in the GitHub alert form, `> [!CENTER]` or `> [!RIGHT]` (a signature), and a blockquote
-  without one is a quotation. faery's book held a `quest` and `gostage`; here the quest watches for
-  the book being read, so the file holds only text. It is read by the reader's parser
-  (`parse_writing`, D158), keeping emphasis, and without the line breaks a sign keeps. Its heading
-  attributes (`ENABLE_HEADING_ATTRIBUTES`) give the labels and classes; its alerts (`ENABLE_GFM`)
-  know only GitHub's five kinds, so a marker of ours arrives as a plain blockquote whose first text,
-  possibly split across events, reads `[!RIGHT]`. `sign` and `plaque` centre their text unless a
-  marker says otherwise.
 - **PAN78c Corath Italic.** Emphasis is an italic Corath, a slanted copy that `font_corath.py`
   builds; there is no bold.
-- **PAN78e Books.** *Needs:* PAN78b, PAN78c. `Writing` gains a document entry, shown in place of its
-  text, and a style, `codex`, two pages facing: text broken into pages, turned by arrow widgets and
-  by keys, the arrows coloured by the style. Titles and headings are in Fondamento (OFL, Google
-  Fonts), for now (I126). A sign opens in its own style, whether its text is a phrase or a document.
-  The play plan reads a book and turns a page.
+- **PAN78e Books.** *Needs:* PAN78c. `Writing` gains a document entry (`file#Label`, D181), shown in
+  place of its text, and a style, `codex`, two pages facing: text broken into pages, turned by arrow
+  widgets and by keys, the arrows coloured by the style. Titles and headings are in Fondamento (OFL,
+  Google Fonts), for now (I126). A sign opens in its own style, whether its text is a phrase or a
+  document. The play plan reads a book and turns a page.
 - **PAN78f Parchment, scroll and sounds.** *Needs:* PAN78e. faery's `parchment` and `scroll` frames,
   each style setting whether pages turn sideways or scroll (a plaque too long for its face scrolls),
   and its open, page and close sounds. `parchment` is in Felipa (OFL, Google Fonts), the free face

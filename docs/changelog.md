@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN78b** Books are Markdown in `assets/documents/`, chapters labeled, checked by `cargo test`.
 - **PAN130** Models marked Pick by mesh pick by their shape, roofs among them; actors show a hand.
 - **PAN15a** Exemplars.md says how aspects, catalogs, loading, saving and `#[require]` work.
 - **PAN106a** Opening a chest or sarcophagus shows what it holds, and you take items from it.

@@ -9,6 +9,7 @@ mod button;
 mod composite;
 mod confirm;
 mod container;
+mod document;
 mod modal;
 mod reader;
 mod screen;
@@ -17,6 +18,7 @@ mod stack;
 pub mod styles;
 mod system_menu;
 mod transition;
+mod writing;
 
 use bevy::prelude::*;
 
@@ -24,14 +26,16 @@ pub use button::{DialogButton, DialogButtonProps};
 pub use composite::CompositeLayer;
 pub use confirm::{ConfirmDialog, ConfirmDialogProps, Confirmed};
 pub use container::{ContainerDialogProps, ContainerDialogStyle, ContainerList, ContainerLook};
+pub use document::Document;
 pub use modal::{ModalBarrierOf, ModalBarriers, ModalDialog};
-pub use reader::{parse_writing, Block, OpenReader, ReaderStyle};
+pub use reader::{OpenReader, ReaderStyle};
 pub use screen::ScreenDialog;
 pub use speech::{speech_card, SpeechCard, SpokenLine};
 pub use stack::{BottomStack, RemarkCard};
 pub use styles::{PanelDialogStyle, PANEL_EDGE};
 pub use system_menu::{GameMenuControl, OpenSystemMenu};
 pub use transition::{CloseDialogExt, DialogStart, DialogTransition};
+pub use writing::{parse_writing, Align, Block, BlockKind, Span};
 
 pub struct GameUiPlugin;
 
@@ -46,6 +50,8 @@ impl Plugin for GameUiPlugin {
             stack::StackPlugin,
             system_menu::SystemMenuPlugin,
         ))
+        .init_asset::<Document>()
+        .init_asset_loader::<document::DocumentLoader>()
         .add_systems(PostUpdate, button::show_focus.run_if(button::focus_changed));
     }
 }
