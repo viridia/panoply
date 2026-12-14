@@ -29,6 +29,8 @@
 - Paths: with a path selected, Alt+Right chooses its first point, whose gizmo has no ring; Ctrl+click
   adds a point after it and Delete takes that out, each undoably; Escape chooses no point, without
   quitting. The precinct is restored afterwards.
+- Labels: the Show menu's Instance labels then shows the path's label above it, checked by eye in
+  `instance_labels.png`: the label sits just above the path's pin.
 
 Settings start empty, so the panel starts hidden.
 """
@@ -772,6 +774,18 @@ def paths(driver):
         driver.key("Escape")
         driver.frames(2)
         assert part() is None, f"Escape left {part()} chosen"
+
+        # The Show menu's Instance labels shows the path's label above it, and takes it away.
+        driver.click("Show")
+        driver.click("Instance labels")
+        expect_checked(driver, "Instance labels", True)
+        driver.expect(f"ShownLabel:{name}", VISIBILITY, "Inherited", timeout=WAIT)
+        driver.screenshot("instance_labels")
+        driver.click("Instance labels")
+        driver.absent(f"ShownLabel:{name}")
+        # Focus elsewhere closes the menu.
+        driver.click("Exemplars/Filter")
+        driver.expect("Instance labels", INHERITED, False)
         save(driver)
     finally:
         restore(precinct, original)

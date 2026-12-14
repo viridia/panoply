@@ -474,6 +474,8 @@ impl ImmediateAttach<CapsUiFeathers> for ShowMenu {
                                     .checked(&mut views.portals);
                                 checkbox(ui.ch_id("portraits"), "Portraits")
                                     .checked(&mut views.portraits);
+                                checkbox(ui.ch_id("instance_labels"), "Instance labels")
+                                    .checked(&mut views.instance_labels);
                             });
                     });
             });

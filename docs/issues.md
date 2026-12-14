@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I149.**
+**Next: I151.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -208,3 +208,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   from the operator's clip phase (its angle a whole number of turns per loop of the clip); it spins
   while in use, with no crank shown; a second actor cranks it. `SceneryAnimations`
   (`panoply_scenery`) is there to build on. Raised by the author (PAN134p).
+- **I150** A plan's failed assertion ends a bevy-remote-driver run with a traceback from `run_plan`
+  (`run.py`), so the plans after it never run, though the driver's help says a failed plan does not
+  stop the rest. Run (PAN133's plans, `actors.py` first of five).

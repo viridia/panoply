@@ -33,6 +33,7 @@ pub mod fixture_tool;
 pub mod goto;
 pub mod instance_gizmo;
 pub mod instance_index;
+pub mod instance_labels;
 pub mod instance_list;
 pub mod instance_selection;
 pub mod json;
@@ -117,6 +118,7 @@ impl PluginGroup for EditorPlugins {
             .add(path_edit::PathEditPlugin)
             .add(instance_index::InstanceIndexPlugin)
             .add(instance_list::InstanceListPlugin)
+            .add(instance_labels::InstanceLabelsPlugin)
             .add(terrain_cursor::TerrainCursorPlugin)
             .add(saved_view::SavedViewPlugin)
             .add(text_commit::TextCommitPlugin)

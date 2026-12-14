@@ -1679,7 +1679,11 @@ fn look_at_a_mark_waits_for_its_fixtures_marks() {
         .unwrap();
     app.world_mut().entity_mut(bench).remove::<SceneryMarks>();
     root(&mut app, actor, look_at_bench_mark());
-    assert_eq!(app.world().get::<TurnTo>(actor), None, "turned with no marks");
+    assert_eq!(
+        app.world().get::<TurnTo>(actor),
+        None,
+        "turned with no marks"
+    );
     app.world_mut().entity_mut(bench).insert(SceneryMarks(
         [("use".to_owned(), vec![DOWN_THE_STRIP])].into(),
     ));

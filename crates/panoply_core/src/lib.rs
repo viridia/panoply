@@ -13,6 +13,7 @@ pub mod sunlight;
 pub mod transition;
 pub mod viewpoint;
 pub mod viewport;
+mod world_anchor;
 
 use bevy::{
     app::{
@@ -21,7 +22,7 @@ use bevy::{
     },
     asset::AssetApp,
     camera::visibility::{RenderLayers, VisibilitySystems},
-    prelude::{AppExtStates, Component, IntoScheduleConfigs},
+    prelude::{AppExtStates, Component, IntoScheduleConfigs, TransformSystems},
 };
 use fonts::GameFonts;
 pub use fonts::{BOOK_HEADING_FONT, CARVED_FONT, GAME_UI_FONT, HANDWRITING_FONT};
@@ -45,6 +46,7 @@ pub use viewpoint::{
 pub use viewport::{
     GameViewNode, ScreenPrompt, StackSlot, ViewOverlay, ViewportInset, PROMPT_HEIGHT, SLOT_GAP,
 };
+pub use world_anchor::{AnchoredNodes, WorldAnchor, WorldAnchorSystems};
 
 /// Marker which identifies the primary camera.
 #[derive(Component)]
@@ -58,7 +60,8 @@ pub struct PanoplyCorePlugin;
 
 impl Plugin for PanoplyCorePlugin {
     fn build(&self, app: &mut App) {
-        app.init_state::<GameMode>()
+        app.add_plugins(world_anchor::WorldAnchorPlugin)
+            .init_state::<GameMode>()
             // So plans can read and set the mode.
             .register_type_mutable_state::<GameMode>()
             .add_sub_state::<GameScreen>()
@@ -82,11 +85,14 @@ impl Plugin for PanoplyCorePlugin {
             .add_systems(
                 PostUpdate,
                 (
+                    // Before propagation, so the camera is drawn, and what is anchored to the view
+                    // placed, where it is this frame rather than the last.
                     (
                         viewpoint::follow_active_entity,
                         viewpoint::update_camera_pos,
                     )
-                        .chain(),
+                        .chain()
+                        .before(TransformSystems::Propagate),
                     fit_shadow_cascades,
                     sunlight::sync_sunlight,
                 ),

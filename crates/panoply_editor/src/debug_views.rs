@@ -38,6 +38,9 @@ pub struct DebugViews {
     pub portals: bool,
     /// In scenery mode, show the selected actor's portrait in the top right corner.
     pub portraits: bool,
+    /// In scenery mode, show each labelled scenery instance's label in the selected precinct
+    /// (`instance_labels`).
+    pub instance_labels: bool,
 }
 
 impl Default for DebugViews {
@@ -49,6 +52,7 @@ impl Default for DebugViews {
             navigation: false,
             portals: false,
             portraits: false,
+            instance_labels: false,
         }
     }
 }

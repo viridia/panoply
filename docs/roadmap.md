@@ -104,13 +104,6 @@ reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes t
   tier's cutaway rects, each edit undoable and marking the precinct unsaved, and a Show menu item
   drawing them, as faery's Cutaway Rects did ([faery.md](faery.md), Editor). How faery's
   `SelectSceneryRectTool` made a rect into a cutaway is read in the chunk.
-- **PAN133 Instance labels.** A Show menu item drawing each labelled wall and fixture's label above
-  it in the selected precinct, as faery's Show Instance IDs did (`SceneryInstanceIdsOverlay.tsx`): a
-  UI text node a label, placed each frame by `Camera::world_to_viewport`, hidden behind the camera.
-  The placing is the foundation the game's nameplates use too (X78), so it is a crate's, not the
-  editor's: a UI node anchored to a world entity, above it or beside it, that neither lags nor
-  jitters as the camera or the entity moves. That takes reading the frame's order in the locked
-  Bevy: the node placed after both transforms are final, and before UI layout reads it.
 - **PAN157 Corner roof colliders.** The cottage's corner roof tiles (`CottageRoofShinglesConvex`,
   `...Concave`) each collide as one straight tile's ramp, shifted 0.5 m along the ridge, as in
   faery, while their models span 2.5 m both ways. A valley is the union of two ramps, so two
@@ -514,10 +507,10 @@ colored by stage. Tambry stays the place to judge a routine's believability; the
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
 - **PAN207 Marks in the view.** The editor draws the selected instance's `SceneryMarks` as gizmos,
-  each mark a small marker with its name, so a fixture's marks can be placed and the props that go
-  with them (a board at a `use` mark) set by eye. X112's header eye and X101's dragging stay
-  deferred unless placing by numbers with the marks in view proves too slow. Proved on the lab's
-  worktable, its marks checked by eye in a `plans/scenery.py` screenshot.
+  each mark a small marker with its name on PAN133's anchored labels, so a fixture's marks can be
+  placed and the props that go with them (a board at a `use` mark) set by eye. X112's header eye and
+  X101's dragging stay deferred unless placing by numbers with the marks in view proves too slow.
+  Proved on the lab's worktable, its marks checked by eye in a `plans/scenery.py` screenshot.
 - **PAN134p Use a fixture.** *Needs:* PAN207. `Chop` in `behaviors/playground.saga` (D131) on the
   lab's `lab.fixture.worker` at `lab.fixture.worktable`, its stage in `plans/actors.py`'s
   `check_lab_fixture`, with `LookAt` facing a `Mark` already landed. A worker stands at a `stand`
@@ -525,7 +518,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   the stand slide toward the table's corner and ends, which no value separates.
   `WoodenTableLargeWalnut` gets its stands, on the nav mesh beyond the grown collider, and the lab's
   cordon posts go. D131's sentence on the default distance and behavior.md's `Chop` change with it.
-  Proved on the lab worker: it stands on a stand mark, faces its board, and chops.
+  Proved on the lab worker: it stands on a stand mark, faces its board, and chops, the facing
+  assertion in `check_lab_fixture` turned back on (off since PAN133: the worker stood 1.06 m from
+  its mark, 0.41 rad off).
 - **PAN134j Ivy's day.** *Needs:* PAN134p. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
