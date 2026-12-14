@@ -97,6 +97,30 @@ aspect Smith for Actor {
     }
 }
 
+// Chops at the nearer `use` mark of `fixture`, a table with a board there, from `distance`, the
+// stand at contact with a worktable's collider. Here until modules import tasks (PAN71); then
+// `work.saga`.
+task Chop(fixture: String, distance: f32 = 0.77) {
+    Contingent [
+        Travel { to: Mark(fixture, "use"), distance: distance },
+        LookAt { target: Mark(fixture, "use") },
+        Equip { item: "exemplars/weapons.exem.json#KitchenKnife" },
+        Pose { clip: "KitchenWork", hold: 4 },
+        Unequip,
+    ]
+}
+
+// The goal lab's worker, `lab.fixture.worker`: chops at `lab.fixture.worktable`, and rests a
+// while between.
+aspect Worker for Actor {
+    goals {
+        Sequence { looping: true } [
+            Chop { fixture: "lab.fixture.worktable" },
+            Wait { delay: 2 },
+        ],
+    }
+}
+
 // The goal lab's cook, `lab.fixture.cook`: asked to stir `lab.fixture.cookpot` from nearer than
 // its collider lets anyone stand, fails, and stands idle.
 aspect ShortReach for Actor {

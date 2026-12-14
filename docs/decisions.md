@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D183.**
+**Next: D184.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1135,16 +1135,16 @@ never reused.
   her clears her hands. Given up: computed constants, and a tree built by code (a patrol from a
   list), which aspects as values allowed. Reversing it means trees as values or as data in assets.
   (PAN134k, PAN134r)
-- **D131** A fixture says how it is worked, in a scripted `Workstation` aspect (its tool, clip and
-  distance), as *The Sims*' objects advertise their uses, and one `UseFixture` task reads it: a
-  node's constant may read config through an accessor of `self` or of the fixture or wall a
-  `SceneryLabel` names, fixed as the tree spawns ([behavior.md](behavior.md), Format). So a
-  character's package names only the fixture, every cook pot is worked alike, and a variant inherits
-  its use by `extends`. The same read gives each instance its own value in an exemplar's package,
-  such as a guard's path from an aspect of its instance (D121). State is never read this way, since
-  a constant cannot follow it. Given up: a character working one fixture its own way, which needs a
-  task of its own. Reversing it means tools and clips written in every package that uses a fixture.
-  (PAN134k)
+- **D131** The work is the actor's, as in faery: a task per kind of work (`Chop`, `Stir`), which a
+  package uses with the fixture's label, and the fixture gives only its marks
+  ([behavior.md](behavior.md), Format). The steps differ by the work, not only the values (the anvil
+  takes two tools, an alembic none and several poses), so a `Workstation` of tool, clip and distance
+  that one `UseFixture` read would not have served. A task's use is expanded as the package
+  compiles, so its arguments are checked there and nothing is spawned at run time. A task gives the
+  stand distance for the fixtures it is for as a default, which a use overrides for another shape,
+  and a table is a worktable because a package works at it. Given up: a caller that uses a fixture
+  without knowing what it is for, as *The Sims*' objects advertise their uses (X220). Reversing it
+  means a goal that finds a fixture's routine and spawns it under its user. (PAN134k, PAN134p)
 - **D132** Polished metal reflects a matcap, not an environment map: `MetalMaterial` replaces the
   ambient light's flat reflection with a painted sphere looked up by the view-space normal, in
   proportion to `metallic`, scaled by the ambient color and occlusion. It costs one texture read on
@@ -1545,3 +1545,11 @@ never reused.
   way and has no space between paragraphs nor indents. A fragment's glyphs take its block's colour,
   and carry no underline, strikethrough or shadow. Reversing it means breaking text into entities
   per page, which needs each line's place in the string. (PAN78e)
+- **D183** Content loads in layers: a script may depend on another script, and an exemplar on a
+  script, each loaded before its dependent compiles; a script names an exemplar only by path,
+  checked once both have loaded, since exemplars and scripts name each other and a hard dependency
+  both ways would be a cycle; precincts sit above both, naming scripts and exemplars, and nothing
+  below depends on them. So a `SceneryLabel` in a script is checked against the index by a lint, not
+  by the compiler ([behavior.md](behavior.md), Format), and a script compiles without the world.
+  Reversing it means ordering every load across the three kinds, and a cycle wherever exemplars and
+  scripts name each other. (PAN134p)

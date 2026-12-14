@@ -170,6 +170,11 @@ LAB_ANVIL = [36.0, 0.0, 212.0]
 LAB_ANVIL_WEST = [35.35, 0.0, 212.0]
 LAB_COOK_PLACED = [31.0, 0.0, 218.0]
 LAB_FIXTURE_PLAYER = [35.35, 0.2, 210.8]
+# `lab.fixture.worker` chops at `lab.fixture.worktable`, a `WoodenTableLargeWalnut` turned 90°,
+# whose `use` marks are 0.6 m either side of its centre along z; cordon posts close its east side.
+LAB_WORKER = "Actor:lab.fixture.worker"
+LAB_WORKTABLE = [35.52, 0.0, 225.94]
+LAB_WORKTABLE_MARKS = ([35.52, 0.0, 225.34], [35.52, 0.0, 226.54])
 # How far from a heading an actor faces it, `FACING_DISTANCE` in `panoply_actors`.
 FACING_DISTANCE = 0.05
 # The Crimson Watch skirmisher in precinct (1, 0), facing +x, the Combatant.
@@ -1565,15 +1570,18 @@ def check_lab_fixture(driver):
     the nearer of `lab.fixture.anvil`'s `use` marks, faces the anvil and works (`Pose`), and the
     player walking into it while it works does not move it. The cook, sent to
     `lab.fixture.cookpot`'s mark from nearer than the pot's collider lets anyone stand, fails and
-    stands where it was placed. Choosing a mark by route length, standing closely, the slack and
-    the waits are checked by `cargo test`. Checked by eye in `lab_fixture.png`: the smith at the
-    anvil's west side, facing it, at work, and the cook idle west of the pot."""
+    stands where it was placed. The worker chops at `lab.fixture.worktable` (`Chop`): it faces
+    the `use` mark it stands at, knife in hand; the stage prints how far it stands from the mark,
+    the stand distance at contact with a table's collider. Choosing a mark by route length,
+    standing closely, the slack and the waits are checked by `cargo test`. Checked by eye in
+    `lab_fixture.png`: the smith at the anvil's west side, facing it, at work, and the cook idle
+    west of the pot."""
 
     driver.mode("Edit")
     driver.goto(LAB_ANVIL, 14.0, azimuth=math.pi)
     place(driver, LAB_FIXTURE_PLAYER)
     driver.expect("Actor", MOTION, {"grounded": True})
-    for actor in (LAB_SMITH, LAB_COOK):
+    for actor in (LAB_SMITH, LAB_COOK, LAB_WORKER):
         driver.present(actor, timeout=WAIT)
         driver.wait(
             lambda actor=actor: (component(driver, actor, MOTION) is not None, "no motion"),
@@ -1629,6 +1637,25 @@ def check_lab_fixture(driver):
         assert found is None, f"the cook has {type_path}, out of reach of its mark: {found}"
     cook = component(driver, LAB_COOK, MOTION)["position"]
     assert flat_distance(cook, LAB_COOK_PLACED) < 0.1, f"the cook moved to {cook}"
+
+    def chopping():
+        play = component(driver, LAB_WORKER, PLAY_CLIP)
+        at = component(driver, LAB_WORKER, MOTION)["position"]
+        return bool(play) and play["clip"] == "KitchenWork", lambda: f"at {at}, playing {play}"
+
+    with driver.sped_up("the worker to the worktable"):
+        driver.wait(chopping, "the worker to chop at the worktable", {"seconds": 30})
+    driver.present(f"{LAB_WORKER}/weapon.R/WieldedModel", timeout={"frames": 0})
+    worker = component(driver, LAB_WORKER, MOTION)
+    at = worker["position"]
+    mark = min(LAB_WORKTABLE_MARKS, key=lambda mark: flat_distance(at, mark))
+    print(
+        f"the worker chops {flat_distance(at, mark):.3f} m from the mark at {mark}, "
+        f"{flat_distance(at, LAB_WORKTABLE):.3f} m from the table"
+    )
+    facing = math.atan2(mark[0] - at[0], mark[2] - at[2])
+    off = angle_between(worker["facing"], facing)
+    assert abs(off) < FACING_DISTANCE, f"the worker chops {off:.3f} rad off its mark"
     driver.mode("Edit")
 
 

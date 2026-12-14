@@ -60,3 +60,7 @@ when done; numbers come from issues.md's counter.
   sounds scheduled over it: meadow (faery's `meadow-1.ogg` is good), forest (faery has
   `forest-birds-ambience`), swamp, icy mountains, seashore (faery has `ocean-waves`), soft rain,
   caverns. A third party's sound needs a licence that lets the repo carry it (D81).
+- **I147** Ivy cannot stand near enough to the cook pot: in `KitchenStir` the spoon passes through
+  the pot's lip from where the pot's collider stops her. Either her arms reach further forward in
+  the clip, or the spoon angles away from her; items have no grip offset to set it in data
+  (`ItemModel`, `EquipSlot`). Seen by the author.

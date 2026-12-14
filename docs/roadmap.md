@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN207.**
+**Next: PAN208.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -513,14 +513,19 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134p Use a fixture.** faery's UseCookPot and UseCuttingBoard (`work.ts`) are one SAGA
-  `task UseFixture`, taking only the fixture, whose `Workstation` (D131) gives the tool, the clip
-  and the distance: a Contingent of the Travel to its `use` mark, LookAt, an `Equip` of its tool, a
-  Pose held 4 s (R80), and an `Unequip`. `CookPot` and `CuttingBoard` in `furnishings.exem.json` get
-  theirs (`StirringSpoon` and `KitchenStir`, `KitchenKnife` and `KitchenWork`), and constants learn
-  to read config through an accessor, here of the fixture. Each `distance` is where a worker stands
-  at contact with the collider (D154), as `plans/actors.py`'s fixture stage measures it, so the
-  doc's default and the cook pot's 0.4 change. Proved on a lab actor at a cutting board.
+- **PAN207 Marks in the view.** The editor draws the selected instance's `SceneryMarks` as gizmos,
+  each mark a small marker with its name, so a fixture's marks can be placed and the props that go
+  with them (a board at a `use` mark) set by eye. X112's header eye and X101's dragging stay
+  deferred unless placing by numbers with the marks in view proves too slow. Proved on the lab's
+  worktable, its marks checked by eye in a `plans/scenery.py` screenshot.
+- **PAN134p Use a fixture.** *Needs:* PAN207. `Chop` in `behaviors/playground.saga` (D131) on the
+  lab's `lab.fixture.worker` at `lab.fixture.worktable`, its stage in `plans/actors.py`'s
+  `check_lab_fixture`, with `LookAt` facing a `Mark` already landed. A worker stands at a `stand`
+  mark on the floor and faces the nearest `use` mark, so `Chop` loses its `distance`: a distance let
+  the stand slide toward the table's corner and ends, which no value separates.
+  `WoodenTableLargeWalnut` gets its stands, on the nav mesh beyond the grown collider, and the lab's
+  cordon posts go. D131's sentence on the default distance and behavior.md's `Chop` change with it.
+  Proved on the lab worker: it stands on a stand mark, faces its board, and chops.
 - **PAN134j Ivy's day.** *Needs:* PAN134p. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
@@ -528,18 +533,20 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   (`tambry.ivy.counter`) for 10 s, then a 2 s wait. The counter is a Travel to a fixture named by
   its label, and an `Unequip` first, since sweeping leaves the broom in her hand. Her night is
   X157's, and her conversation PAN120a's `Converse`, given lines of her own.
+  - The boards are `Chop`'s (D131), copied from `behaviors/playground.saga` until PAN71 moves it to
+    `work.saga`. The cook pot is a new `Stir`, `Chop` with `StirringSpoon` and `KitchenStir`, whose
+    default distance is measured at the pot as `plans/actors.py`'s fixture stage measures the
+    table's; `ShortReach`'s 0.4 stays the lab's failure case. The spoon's reach is I147's.
 - **PAN134q Poul's day.** *Needs:* PAN134p. `poul` works the Ryba smithy as faery's did by day
   (`behaviors/tambry.tsx`, `UseForge` and `UseAnvil` in `work.ts`): a looping Sequence of a
   no-repeat Random between the forge (`tambry.bsmith.forge`, a wall, `WorkForge`, tongs) and the
   anvil (`tambry.bsmith.anvil`, `WorkAnvil`, hammer and tongs), then a 2 s wait. PAN138 later
   replaces the Random with utility.
-  - `Workstation`'s `tool` becomes a list, which `Equip` takes up together: the hammer in the right
-    hand, `SmithingTongs` in the left, the bar in them red hot (its `RedHotSteel` material in
-    `props/weapons.glb`; whether it glows here is checked by eye).
+  - A task each, `Forge` and `Anvil`, as `Chop` is (D131). `Anvil` takes up two tools: the hammer in
+    the right hand, `SmithingTongs` in the left, the bar in them red hot (its `RedHotSteel` material
+    in `props/weapons.glb`; whether it glows here is checked by eye).
   - He never puts the tools down between stations: he carries the hot steel from anvil to forge.
-    `Workstation` gains `put_away`, true by default and false on the forge and anvil, which skips
-    the `Unequip` ending `UseFixture`, so the next station's `Equip` finds them in hand. Whether
-    that is a `when` (PAN134b) or a constant folded as the tree compiles is the chunk's to find.
+    Neither task ends with an `Unequip`, so the next station's `Equip` finds them in hand.
   - A clip's sounds: a sound at a time in a clip, played each time the clip passes it, so on every
     loop and only when the motion is reached, as faery's `anvil-strike` at 0.3 s with `repeat`. A
     property of the clip, so every actor playing `WorkAnvil` strikes audibly: Bevy's animation
@@ -588,18 +595,19 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   two stations and three workers, so one always waits, never two at one station, and a rerun with
   the same seed picks the same.
 - **PAN138b Workstation state and tools.** *Needs:* PAN138a. The time since a station was worked is
-  state on its `Workstation`, which `UseFixture` sets as its work ends: the first goal that writes
-  state (R52's mutate state), as an effect field, and a score's second term, the longer the higher.
-  Proved on PAN138a's stage: the station left longest is picked first more often than not.
+  state on the station, an aspect of the fixture's, which the work's task sets as it ends: the first
+  goal that writes state (R52's mutate state), as an effect field, and a score's second term, the
+  longer the higher. Proved on PAN138a's stage: the station left longest is picked first more often
+  than not.
 - **PAN138 Utility choice.** *Needs:* PAN134j, PAN134q, PAN138b. Poul and Sigrid share the Ryba
   smithy in holm-overland by a division of labor, each choosing its next work by utility. faery's
   Poul chose at random between the forge and the anvil (`tambry.bsmith.forge`,
   `tambry.bsmith.anvil`, `UseForge` and `UseAnvil` in `work.ts`); here both choose among the
   smithy's stations, the forge, the anvil and the grindstone, and Sigrid's sweeping.
   - All are placed in `holm-overland/p010-p016`. The forge is a wall tile (`wall-tiles.exem.json`),
-    so its `Workstation` is on a wall, as D131's `SceneryLabel` allows.
-  - The grindstone (`tambry.bsmith.gs.wheel`) has use marks but no clip of its own yet, so its
-    `Workstation` plays `Labor`, as faery's `UseGrindstone` did, with no tool. Its stool
+    so the station is a wall, which a `SceneryLabel` may name.
+  - The grindstone (`tambry.bsmith.gs.wheel`) has use marks but no clip of its own yet (I148), so
+    its task plays `Labor`, as faery's `UseGrindstone` did, with no tool. Its stool
     (`tambry.bsmith.gs.stool`) waits for parking (`PAN143a`), so it is worked standing.
   - Each worker's leaning to its own trade, which stations each favours, is config its formulas
     read, the author's to set.
@@ -796,7 +804,8 @@ D111.
   `LoadContext`: check how Bevy main loads a dependency from within a loader. A module recompiles
   when one it imports reloads, and an import cycle is a compile error. The parser also takes a bare
   `import a::b;`, which becomes a namespace (`b::f`) or an error. UseBroom (PAN134i) moves out of
-  `behaviors/tambry.saga` into `behaviors/work.saga`, and the Tambry packages import it.
+  `behaviors/tambry.saga` into `behaviors/work.saga`, with `Chop` from `behaviors/playground.saga`
+  (and its copy in Ivy's), and the packages import them. Imports keep D183's layers.
 - **PAN115 Equality, integer fields and literal types** in SAGA. `target == self`,
   `name == "chest"`, and `!=`: today `==` takes only numbers and booleans (`binary_op_accepts`,
   `check.rs`). Entities compare as values; strings by content, through the evaluation's `SlotStore`.

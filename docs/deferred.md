@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X220.**
+**Next: X221.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -914,3 +914,8 @@ dropped, not deferred. Numbers are never reused.
   above and below. The carved letters are copies of the text, each with a shadow, which a page's
   fragments do not carry (D182): either the fragments carry `TextShadow`, or each copy is a
   `PagedText` of its own. *Gate:* the first sign whose text does not fit its face.
+- **X220** Uses a fixture offers: a fixture's aspect declares named routines (`uses { chop: … }`)
+  that run under the actor using it, its config fields bound in, so a caller works a fixture without
+  knowing what it is for, as *The Sims*' objects advertise their uses; it needs a goal that finds
+  the use and spawns it under its user, given up for now (D131). *Gate:* an actor choosing among
+  fixtures by what they offer, not by a label its package names.

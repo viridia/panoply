@@ -81,7 +81,7 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `Travel { to, pace, distance }` | Goes to within `distance` (0 without one) of `to` at a `Pace` (R17), by a `RouteTo`. A `Point` is gone to as it is. For a fixture or its marks, which no one stands on, it chooses once where to stand: the end of the shortest route that comes within `distance` of the fixture or of one of the marks, the walkable place nearest it. A mark within a metre of its fixture's base, as a table top's, is taken at the fixture's floor; a higher one, as a stair's top, at its own height. Satisfied on arrival, checked first at every evaluation: within 0.25 m of a point beyond `distance`, or 0.1 m of a place to stand, across the ground, height counting for nothing within a metre and for 5 m more beyond it, faery's floor test; then until pushed 0.5 m beyond `distance` (D153). Fails if no route comes near enough, or the route gives up blocked. Waits while the fixture, its marks or the mesh are missing. |
 | `Wander { area, pace }` | Goes to a random point within `area`, a `MarkerArea` fixture in the actor's precinct by its label, at a `Pace`, by a `RouteTo`. The point is sampled uniformly in the shape at the fixture's height and put on the navigation mesh beneath it, on the polygon nearest in height. A point off the mesh, or whose route does not reach it or gives up blocked, is put aside and another sampled, as a `Random` picks again; the fifth fails it. Satisfied on arrival, as `Travel`. Waits while the area is missing or its mesh unbuilt. |
 | `Patrol { path, pace }` | Goes round the points of `path`, a `MarkerPath` fixture in the actor's precinct by its label, in order, at a `Pace`, a `RouteTo` per leg, rounding the corners (D147). Satisfied at the last point; fails if a route to one fails. Reset, it starts at the end of the leg nearest the actor, across the ground, or at that leg's start if the actor is short of it, as one coming from off the path; at the last point already, at the first. Waits while the path is missing. |
-| `LookAt { target, brisk }` | Turns in place to face `target`, a `Point` or a fixture by `Scenery`, not a `Mark`, through `TurnTo`, at ease, or promptly if `brisk`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
+| `LookAt { target, brisk }` | Turns in place to face `target`, a `Point`, a fixture by `Scenery`, or the nearest of its marks by `Mark`, through `TurnTo`, at ease, or promptly if `brisk`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
 | `FaceToward { target, brisk }` | Turns in place to face `target`, an entity, a formula (`player`), through `TurnTo`, at ease, as to glance at someone passing, or promptly if `brisk`, as to one who speaks to the actor. Satisfied once the actor faces it within 0.05 rad, and from then on until the target is 0.3 rad off, checked first at every evaluation, so a `Contingent` goes back to it once the target has moved and not for every step. A turn that ends short of a target that moved meanwhile is followed by another. Fails only with no target. |
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
 | `Equip { item }` | Takes up `item`, an item exemplar's path, on the bone its `EquipSlot` names, unless the actor holds it, putting away what that hand held. It stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away. Satisfied once it has run, until it is reset, whatever the actor holds since. |
@@ -124,38 +124,26 @@ task UseBroom(area: SceneryLabel) {
     ]
 }
 
-// Works at `fixture` as its `Workstation` says: faery's cook pot, cutting board, forge and anvil.
-// Turned away, as to talk, she faces the fixture again, takes up the tool if she put it away, and
-// starts again. The tool is not carried off.
-task UseFixture(fixture: SceneryLabel) {
+// Chops at the nearer `use` mark of `fixture`, a table with a board there. Turned away, as to
+// talk, she faces the mark again, takes up the knife if she put it away, and starts again. The
+// knife is not carried off.
+task Chop(fixture: SceneryLabel, distance: f32 = 0.77) {
     Contingent [
-        Travel { to: Mark(fixture, "use"), distance: fixture.workstation.distance },
-        LookAt { target: Scenery(fixture) },
-        Equip { item: fixture.workstation.tool },
-        Pose { clip: fixture.workstation.clip, hold: 4 },
+        Travel { to: Mark(fixture, "use"), distance: distance },
+        LookAt { target: Mark(fixture, "use") },
+        Equip { item: "exemplars/weapons.exem.json#KitchenKnife" },
+        Pose { clip: "KitchenWork", hold: 4 },
         Unequip,
     ]
 }
 ```
 
-A fixture says how it is worked, as *The Sims*' objects advertise their uses, so a character's
-package names only the fixture, and every cook pot is worked alike, its variants by `extends`:
-
-```rust
-// scripts/workstation.saga
-#[accessor(workstation)]
-aspect Workstation for Fixture, Wall {
-    // What the worker holds, and the clip it plays.
-    tool: ItemRef,
-    clip: String,
-    // How far from its `use` mark the worker may stand and still reach it with the clip.
-    distance: f32 = 0.6,
-}
-```
-
-`furnishings.exem.json`'s `CookPot` holds
-`"scripts::workstation::Workstation": { "tool": "exemplars/weapons.exem.json#StirringSpoon", "clip": "KitchenStir", "distance": 0.4 }`,
-and `CuttingBoard` the knife and `KitchenWork`.
+A task per kind of work, as in faery: `Stir` at a cook pot, with the spoon and `KitchenStir`;
+`Forge` and `Anvil`, which keep their tools in hand. The steps differ by the work, not only the
+values: the anvil takes two tools, and an alembic none and several poses. A fixture gives only its
+marks, so a table is a worktable because a package works at it. `distance` is where a worker stands
+at contact with the fixture's collider (D154), the default for the fixtures the task is for, and a
+call names another for a fixture of another shape.
 
 Talking with the player, which every speaking character's package uses as
 `Converse { when: self.talk.asked, priority: Social }`, its lines from the actor's `Dialogues`
@@ -180,7 +168,7 @@ Tambry's sweeper and innkeeper by day (`behaviors/tambry.tsx`):
 
 ```rust
 // behaviors/tambry.saga
-import package::behaviors::work::{UseBroom, UseFixture};
+import package::behaviors::work::{Chop, Stir, UseBroom};
 
 aspect Sigrid for Actor {
     goals {
@@ -192,9 +180,9 @@ aspect Ivy for Actor {
     goals {
         Sequence { looping: true } [
             Random { no_repeat: true } [
-                UseFixture { fixture: "tambry.inn.cookpot" },
-                UseFixture { fixture: "tambry.inn.worktable.0" },
-                UseFixture { fixture: "tambry.inn.worktable.1" },
+                Stir { fixture: "tambry.inn.cookpot" },
+                Chop { fixture: "tambry.inn.worktable.0" },
+                Chop { fixture: "tambry.inn.worktable.1" },
                 UseBroom { area: "tambry.ivy.sweep" },
                 Contingent [ Travel { to: Scenery("tambry.ivy.counter") }, Wait { delay: 10 } ],
             ],
@@ -294,15 +282,12 @@ aspect Grumbler for Actor {
   `Random`'s child, is a compile error, since the compiler sees each tree whole. A weight on a body
   tree's root, whose lane is known only once the tree is rooted, is reported then.
 - **Constants.** A literal, a parameter of the enclosing task, a config field of the enclosing
-  aspect (bare, as an interaction names it), a module `const`, a config field read through an
-  accessor of `self` or of the instance a `SceneryLabel` names (`fixture.workstation.tool`), or a
-  variant or list of these; no arithmetic or calls. A constant is fixed as its tree spawns on an
-  actor: the trees respawn when an aspect a constant reads is applied again, and a read that finds
-  no aspect fails its node, logged once with the actor (D108). State is never read, since it
-  changes; a value that changes is a formula's. Literals: `true`, a number (an integer where a float
-  is wanted), a string, `[a, b, c]` for a list or a `Vec3`, an enum variant by its name (`Social`,
-  `Walk`), and a variant holding values with them in parentheses (`Mark(fixture, "use")`). An
-  `Option` field is left out for none.
+  aspect (bare, as an interaction names it), a module `const`, or a variant or list of these; no
+  arithmetic or calls. A constant is fixed as its tree spawns on an actor: the trees respawn when
+  their aspect is applied again. State is never read, since it changes; a value that changes is a
+  formula's. Literals: `true`, a number (an integer where a float is wanted), a string, `[a, b, c]`
+  for a list or a `Vec3`, an enum variant by its name (`Social`, `Walk`), and a variant holding
+  values with them in parentheses (`Mark(fixture, "use")`). An `Option` field is left out for none.
 - **Formulas.** A formula field compiles as a function of the module, run with the actor as `self`
   and its package's fields named bare, so one compiled formula serves every use of the task and
   every actor. A goal's formula field returns a `bool`, an `Entity`, an `f32` or a `Vec3`. A task's
@@ -311,14 +296,16 @@ aspect Grumbler for Actor {
 - **Units.** Seconds and metres, with no suffixes. A field in other units names them.
 - **References** are typed and written as strings. A `SceneryLabel` is the label of a fixture or
   wall (`"tambry.inn.cookpot"`; the smithy's forge is a wall), unique across the game
-  ([instances.md](instances.md), Ids), which the compiler checks against the index. The tree finds
-  the instance as it spawns, in the actor's precinct until goals read across precincts (PAN79); one
-  not found fails its node when evaluated, logged once with the actor (D108). An `ItemRef` is an
-  item exemplar's path, checked as the module loads; a missing one fails the trees that use it. A
-  clip is a `String`, the name the engine asks for, which the actor's `ClipNames` maps; a species
-  without it stands (`Pose`, above). `GoalTarget`, a place to go to or face, is `Point(Vec3)`,
-  `Scenery(label)`, or `Mark(label, name)`, the nearest by route length of an instance's marks of
-  that name (`SceneryMarks`, R79).
+  ([instances.md](instances.md), Ids), which a lint checks against the index, since a script
+  compiles without the world (D183). The tree finds the instance as it spawns, in the actor's
+  precinct until goals read across precincts (PAN79); one not found fails its node when evaluated,
+  logged once with the actor (D108). An `ItemRef` is an item exemplar's path, checked as the module
+  loads; a missing one fails the trees that use it. A clip is a `String`, the name the engine asks
+  for, which the actor's `ClipNames` maps; a species without it stands (`Pose`, above).
+  `GoalTarget`, a place to go to or face, is `Point(Vec3)`, `Scenery(label)`, or
+  `Mark(label, name)`, an instance's marks of that name (`SceneryMarks`, R79): a `Travel` goes to
+  the nearest by route length, and a `LookAt` faces the nearest in a straight line, the one its
+  actor stands at once arrived.
 - **Tasks.** `task Name(param: Type, param: Type = default) { node }`, one root node, each default a
   literal, the parentheses left out with no parameters. A use is a node whose fields are its
   arguments, by name, a parameter without a default required; it takes no children, and its node
@@ -349,14 +336,12 @@ What faery's trees needed that this leaves out or changes:
   is lost; the actor's `ClipNames` can map a missing clip to another.
 - **Equip read the hand.** faery's `Equip` was satisfied while the actor held its item, so its work
   trees' closing `Unequip` returned a Contingent to it forever. Here an `Equip` is satisfied once it
-  has run, so `UseFixture` closes the same way. A task whose tool should not be carried (a knife, a
-  spoon) ends with `Unequip`, and one wanting empty hands (talking, minding a counter) begins with
-  one, as `Converse` does. Nothing puts away the tool of a tree pre-empted: what pre-empts it clears
-  the hands if it needs them, and the pre-empted tree, reset, takes its tool up again as it
-  restarts. Both are instant for now; a clip where the actor has one is X160's.
+  has run, so `Chop` closes the same way. A task whose tool should not be carried (a knife, a spoon)
+  ends with `Unequip`, and one wanting empty hands (talking, minding a counter) begins with one, as
+  `Converse` does. Nothing puts away the tool of a tree pre-empted: what pre-empts it clears the
+  hands if it needs them, and the pre-empted tree, reset, takes its tool up again as it restarts.
+  Both are instant for now; a clip where the actor has one is X160's.
 - **Counted loops.** faery's `Sequence { loop: 4 }` is a `Repeat` (R51).
-- **Work trees per fixture.** faery wrote a tree per kind of fixture, its tool and clips inside;
-  here the fixture's `Workstation` holds them, and one task works any.
 
 ## Formulas
 

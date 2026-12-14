@@ -1650,6 +1650,43 @@ fn look_at_turns_to_a_fixture() {
     );
 }
 
+fn look_at_bench_mark() -> impl Scene {
+    bsn! { LookAt { target: {GoalTarget::Mark("bench".into(), "use".into())} } }
+}
+
+#[test]
+fn look_at_a_mark_turns_to_the_nearest_in_a_straight_line() {
+    // Not the nearest by route, as a travel takes.
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_bench(&mut app, actor, vec![DOWN_THE_STRIP, ROUND_THE_CORNER]);
+    root(&mut app, actor, look_at_bench_mark());
+    let heading = heading_toward(
+        on_bench_floor(BENCH_START),
+        on_bench_floor(ROUND_THE_CORNER),
+    );
+    let turn = app.world().get::<TurnTo>(actor).map(|turn| turn.heading);
+    assert_eq!(turn, Some(heading));
+}
+
+#[test]
+fn look_at_a_mark_waits_for_its_fixtures_marks() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_bench(&mut app, actor, vec![DOWN_THE_STRIP]);
+    let bench = app
+        .world_mut()
+        .query_filtered::<Entity, With<SceneryMarks>>()
+        .single(app.world())
+        .unwrap();
+    app.world_mut().entity_mut(bench).remove::<SceneryMarks>();
+    root(&mut app, actor, look_at_bench_mark());
+    assert_eq!(app.world().get::<TurnTo>(actor), None, "turned with no marks");
+    app.world_mut().entity_mut(bench).insert(SceneryMarks(
+        [("use".to_owned(), vec![DOWN_THE_STRIP])].into(),
+    ));
+    advance(&mut app, 1.0);
+    assert!(app.world().get::<TurnTo>(actor).is_some(), "no turn");
+}
+
 /// A package as `behaviors/test.saga` declares it: a looping sequence using a task, and a timed
 /// wait.
 const PACKAGE: &str = r#"
