@@ -30,7 +30,7 @@ Paragon and Renegade, punishes mixed play and locks players into one lane early.
   prerequisite also does something in combat, so a fighter who must take it is not paying for
   nothing.
 - faery's `design/talents.md` holds the first brainstorm of names and functions. Skills as assets
-  are X53.
+  come with combat, one at a time (PAN170), and their trees are X53.
 
 ### Combat skills
 

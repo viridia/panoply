@@ -1,15 +1,34 @@
 //! Every module in `assets/behaviors/` compiles against the goal types, disabling none of its
 //! packages. Here, not in `panoply_goals`, since `Conversation` is this crate's goal.
 
-use bevy::prelude::*;
+use std::sync::Arc;
+
+use bevy::{platform::collections::HashMap, prelude::*};
 use panoply_saga::{
-    compile_module, format_error, natives::add_natives, ExprType, HostState, NoImports, ScriptVm,
-    StackValue, VMError,
+    compile_module, format_error, natives::add_natives, CompilationError, ExprType, HostState,
+    ModuleResolver, ScriptModule, ScriptVm, StackValue, TokenLocation, VMError,
 };
 
 /// `player`, as the actors' plugin registers it, reading no world.
 fn read_player(_vm: &mut ScriptVm) -> Result<StackValue, VMError> {
     Ok(StackValue::Entity(Entity::PLACEHOLDER))
+}
+
+/// Resolves an import to a module the test has compiled already.
+struct Compiled(HashMap<String, Arc<ScriptModule>>);
+
+impl ModuleResolver for Compiled {
+    async fn resolve(
+        &mut self,
+        location: TokenLocation,
+        _package: Option<&str>,
+        path: &str,
+    ) -> Result<Arc<ScriptModule>, CompilationError> {
+        self.0
+            .get(path)
+            .cloned()
+            .ok_or_else(|| CompilationError::UnresolvedImport(location, path.into(), String::new()))
+    }
 }
 
 #[test]
@@ -22,20 +41,45 @@ fn the_behavior_modules_compile() {
     panoply_actors::add_talk(&mut host);
     host.add_global_prop("player", read_player, ExprType::Entity);
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/behaviors");
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        let src = std::fs::read_to_string(&path).unwrap();
-        let name = format!("behaviors/{}", path.file_name().unwrap().to_string_lossy());
-        let module = futures_lite::future::block_on(compile_module(&name, &src, &host, &NoImports))
-            .unwrap_or_else(|err| panic!("{}", format_error(&name, &src, &err)));
-        assert!(
-            module.disabled_aspects().is_empty(),
-            "{name}: {:?}",
-            module.disabled_aspects()
-        );
-        assert!(module
-            .aspects()
-            .iter()
-            .all(|aspect| !aspect.goals.is_empty()));
+    let mut pending: Vec<(String, String)> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| {
+            let path = entry.unwrap().path();
+            let name = format!("behaviors/{}", path.file_name().unwrap().to_string_lossy());
+            (name, std::fs::read_to_string(&path).unwrap())
+        })
+        .collect();
+    // In passes, each compiling the modules whose imports have compiled. A pass that compiles
+    // nothing reports its first failure.
+    let mut compiled = Compiled(HashMap::default());
+    while !pending.is_empty() {
+        let before = pending.len();
+        let mut failures = Vec::new();
+        for (name, src) in std::mem::take(&mut pending) {
+            match futures_lite::future::block_on(compile_module(&name, &src, &host, &mut compiled))
+            {
+                Ok(module) => {
+                    assert!(
+                        module.disabled_aspects().is_empty(),
+                        "{name}: {:?}",
+                        module.disabled_aspects()
+                    );
+                    assert!(module
+                        .aspects()
+                        .iter()
+                        .all(|aspect| !aspect.goals.is_empty()));
+                    compiled.0.insert(name, module.share());
+                }
+                Err(err) => failures.push((name, src, err)),
+            }
+        }
+        if failures.len() == before {
+            let (name, src, err) = &failures[0];
+            panic!("{}", format_error(name, src, err));
+        }
+        pending = failures
+            .into_iter()
+            .map(|(name, src, _)| (name, src))
+            .collect();
     }
 }

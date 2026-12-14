@@ -14,6 +14,8 @@ use crate::{
     scripted::AspectDecl,
     sema::{
         build::{build_formula_exprs, build_module_exprs},
+        goals::TaskScopes,
+        imports::{modules_with_tasks, resolve_imports},
         types::ExprType,
     },
     syntax::{
@@ -71,8 +73,20 @@ pub enum CompilationError {
     FunctionRedefinition(TokenLocation, String),
     #[error("Name redefinition: {1}")]
     NameRedefinition(TokenLocation, String),
-    #[error("Cannot import '{1}'")]
-    UnresolvedImport(TokenLocation, String),
+    /// An import names no module, or nothing the module declares; or the module failed to
+    /// load, which the message says.
+    #[error("Cannot import '{1}'{2}")]
+    UnresolvedImport(TokenLocation, String, String),
+    /// An import of a declaration its module does not make `pub`.
+    #[error("'{1}' is private to its module")]
+    PrivateImport(TokenLocation, String),
+    /// Modules that import each other, the chain of their paths.
+    #[error("Import cycle: {1}")]
+    ImportCycle(TokenLocation, String),
+    /// An error within an imported task's expansion, located at the task's use, with the error
+    /// located in the task's own module.
+    #[error("In task {1}: {2}")]
+    InTask(TokenLocation, SmolStr, String),
     #[error("Not supported yet: {1}")]
     Unsupported(TokenLocation, &'static str),
     #[error("Unknown attribute: #[{1}]")]
@@ -156,7 +170,10 @@ impl CompilationError {
             | InvalidAssignmentTarget(loc)
             | FunctionRedefinition(loc, _)
             | NameRedefinition(loc, _)
-            | UnresolvedImport(loc, _)
+            | UnresolvedImport(loc, _, _)
+            | PrivateImport(loc, _)
+            | ImportCycle(loc, _)
+            | InTask(loc, _, _)
             | Unsupported(loc, _)
             | UnknownAttribute(loc, _)
             | NoAccessor(loc, _, _)
@@ -181,11 +198,14 @@ impl CompilationError {
 
 /// Loads the modules a module imports.
 pub trait ModuleResolver {
-    /// The module an import names by `path`, compiled.
+    /// The module at `path` (`behaviors/work.saga`), compiled: in the asset source of
+    /// `package`, or the importer's own when it is `None`. An import naming a module that is
+    /// itself importing the importer is an [`CompilationError::ImportCycle`].
     fn resolve(
-        &self,
+        &mut self,
         location: TokenLocation,
-        path: &[&str],
+        package: Option<&str>,
+        path: &str,
     ) -> impl Future<Output = Result<Arc<ScriptModule>, CompilationError>> + Send;
 }
 
@@ -194,13 +214,15 @@ pub struct NoImports;
 
 impl ModuleResolver for NoImports {
     async fn resolve(
-        &self,
+        &mut self,
         location: TokenLocation,
-        path: &[&str],
+        _package: Option<&str>,
+        path: &str,
     ) -> Result<Arc<ScriptModule>, CompilationError> {
         Err(CompilationError::UnresolvedImport(
             location,
-            path.join("::"),
+            path.into(),
+            String::new(),
         ))
     }
 }
@@ -309,19 +331,29 @@ pub async fn compile_module(
     path: &str,
     src: &str,
     host: &HostState,
-    // TODO(PAN71): resolve the module's imports.
-    _resolver: &impl ModuleResolver,
+    resolver: &mut impl ModuleResolver,
 ) -> Result<ScriptModule, CompilationError> {
     let mut module = ScriptModule {
         path: path.to_string(),
+        source: src.into(),
         ..Default::default()
     };
     check_nesting(src)?;
     let ast_arena = Bump::new();
     let ast = formula_parser::module(src, &ast_arena).map_err(transform_parse_error)?;
+    resolve_imports(&mut module, ast, resolver).await?;
+    // The modules whose tasks it may expand, held while their sources are parsed again.
+    let task_modules = modules_with_tasks(&module);
+    let tasks = TaskScopes::new(host, &module, ast, src, &task_modules, &ast_arena)?;
     let expr_arena = Bump::new();
-    let exprs = build_module_exprs(host, &mut module, ast, src, &expr_arena)?;
+    let exprs = build_module_exprs(host, &mut module, ast, &tasks, &expr_arena)?;
     gen_code(&mut module, &exprs, host)?;
+    module.required_decls = module
+        .aspects
+        .iter()
+        .chain(module.imported_aspects.iter())
+        .cloned()
+        .collect();
     Ok(module)
 }
 

@@ -15,6 +15,8 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN208** A goal node's field may be written `area` for `area: area`, as in Rust.
+- **PAN71** SAGA modules import functions, tasks and aspects; shared tasks are in `work.saga`.
 - **PAN134p** A worker stands on a worktable's mark, faces its board and chops, even if shoved.
 - **PAN207** The editor draws a selected fixture's marks, or a shown exemplar's, each named beside.
 - **PAN133** The editor's Show menu shows each labelled wall and fixture's label above it.

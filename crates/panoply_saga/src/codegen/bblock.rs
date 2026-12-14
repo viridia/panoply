@@ -103,4 +103,10 @@ pub(crate) enum StackOp<'e> {
         method: u16,
         num_args: u16,
     },
+    /// A call to function `method` of the module's import `import`.
+    CallImportedFunction {
+        import: u16,
+        method: u16,
+        num_args: u16,
+    },
 }

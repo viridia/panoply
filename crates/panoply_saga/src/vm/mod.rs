@@ -442,6 +442,7 @@ const fn build_jump_table() -> [InstrHandler; 256] {
     table[OP_BRANCH_IF_FALSE as usize] = branch_if_false;
 
     table[OP_CALL as usize] = call;
+    table[OP_CALL_IMPORTED as usize] = call_imported;
     table[OP_CALL_HOST_METHOD as usize] = call_host_method;
     table[OP_CALL_HOST_FUNCTION as usize] = call_host_function;
 
@@ -996,8 +997,31 @@ fn convert(vm: &mut ScriptVm) -> Result<(), VMError> {
 fn call(vm: &mut ScriptVm) -> Result<(), VMError> {
     let fn_index = vm.read_u16();
     let n = vm.read_u16();
-    let base = vm.top(n)?;
     let module = vm.module.ok_or(VMError::InvalidFunction(fn_index))?;
+    enter(vm, module, fn_index, n)
+}
+
+/// Calls a function of an imported module. It runs in that module, so its own calls, scripted
+/// reads and imports are that module's; returning restores the caller's.
+fn call_imported(vm: &mut ScriptVm) -> Result<(), VMError> {
+    let import = vm.read_u16();
+    let fn_index = vm.read_u16();
+    let n = vm.read_u16();
+    let module = vm
+        .module
+        .and_then(|module| module.imports.get(import))
+        .ok_or(VMError::InvalidFunction(fn_index))?;
+    enter(vm, module, fn_index, n)
+}
+
+/// Enters function `fn_index` of `module`, its arguments the top `n` slots.
+fn enter<'w>(
+    vm: &mut ScriptVm<'w, '_>,
+    module: &'w ScriptModule,
+    fn_index: usize,
+    n: usize,
+) -> Result<(), VMError> {
+    let base = vm.top(n)?;
     let func = module
         .functions
         .get(fn_index)
@@ -1007,6 +1031,7 @@ fn call(vm: &mut ScriptVm) -> Result<(), VMError> {
         frame_base: vm.frame_base,
         iptr: vm.iptr,
     });
+    vm.module = Some(module);
     vm.frame_base = base;
     vm.stack
         .resize(vm.stack.len() + func.num_locals, StackValue::Void);

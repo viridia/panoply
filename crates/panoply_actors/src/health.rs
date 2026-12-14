@@ -163,7 +163,7 @@ mod tests {
             count += 1;
             let name = format!("scripts/{}", path.file_name().unwrap().to_string_lossy());
             let src = std::fs::read_to_string(&path).unwrap();
-            if let Err(err) = block_on(compile_module(&name, &src, &host, &NoImports)) {
+            if let Err(err) = block_on(compile_module(&name, &src, &host, &mut NoImports)) {
                 failures.push(format_error(&name, &src, &err));
             }
         }
@@ -181,7 +181,7 @@ mod tests {
             "scripts/combatant.saga",
             &src,
             &host,
-            &NoImports,
+            &mut NoImports,
         ))
         .unwrap();
         let attack = &module.aspects()[0].interactions[0];

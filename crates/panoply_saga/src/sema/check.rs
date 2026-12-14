@@ -49,6 +49,7 @@ pub(crate) fn check_types(expr: &Expr, types: &TypeTable) -> Result<(), Compilat
         | ExprKind::ConstString(_)
         | ExprKind::HostFunctionRef(_)
         | ExprKind::ScriptFunctionRef(_)
+        | ExprKind::ImportedFunctionRef(..)
         | ExprKind::LocalRef(_)
         | ExprKind::GlobalRef(_)
         | ExprKind::ParamRef(_) => {}

@@ -449,7 +449,8 @@ peg::parser! {
             })
         }
 
-        /// A goal node's field: `name: value`, the value an expression.
+        /// A goal node's field: `name: value`, the value an expression, or `name` alone, as Rust's
+        /// shorthand, for `name: name`.
         rule goal_field() -> &'a ASTInteractionField<'a> =
             start:position!()
             n:name() _ ":" _ value:expr()
@@ -461,10 +462,21 @@ peg::parser! {
                 value,
             })
         }
+            / start:position!() n:name() end:position!() &(_ ("," / "}"))
+        {
+            let value = arena.alloc(ASTNode::new((start, end), NodeKind::Ident(n)));
+            arena.alloc(ASTInteractionField {
+                location: TokenLocation::new(start, end),
+                name: n,
+                value,
+            })
+        }
 
-        /// `Type { field: value, ... } [ child, ... ]`, the braces and brackets optional.
+        /// `Type { field: value, ... } [ child, ... ]`, the braces and brackets optional, the type
+        /// named through an imported module as `module::Type`.
         pub(crate) rule goal_node() -> &'a ASTGoalNode<'a> =
             start:position!()
+            namespace:(s:name() _ "::" _ { s })?
             n:name()
             fields:(_ "{" _ f:(goal_field() ** (_ "," _)) _ ("," _)? "}" { f })?
             children:(_ "[" _ c:goal_nodes() "]" { c })?
@@ -472,6 +484,7 @@ peg::parser! {
         {
             arena.alloc(ASTGoalNode {
                 location: TokenLocation::new(start, end),
+                namespace,
                 type_name: n,
                 fields: arena.alloc_slice_copy(fields.unwrap_or_default().as_slice()),
                 children: children.unwrap_or_default(),
@@ -541,6 +554,7 @@ peg::parser! {
 
         rule task_defn() -> &'a ASTNode<'a> =
             start:position!()
+            vis:visibility() _
             "task" kw_end() _ n:name() _
             params:("(" _ p:(task_param() ** (_ "," _)) _ ("," _)? ")" _ { p })?
             "{" _ root:goal_node() _ ("," _)? "}"
@@ -548,6 +562,7 @@ peg::parser! {
         {
             let decl = arena.alloc(ASTDecl::Task {
                 name: n,
+                visibility: vis,
                 params: arena.alloc_slice_copy(params.unwrap_or_default().as_slice()),
                 root,
             });
@@ -1022,14 +1037,21 @@ mod tests {
     #[test]
     pub fn task_decl() {
         let arena = Bump::new();
-        let src = r#"task UseBroom(area: String, delay: f32 = 1) {
-                Sequence [ Wander { area: area }, Wait { delay: delay } ]
+        let src = r#"pub task Sweep(area: String, delay: f32 = 1) {
+                Sequence [ Wander { area }, Wait { delay: delay } ]
             }"#;
         let ast = formula_parser::decl(src, &arena).unwrap();
-        let NodeKind::Decl(ASTDecl::Task { name, params, root }) = ast.kind else {
+        let NodeKind::Decl(ASTDecl::Task {
+            name,
+            visibility,
+            params,
+            root,
+        }) = ast.kind
+        else {
             panic!("{ast:?}")
         };
-        assert_eq!(*name, "UseBroom");
+        assert_eq!(*name, "Sweep");
+        assert_eq!(*visibility, DeclVisibility::Public);
         let params: Vec<_> = params
             .iter()
             .map(|p| (p.name, p.default.is_some()))
@@ -1040,7 +1062,42 @@ mod tests {
         let bare = formula_parser::decl("task Converse { Sequence [ Unequip ] }", &arena).unwrap();
         assert!(matches!(
             bare.kind,
-            NodeKind::Decl(ASTDecl::Task { params: [], .. })
+            NodeKind::Decl(ASTDecl::Task {
+                params: [],
+                visibility: DeclVisibility::Private,
+                ..
+            })
         ));
+    }
+
+    #[test]
+    pub fn goal_field_shorthand() {
+        let arena = Bump::new();
+        let src = "task T(area: String) { Wander { area, priority: Social } }";
+        let ast = formula_parser::decl(src, &arena).unwrap();
+        let NodeKind::Decl(ASTDecl::Task { root, .. }) = ast.kind else {
+            panic!("{ast:?}")
+        };
+        let [area, priority] = root.fields else {
+            panic!("{root:?}")
+        };
+        assert_eq!(area.name, "area");
+        assert!(matches!(area.value.kind, NodeKind::Ident("area")));
+        assert!(matches!(priority.value.kind, NodeKind::Ident("Social")));
+    }
+
+    #[test]
+    pub fn goal_node_namespace() {
+        let arena = Bump::new();
+        let src = "task T { Sequence [ work::Chop { fixture: \"a\" }, Wait ] }";
+        let ast = formula_parser::decl(src, &arena).unwrap();
+        let NodeKind::Decl(ASTDecl::Task { root, .. }) = ast.kind else {
+            panic!("{ast:?}")
+        };
+        let [chop, wait] = root.children else {
+            panic!("{root:?}")
+        };
+        assert_eq!((chop.namespace, chop.type_name), (Some("work"), "Chop"));
+        assert_eq!((wait.namespace, wait.type_name), (None, "Wait"));
     }
 }

@@ -101,7 +101,7 @@ fn host() -> HostState {
 const PATH: &str = "behaviors/test.saga";
 
 fn module(src: &str) -> Result<Arc<ScriptModule>, CompilationError> {
-    future::block_on(compile_module(PATH, src, &host(), &NoImports)).map(ScriptModule::share)
+    future::block_on(compile_module(PATH, src, &host(), &mut NoImports)).map(ScriptModule::share)
 }
 
 /// The module `src`, which disables none of its aspects.

@@ -39,7 +39,7 @@ fn module(src: &str, host: &HostState) -> Result<ScriptModule, CompilationError>
         "scripts/toggle_switch.saga",
         src,
         host,
-        &NoImports,
+        &mut NoImports,
     ))
 }
 

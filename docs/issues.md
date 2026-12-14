@@ -46,13 +46,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   a field on the terrain effect entry (`Surface`) saying whether it is a footpath, set on the roads
   and trails, which the capture reads through the precinct's effect table rather than the vertex
   attributes. Discussed with the author.
-- **I81** Combat, the first fun risk ([goals.md](goals.md)), waits on SAGA's reactive runtime:
-  PAN111 needs X53, whose gate is saga.md's Order of work (whose steps left are PAN71 and PAN105),
-  so the riskiest test of fun comes after the riskiest engine work rather than before it. Candidate:
-  PAN111 with native skills whose numbers and timings are assets that reload, as its entry already
-  asks, its formulas left to X53; D115 allows native code with a reason, and a fun test that must
-  come early is one, for a prototype. PAN111a starts sooner, with health and a plain attack, and no
-  formulas. Read, not run.
 - **I87** `plans/scroll.py`'s check that the walk creates no pipelines misses most of the walk: the
   walk starts near frame 70, and the hitch log names pipelines only after `SKIP_FRAMES` (240). With
   the log naming them from frame 30, the walk created 10 or 11, among them `SKINNED` variants of

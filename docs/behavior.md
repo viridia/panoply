@@ -115,9 +115,9 @@ modules ([saga.md](saga.md), Aspects). Why declarations rather than values or JS
 const BROOM: ItemRef = "exemplars/weapons.exem.json#Broom";
 
 // Sweeps a random spot in `area`, a MarkerArea fixture, carrying the broom on to the next.
-task UseBroom(area: SceneryLabel) {
+pub task Sweep(area: SceneryLabel) {
     Sequence [
-        Wander { area: area },
+        Wander { area },
         Equip { item: BROOM },
         Pose { clip: "WorkBroom", hold: 3 },
         Wait { delay: 1 },
@@ -127,7 +127,7 @@ task UseBroom(area: SceneryLabel) {
 // Stands on the nearest `use` mark of `fixture`, a worktable, and chops facing its nearest `work`
 // mark, the board. Turned away, as to talk, she faces the board again, takes up the knife if she
 // put it away, and starts again. The knife is not carried off.
-task Chop(fixture: SceneryLabel) {
+pub task Chop(fixture: SceneryLabel) {
     Contingent [
         Travel { to: Mark(fixture, "use") },
         LookAt { target: Mark(fixture, "work") },
@@ -151,7 +151,7 @@ Talking with the player, which every speaking character's package uses as
 
 ```rust
 // behaviors/standard.saga
-task Converse {
+pub task Converse {
     Sequence [
         Unequip,
         FaceToward { target: player, brisk: true },
@@ -167,11 +167,11 @@ Tambry's sweeper and innkeeper by day (`behaviors/tambry.tsx`):
 
 ```rust
 // behaviors/tambry.saga
-import package::behaviors::work::{Chop, Stir, UseBroom};
+import package::behaviors::work::{Chop, Stir, Sweep};
 
 aspect Sigrid for Actor {
     goals {
-        Sequence { looping: true } [ UseBroom { area: "tambry.sigrid.sweep" } ],
+        Sequence { looping: true } [ Sweep { area: "tambry.sigrid.sweep" } ],
     }
 }
 
@@ -182,7 +182,7 @@ aspect Ivy for Actor {
                 Stir { fixture: "tambry.inn.cookpot" },
                 Chop { fixture: "tambry.inn.worktable.0" },
                 Chop { fixture: "tambry.inn.worktable.1" },
-                UseBroom { area: "tambry.ivy.sweep" },
+                Sweep { area: "tambry.ivy.sweep" },
                 Contingent [ Travel { to: Scenery("tambry.ivy.counter") }, Wait { delay: 10 } ],
             ],
             Wait { delay: 2 },
@@ -250,8 +250,10 @@ aspect Grumbler for Actor {
   them; a reattached package, after an edit or a reload, respawns them (Saves).
 - **Nodes.** `Type { field: value, ... } [ child, ... ]`, the braces left out with no fields and the
   brackets with no children, fields and children separated by commas, a trailing one allowed. A
-  field is `name: value`, with no shorthand (D120). The type is a goal type the host registers or a
-  `task` the module declares or imports; the two share a namespace.
+  field is `name: value`, or `name` alone for `name: name`, as Rust's shorthand: `Wander { area }`
+  in a task whose parameter is `area`. The type is a goal type the host registers or a `task` the
+  module declares or imports, the two sharing a namespace, or a task named through an imported
+  module, `work::Chop` ([saga.md](saga.md), Modules).
 - **Goal types.** The host registers each one (`add_goal::<Pose>("Pose")`), and the compiler reads
   its fields from its `TypeInfo`, as it reads a native component's for formulas. A `Formula<T>`
   field is a formula; any other is a constant. A field type with no literal form is an error as the
@@ -290,8 +292,9 @@ aspect Grumbler for Actor {
 - **Formulas.** A formula field compiles as a function of the module, run with the actor as `self`
   and its package's fields named bare, so one compiled formula serves every use of the task and
   every actor. A goal's formula field returns a `bool`, an `Entity`, an `f32` or a `Vec3`. A task's
-  parameters cannot be read in one yet (X190). Its memo cells live on its node (Formulas, below),
-  and it may not roll, as no reactive formula may ([saga.md](saga.md), Formulas and effects).
+  parameters cannot be read in one yet, nor can a formula be written in an imported task (PAN210).
+  Its memo cells live on its node (Formulas, below), and it may not roll, as no reactive formula may
+  ([saga.md](saga.md), Formulas and effects).
 - **Units.** Seconds and metres, with no suffixes. A field in other units names them.
 - **References** are typed and written as strings. A `SceneryLabel` is the label of a fixture or
   wall (`"tambry.inn.cookpot"`; the smithy's forge is a wall), unique across the game
@@ -306,12 +309,14 @@ aspect Grumbler for Actor {
   the nearest by route length, and a `LookAt` faces the nearest in a straight line, the one its
   actor stands at once arrived.
 - **Tasks.** `task Name(param: Type, param: Type = default) { node }`, one root node, each default a
-  literal, the parentheses left out with no parameters. A use is a node whose fields are its
-  arguments, by name, a parameter without a default required; it takes no children, and its node
-  fields go on the task's root. A task has no lane of its own: its goals count as its user's tree's.
-  Each use is expanded in place as the package compiles, so a spawned tree is whole and the path of
-  child indices that saves key state by reaches into it. A task that uses itself is a compile error.
-  A task that fails to compile disables the aspects that use it (D108).
+  literal, the parentheses left out with no parameters; `pub task` for one other modules import. A
+  use is a node whose fields are its arguments, by name, a parameter without a default required; it
+  takes no children, and its node fields go on the task's root. A task has no lane of its own: its
+  goals count as its user's tree's. Each use is expanded in place as the package compiles, so a
+  spawned tree is whole and the path of child indices that saves key state by reaches into it. An
+  imported task's names are its own module's, and its nodes' source lines name that module. A task
+  that uses itself is a compile error. A task that fails to compile disables the aspects that use it
+  (D108).
 - **Scoped goals** do something as they start, run their children, and undo it as they end, however
   they end: satisfied, failed, pre-empted, or reset by a `Contingent` going back or by leaving play.
   The undoing is the goal type's `exit`, which a reset calls on a node that has started. So a

@@ -335,7 +335,7 @@ mod tests {
             "scripts/guard.saga",
             src,
             &panoply_saga::HostState::new(),
-            &panoply_saga::NoImports,
+            &mut panoply_saga::NoImports,
         ))
         .unwrap()
         .share();
@@ -380,6 +380,47 @@ mod tests {
         update(&mut world, &exemplar, entity);
         assert_eq!(keys(&world, entity), ["Height", GUARD, MARK]);
         assert_eq!(world.get::<Height>(entity), Some(&Height(3.)));
+    }
+
+    /// Resolves an import to the one module it holds.
+    struct OneModule(Arc<panoply_saga::ScriptModule>);
+
+    impl panoply_saga::ModuleResolver for OneModule {
+        async fn resolve(
+            &mut self,
+            _location: panoply_saga::TokenLocation,
+            _package: Option<&str>,
+            _path: &str,
+        ) -> Result<Arc<panoply_saga::ScriptModule>, panoply_saga::CompilationError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    #[test]
+    fn a_required_aspect_of_another_module_attaches_at_its_defaults() {
+        let host = panoply_saga::HostState::new();
+        let compile = |path, src, resolver: &mut OneModule| {
+            futures_lite::future::block_on(panoply_saga::compile_module(
+                path, src, &host, resolver,
+            ))
+            .unwrap()
+            .share()
+        };
+        let marks = compile(
+            "scripts/marks.saga",
+            "aspect Mark for Fixture { count: i32 = 3 }",
+            &mut OneModule(Arc::default()),
+        );
+        let guard = compile(
+            "scripts/guard.saga",
+            "import package::scripts::marks::{Mark}; #[require(Mark)] aspect Guard for Fixture { }",
+            &mut OneModule(marks),
+        );
+        let registry = TypeRegistry::new();
+        let aspect = Arc::new(crate::ScriptedAspect::new(&guard.aspects()[0], &registry).unwrap());
+        let (mut world, exemplar, entity) = registered(vec![aspect], Vec::new());
+        update(&mut world, &exemplar, entity);
+        assert_eq!(keys(&world, entity), [GUARD, "scripts::marks::Mark"]);
     }
 
     #[test]

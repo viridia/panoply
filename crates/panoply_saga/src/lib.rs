@@ -74,8 +74,9 @@ pub use vm::{FromSlots, InvocationContext, ScriptVm, SlotStore, StackValue, ToSl
 
 use std::{any::TypeId, sync::Arc};
 
+use bevy::platform::collections::HashMap;
 use scripted::AspectDecl;
-use sema::decl::{DeclKind, DeclTable};
+use sema::decl::{DeclKind, DeclTable, DeclVisibility};
 use smol_str::SmolStr;
 
 /// The output of a compilation, either a module or a formula.
@@ -88,8 +89,28 @@ pub struct ScriptModule {
     /// Name of the asset or file containing the source of this module.
     pub path: String,
 
-    /// Top-level declarations in this module.
+    /// The module's source, which a module importing one of its tasks parses again, since a task
+    /// is expanded where it is used.
+    // TODO(PAN210): tasks compiled once, as templates.
+    pub(crate) source: Arc<str>,
+
+    /// Top-level declarations in this module, and the names it imports.
     pub(crate) module_decls: DeclTable,
+
+    /// The tasks the module declares, by name, and whether each is `pub`.
+    pub(crate) tasks: Vec<(SmolStr, DeclVisibility)>,
+
+    /// The modules it imports, compiled, which its imported names and namespaces index.
+    pub(crate) imports: Vec<Arc<ScriptModule>>,
+
+    /// The modules it imports as namespaces (`import a::b;` used as `b::f`), by name.
+    pub(crate) namespaces: HashMap<SmolStr, usize>,
+
+    /// The aspects it imports: by name, and each of a namespace's.
+    pub(crate) imported_aspects: Vec<Arc<AspectDecl>>,
+
+    /// The aspects it declares, then those it imports, which its aspects' requirements name.
+    pub(crate) required_decls: Vec<Arc<AspectDecl>>,
 
     /// Compiled functions, including both top-level and nested.
     pub(crate) functions: Vec<CompiledFunction>,
@@ -130,6 +151,12 @@ impl ScriptModule {
     /// The aspects the module declares.
     pub fn aspects(&self) -> &[Arc<AspectDecl>] {
         &self.aspects
+    }
+
+    /// The aspects it declares, then those it imports: what an aspect of the module may require
+    /// by name, and so where a required aspect's declaration is found.
+    pub fn required_decls(&self) -> &[Arc<AspectDecl>] {
+        &self.required_decls
     }
 
     /// The aspects an error in their goal trees left out, by name, with the error.

@@ -105,9 +105,9 @@ actions from the weapon or stance (attack, guard, step); on the right, loadout s
   - Six to eight right-hand actions prove the bar before it grows.
 - **A headless simulator** runs encounters thousands of times with simple bot policies, reporting
   win rates and how often each action is chosen and used; an action chosen almost always or almost
-  never is a balance problem. Abilities are assets and formulas (X53, [saga.md](saga.md)), so this
-  needs only combat resolution that runs without presentation. Depth is the margin by which a bot
-  that searches a few beats ahead beats a greedy one, which takes the best immediate payoff: if
+  never is a balance problem. Abilities are assets and formulas (PAN170, [saga.md](saga.md)), so
+  this needs only combat resolution that runs without presentation. Depth is the margin by which a
+  bot that searches a few beats ahead beats a greedy one, which takes the best immediate payoff: if
   greedy play nearly matches search, there are no tactical choices to make, and a subtle action is
   one that search picks and greedy does not.
 

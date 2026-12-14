@@ -148,12 +148,42 @@ and a bytecode interpreter on a stack VM. It came from `bevy_reactor`'s formulas
 
 ## Modules
 
-A formula is a module embedded in an asset; a `.saga` file is a module of helper functions that
-formulas call. Imports follow WESL's: `import package::actors::util::{near, flank};` names
-`actors/util.saga` in the current package's asset source ([modding.md](modding.md), Packages),
-`super::` the parent directory, and any other first segment another package. Compiling is `async`
-and takes a resolver, which loads an imported module's exports; Bevy's asset loader implements it
-(PAN71).
+A formula is a module embedded in an asset; a `.saga` file is a module of functions, aspects and
+tasks. A module imports another's `pub` functions and tasks, and its aspects, which need no `pub`
+since exemplars name any aspect by its key.
+
+Imports are modeled on WESL's
+([Imports](https://github.com/wgsl-tooling-wg/wesl-spec/blob/main/Imports.md),
+[Visibility](https://github.com/wgsl-tooling-wg/wesl-spec/blob/main/Visibility.md)):
+
+- `import package::behaviors::work::{Chop, Sweep};` imports names from `behaviors/work.saga` in the
+  importer's own asset source ([modding.md](modding.md), Packages). `super::` is the importer's
+  directory, `super::super::` the one above it. Any other first segment is another package, the
+  asset source of that name.
+- A bare `import a::b;` binds `b`, which its uses decide: named through (`b::f()`, `b::Chop { }`,
+  `#[require(b::Lock)]`), it is the module `a/b.saga`; otherwise it is the declaration `b` of
+  `a.saga`. Modules and declarations are separate namespaces.
+- An imported name that clashes with a declaration of the module, or another import, is an error. An
+  import does not re-export what it imports.
+- An imported aspect can be required by name (`#[require(Lock)]`), and its fields read through its
+  accessor (`self.lock.locked`).
+
+Where SAGA diverges from WESL (D184):
+
+- **`pub` is the one level of visibility**, and an unmarked declaration is private to its module.
+  WESL makes declarations visible across their package by default, with `public` for other packages
+  and `private` for the module. A mod's scripts are untrusted input that other packages import, so
+  exporting is explicit, and one level serves until a package wants helpers of its own.
+- **A cycle of imports is an error.** WESL allows one, since it links declarations into one shader.
+  A SAGA module compiles against the compiled code and types of the modules it imports, so they
+  compile first, and a cycle cannot.
+- **Not yet:** `as`, nested braces, `*`, names qualified through a package with no import
+  (`package::a::f()`), and `public import` (X223).
+
+Compiling is `async` and takes a resolver, which compiles the modules a module imports. Bevy's asset
+loader implements it with nested immediate loads, which Bevy records as loader dependencies, so
+editing a module reloads each module importing it, and what loaded those in turn. Each nested load
+carries the chain of modules importing it, which is how a cycle is found.
 
 ## Aspects
 
@@ -477,8 +507,6 @@ Against:
   a map of each slot's type at every point a collection can happen. Decide the two together.
 
 ## Order of work
-
-1. Imports (PAN71).
 
 The hour predicate comes with the game clock (PAN121), the queue of later passes with the first
 effects run inside a pass, hooks (PAN104d).

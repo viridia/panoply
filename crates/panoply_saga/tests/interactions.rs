@@ -53,7 +53,7 @@ fn module(src: &str, host: &HostState) -> Result<Arc<ScriptModule>, CompilationE
         "scripts/toggle_switch.saga",
         src,
         host,
-        &NoImports,
+        &mut NoImports,
     ))
     .map(ScriptModule::share)
 }

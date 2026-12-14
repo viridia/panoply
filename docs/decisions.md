@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D184.**
+**Next: D185.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1140,12 +1140,13 @@ never reused.
   ([behavior.md](behavior.md), Format). The steps differ by the work, not only the values (the anvil
   takes two tools, an alembic none and several poses), so a `Workstation` of tool, clip and distance
   that one `UseFixture` read would not have served. A task's use is expanded as the package
-  compiles, so its arguments are checked there and nothing is spawned at run time. A worker stands
-  on the fixture's marks rather than at a distance from them, which let the stand slide toward a
-  corner, and a table is a worktable because a package works at it. Given up: a caller that uses a
-  fixture without knowing what it is for, as *The Sims*' objects advertise their uses (X220).
-  Reversing it means a goal that finds a fixture's routine and spawns it under its user. (PAN134k,
-  PAN134p)
+  compiles, so its arguments are checked there and nothing is spawned at run time. Expanding the
+  task's AST in place was for simplicity; a task compiled once as a template its uses instantiate
+  (PAN210) keeps both. A worker stands on the fixture's marks rather than at a distance from them,
+  which let the stand slide toward a corner, and a table is a worktable because a package works at
+  it. Given up: a caller that uses a fixture without knowing what it is for, as *The Sims*' objects
+  advertise their uses (X220). Reversing it means a goal that finds a fixture's routine and spawns
+  it under its user. (PAN134k, PAN134p)
 - **D132** Polished metal reflects a matcap, not an environment map: `MetalMaterial` replaces the
   ambient light's flat reflection with a painted sphere looked up by the view-space normal, in
   proportion to `metallic`, scaled by the ambient color and occlusion. It costs one texture read on
@@ -1554,3 +1555,11 @@ never reused.
   by the compiler ([behavior.md](behavior.md), Format), and a script compiles without the world.
   Reversing it means ordering every load across the three kinds, and a cycle wherever exemplars and
   scripts name each other. (PAN134p)
+- **D184** SAGA's imports are modeled on WESL's, a bare import's uses deciding whether it names a
+  module or a declaration, but diverge in two places ([saga.md](saga.md), Modules): `pub` is the
+  only visibility, unmarked declarations private to their module, where WESL defaults to package
+  visibility; and a cycle of imports is an error, where WESL allows one. A mod's scripts are
+  untrusted input other packages import, so exporting is explicit; and a module compiles against the
+  compiled modules it imports, which are nested immediate loads, so a cycle cannot load. Reversing
+  the first means a keyword for package visibility and a package boundary the compiler knows; the
+  second, compiling a cycle's modules together, or declarations before code. (PAN71)

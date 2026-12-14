@@ -1,7 +1,7 @@
 # Stats
 
 An actor's numbers (max health, fire resistance, speed), what changes them, and how much of them is
-content. Its neighbors: X53's skill trees and statuses, X148's adjectives, X149's interceptors,
+content. Its neighbors: statuses (below), X53's skill trees, X148's adjectives, X149's interceptors,
 D127's commands, the ice storm in [saga.md](saga.md), and `Health`, which splits a base max from an
 effective one. Nothing here is built but `Health`.
 
@@ -15,9 +15,9 @@ it.
 
 - **A modifier** is `{ stat, op, amount, when? }`, `when` a formula (`isWielding(Sword)`).
 - **A source** is anything related to the actor that declares modifiers: an applied status
-  (`StatusOf`, X53), an adjective (X148), an equipped item ([items.md](items.md), Equipment), whose
-  modifiers its definition holds, and later an area ([combat.md](combat.md), Areas) or a talent.
-  Each declares them in the same native component.
+  (`StatusOf`, Statuses), an adjective (X148), an equipped item ([items.md](items.md), Equipment),
+  whose modifiers its definition holds, and later an area ([combat.md](combat.md), Areas) or a
+  talent. Each declares them in the same native component.
 - **Recomputing** is per actor, marked as its inventory, statuses or equipment change, a base value
   changes, or a `when` changes its value. An actor has tens of stats and tens of modifiers, so
   recomputing all of them is cheaper to get right than tracking which changed.
@@ -43,6 +43,20 @@ Which stats exist is content, not Rust ([goals.md](goals.md), Data over code).
   absorption interceptor's resistance. A ruleset maps each binding to a stat, and one missing a
   binding the host requires fails to load, naming it. Every other stat exists only for formulas: Rust
   never says "fire resistance", only "the damage type's resistance stat".
+
+## Statuses
+
+A status's definition is a catalog entry (D90): its modifiers, duration, stacking, and its tint or
+particles. An applied status is an entity related to its actor (Bevy's relationships, `StatusOf` and
+`Statuses`, with `linked_spawn`), so two casters' poisons stack apart, each with its source, expiry
+deadline and stack count, and components of its own carry what only some statuses need (damage over
+time on X147's tick, a tint), which systems query; a status that guards or weakens is an interceptor
+(X149). It is not an aspect attached for a while: aspects are authored makeup, one of each kind, and
+attaching one changes the archetype. A status that changes behavior does it through the stats and
+flags goals read (fear raises the flee threshold, a stun suspends goals), as adjectives do (X148).
+Given up: a list component on the actor, which saves as one value but changes whole with any status;
+PAN82 saves an actor's statuses with it, adjectives included. Statuses come with the first of
+PAN170's talents to apply one.
 
 ## Open
 

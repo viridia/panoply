@@ -1,4 +1,5 @@
 // The playground's test characters.
+import package::behaviors::work::{Chop};
 
 // One of four poses, never the same twice running.
 task Flourish {
@@ -11,7 +12,8 @@ task Flourish {
 }
 
 // Talks with the player who asked, hands empty and facing them, gesturing while the conversation
-// is open. Here until modules import tasks (PAN71); behavior.md, Format, has it in `standard.saga`.
+// is open. Here until an imported task may hold a formula, as `FaceToward`'s target is (PAN210);
+// behavior.md, Format, has it in `standard.saga`.
 task Converse {
     Sequence [
         Unequip,
@@ -95,18 +97,6 @@ aspect Smith for Actor {
             Wait { delay: 2 },
         ],
     }
-}
-
-// Stands on the nearest `use` mark of `fixture`, a worktable, and chops facing its nearest `work`
-// mark, the board. Here until modules import tasks (PAN71); then `work.saga`.
-task Chop(fixture: String) {
-    Contingent [
-        Travel { to: Mark(fixture, "use") },
-        LookAt { target: Mark(fixture, "work") },
-        Equip { item: "exemplars/weapons.exem.json#KitchenKnife" },
-        Pose { clip: "KitchenWork", hold: 4 },
-        Unequip,
-    ]
 }
 
 // The goal lab's worker, `lab.fixture.worker`: chops at `lab.fixture.worktable`, and rests a

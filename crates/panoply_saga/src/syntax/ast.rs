@@ -40,13 +40,9 @@ pub(crate) enum FloatSuffix {
 pub(crate) enum NodeKind<'a> {
     Module(&'a [&'a ASTNode<'a>]),
     Empty,
-    /// `import a::b::{c, d};` or `import a::b::c;`: the path, then the names imported from it,
-    /// which are empty when the path's last segment is the one name imported.
-    // TODO(PAN71): resolve the path and bind the names.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "imports are parsed but not yet resolved")
-    )]
+    /// `import a::b::{c, d};`, the module's path then the names imported from it; or
+    /// `import a::b::c;`, the path alone, binding its last segment, which its uses decide is a
+    /// module or a declaration of `a::b`.
     Import(&'a [&'a str], &'a [&'a str]),
     Decl(&'a ASTDecl<'a>),
     Block(&'a [&'a ASTNode<'a>], Option<&'a ASTNode<'a>>),
@@ -129,16 +125,19 @@ pub(crate) enum ASTDecl<'a> {
     /// other tasks use with arguments.
     Task {
         name: &'a str,
+        visibility: DeclVisibility,
         params: &'a [&'a ASTTaskParam<'a>],
         root: &'a ASTGoalNode<'a>,
     },
 }
 
 /// A node of a goal tree: `Type { field: value, ... } [ child, ... ]`, the type a goal type or a
-/// task.
+/// task, which may be an imported module's: `work::Chop`.
 #[derive(Debug)]
 pub(crate) struct ASTGoalNode<'a> {
     pub(crate) location: TokenLocation,
+    /// The imported module the type is named through, if any.
+    pub(crate) namespace: Option<&'a str>,
     pub(crate) type_name: &'a str,
     pub(crate) fields: &'a [&'a ASTInteractionField<'a>],
     pub(crate) children: &'a [&'a ASTGoalNode<'a>],

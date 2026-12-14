@@ -1,0 +1,24 @@
+// Work that packages share, a task per kind of work (D131).
+
+// Sweeps a spot in `area`, a MarkerArea fixture: walks to one it can reach, takes up the broom
+// unless it holds it, and sweeps. It carries the broom on to the next spot.
+pub task Sweep(area: String) {
+    Sequence [
+        Wander { area },
+        Equip { item: "exemplars/weapons.exem.json#Broom" },
+        Pose { clip: "WorkBroom", hold: 3 },
+        Wait { delay: 1 },
+    ]
+}
+
+// Stands on the nearest `use` mark of `fixture`, a worktable, and chops facing its nearest `work`
+// mark, the board.
+pub task Chop(fixture: String) {
+    Contingent [
+        Travel { to: Mark(fixture, "use") },
+        LookAt { target: Mark(fixture, "work") },
+        Equip { item: "exemplars/weapons.exem.json#KitchenKnife" },
+        Pose { clip: "KitchenWork", hold: 4 },
+        Unequip,
+    ]
+}

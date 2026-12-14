@@ -41,6 +41,21 @@ pub enum DeclKind {
         /// Index of this function in the host or module's functions table.
         index: usize,
     },
+    /// A function another module declares, imported by name.
+    ImportedFunction {
+        /// Index of its module in the importer's imports.
+        import: usize,
+        /// Index of the function in its module's functions.
+        index: usize,
+    },
+    /// A task another module declares, imported by name.
+    ImportedTask {
+        import: usize,
+    },
+    /// An aspect another module declares, imported by name.
+    ImportedAspect {
+        import: usize,
+    },
     NativeType {
         /// Index of this type in the host types table.
         id: TypeId,

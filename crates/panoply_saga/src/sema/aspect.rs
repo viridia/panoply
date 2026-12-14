@@ -13,9 +13,10 @@ use smol_str::SmolStr;
 
 use super::{
     build::ModuleExprs,
-    decl::{Scope, ScopeType},
+    decl::{DeclKind, Scope, ScopeType},
     expr::FunctionBody,
-    goals::{GoalBuilder, collect_tasks},
+    goals::{GoalBuilder, TaskScopes},
+    imports::ImportedModules,
     resolve_types::resolve_types,
     types::ExprType,
 };
@@ -150,12 +151,13 @@ fn accessor(attrs: &[&ASTAttribute]) -> Result<Option<SmolStr>, CompilationError
     Ok(Some(SmolStr::from(*name)))
 }
 
-/// The keys of the aspects `attrs` require, from `#[require(A, B)]`, in the module at `path`,
-/// which declares the aspects `declared`. A name it declares is that aspect's key; any other is
-/// a native aspect's, which only an instance spawning checks.
+/// The keys of the aspects `attrs` require, from `#[require(A, B)]`, in `module`, which declares
+/// the aspects `declared`. A name it declares is that aspect's key, as is one it imports, by
+/// name or through a namespace (`ns::A`); any other bare name is a native aspect's, which only an
+/// instance spawning checks.
 fn requires(
     attrs: &[&ASTAttribute],
-    path: &str,
+    module: &ScriptModule,
     declared: &[&str],
 ) -> Result<Vec<Arc<str>>, CompilationError> {
     let Some(attr) = attrs.iter().find(|attr| attr.name == "require") else {
@@ -165,11 +167,36 @@ fn requires(
     if attr.args.is_empty() {
         return Err(expected());
     }
+    let imports = ImportedModules::of(module);
+    let imported = |import: usize, name: &str| {
+        module.imports[import]
+            .aspects()
+            .iter()
+            .find(|aspect| aspect.name == name)
+            .map(|aspect| aspect.key.clone())
+    };
     attr.args
         .iter()
-        .map(|arg| match arg.kind {
-            NodeKind::Ident(name) if declared.contains(&name) => Ok(aspect_key(path, name)),
-            NodeKind::Ident(name) => Ok(name.into()),
+        .map(|arg| match &arg.kind {
+            NodeKind::Ident(name) if declared.contains(name) => Ok(aspect_key(&module.path, name)),
+            NodeKind::Ident(name) => match module.module_decls.get(*name).map(|d| &d.kind) {
+                Some(DeclKind::ImportedAspect { import }) => {
+                    imported(*import, name).ok_or_else(expected)
+                }
+                _ => Ok((*name).into()),
+            },
+            NodeKind::QName(parts) => {
+                let Some((import, _, member)) = imports.through_namespace(parts) else {
+                    return Err(CompilationError::UnresolvedImport(
+                        arg.location,
+                        "a qualified aspect".into(),
+                        ": its first part is no imported module".into(),
+                    ));
+                };
+                imported(import, &member).ok_or_else(|| {
+                    CompilationError::UnknownField(arg.location, "module".into(), member)
+                })
+            }
             _ => Err(expected()),
         })
         .collect()
@@ -270,14 +297,13 @@ pub(crate) fn build_aspects<'a>(
     module: &mut ScriptModule,
     exprs: &mut ModuleExprs,
     ast_decls: &[&'a ASTNode<'a>],
-    src: &str,
+    tasks: &TaskScopes<'a>,
 ) -> Result<Vec<InteractionFieldFn<'a>>, CompilationError> {
     let scope = Scope {
         parent: None,
         decls: &host.decls,
         scope_type: ScopeType::Host,
     };
-    let tasks = collect_tasks(host, ast_decls)?;
     let mut interaction_fields = Vec::new();
     // Every aspect the module declares, so that one can require another declared after it.
     let declared: Vec<&str> = ast_decls
@@ -301,7 +327,7 @@ pub(crate) fn build_aspects<'a>(
         };
         // Built first, so that a failure takes back the functions it reserved.
         let reserved = exprs.functions.len();
-        let mut goal_builder = GoalBuilder::new(host, &tasks, &module.path, src);
+        let mut goal_builder = GoalBuilder::new(host, tasks);
         let goals = match ast_goals.map(|roots| goal_builder.build(roots, exprs)) {
             None => Vec::new(),
             Some(Ok(goals)) => goals,
@@ -311,7 +337,11 @@ pub(crate) fn build_aspects<'a>(
                 continue;
             }
         };
-        if module.aspects.iter().any(|aspect| aspect.name == *name) {
+        let imported = matches!(
+            module.module_decls.get(*name).map(|decl| &decl.kind),
+            Some(DeclKind::ImportedAspect { .. })
+        );
+        if imported || module.aspects.iter().any(|aspect| aspect.name == *name) {
             return Err(CompilationError::NameRedefinition(
                 ast_decl.location,
                 name.to_string(),
@@ -353,7 +383,7 @@ pub(crate) fn build_aspects<'a>(
             name: (*name).into(),
             accessor: accessor(attrs)?,
             attributes: attributes(&host.aspect_attributes, attrs, &["accessor", "require"])?,
-            requires: requires(attrs, &module.path, &declared)?,
+            requires: requires(attrs, module, &declared)?,
             kinds: kinds.iter().map(|kind| (*kind).into()).collect(),
             fields,
             interactions,

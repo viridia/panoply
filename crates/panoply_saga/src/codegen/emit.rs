@@ -346,9 +346,9 @@ impl<'f, 'e> Emitter<'f, 'e> {
             }
             ExprKind::Call(func, args) => {
                 let (index, base) = match func.kind {
-                    ExprKind::HostFunctionRef(index) | ExprKind::ScriptFunctionRef(index) => {
-                        (index, None)
-                    }
+                    ExprKind::HostFunctionRef(index)
+                    | ExprKind::ScriptFunctionRef(index)
+                    | ExprKind::ImportedFunctionRef(_, index) => (index, None),
                     ExprKind::HostMethodRef(base, index) => (index, Some(base)),
                     _ => return Err(CompilationError::NotCallable(loc)),
                 };
@@ -373,6 +373,11 @@ impl<'f, 'e> Emitter<'f, 'e> {
                     ExprKind::ScriptFunctionRef(_) => {
                         StackOp::CallScriptFunction { method, num_args }
                     }
+                    ExprKind::ImportedFunctionRef(import, _) => StackOp::CallImportedFunction {
+                        import: imm16(loc, import, "more than 65535 imports")?,
+                        method,
+                        num_args,
+                    },
                     _ => StackOp::CallHostMethod {
                         method,
                         num_args,
@@ -432,6 +437,7 @@ impl<'f, 'e> Emitter<'f, 'e> {
                 }
             }
             ExprKind::ScriptFunctionRef(_)
+            | ExprKind::ImportedFunctionRef(..)
             | ExprKind::HostFunctionRef(_)
             | ExprKind::HostMethodRef(..) => {
                 // TODO(X92): functions as values, for closures.
@@ -826,6 +832,16 @@ fn visit_stack_op(op: &StackOp, out: &mut InstructionBuilder) -> Result<(), Comp
         }
         StackOp::CallScriptFunction { method, num_args } => {
             out.push_op(instr::OP_CALL);
+            out.push_immediate(*method);
+            out.push_immediate(*num_args);
+        }
+        StackOp::CallImportedFunction {
+            import,
+            method,
+            num_args,
+        } => {
+            out.push_op(instr::OP_CALL_IMPORTED);
+            out.push_immediate(*import);
             out.push_immediate(*method);
             out.push_immediate(*num_args);
         }

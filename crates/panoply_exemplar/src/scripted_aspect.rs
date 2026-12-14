@@ -294,7 +294,9 @@ impl Aspect for ScriptedAspect {
     }
 
     fn required_decls(&self) -> &[Arc<AspectDecl>] {
-        self.module.as_ref().map_or(&[], |module| module.aspects())
+        self.module
+            .as_ref()
+            .map_or(&[], |module| module.required_decls())
     }
 
     /// Its fields by name, in declaration order, the state ones at their authored values.
@@ -331,7 +333,7 @@ mod tests {
             "scripts/toggle_switch.saga",
             src,
             &host,
-            &NoImports,
+            &mut NoImports,
         ))
         .unwrap()
         .aspects()
@@ -346,7 +348,7 @@ mod tests {
             "scripts/banner.saga",
             "aspect Banner for Fixture { icon: IconFile }",
             &host,
-            &NoImports,
+            &mut NoImports,
         ))
         .unwrap()
         .aspects()

@@ -1749,7 +1749,7 @@ fn package_of(app: &App, src: &str) -> (std::sync::Arc<ScriptModule>, ScriptedAs
         "behaviors/test.saga",
         src,
         host,
-        &NoImports,
+        &mut NoImports,
     ))
     .unwrap_or_else(|err| panic!("{err}"))
     .share();

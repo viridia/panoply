@@ -1502,7 +1502,7 @@ mod tests {
             "scripts/lever.saga",
             "aspect Lever for Wall { reach: f32 = 1, state pulled: bool }",
             &panoply_saga::HostState::new(),
-            &panoply_saga::NoImports,
+            &mut panoply_saga::NoImports,
         ))
         .unwrap();
         let aspect = ScriptedAspect::new(&module.aspects()[0], &TypeRegistry::new()).unwrap();

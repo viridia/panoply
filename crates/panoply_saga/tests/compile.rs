@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use bevy::{
     ecs::{component::Component, entity::Entity, world::World},
     math::{Quat, Vec3},
@@ -8,9 +6,8 @@ use bevy::{
 };
 use futures_lite::future;
 use panoply_saga::{
-    CompilationError, ExprType, FromSlots, HostParam, HostState, InvocationContext, ModuleResolver,
-    NoImports, ScriptModule, ScriptVm, TokenLocation, TrackingScope, VMError, compile_formula,
-    compile_module, format_error,
+    CompilationError, ExprType, FromSlots, HostParam, HostState, InvocationContext, NoImports,
+    ScriptModule, ScriptVm, TrackingScope, VMError, compile_formula, compile_module, format_error,
 };
 use smol_str::SmolStr;
 
@@ -124,7 +121,7 @@ fn formula(src: &str, host: &HostState, ty: ExprType) -> Result<ScriptModule, Co
 }
 
 fn module(src: &str, host: &HostState) -> Result<ScriptModule, CompilationError> {
-    future::block_on(compile_module("--str--", src, host, &NoImports))
+    future::block_on(compile_module("--str--", src, host, &mut NoImports))
 }
 
 fn run<T: for<'a> FromSlots<'a>>(
@@ -580,50 +577,6 @@ fn compile_module_errors() {
     assert!(matches!(error, CompilationError::FunctionRedefinition(..)));
     let error = module("fn f(a: i32, a: i32) -> i32 { a }", &host).unwrap_err();
     assert!(matches!(error, CompilationError::NameRedefinition(..)));
-}
-
-/// A resolver with one module, to fix the shape of the API imports will use.
-struct OneModule(Arc<ScriptModule>);
-
-impl ModuleResolver for OneModule {
-    async fn resolve(
-        &self,
-        location: TokenLocation,
-        path: &[&str],
-    ) -> Result<Arc<ScriptModule>, CompilationError> {
-        match path {
-            ["package", "util"] => Ok(self.0.clone()),
-            _ => Err(CompilationError::UnresolvedImport(
-                location,
-                path.join("::"),
-            )),
-        }
-    }
-}
-
-#[test]
-fn compile_with_resolver() {
-    let host = HostState::new();
-    let util = Arc::new(module("pub fn one() -> i32 { 1 }", &host).unwrap());
-    let resolver = OneModule(util);
-    let compiled = future::block_on(compile_module(
-        "--str--",
-        "fn test() -> i32 { 2 }",
-        &host,
-        &resolver,
-    ))
-    .unwrap();
-    let result = run(&compiled, "test", &World::new(), &host, Entity::PLACEHOLDER);
-    assert_eq!(result, Ok(2));
-
-    let error = future::block_on(compile_module(
-        "--str--",
-        "import package::util::one;",
-        &host,
-        &resolver,
-    ))
-    .unwrap_err();
-    assert!(matches!(error, CompilationError::Unsupported(..)));
 }
 
 #[test]

@@ -4,14 +4,14 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X223.**
+**Next: X224.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
   catalogs are never split. Under Bevy, per-model files and labeled sub-assets may suit better.
   *Gate:* restoring terrain/flora/scenery, or a change to the asset pipeline (see D7).
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
-  beyond the steps the roadmap holds (PAN71, PAN104). *Gate:* PAN104d, when the next step of
+  beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
   saga.md's Order of work becomes a chunk.
 - **X11** Water, continued in small steps, each checked by eye in motion (`plans/lighting.py`,
   `bluff` and `shore`). D31 landed colors, alpha, the seabed and a little more sky. The sky weight
@@ -149,26 +149,13 @@ dropped, not deferred. Numbers are never reused.
   *Gate:* a frame-time hitch measured while walking into a crowd as its precincts load.
 - **X52** An actor that falls out of the world goes back to the last save point, where a respawn
   after death puts it, rather than to the last place it stood (R27, PAN3m). *Gate:* save points.
-- **X53** Skill trees as assets, so skills and spells are content, not engine code
-  ([goals.md](goals.md)). Nodes are data: id, name, icon, description, branch, layout position, and
-  prerequisites (other nodes, points spent, level; a formula only for the unusual one). A node's
-  effects are of three kinds: passive modifiers; granted abilities, each an asset of its own
-  (targeting, cost, cooldown, animation, an effect formula), as spells are; and named stats or flags
-  that engine systems read at extension points (barter reads a price stat). Stats, their modifiers
-  and how an effective stat is computed are [stats.md](stats.md)'s; combat resolution is formulas
-  evaluated per attack, from a ruleset asset. A status's definition is a catalog entry (D90): its
-  modifiers, duration, stacking, and its tint or particles. An applied status is an entity related
-  to its actor (Bevy's relationships, `StatusOf` and `Statuses`, with `linked_spawn`), so two
-  casters' poisons stack apart, each with its source, expiry deadline and stack count, and
-  components of its own carry what only some statuses need (damage over time on X147's tick, a
-  tint), which systems query; a status that guards or weakens is an interceptor (X149). It is not an
-  aspect attached for a while: aspects are authored makeup, one of each kind, and attaching one
-  changes the archetype. A status that changes behavior does it through the stats and flags goals
-  read (fear raises the flee threshold, a stun suspends goals), as adjectives do (X148). Given up: a
-  list component on the actor, which saves as one value but changes whole with any status; PAN82
-  saves an actor's statuses with it, adjectives included. faery's `design/talents.md` sketches
-  branches and their talents. The proving slice: one stat, one modifier with a condition, one
-  granted ability. *Gate:* the first three steps of saga.md's order of work.
+- **X53** Skill trees as assets ([goals.md](goals.md)): the progression that grants skills. Skills
+  come first, made one at a time with combat (PAN170) and given straight to actors to test, then
+  renamed and arranged into trees. Nodes are data: id, name, icon, description, branch, layout
+  position, and prerequisites (other nodes, points spent, level; a formula only for the unusual
+  one). A node grants a skill or a passive modifier, or sets a named stat or flag that engine
+  systems read at extension points (barter reads a price stat). faery's `design/talents.md` sketches
+  branches and their talents. *Gate:* enough of PAN170's talents to arrange.
 - **X54** Graphics settings for weaker GPUs, such as `Aerdra`'s integrated one (notes.md). A
   `GraphicsSettings` resource deriving `SettingsGroup`, as `WindowSettings` does, is all that saving
   them takes. The controls go in the editor pane for now, and move to a dialog once the game has
@@ -400,13 +387,15 @@ dropped, not deferred. Numbers are never reused.
   entry's kind by a section per kind or a `type` field per entry. The need may go: a text format for
   dialogues and remarks ([dialogue.md](dialogue.md)), and spawn and loot tables as SAGA functions
   over imported exemplars (X118). *Gate:* the first regional kind.
-- **X118** Assets imported into SAGA by name (`use exemplars::items::{WolfPelt}`), each a typed
+- **X118** Assets imported into SAGA by name (`import exemplars::items::{WolfPelt};`), each a typed
   constant of a host type: an exemplar's handle as `Exemplar`, an entry's as its own type. The host
-  resolves an import as the script compiles, the handle held as a loader dependency, and it is
-  checked once its catalog loads: a missing label, or an exemplar of the wrong instance type for the
-  function given it. A spawn or loot table could then be a function rather than data with paths
-  written as strings, and a keeper's collection (X218) could ask whether a container holds one
-  exemplar. Shares X65's id scheme. *Gate:* the first spawn or loot table, or X218.
+  resolves an import as the script compiles, the handle held as a deferred dependency, not a loader
+  dependency, since an exemplar already loads its modules as loader dependencies and the reverse
+  would be the cycle D183 avoids; the handle is checked once its catalog loads: a missing label, or
+  an exemplar of the wrong instance type for the function given it. A spawn or loot table could then
+  be a function rather than data with paths written as strings, and a keeper's collection (X218)
+  could ask whether a container holds one exemplar. Shares X65's id scheme. *Gate:* the first spawn
+  or loot table, or X218.
 - **X119** Simulation through portals: faery simulated, and built navigation meshes for, the
   precincts within 8 m of each active portal's target in its realm (`SECONDARY_SIMULATION_RADIUS` in
   `NavigationController.ts`), after the viewpoint's (R8). *Gate:* PAN16f lands.
@@ -561,15 +550,16 @@ dropped, not deferred. Numbers are never reused.
   or a potion.
 - **X148** Adjectives, so that monsters of one kind are not clones whose fixed aggro radius players
   camp just outside: most orcs are Orcs, and now and then one is a Watchful, Cowardly, Angry or
-  Robust Orc. An adjective is a list of modifiers, a status that never expires (X53), and the goal
-  trees read their thresholds (sense radius, flee and disengage) from stats so that an adjective
-  changes behavior with no goal of its own. Appearance is a second axis, rolled from ranges on the
-  exemplar (D28's colors and features, gear), which an adjective may narrow (a Robust orc larger, an
-  Angry one in war paint) as a tell. Both are rolled at spawn with a seed the save keeps, so the
-  combinations are never enumerated; an exemplar stays one per kit (an Orc Shaman), not one per
-  adjective. The name joins adjective and exemplar through a localized pattern (X77). Camping's
-  other half, pulling one at a time, is answered by allies that join a neighbor's fight (PAN171),
-  not by adjectives. *Gate:* the first enemies spawned from a spawn table rather than placed.
+  Robust Orc. An adjective is a list of modifiers, a status that never expires
+  ([stats.md](stats.md), Statuses), and the goal trees read their thresholds (sense radius, flee and
+  disengage) from stats so that an adjective changes behavior with no goal of its own. Appearance is
+  a second axis, rolled from ranges on the exemplar (D28's colors and features, gear), which an
+  adjective may narrow (a Robust orc larger, an Angry one in war paint) as a tell. Both are rolled
+  at spawn with a seed the save keeps, so the combinations are never enumerated; an exemplar stays
+  one per kit (an Orc Shaman), not one per adjective. The name joins adjective and exemplar through
+  a localized pattern (X77). Camping's other half, pulling one at a time, is answered by allies that
+  join a neighbor's fight (PAN171), not by adjectives. *Gate:* the first enemies spawned from a
+  spawn table rather than placed.
 - **X149** The combat pipeline: interceptors that read and rewrite a host command before it applies.
   Combat's skills, offensive and defensive, are mostly interceptors: armor and a protective aura
   absorb damage, poison resistance weakens each poison tick, an area spell's buff slows every skill
@@ -578,11 +568,11 @@ dropped, not deferred. Numbers are never reused.
   had ([faery.md](faery.md), Combat), so there is something to rewrite. Two mechanisms, unchosen: a
   pass over the effect buffer, where order is easy but each interceptor must be found from the
   target's aspects and statuses; or a custom observer propagator, which is ordered from entity to
-  entity, though not among one entity's observers, walking X53's statuses (`StatusOf`) and
-  equipment, where mapping the pipeline's stages onto entities, and the relation and propagator it
-  takes, are the cost. Events for what follows damage (the take-damage clip, PAN187; threat, PAN111)
-  are separate, and observers suit them. *Gate:* the first interceptor: armor, parry or a
-  resistance, in PAN111.
+  entity, though not among one entity's observers, walking statuses (`StatusOf`,
+  [stats.md](stats.md)) and equipment, where mapping the pipeline's stages onto entities, and the
+  relation and propagator it takes, are the cost. Events for what follows damage (the take-damage
+  clip, PAN187; threat, PAN111) are separate, and observers suit them. *Gate:* the first
+  interceptor: armor, parry or a resistance, in PAN111.
 - **X150** Additive blending for overlays, as faery drew many of its own: `AlphaMode::Add` beside
   the overlay materials' `Blend` (`panoply_overlays`' `material.rs`), chosen per overlay. It reads
   better over a dark or busy scene, and overlapping shapes brighten rather than hide each other.
@@ -768,10 +758,6 @@ dropped, not deferred. Numbers are never reused.
 - **X189** An `attach` hook: an effect run once as an aspect attaches, whose results a save keeps,
   as faery's `enemy` rolled its loot in `init`, beside PAN104d's deadline hook in the same table.
   *Gate:* the first aspect that must roll or set up state as it attaches, such as rolled loot.
-- **X190** A task's parameters in its formulas: passed as arguments to the formula's function, so
-  `task Guard(post: SceneryLabel) { ... when: near(self, post) }` compiles, where SAGA refuses it
-  now ([behavior.md](behavior.md), Format). *Gate:* the first task whose `when` or formula field
-  needs one of its parameters.
 - **X191** A turn's stride by its rate: the turn clip blended over the stand by a weight that grows
   with the turn rate, so a slow turn takes small steps, beside its cadence, which already slows by
   the square root of the rate (`TURN_NOMINAL`). `AnimationTransitions` sets the clips' weights each
@@ -849,7 +835,7 @@ dropped, not deferred. Numbers are never reused.
   where a load can be shown.
 - **X208** The character menu's stats and abilities mode (PAN197): the player's stats
   ([stats.md](stats.md)) and abilities, with a Talents button opening the talent screen. *Gate:*
-  X53's skill assets, the first talents to show.
+  PAN170a's talent asset, the first talent to show.
 - **X209** The character menu's other modes (PAN197): crafting, a journal, characters' biographies,
   each a tab. *Gate:* the system each shows.
 - **X210** A cutscene that changes for who is present ([dialogue.md](dialogue.md), Cutscenes):
@@ -924,3 +910,7 @@ dropped, not deferred. Numbers are never reused.
   brings its stand and its turn picks the side. Until then a worker stands at any reachable `use`
   mark of its table, so every such mark needs a board placed by hand, and cordon posts close the
   sides that have none. *Gate:* a worktable with a reachable `use` mark its author leaves bare.
+- **X223** The rest of WESL's import syntax ([saga.md](saga.md), Modules): `as` renaming, nested
+  braces, `*` imports, names qualified through a package with no import (`package::a::f()`), and
+  `public import` to re-export. *Gate:* two imports binding one name, or a package wanting to
+  re-export another's.

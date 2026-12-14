@@ -55,6 +55,9 @@ pub const OP_BRANCH_IF_FALSE: u8 = 64; // (imm i32 relative offset, consumes TOS
 pub const OP_CALL: u8 = 70; // Call script function (imm u16 index, u16 arguments)
 pub const OP_CALL_HOST_METHOD: u8 = 71; // Native method (imm u16 index, u16 arguments, u16 results)
 pub const OP_CALL_HOST_FUNCTION: u8 = 72; // Native function (imm u16, u16, u16)
+/// Calls a function of an imported module, which runs in that module. (imm u16 import, u16 index,
+/// u16 arguments)
+pub const OP_CALL_IMPORTED: u8 = 73;
 /// Moves the top `count` slots to the frame's base and returns to the caller. (imm u16 count)
 pub const OP_RET: u8 = 74;
 
@@ -385,6 +388,10 @@ fn disassemble_one(reader: &mut InstructionReader, offset: usize, out: &mut Stri
                 format!("{name} {target} [{relative:+}]")
             }
             OP_CALL => format!("call module[{}] {}", reader.u16()?, reader.u16()?),
+            OP_CALL_IMPORTED => {
+                let (import, index) = (reader.u16()?, reader.u16()?);
+                format!("call import[{import}][{index}] {}", reader.u16()?)
+            }
             OP_CALL_HOST_METHOD | OP_CALL_HOST_FUNCTION => {
                 let name = match op {
                     OP_CALL_HOST_METHOD => "call host method",

@@ -42,7 +42,7 @@ fn lantern_module(host: &HostState) -> Arc<ScriptModule> {
         "scripts/lantern.saga",
         LANTERN_SRC,
         host,
-        &NoImports,
+        &mut NoImports,
     ))
     .unwrap()
     .share()

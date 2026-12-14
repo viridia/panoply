@@ -11,6 +11,8 @@ use super::{
     check::check_types,
     decl::{Decl, DeclKind, DeclTable, DeclVisibility, FunctionParam, Scope, ScopeType},
     expr::{Expr, ExprKind, FunctionBody},
+    goals::TaskScopes,
+    imports::ImportedModules,
     infer::TypeInference,
     resolve_types::resolve_types,
     types::{ExprType, FunctionType, TypeTable},
@@ -34,11 +36,11 @@ pub(crate) struct ModuleExprs<'e> {
     pub(crate) types: TypeTable,
 }
 
-pub(crate) fn build_module_exprs<'e>(
+pub(crate) fn build_module_exprs<'a, 'e>(
     host: &HostState,
     module: &mut ScriptModule,
-    ast: &ASTNode,
-    src: &str,
+    ast: &'a ASTNode<'a>,
+    tasks: &TaskScopes<'a>,
     arena: &'e Bump,
 ) -> Result<ModuleExprs<'e>, CompilationError> {
     let NodeKind::Module(ast_decls) = &ast.kind else {
@@ -46,7 +48,7 @@ pub(crate) fn build_module_exprs<'e>(
     };
     let mut exprs = ModuleExprs::default();
     create_decls(module, &mut exprs, ast_decls)?;
-    let interaction_fields = build_aspects(host, module, &mut exprs, ast_decls, src)?;
+    let interaction_fields = build_aspects(host, module, &mut exprs, ast_decls, tasks)?;
     resolve_decl_types(host, module, ast_decls)?;
     build_function_bodies(host, module, ast_decls, &mut exprs, arena)?;
     build_interaction_bodies(host, module, &interaction_fields, &mut exprs, arena)?;
@@ -63,7 +65,8 @@ fn build_interaction_bodies<'e>(
     exprs: &mut ModuleExprs<'e>,
     arena: &'e Bump,
 ) -> Result<(), CompilationError> {
-    let aspects = module.aspects.clone();
+    let aspects = in_scope(module);
+    let imports = ImportedModules::of(module);
     for field in fields {
         let disabled = !module
             .aspects
@@ -72,7 +75,7 @@ fn build_interaction_bodies<'e>(
         if disabled {
             continue;
         }
-        match build_interaction_body(host, module, &aspects, field, exprs, arena) {
+        match build_interaction_body(host, module, &aspects, &imports, field, exprs, arena) {
             Ok(function) => exprs.functions[field.index] = function,
             Err(err) if field.goal => {
                 module
@@ -91,6 +94,7 @@ fn build_interaction_body<'e>(
     host: &HostState,
     module: &mut ScriptModule,
     aspects: &[Arc<AspectDecl>],
+    imports: &ImportedModules,
     field: &InteractionFieldFn<'_>,
     exprs: &mut ModuleExprs<'e>,
     arena: &'e Bump,
@@ -125,6 +129,7 @@ fn build_interaction_body<'e>(
     let mut builder = FunctionBuilder::new(host, aspects, arena, &mut exprs.types);
     builder.own_aspect = Some(field.aspect.clone());
     builder.effect = field.effect;
+    builder.imports = Some(imports);
     // One list of reads for the module, which every function's indices name.
     builder.scripted_reads = core::mem::take(&mut module.scripted_reads);
     let body = builder.build_expr(field.value, &aspect_scope);
@@ -194,10 +199,8 @@ fn create_decls(
 ) -> Result<(), CompilationError> {
     for ast_decl in ast_decls {
         match &ast_decl.kind {
-            // TODO(PAN71): resolve the import through the module resolver.
-            NodeKind::Import(..) => {
-                return Err(CompilationError::Unsupported(ast_decl.location, "imports"));
-            }
+            // Bound already, by `resolve_imports`.
+            NodeKind::Import(..) => {}
             NodeKind::Decl(ASTDecl::Function {
                 name, visibility, ..
             }) => {
@@ -239,8 +242,20 @@ fn create_decls(
                     "struct declarations",
                 ));
             }
-            // Declared by `build_aspects`, and tasks expanded where its goal trees use them.
-            NodeKind::Decl(ASTDecl::Aspect { .. } | ASTDecl::Task { .. }) => {}
+            // Declared by `build_aspects`.
+            NodeKind::Decl(ASTDecl::Aspect { .. }) => {}
+            // Expanded where goal trees use them; listed for the modules importing them.
+            NodeKind::Decl(ASTDecl::Task {
+                name, visibility, ..
+            }) => {
+                if module.module_decls.contains_key(*name) {
+                    return Err(CompilationError::NameRedefinition(
+                        ast_decl.location,
+                        name.to_string(),
+                    ));
+                }
+                module.tasks.push(((*name).into(), *visibility));
+            }
             _ => return Err(CompilationError::ExpectDeclaration(ast_decl.location)),
         }
     }
@@ -316,6 +331,8 @@ fn build_function_bodies<'e>(
         decls: &host.decls,
         scope_type: ScopeType::Host,
     };
+    let aspects = in_scope(module);
+    let imports = ImportedModules::of(module);
 
     for ast_decl in ast_decls {
         let NodeKind::Decl(ASTDecl::Function { name, body, .. }) = &ast_decl.kind else {
@@ -358,8 +375,8 @@ fn build_function_bodies<'e>(
             scope_type: ScopeType::Param,
         };
 
-        // TODO(PAN71): a module's functions read no scripted aspects until imports.
-        let mut builder = FunctionBuilder::new(host, &[], arena, &mut exprs.types);
+        let mut builder = FunctionBuilder::new(host, &aspects, arena, &mut exprs.types);
+        builder.imports = Some(&imports);
         let body_expr = builder.build_expr(body, &param_scope)?;
         builder.take_self_components(module);
         let params = ftype.params.iter().map(|p| p.typ.clone()).collect();
@@ -393,6 +410,8 @@ struct FunctionBuilder<'h, 'e, 't> {
     own_aspect: Option<Arc<AspectDecl>>,
     /// Whether it is an effect, which may write its aspect's state.
     effect: bool,
+    /// The modules its module imports as namespaces, for names qualified through one.
+    imports: Option<&'h ImportedModules>,
 }
 
 /// How deep a typed tree may be. A long chain of binary operators is as deep as it is long.
@@ -420,6 +439,7 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             self_aspects: Vec::new(),
             own_aspect: None,
             effect: false,
+            imports: None,
         }
     }
 
@@ -826,10 +846,19 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             (DeclKind::Function { .. }, _) => {
                 return Err(CompilationError::Internal(loc, "function in a local scope"));
             }
+            (DeclKind::ImportedFunction { import, index }, _) => {
+                ExprKind::ImportedFunctionRef(*import, *index)
+            }
             (DeclKind::Local { index, .. }, _) => ExprKind::LocalRef(*index),
             (DeclKind::Global { index, .. }, _) => ExprKind::GlobalRef(*index),
             (DeclKind::Param { index }, _) => ExprKind::ParamRef(*index),
-            (DeclKind::NativeType { .. } | DeclKind::TypeAlias, _) => {
+            (
+                DeclKind::NativeType { .. }
+                | DeclKind::TypeAlias
+                | DeclKind::ImportedTask { .. }
+                | DeclKind::ImportedAspect { .. },
+                _,
+            ) => {
                 return Err(CompilationError::TypeAsValue(loc, name.into()));
             }
             (DeclKind::AspectField, _) => return self.build_own_field(loc, name),
@@ -843,8 +872,12 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
         parts: &[&ASTNode],
         scope: &Scope,
     ) -> Result<&'e Expr<'e>, CompilationError> {
+        if let Some(imports) = self.imports
+            && let Some((import, module, member)) = imports.through_namespace(parts)
+        {
+            return self.build_imported(loc, import, module, &member);
+        }
         let [head, member] = parts else {
-            // TODO(PAN71): names qualified by an imported module.
             return Err(CompilationError::Unsupported(
                 loc,
                 "names with more than two parts",
@@ -885,6 +918,30 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
                 (*member_name).into(),
             )),
         }
+    }
+
+    /// The function `name` of `module`, the import `import`, named through a namespace.
+    fn build_imported(
+        &mut self,
+        loc: TokenLocation,
+        import: usize,
+        module: &ScriptModule,
+        name: &str,
+    ) -> Result<&'e Expr<'e>, CompilationError> {
+        let Some(decl) = module.module_decls.get(name) else {
+            return Err(CompilationError::UnknownSymbol(loc, name.to_string()));
+        };
+        let DeclKind::Function { index } = decl.kind else {
+            return Err(CompilationError::UnknownSymbol(loc, name.to_string()));
+        };
+        if decl.visibility != DeclVisibility::Public {
+            return Err(CompilationError::PrivateImport(loc, name.into()));
+        }
+        Ok(self.expr(
+            loc,
+            ExprKind::ImportedFunctionRef(import, index),
+            decl.typ.clone(),
+        ))
     }
 
     /// A member of a value: a host type's property or method, or a reflected struct's field.
@@ -1152,6 +1209,17 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
         let lhs = self.expr(loc, ExprKind::LocalRef(local_index), typ);
         Ok(self.expr(loc, ExprKind::Assign { lhs, rhs: init }, ExprType::Void))
     }
+}
+
+/// The scripted aspects `module`'s code reads by accessor: those it declares, then those it
+/// imports.
+fn in_scope(module: &ScriptModule) -> Vec<Arc<AspectDecl>> {
+    module
+        .aspects
+        .iter()
+        .chain(module.imported_aspects.iter())
+        .cloned()
+        .collect()
 }
 
 /// Whether a value of `typ` takes one slot, which is what an effect's write to a field carries.

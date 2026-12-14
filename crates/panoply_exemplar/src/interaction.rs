@@ -236,7 +236,7 @@ pub(crate) mod tests {
     /// The aspects of `src`, as the module `scripts/test.saga`, attached to a new entity with
     /// their declared values, the entity's `OwnedAspects` listing them.
     fn spawn(world: &mut World, host: &HostState, src: &str) -> Entity {
-        let module = block_on(compile_module("scripts/test.saga", src, host, &NoImports))
+        let module = block_on(compile_module("scripts/test.saga", src, host, &mut NoImports))
             .unwrap()
             .share();
         let registry = bevy::reflect::TypeRegistry::new();

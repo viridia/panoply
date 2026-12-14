@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN209.**
+**Next: PAN211.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -268,30 +268,30 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
     chosen for the author where only one is offered; the popup chooser stays PAN79's.
   - Proved by the player standing on the plate, since there are no followers yet (X131) and nothing
     to use as a weight (X140). No relay, and no damage until actors have health (PAN111).
-- **PAN79 Mechanisms.** *Needs:* PAN71, PAN79b, PAN104d. The stock elements puzzles are built from,
-  and how they are wired together, on SAGA's cells and reactions (PAN105) and scripted aspects.
-  faery had doors, push and toggle buttons, pressure plates, remotely controlled openables,
-  automatic doors, spear traps and fireball traps (whose fixed period, PAN87, becomes scripted: when
-  a trap fires), wired by reactive formulas so that elaborate puzzles combine simple parts
-  ([faery.md](faery.md), How far faery got; the aspects the converter dropped are under Migration
-  scripts). The first sensor collider is the `PressurePlate` wall tile's (`wall-tiles.exem.json`).
-  Which collision layers a sensor senses is native config, since physics reads it; a finer filter is
-  a formula over the sensor's occupants (a heavy enough object on a plate), once a puzzle needs one
-  (X140). Beside them: triggers (a circle or rectangle the player enters), encounter zones, waymarks
-  for scripted NPC events, and patrol paths, fixtures that goals name ([behavior.md](behavior.md),
-  Format). One element signals another through cells, a formula over the other's state, wherever a
-  formula can say it, and through an event only where none can: engines built on events, such as the
-  Creation Kit, tangle when several signals must be correlated. Which parts are native aspects and
-  which are SAGA is to decide. A door that only a mechanism opens is a `Door` with no scripted
-  aspect, so nothing offers Open, and the mechanism's effect opens it by writing its `door.open`.
-  Elements are wired by D122's signal bindings, each held by the sink and filled two ways, never by
-  typing: by picking in the world, or from a popup listing instances to browse, with a filter, as
-  PAN35's chooser does. The popup lists the labelled instances in the index, across the game, and
-  the loaded precincts' unlabelled keyed instances by exemplar and place. A bound instance gets a
-  key (D87). The editor draws a selected sink's wires, and a selected source's from the reverse
-  index (D122), and lists the bindings that name a selected instance; copying a trap with its source
-  binds the copy to the copied source. Hovering or focusing a binding's row highlights its wire: the
-  row, a binding's own kind as `ExemplarRef`'s is, names its source, and its picking observers and
+- **PAN79 Mechanisms.** *Needs:* PAN79b, PAN104d. The stock elements puzzles are built from, and how
+  they are wired together, on SAGA's cells and reactions (PAN105) and scripted aspects. faery had
+  doors, push and toggle buttons, pressure plates, remotely controlled openables, automatic doors,
+  spear traps and fireball traps (whose fixed period, PAN87, becomes scripted: when a trap fires),
+  wired by reactive formulas so that elaborate puzzles combine simple parts ([faery.md](faery.md),
+  How far faery got; the aspects the converter dropped are under Migration scripts). The first
+  sensor collider is the `PressurePlate` wall tile's (`wall-tiles.exem.json`). Which collision
+  layers a sensor senses is native config, since physics reads it; a finer filter is a formula over
+  the sensor's occupants (a heavy enough object on a plate), once a puzzle needs one (X140). Beside
+  them: triggers (a circle or rectangle the player enters), encounter zones, waymarks for scripted
+  NPC events, and patrol paths, fixtures that goals name ([behavior.md](behavior.md), Format). One
+  element signals another through cells, a formula over the other's state, wherever a formula can
+  say it, and through an event only where none can: engines built on events, such as the Creation
+  Kit, tangle when several signals must be correlated. Which parts are native aspects and which are
+  SAGA is to decide. A door that only a mechanism opens is a `Door` with no scripted aspect, so
+  nothing offers Open, and the mechanism's effect opens it by writing its `door.open`. Elements are
+  wired by D122's signal bindings, each held by the sink and filled two ways, never by typing: by
+  picking in the world, or from a popup listing instances to browse, with a filter, as PAN35's
+  chooser does. The popup lists the labelled instances in the index, across the game, and the loaded
+  precincts' unlabelled keyed instances by exemplar and place. A bound instance gets a key (D87).
+  The editor draws a selected sink's wires, and a selected source's from the reverse index (D122),
+  and lists the bindings that name a selected instance; copying a trap with its source binds the
+  copy to the copied source. Hovering or focusing a binding's row highlights its wire: the row, a
+  binding's own kind as `ExemplarRef`'s is, names its source, and its picking observers and
   `InputFocus` set the wire that is drawn highlighted. Logic over several signals is a gate, a
   placed instance with a native visualization aspect giving its gizmo in the editor (icon, shape,
   color) and a scripted logic aspect whose inputs are bindings and whose output is a signal. faery's
@@ -506,40 +506,43 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134j Ivy's day.** `ivy` works the inn as faery's `ivy` did by day (`behaviors/tambry.tsx`,
-  R99): a looping Sequence of a no-repeat Random among the cook pot (`tambry.inn.cookpot`), the two
-  cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping (`tambry.ivy.sweep`, UseBroom in
-  `behaviors/tambry.saga`) and standing at the counter (`tambry.ivy.counter`) for 10 s, then a 2 s
-  wait. The counter is a Travel to a fixture named by its label, and an `Unequip` first, since
-  sweeping leaves the broom in her hand. Her night is X157's, and her conversation PAN120a's
-  `Converse`, given lines of her own.
-  - The boards are `Chop`'s (D131), copied from `behaviors/playground.saga` until PAN71 moves it to
-    `work.saga`. The cook pot is a new `Stir`, `Chop` with `StirringSpoon` and `KitchenStir`,
-    standing on the pot's `use` marks and facing its `work` mark; `ShortReach`'s 0.4 stays the lab's
-    failure case. The spoon's reach is I147's.
+- **PAN209 Clip sounds.** A sound at a time in a clip, played each time the clip passes it, so on
+  every loop and only when the motion is reached, as faery's `anvil-strike` at 0.3 s with `repeat`
+  (`UseAnvil` in `work.ts`). A property of the clip, so every actor playing it is heard: Bevy's
+  animation events, set from the clip's data (where it lives is the chunk's to find), heard by D63's
+  falloff as transition sounds are. `KitchenWork` knocks (`sfx/knife-knock.ogg`, two strikes in one
+  sound, which matched the clip in faery; whether the clip strikes twice is unchecked) and
+  `WorkAnvil` strikes (`sfx/anvil-strike.ogg`). Both times are tuned by ear. One loop of `WorkAnvil`
+  is one strike, as of `Labor`, so the count is the hold's loops; a varying count, if wanted, is a
+  hold drawn from a range as the pose starts. Proved once, on the lab's worktable worker's `Chop`.
+- **PAN134j Ivy's day.** *Needs:* PAN209. `ivy` works the inn as faery's `ivy` did by day
+  (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
+  (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
+  (`tambry.ivy.sweep`, `Sweep` in `behaviors/work.saga`) and standing at the counter
+  (`tambry.ivy.counter`) for 10 s, then a 2 s wait. The counter is a Travel to a fixture named by
+  its label, and an `Unequip` first, since sweeping leaves the broom in her hand. Her night is
+  X157's, and her conversation PAN120a's `Converse`, given lines of her own.
+  - The boards are `Chop`'s (D131), imported from `behaviors/work.saga`. The cook pot is a new
+    `Stir` there, `Chop` with `StirringSpoon` and `KitchenStir`, standing on the pot's `use` marks
+    and facing its `work` mark; `ShortReach`'s 0.4 stays the lab's failure case. The spoon's reach
+    is I147's.
   - The stand at the pot is set with the pose, so the spoon's circle meets the pot's opening: the
     `use` ring is at contact (0.6 m), and the collider may shrink, the pot low enough that the arms,
     not the feet, come near it. The nav cut-out of a round collider is faery's octagon, up to 7 cm
     beyond the circle between the axes, so four of the six stands are about 4 cm off; a finer
     polygon in `panoply_nav`'s `clipping.rs` if that shows.
-- **PAN134q Poul's day.** `poul` works the Ryba smithy as faery's did by day
+- **PAN134q Poul's day.** *Needs:* PAN209. `poul` works the Ryba smithy as faery's did by day
   (`behaviors/tambry.tsx`, `UseForge` and `UseAnvil` in `work.ts`): a looping Sequence of a
   no-repeat Random between the forge (`tambry.bsmith.forge`, a wall, `WorkForge`, tongs) and the
   anvil (`tambry.bsmith.anvil`, `WorkAnvil`, hammer and tongs), then a 2 s wait. PAN138 later
   replaces the Random with utility.
-  - A task each, `Forge` and `Anvil`, as `Chop` is (D131). `Anvil` takes up two tools: the hammer in
-    the right hand, `SmithingTongs` in the left, the bar in them red hot (its `RedHotSteel` material
-    in `props/weapons.glb`; whether it glows here is checked by eye).
+  - A task each, `Forge` and `Anvil`, in `work.saga` as `Chop` is (D131). `Anvil` takes up two
+    tools: the hammer in the right hand, `SmithingTongs` in the left, the bar in them red hot (its
+    `RedHotSteel` material in `props/weapons.glb`; whether it glows here is checked by eye).
   - He never puts the tools down between stations: he carries the hot steel from anvil to forge.
     Neither task ends with an `Unequip`, so the next station's `Equip` finds them in hand.
-  - A clip's sounds: a sound at a time in a clip, played each time the clip passes it, so on every
-    loop and only when the motion is reached, as faery's `anvil-strike` at 0.3 s with `repeat`. A
-    property of the clip, so every actor playing `WorkAnvil` strikes audibly: Bevy's animation
-    events, set from the clip's data (where it lives is the chunk's to find), heard by D63's falloff
-    as transition sounds are. One loop of `WorkAnvil` is one strike, as of `Labor`, so the count is
-    the hold's loops; a varying count, if wanted, is a hold drawn from a range as the pose starts.
-  - Proved: the clip's sound once, on the lab's smith working its anvil with `WorkAnvil`, hammer and
-    tongs; Poul's day by the author in Tambry.
+  - Proved: the lab's smith working its anvil with `WorkAnvil`, hammer and tongs; Poul's day by the
+    author in Tambry.
 - **PAN134e Pursue.** A moving target (R52): replanning as it moves 1 m, pace by distance, and
   getting as near as possible where it cannot be reached. PAN111's henchmen close on the hero with
   it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd and follower
@@ -584,9 +587,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   goal that writes state (R52's mutate state), as an effect field, and a score's second term, the
   longer the higher. Proved on PAN138a's stage: the station left longest is picked first more often
   than not.
-- **PAN138 Utility choice.** *Needs:* PAN134j, PAN134q, PAN138b. Poul and Sigrid share the Ryba
-  smithy in holm-overland by a division of labor, each choosing its next work by utility. faery's
-  Poul chose at random between the forge and the anvil (`tambry.bsmith.forge`,
+- **PAN138 Utility choice.** *Needs:* PAN134j, PAN134q, PAN138b, PAN210. Poul and Sigrid share the
+  Ryba smithy in holm-overland by a division of labor, each choosing its next work by utility.
+  faery's Poul chose at random between the forge and the anvil (`tambry.bsmith.forge`,
   `tambry.bsmith.anvil`, `UseForge` and `UseAnvil` in `work.ts`); here both choose among the
   smithy's stations, the forge, the anvil and the grindstone, and Sigrid's sweeping.
   - All are placed in `holm-overland/p010-p016`. The forge is a wall tile (`wall-tiles.exem.json`),
@@ -783,18 +786,17 @@ D111.
 
 ## SAGA
 
-- **PAN208 Field shorthand** in goal nodes' fields, as Rust's: `Wander { area }` for
-  `Wander { area: area }` (`behaviors/tambry.saga`), a bare name in `goal_field` (`parser.rs`) read
-  as the variable it names, and the scripts' own `x: x` rewritten. behavior.md's Format says so.
-  Proved by a compiler test, a field given by shorthand compiling as its long form does.
-- **PAN71 Imports**, modeled on WESL's ([saga.md](saga.md), Modules), of a `.saga` module's `pub`
-  functions, and `#[require]` of another module's aspect, by its path. Its constants wait on X91,
-  its structs on X87, and imported exemplars on X118. `ModuleResolver`, implemented on Bevy's
-  `LoadContext`: check how Bevy main loads a dependency from within a loader. A module recompiles
-  when one it imports reloads, and an import cycle is a compile error. The parser also takes a bare
-  `import a::b;`, which becomes a namespace (`b::f`) or an error. UseBroom (PAN134i) moves out of
-  `behaviors/tambry.saga` into `behaviors/work.saga`, with `Chop` from `behaviors/playground.saga`
-  (and its copy in Ivy's), and the packages import them. Imports keep D183's layers.
+- **PAN210 Task templates.** A task compiles once, in its own module, to a template with typed
+  parameters, and a use instantiates it as the user's module compiles, rather than expanding the
+  task's AST in place (D131), which an importer now does by parsing the task's module again. Its
+  formulas become functions of its module that take the task's parameters as arguments, so
+  `task Guard(post: SceneryLabel) { ... when: near(self, post) }` compiles, and a goal formula
+  carries its module and its bound arguments, so a formula written in an imported task compiles,
+  both refused now ([behavior.md](behavior.md), Format). Arguments are still checked as the user
+  compiles, and nothing is spawned at run time. `Converse` then moves from
+  `behaviors/playground.saga` to `standard.saga`, as behavior.md has it, since `FaceToward`'s target
+  is a formula; PAN138's station scores need it too, a station's score reading its fixture
+  parameter. Proved by a compiler test: an imported task whose `when` reads its parameter.
 - **PAN115 Equality, integer fields and literal types** in SAGA. `target == self`,
   `name == "chest"`, and `!=`: today `==` takes only numbers and booleans (`binary_op_accepts`,
   `check.rs`). Entities compare as values; strings by content, through the evaluation's `SlotStore`.
@@ -807,12 +809,11 @@ D111.
 - **PAN116 Absent values**, as [saga.md](saga.md)'s Values has them: `Option`, `??` and `?.`, and a
   read of another entity's component giving an `Option`, where it now fails the evaluation. Before
   PAN105, whose memos read the entities they are given.
-- **PAN72 SAGA language reference.** *Needs:* PAN71, PAN104. For mod authors, in
-  `docs/saga-language.md`: syntax, types, literals and their suffixes, operators and casts, locals,
-  `if`, functions, modules and imports, how a formula embeds in an asset (PAN45b), and the host
-  functions and component reads a formula may use, each with a short example. It describes the
-  language as it is, not [saga.md](saga.md)'s plans, and later chunks that change the language
-  update it.
+- **PAN72 SAGA language reference.** *Needs:* PAN104. For mod authors, in `docs/saga-language.md`:
+  syntax, types, literals and their suffixes, operators and casts, locals, `if`, functions, modules
+  and imports, how a formula embeds in an asset (PAN45b), and the host functions and component reads
+  a formula may use, each with a short example. It describes the language as it is, not
+  [saga.md](saga.md)'s plans, and later chunks that change the language update it.
 - **PAN154 Natives from their signatures.** A native declares its parameters twice, as a `HostParam`
   list and in the order of its `ctx.arg()` calls, and a mismatch shows only when it runs
   (`call_native` checks the result's slots, not the arguments). Natives registered from their Rust
@@ -874,11 +875,11 @@ their design.
   fills the row is cut short with an ellipsis. Settled in the chunk: where the full title shows,
   since the screen has no description below its list as the inventory will (items.md, Categories),
   and how the keyboard reaches Read when the row itself is Take.
-- **PAN106c Scripted locks.** *Needs:* PAN71. A locked container opens for the key its instance
-  names, checked by a scripted `Lock` in its own module, which `Container` requires by path (PAN71);
-  scripts reach the player's items through host functions (`has_item(actor, key)`). Doors keep their
-  locked state native, since routing reads it (D105), so what moves into script is settled in the
-  chunk: the state, or only the key check.
+- **PAN106c Scripted locks.** A locked container opens for the key its instance names, checked by a
+  scripted `Lock` in its own module, which `Container` requires through an import; scripts reach the
+  player's items through host functions (`has_item(actor, key)`). Doors keep their locked state
+  native, since routing reads it (D105), so what moves into script is settled in the chunk: the
+  state, or only the key check.
 - **PAN198 Lootable bodies.** A body killed in combat (PAN111a) is looted as a chest is, on the
   container screen in its `corpse` style ([goals.md](goals.md), step 7): `Combatant` requires
   `StartingContents` (D121), as `Container` does, so every body has contents, filled from its
@@ -943,10 +944,11 @@ PAN111, Combat arena, in lettered parts: the first test of combat's fun, the big
 ([goals.md](goals.md)), before PAN6 wraps it in a quest: the hero against a few henchmen in the
 playground (`p002-p001`). Basic combat comes first, with no talents, since it is what a player
 starts with and has to be fun alone; then the opportunity mechanism, then the primitives talents are
-built from (PAN170). Numbers and timings are assets that reload while the game runs, their formulas
-waiting on X53 (I81). Placeholder clips are enough to judge the decisions; whether players accept
-enemies waiting as a convention depends on presentation, and is judged here only roughly. Each part
-ends with the author playing the arena. The arena's plan is `plans/combat.py`, made by PAN111b.
+built from (PAN170). Numbers and timings are assets that reload while the game runs; their formulas,
+evaluated per attack from a ruleset asset, come with PAN170's talents. Placeholder clips are enough
+to judge the decisions; whether players accept enemies waiting as a convention depends on
+presentation, and is judged here only roughly. Each part ends with the author playing the arena. The
+arena's plan is `plans/combat.py`, made by PAN111b.
 
 - **PAN111b Tempo.** *Needs:* PAN16h, PAN134e. Each player action hands tempo points to the enemies,
   who act once they have banked enough ([combat.md](combat.md), Tempo). The plain actions are
@@ -1015,12 +1017,14 @@ ends with the author playing the arena. The arena's plan is `plans/combat.py`, m
 
 PAN170, Combat primitives, in lettered parts: the mechanisms talents are built from, each proved by
 one talent asset and by an NPC able to choose it (D151), roughly in the order of what each opens and
-how cheaply it can be tested. Each needs PAN169's opportunity actions, and talents need X53's skill
-assets. A talent's name comes from the author's pool (faery's `design/talents.md`), matched to the
-mechanism, not taken with the mechanic the brainstorm gave it.
+how cheaply it can be tested. Each needs PAN169's opportunity actions. A talent is an asset of its
+own (targeting, cost, cooldown, animation, an effect formula), given straight to an actor to test,
+and renamed and arranged into trees later (X53); statuses ([stats.md](stats.md), Statuses) come with
+the first part that applies one. A talent's name comes from the author's pool (faery's
+`design/talents.md`), matched to the mechanism, not taken with the mechanic the brainstorm gave it.
 
-- **PAN170a Resolve.** *Needs:* PAN169, X53. A pool: a value, the triggers that fill and drain it,
-  and what overflow and empty do. The hero's is Resolve, filled by taking hits, driving the comeback
+- **PAN170a Resolve.** *Needs:* PAN169. A pool: a value, the triggers that fill and drain it, and
+  what overflow and empty do. The hero's is Resolve, filled by taking hits, driving the comeback
   ([combat.md](combat.md), The comeback). Followers' pools are X182.
 - **PAN170b Morale.** *Needs:* PAN170a. The morale of the enemies waiting outside the circle: a
   henchman felled hard, or stared down, makes the rest hesitate or flee.

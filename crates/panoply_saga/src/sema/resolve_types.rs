@@ -30,7 +30,7 @@ pub(crate) fn resolve_types(scope: &Scope, ast: &ASTNode) -> Result<ExprType, Co
             ast.location,
             "arrays without a length",
         )),
-        // TODO(PAN71): types named through an imported module.
+        // TODO(X87): types named through an imported module, once modules declare structs.
         NodeKind::QName(_) => Err(CompilationError::Unsupported(
             ast.location,
             "qualified type names",

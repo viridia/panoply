@@ -26,7 +26,7 @@ fn formula(src: &str) -> Result<ScriptModule, CompilationError> {
 fn module(src: &str) -> Result<ScriptModule, CompilationError> {
     let host = HostState::new();
     let result = catch_unwind(AssertUnwindSafe(|| {
-        future::block_on(compile_module("--str--", src, &host, &NoImports))
+        future::block_on(compile_module("--str--", src, &host, &mut NoImports))
     }));
     result.unwrap_or_else(|_| panic!("compiling the module {src:?} panicked"))
 }
@@ -45,8 +45,6 @@ fn unsupported_features_are_errors() {
         }
     }
     let modules = [
-        "import package::a::b;",
-        "import super::util::{near, flank};",
         "struct S { x: i32 }",
         "let x = 1;",
         "const x = 1;",

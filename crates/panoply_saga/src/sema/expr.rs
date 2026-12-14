@@ -16,6 +16,9 @@ pub(crate) enum ExprKind<'e> {
     ConstBool(bool),
     ConstString(&'e str),
     ScriptFunctionRef(usize),
+    /// A function of a module the module imports: the import's index and the function's index
+    /// in that module.
+    ImportedFunctionRef(usize, usize),
     HostFunctionRef(usize),
     HostMethodRef(&'e Expr<'e>, usize),
     /// A reference to a function parameter.
