@@ -1140,11 +1140,12 @@ never reused.
   ([behavior.md](behavior.md), Format). The steps differ by the work, not only the values (the anvil
   takes two tools, an alembic none and several poses), so a `Workstation` of tool, clip and distance
   that one `UseFixture` read would not have served. A task's use is expanded as the package
-  compiles, so its arguments are checked there and nothing is spawned at run time. A task gives the
-  stand distance for the fixtures it is for as a default, which a use overrides for another shape,
-  and a table is a worktable because a package works at it. Given up: a caller that uses a fixture
-  without knowing what it is for, as *The Sims*' objects advertise their uses (X220). Reversing it
-  means a goal that finds a fixture's routine and spawns it under its user. (PAN134k, PAN134p)
+  compiles, so its arguments are checked there and nothing is spawned at run time. A worker stands
+  on the fixture's marks rather than at a distance from them, which let the stand slide toward a
+  corner, and a table is a worktable because a package works at it. Given up: a caller that uses a
+  fixture without knowing what it is for, as *The Sims*' objects advertise their uses (X220).
+  Reversing it means a goal that finds a fixture's routine and spawns it under its user. (PAN134k,
+  PAN134p)
 - **D132** Polished metal reflects a matcap, not an environment map: `MetalMaterial` replaces the
   ambient light's flat reflection with a painted sphere looked up by the view-space normal, in
   proportion to `metallic`, scaled by the ambient color and occlusion. It costs one texture read on

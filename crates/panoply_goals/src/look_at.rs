@@ -10,9 +10,9 @@ use crate::{
 };
 
 /// Turn in place to face `target`: a point, a fixture, or the nearest of a fixture's marks.
-/// Satisfied while the actor faces it, which is checked before anything else at every evaluation;
-/// failed if its turn ends without facing it. `brisk` turns promptly rather than at ease
-/// (`TurnTo`).
+/// Satisfied while the actor faces it, which is checked before anything else at every evaluation.
+/// A turn that ends short of it, the actor pushed aside meanwhile, is followed by another. `brisk`
+/// turns promptly rather than at ease (`TurnTo`).
 #[derive(Component, Reflect, Debug, Clone, Default)]
 #[reflect(Component, Default)]
 #[require(LookAtState, GoalEval = GoalEval::of::<LookAt>())]
@@ -25,8 +25,6 @@ pub struct LookAt {
 #[derive(Component, Reflect, Debug, Clone, Default)]
 #[reflect(Component, Default)]
 pub struct LookAtState {
-    /// Its `TurnTo` has been asked for.
-    pub started: bool,
     /// It has reported its fixture or its marks missing.
     pub reported: bool,
 }
@@ -66,19 +64,14 @@ impl Goal for LookAt {
             .world
             .get::<TurnTo>(cx.actor)
             .is_some_and(|turn| faces(turn.heading, heading));
-        let Some(mut state) = cx.world.get_mut::<LookAtState>(node) else {
-            return GoalOutcome::Failed;
-        };
-        if !state.started {
-            state.started = true;
+        if turning {
+            GoalOutcome::Waiting
+        } else {
+            // First, or again for a heading moved off while it turned.
             GoalOutcome::Act(BodyAction::TurnTo(TurnTo {
                 heading,
                 brisk: look.brisk,
             }))
-        } else if turning {
-            GoalOutcome::Waiting
-        } else {
-            GoalOutcome::Failed
         }
     }
 }

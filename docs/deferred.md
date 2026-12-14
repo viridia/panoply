@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X222.**
+**Next: X223.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -919,3 +919,8 @@ dropped, not deferred. Numbers are never reused.
   knowing what it is for, as *The Sims*' objects advertise their uses; it needs a goal that finds
   the use and spawns it under its user, given up for now (D131). *Gate:* an actor choosing among
   fixtures by what they offer, not by a label its package names.
+- **X222** Chopping at a board, not a table: `Chop` names a `CuttingBoard`, already a fixture, whose
+  own marks are its `work` mark and one `use` mark on the floor in front of it, so each board placed
+  brings its stand and its turn picks the side. Until then a worker stands at any reachable `use`
+  mark of its table, so every such mark needs a board placed by hand, and cordon posts close the
+  sides that have none. *Gate:* a worktable with a reachable `use` mark its author leaves bare.

@@ -506,31 +506,23 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134p Use a fixture.** `Chop` in `behaviors/playground.saga` (D131) on the lab's
-  `lab.fixture.worker` at `lab.fixture.worktable`, its stage in `plans/actors.py`'s
-  `check_lab_fixture`, with `LookAt` facing a `Mark` already landed. A worker stands at a `stand`
-  mark on the floor and faces the nearest `use` mark, so `Chop` loses its `distance`: a distance let
-  the stand slide toward the table's corner and ends, which no value separates.
-  `WoodenTableLargeWalnut` gets its stands, on the nav mesh beyond the grown collider, and the lab's
-  cordon posts go. D131's sentence on the default distance and behavior.md's `Chop` change with it.
-  Proved on the lab worker: it stands on a stand mark, faces its board, and chops, the facing
-  assertion in `check_lab_fixture` turned back on (off since PAN133: the worker stood 1.06 m from
-  its mark, 0.41 rad off). Once, in the author's try of PAN207, the worker shoved aside while
-  chopping failed its goal for good, where its `Contingent` should have gone back to `Travel`; not
-  reproduced since. Shove it mid-chop a few times with the new stands, and find the step that fails
-  if it does.
-- **PAN134j Ivy's day.** *Needs:* PAN134p. `ivy` works the inn as faery's `ivy` did by day
-  (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
-  (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
-  (`tambry.ivy.sweep`, UseBroom in `behaviors/tambry.saga`) and standing at the counter
-  (`tambry.ivy.counter`) for 10 s, then a 2 s wait. The counter is a Travel to a fixture named by
-  its label, and an `Unequip` first, since sweeping leaves the broom in her hand. Her night is
-  X157's, and her conversation PAN120a's `Converse`, given lines of her own.
+- **PAN134j Ivy's day.** `ivy` works the inn as faery's `ivy` did by day (`behaviors/tambry.tsx`,
+  R99): a looping Sequence of a no-repeat Random among the cook pot (`tambry.inn.cookpot`), the two
+  cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping (`tambry.ivy.sweep`, UseBroom in
+  `behaviors/tambry.saga`) and standing at the counter (`tambry.ivy.counter`) for 10 s, then a 2 s
+  wait. The counter is a Travel to a fixture named by its label, and an `Unequip` first, since
+  sweeping leaves the broom in her hand. Her night is X157's, and her conversation PAN120a's
+  `Converse`, given lines of her own.
   - The boards are `Chop`'s (D131), copied from `behaviors/playground.saga` until PAN71 moves it to
-    `work.saga`. The cook pot is a new `Stir`, `Chop` with `StirringSpoon` and `KitchenStir`, whose
-    default distance is measured at the pot as `plans/actors.py`'s fixture stage measures the
-    table's; `ShortReach`'s 0.4 stays the lab's failure case. The spoon's reach is I147's.
-- **PAN134q Poul's day.** *Needs:* PAN134p. `poul` works the Ryba smithy as faery's did by day
+    `work.saga`. The cook pot is a new `Stir`, `Chop` with `StirringSpoon` and `KitchenStir`,
+    standing on the pot's `use` marks and facing its `work` mark; `ShortReach`'s 0.4 stays the lab's
+    failure case. The spoon's reach is I147's.
+  - The stand at the pot is set with the pose, so the spoon's circle meets the pot's opening: the
+    `use` ring is at contact (0.6 m), and the collider may shrink, the pot low enough that the arms,
+    not the feet, come near it. The nav cut-out of a round collider is faery's octagon, up to 7 cm
+    beyond the circle between the axes, so four of the six stands are about 4 cm off; a finer
+    polygon in `panoply_nav`'s `clipping.rs` if that shows.
+- **PAN134q Poul's day.** `poul` works the Ryba smithy as faery's did by day
   (`behaviors/tambry.tsx`, `UseForge` and `UseAnvil` in `work.ts`): a looping Sequence of a
   no-repeat Random between the forge (`tambry.bsmith.forge`, a wall, `WorkForge`, tongs) and the
   anvil (`tambry.bsmith.anvil`, `WorkAnvil`, hammer and tongs), then a 2 s wait. PAN138 later
@@ -580,13 +572,13 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   - Proved on the lab's path actor: its head follows the player walking slowly round it, the body
     turning only past the threshold; checked by eye in a plan screenshot, the head's angle against
     the player's by the plan.
-- **PAN138a Choose.** *Needs:* PAN134p. PAN171's mechanism, proved without combat: `Choose`, a
-  composite picking one child by its `utility`, a node field and a reactive formula as `when` is, at
-  random among the children within a margin of the best, the roll native and seeded; the chosen
-  child is state on the node, which other actors' formulas read. A station scores higher the nearer
-  it is, and near nothing while someone else works it. Proved on a lab stage of contention alone:
-  two stations and three workers, so one always waits, never two at one station, and a rerun with
-  the same seed picks the same.
+- **PAN138a Choose.** PAN171's mechanism, proved without combat: `Choose`, a composite picking one
+  child by its `utility`, a node field and a reactive formula as `when` is, at random among the
+  children within a margin of the best, the roll native and seeded; the chosen child is state on the
+  node, which other actors' formulas read. A station scores higher the nearer it is, and near
+  nothing while someone else works it. Proved on a lab stage of contention alone: two stations and
+  three workers, so one always waits, never two at one station, and a rerun with the same seed picks
+  the same.
 - **PAN138b Workstation state and tools.** *Needs:* PAN138a. The time since a station was worked is
   state on the station, an aspect of the fixture's, which the work's task sets as it ends: the first
   goal that writes state (R52's mutate state), as an effect field, and a score's second term, the

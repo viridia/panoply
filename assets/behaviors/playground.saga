@@ -97,12 +97,11 @@ aspect Smith for Actor {
     }
 }
 
-// Chops at the nearer `use` mark of `fixture`, a table with a board there, from `distance`, the
-// stand at contact with a worktable's collider. Here until modules import tasks (PAN71); then
-// `work.saga`.
-task Chop(fixture: String, distance: f32 = 0.07) {
+// Stands on the nearest `use` mark of `fixture`, a worktable, and chops facing its nearest `work`
+// mark, the board. Here until modules import tasks (PAN71); then `work.saga`.
+task Chop(fixture: String) {
     Contingent [
-        Travel { to: Mark(fixture, "use"), distance: distance },
+        Travel { to: Mark(fixture, "use") },
         LookAt { target: Mark(fixture, "work") },
         Equip { item: "exemplars/weapons.exem.json#KitchenKnife" },
         Pose { clip: "KitchenWork", hold: 4 },
@@ -121,12 +120,12 @@ aspect Worker for Actor {
     }
 }
 
-// The goal lab's cook, `lab.fixture.cook`: asked to stir `lab.fixture.cookpot` from nearer than
-// its collider lets anyone stand, fails, and stands idle.
+// The goal lab's cook, `lab.fixture.cook`: asked to stir `lab.fixture.cookpot` from within 0.4 m
+// of its `work` mark, nearer than its collider lets anyone stand, fails, and stands idle.
 aspect ShortReach for Actor {
     goals {
         Contingent [
-            Travel { to: Mark("lab.fixture.cookpot", "use"), distance: 0.4 },
+            Travel { to: Mark("lab.fixture.cookpot", "work"), distance: 0.4 },
             Pose { clip: "Labor", hold: 4 },
         ],
     }

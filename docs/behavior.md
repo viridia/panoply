@@ -81,7 +81,7 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `Travel { to, pace, distance }` | Goes to within `distance` (0 without one) of `to` at a `Pace` (R17), by a `RouteTo`. A `Point` is gone to as it is. For a fixture or its marks, which no one stands on, it chooses once where to stand: the end of the shortest route that comes within `distance` of the fixture or of one of the marks, the walkable place nearest it. A mark within a metre of its fixture's base, as a table top's, is taken at the fixture's floor; a higher one, as a stair's top, at its own height. Satisfied on arrival, checked first at every evaluation: within 0.25 m of a point beyond `distance`, or 0.1 m of a place to stand, across the ground, height counting for nothing within a metre and for 5 m more beyond it, faery's floor test; then until pushed 0.5 m beyond `distance` (D153). Fails if no route comes near enough, or the route gives up blocked. Waits while the fixture, its marks or the mesh are missing. |
 | `Wander { area, pace }` | Goes to a random point within `area`, a `MarkerArea` fixture in the actor's precinct by its label, at a `Pace`, by a `RouteTo`. The point is sampled uniformly in the shape at the fixture's height and put on the navigation mesh beneath it, on the polygon nearest in height. A point off the mesh, or whose route does not reach it or gives up blocked, is put aside and another sampled, as a `Random` picks again; the fifth fails it. Satisfied on arrival, as `Travel`. Waits while the area is missing or its mesh unbuilt. |
 | `Patrol { path, pace }` | Goes round the points of `path`, a `MarkerPath` fixture in the actor's precinct by its label, in order, at a `Pace`, a `RouteTo` per leg, rounding the corners (D147). Satisfied at the last point; fails if a route to one fails. Reset, it starts at the end of the leg nearest the actor, across the ground, or at that leg's start if the actor is short of it, as one coming from off the path; at the last point already, at the first. Waits while the path is missing. |
-| `LookAt { target, brisk }` | Turns in place to face `target`, a `Point`, a fixture by `Scenery`, or the nearest of its marks by `Mark`, through `TurnTo`, at ease, or promptly if `brisk`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; fails if the turn ends without it. |
+| `LookAt { target, brisk }` | Turns in place to face `target`, a `Point`, a fixture by `Scenery`, or the nearest of its marks by `Mark`, through `TurnTo`, at ease, or promptly if `brisk`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; turns again if pushed aside while it turns. |
 | `FaceToward { target, brisk }` | Turns in place to face `target`, an entity, a formula (`player`), through `TurnTo`, at ease, as to glance at someone passing, or promptly if `brisk`, as to one who speaks to the actor. Satisfied once the actor faces it within 0.05 rad, and from then on until the target is 0.3 rad off, checked first at every evaluation, so a `Contingent` goes back to it once the target has moved and not for every step. A turn that ends short of a target that moved meanwhile is followed by another. Fails only with no target. |
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
 | `Equip { item }` | Takes up `item`, an item exemplar's path, on the bone its `EquipSlot` names, unless the actor holds it, putting away what that hand held. It stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away. Satisfied once it has run, until it is reset, whatever the actor holds since. |
@@ -124,13 +124,13 @@ task UseBroom(area: SceneryLabel) {
     ]
 }
 
-// Chops at the nearer `use` mark of `fixture`, a table with a board there. Turned away, as to
-// talk, she faces the mark again, takes up the knife if she put it away, and starts again. The
-// knife is not carried off.
-task Chop(fixture: SceneryLabel, distance: f32 = 0.77) {
+// Stands on the nearest `use` mark of `fixture`, a worktable, and chops facing its nearest `work`
+// mark, the board. Turned away, as to talk, she faces the board again, takes up the knife if she
+// put it away, and starts again. The knife is not carried off.
+task Chop(fixture: SceneryLabel) {
     Contingent [
-        Travel { to: Mark(fixture, "use"), distance: distance },
-        LookAt { target: Mark(fixture, "use") },
+        Travel { to: Mark(fixture, "use") },
+        LookAt { target: Mark(fixture, "work") },
         Equip { item: "exemplars/weapons.exem.json#KitchenKnife" },
         Pose { clip: "KitchenWork", hold: 4 },
         Unequip,
@@ -141,9 +141,8 @@ task Chop(fixture: SceneryLabel, distance: f32 = 0.77) {
 A task per kind of work, as in faery: `Stir` at a cook pot, with the spoon and `KitchenStir`;
 `Forge` and `Anvil`, which keep their tools in hand. The steps differ by the work, not only the
 values: the anvil takes two tools, and an alembic none and several poses. A fixture gives only its
-marks, so a table is a worktable because a package works at it. `distance` is where a worker stands
-at contact with the fixture's collider (D154), the default for the fixtures the task is for, and a
-call names another for a fixture of another shape.
+marks, so a table is a worktable because a package works at it. A worktable's `use` marks are where
+a worker stands, on the floor beyond its collider, and its `work` marks what it faces.
 
 Talking with the player, which every speaking character's package uses as
 `Converse { when: self.talk.asked, priority: Social }`, its lines from the actor's `Dialogues`

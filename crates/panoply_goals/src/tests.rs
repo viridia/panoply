@@ -982,6 +982,35 @@ fn look_at_turns_to_its_target() {
 }
 
 #[test]
+fn look_at_pushed_while_it_turns_turns_again() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    let near = Vec3::new(0.7, 0.0, 0.0);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Sequence
+            Subgoals [ LookAt { target: {GoalTarget::Point(near)} } -- Pose { clip: "Wave" } ]
+        },
+    );
+    assert_eq!(turning(&app, actor), Some(heading_toward(Vec3::ZERO, near)));
+    // Pushed aside before its turn ends, as a worker at a table is, and the turn then ending.
+    let pushed = Vec3::new(0.0, 0.0, 0.2);
+    let old = heading_toward(Vec3::ZERO, near);
+    app.world_mut()
+        .entity_mut(actor)
+        .insert(ActorMotion::standing_at(pushed, old));
+    end_turn(&mut app, actor);
+    assert_eq!(turning(&app, actor), Some(heading_toward(pushed, near)));
+    app.world_mut()
+        .entity_mut(actor)
+        .insert(ActorMotion::standing_at(pushed, heading_toward(pushed, near)));
+    end_turn(&mut app, actor);
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
 fn look_at_already_facing_is_satisfied() {
     let (mut app, actor) = world_with_actor(GameMode::Play);
     // Facing 0 looks along +z.
