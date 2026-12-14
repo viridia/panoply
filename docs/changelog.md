@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN207** The editor draws a selected fixture's marks, or a shown exemplar's, each named beside.
 - **PAN133** The editor's Show menu shows each labelled wall and fixture's label above it.
 - **PAN78e** Books, scrolls and parchments open from the inventory, paged, turned by arrows or keys.
 - **PAN78b** Books are Markdown in `assets/documents/`, chapters labeled, checked by `cargo test`.

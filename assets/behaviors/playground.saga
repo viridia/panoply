@@ -100,10 +100,10 @@ aspect Smith for Actor {
 // Chops at the nearer `use` mark of `fixture`, a table with a board there, from `distance`, the
 // stand at contact with a worktable's collider. Here until modules import tasks (PAN71); then
 // `work.saga`.
-task Chop(fixture: String, distance: f32 = 0.77) {
+task Chop(fixture: String, distance: f32 = 0.07) {
     Contingent [
         Travel { to: Mark(fixture, "use"), distance: distance },
-        LookAt { target: Mark(fixture, "use") },
+        LookAt { target: Mark(fixture, "work") },
         Equip { item: "exemplars/weapons.exem.json#KitchenKnife" },
         Pose { clip: "KitchenWork", hold: 4 },
         Unequip,

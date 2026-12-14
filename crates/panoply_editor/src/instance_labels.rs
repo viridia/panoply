@@ -77,23 +77,28 @@ fn show_instance_labels(
             Name::new(format!("ShownLabel:{text}")),
             ShownLabel(text.clone()),
             WorldAnchor::over(target, LABEL_HEIGHT),
-            Text::new(text.to_string()),
-            TextFont {
-                font: FontSource::Handle(
-                    asset_server.load("fonts/Rubik/Rubik-VariableFont_wght.ttf"),
-                ),
-                font_size: FontSize::Px(LABEL_FONT_SIZE),
-                ..default()
-            },
-            TextColor(LABEL_COLOR),
-            BackgroundColor(Color::BLACK.with_alpha(0.5)),
-            Node {
-                padding: UiRect::axes(Val::Px(4.), Val::Px(1.)),
-                border_radius: BorderRadius::all(Val::Px(3.)),
-                ..default()
-            },
-            GlobalZIndex(LABEL_Z),
-            DespawnOnExit(EditorMode::Scenery),
+            view_label(text, LABEL_COLOR, &asset_server),
         ));
     }
+}
+
+/// A label in the view, of scenery mode: `text` in `color` on a dark tag, under the editor's panel.
+pub(crate) fn view_label(text: &str, color: Color, asset_server: &AssetServer) -> impl Bundle {
+    (
+        Text::new(text),
+        TextFont {
+            font: FontSource::Handle(asset_server.load("fonts/Rubik/Rubik-VariableFont_wght.ttf")),
+            font_size: FontSize::Px(LABEL_FONT_SIZE),
+            ..default()
+        },
+        TextColor(color),
+        BackgroundColor(Color::BLACK.with_alpha(0.5)),
+        Node {
+            padding: UiRect::axes(Val::Px(4.), Val::Px(1.)),
+            border_radius: BorderRadius::all(Val::Px(3.)),
+            ..default()
+        },
+        GlobalZIndex(LABEL_Z),
+        DespawnOnExit(EditorMode::Scenery),
+    )
 }

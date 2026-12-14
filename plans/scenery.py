@@ -31,6 +31,8 @@
   quitting. The precinct is restored afterwards.
 - Labels: the Show menu's Instance labels then shows the path's label above it, checked by eye in
   `instance_labels.png`: the label sits just above the path's pin.
+- Marks: the lab's worktable, selected, shows its marks, each named to its right, checked by eye
+  in `instance_marks.png`.
 
 Settings start empty, so the panel starts hidden.
 """
@@ -99,6 +101,8 @@ MARKER_OVERLAY = "panoply_editor::marker_overlays::MarkerOverlay"
 # The playground's test path, `playground.path.test`, a marker in its precinct (0, 0).
 PATH_TEST = [6.25, 0.0, 4.3]
 PATH_PRECINCT = "scenery/precincts/playground/p000-p000.msgpack"
+# The lab's worktable, `lab.fixture.worktable`, with four `use` marks, in precinct (0, 3).
+WORKTABLE = [35.52, 0.0, 225.94]
 
 
 def run(driver):
@@ -122,6 +126,8 @@ def run(driver):
     markers(driver)
     driver.caption("paths")
     paths(driver)
+    driver.caption("marks")
+    marks(driver)
     # Returning to a tool keeps its choice, highlighted (seen in the screenshot: `Selected` is not
     # reflected, so the plan cannot read it).
     driver.click("PlaceWall")
@@ -789,3 +795,22 @@ def paths(driver):
         save(driver)
     finally:
         restore(precinct, original)
+
+
+def marks(driver):
+    """Selection mode, at the lab's worktable: selected in the list, its marks are drawn, each
+    named to its right. Checked by eye in `instance_marks.png`: a sphere at each mark, its name
+    just right of it."""
+    driver.goto(WORKTABLE, 6.0, azimuth=0.0)
+    window, scale, middle, _ = view_points(driver)
+    name = "lab.fixture.worktable"
+    # A click in the view selects its precinct, whose instances the list shows.
+    move_pointer(driver, window, scale, middle)
+    button(driver, window, "Pressed")
+    button(driver, window, "Released")
+    driver.present(f"Exemplars/{name}", timeout=WAIT)
+    driver.click(f"Exemplars/{name}")
+    driver.expect("InstanceLabel", TEXT, name)
+    for index in range(4):
+        driver.expect(f"ShownMark:use:{index}", VISIBILITY, "Inherited", timeout=WAIT)
+    driver.screenshot("instance_marks")

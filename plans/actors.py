@@ -1645,7 +1645,9 @@ def check_lab_fixture(driver):
 
     with driver.sped_up("the worker to the worktable"):
         driver.wait(chopping, "the worker to chop at the worktable", {"seconds": 30})
-    driver.present(f"{LAB_WORKER}/weapon.R/WieldedModel", timeout={"frames": 0})
+    # The knife's model spawns once its file loads, which on its first use can be a few frames
+    # after the clip starts: within the clip's hold.
+    driver.present(f"{LAB_WORKER}/weapon.R/WieldedModel", timeout={"seconds": 2})
     worker = component(driver, LAB_WORKER, MOTION)
     at = worker["position"]
     mark = min(LAB_WORKTABLE_MARKS, key=lambda mark: flat_distance(at, mark))

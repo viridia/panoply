@@ -10,7 +10,7 @@ deferral. Uncompiled code kept as reference until a chunk replaces it is marked
 `REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
 changelog.
 
-**Next: PAN208.**
+**Next: PAN209.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -506,13 +506,8 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN207 Marks in the view.** The editor draws the selected instance's `SceneryMarks` as gizmos,
-  each mark a small marker with its name on PAN133's anchored labels, so a fixture's marks can be
-  placed and the props that go with them (a board at a `use` mark) set by eye. X112's header eye and
-  X101's dragging stay deferred unless placing by numbers with the marks in view proves too slow.
-  Proved on the lab's worktable, its marks checked by eye in a `plans/scenery.py` screenshot.
-- **PAN134p Use a fixture.** *Needs:* PAN207. `Chop` in `behaviors/playground.saga` (D131) on the
-  lab's `lab.fixture.worker` at `lab.fixture.worktable`, its stage in `plans/actors.py`'s
+- **PAN134p Use a fixture.** `Chop` in `behaviors/playground.saga` (D131) on the lab's
+  `lab.fixture.worker` at `lab.fixture.worktable`, its stage in `plans/actors.py`'s
   `check_lab_fixture`, with `LookAt` facing a `Mark` already landed. A worker stands at a `stand`
   mark on the floor and faces the nearest `use` mark, so `Chop` loses its `distance`: a distance let
   the stand slide toward the table's corner and ends, which no value separates.
@@ -520,7 +515,10 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   cordon posts go. D131's sentence on the default distance and behavior.md's `Chop` change with it.
   Proved on the lab worker: it stands on a stand mark, faces its board, and chops, the facing
   assertion in `check_lab_fixture` turned back on (off since PAN133: the worker stood 1.06 m from
-  its mark, 0.41 rad off).
+  its mark, 0.41 rad off). Once, in the author's try of PAN207, the worker shoved aside while
+  chopping failed its goal for good, where its `Contingent` should have gone back to `Travel`; not
+  reproduced since. Shove it mid-chop a few times with the new stands, and find the step that fails
+  if it does.
 - **PAN134j Ivy's day.** *Needs:* PAN134p. `ivy` works the inn as faery's `ivy` did by day
   (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
   (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
@@ -793,6 +791,10 @@ D111.
 
 ## SAGA
 
+- **PAN208 Field shorthand** in goal nodes' fields, as Rust's: `Wander { area }` for
+  `Wander { area: area }` (`behaviors/tambry.saga`), a bare name in `goal_field` (`parser.rs`) read
+  as the variable it names, and the scripts' own `x: x` rewritten. behavior.md's Format says so.
+  Proved by a compiler test, a field given by shorthand compiling as its long form does.
 - **PAN71 Imports**, modeled on WESL's ([saga.md](saga.md), Modules), of a `.saga` module's `pub`
   functions, and `#[require]` of another module's aspect, by its path. Its constants wait on X91,
   its structs on X87, and imported exemplars on X118. `ModuleResolver`, implemented on Bevy's

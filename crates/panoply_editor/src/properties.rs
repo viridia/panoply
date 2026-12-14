@@ -70,6 +70,8 @@ use bevy::{
     reflect::{
         attributes::CustomAttributes,
         enums::{DynamicEnum, DynamicVariant, Enum, VariantInfo, VariantType},
+        list::DynamicList,
+        map::DynamicMap,
         std_traits::ReflectDefault,
         structs::DynamicStruct,
         tuple::DynamicTuple,
@@ -1312,8 +1314,8 @@ impl Rows<'_> {
     }
 
     /// A boxed plus for `value`, at `path`: if it is a list, named `add_item`, adding an item at
-    /// its end, its type's default; if a map with string keys, named `add_entry`, adding an entry
-    /// with an empty key and its value type's default, unless it has one with an empty key
+    /// its end, a [`new_value`] of its type; if a map with string keys, named `add_entry`, adding
+    /// an entry with an empty key and a new value of its value type, unless it has one with an empty key
     /// already, whose key is still to be typed. Nothing for any other value.
     fn add_button(
         &mut self,
@@ -1331,11 +1333,7 @@ impl Rows<'_> {
         if !icon_button(ui, name, ADD_ICON, px(18), tokens::TEXT_MAIN) {
             return;
         }
-        let Some(new) = self
-            .registry
-            .get_type_data::<ReflectDefault>(value_type.id())
-            .map(|default| default.default().into_partial_reflect())
-        else {
+        let Some(new) = new_value(self.registry, value_type.id()) else {
             error!("Cannot make a {}", value_type.path());
             return;
         };
@@ -1477,14 +1475,8 @@ impl Rows<'_> {
         }
         if let Some(key) = added {
             let value_type = info.value_ty();
-            match self
-                .registry
-                .get_type_data::<ReflectDefault>(value_type.id())
-            {
-                Some(default) => {
-                    let new = default.default().into_partial_reflect();
-                    self.edits.add_entry(self.root, path.clone(), key, new);
-                }
+            match new_value(self.registry, value_type.id()) {
+                Some(new) => self.edits.add_entry(self.root, path.clone(), key, new),
                 None => error!("Cannot make a {}", value_type.path()),
             }
         }
@@ -1731,6 +1723,33 @@ fn through_newtypes(
         }
         _ => (value, path),
     }
+}
+
+/// A new value of the type `type_id`, for a list's item or a map's entry: its default, or, for a
+/// list or map type with none (Bevy gives `Vec` and the maps no `ReflectDefault`), an empty one.
+/// A real value of the type, built through `registry`.
+fn new_value(registry: &TypeRegistry, type_id: std::any::TypeId) -> Option<Box<dyn PartialReflect>> {
+    if let Some(default) = registry.get_type_data::<ReflectDefault>(type_id) {
+        return Some(default.default().into_partial_reflect());
+    }
+    let info = registry.get_type_info(type_id)?;
+    let empty: Box<dyn PartialReflect> = match info {
+        TypeInfo::List(_) => {
+            let mut list = DynamicList::default();
+            list.set_represented_type(Some(info));
+            Box::new(list)
+        }
+        TypeInfo::Map(_) => {
+            let mut map = DynamicMap::default();
+            map.set_represented_type(Some(info));
+            Box::new(map)
+        }
+        _ => return None,
+    };
+    let value = registry
+        .get_type_data::<ReflectFromReflect>(type_id)?
+        .from_reflect(empty.as_ref())?;
+    Some(value.into_partial_reflect())
 }
 
 /// The value of `current`'s enum type as its variant `name`: its fields carried over from
@@ -2941,7 +2960,25 @@ fn color_input(ui: &mut Imm<CapsPanel>, color: &mut Color) {
 
 #[cfg(test)]
 mod tests {
-    use super::{caption_width, file_edit, shown_f32, FileEdit, CAPTION_WIDTH, INDENT};
+    use std::{any::TypeId, collections::BTreeMap};
+
+    use bevy::{math::Vec3, reflect::TypeRegistry};
+
+    use super::{caption_width, file_edit, new_value, shown_f32, FileEdit, CAPTION_WIDTH, INDENT};
+
+    #[test]
+    fn a_list_or_map_with_no_default_is_new_and_empty() {
+        let mut registry = TypeRegistry::default();
+        registry.register::<Vec<Vec3>>();
+        registry.register::<BTreeMap<String, f32>>();
+        let list = new_value(&registry, TypeId::of::<Vec<Vec3>>()).expect("a new list");
+        assert_eq!(list.try_downcast_ref::<Vec<Vec3>>(), Some(&Vec::new()));
+        let map = new_value(&registry, TypeId::of::<BTreeMap<String, f32>>()).expect("a new map");
+        assert_eq!(
+            map.try_downcast_ref::<BTreeMap<String, f32>>(),
+            Some(&BTreeMap::new())
+        );
+    }
 
     #[test]
     fn an_asset_files_cross_clears_it_and_removes_an_optional_one() {

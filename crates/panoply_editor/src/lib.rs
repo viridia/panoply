@@ -35,6 +35,7 @@ pub mod instance_gizmo;
 pub mod instance_index;
 pub mod instance_labels;
 pub mod instance_list;
+pub mod instance_marks;
 pub mod instance_selection;
 pub mod json;
 pub mod map_size;
@@ -119,6 +120,7 @@ impl PluginGroup for EditorPlugins {
             .add(instance_index::InstanceIndexPlugin)
             .add(instance_list::InstanceListPlugin)
             .add(instance_labels::InstanceLabelsPlugin)
+            .add(instance_marks::InstanceMarksPlugin)
             .add(terrain_cursor::TerrainCursorPlugin)
             .add(saved_view::SavedViewPlugin)
             .add(text_commit::TextCommitPlugin)
