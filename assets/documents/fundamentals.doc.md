@@ -22,7 +22,7 @@ From the elements, we rise again, to two questions that reach beyond them. The f
 
 Last of all come the applications, of which this volume treats methods such as *enchantment*: the binding of immaterial pattern to material substance, which is as close as the working mage comes to building something that endures.
 
-Let the reader expect no mysteries to be reveal and no secrets dispensed. What follows is a manual of *explanation*, and it is written in the conviction that the truth of these arts, once it is plainly laid out, is more to be wondered at then any tale of them. The reality is much more mundane... and yet far more interesting.
+Let the reader expect no mysteries to be revealed and no secrets dispensed. What follows is a manual of *explanation*, and it is written in the conviction that the truth of these arts, once it is plainly laid out, is more to be wondered at them any tale of them. The reality is much more mundane... and yet far more interesting.
 
 ## Book 2: Magick and Geography {#Geography}
 

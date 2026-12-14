@@ -53,7 +53,7 @@ Here I must needs address certain Objections which may be raised against this st
 
 First, that it seems to diminish the dignity of Thaumaturgical Arts, by suggesting that similar effects may be produced by grosser means.
 
-To this I answer, that Natural Operations, being ordained by Divine Providence, can in no way diminish the nobility of those Arts which proceed from Talent. Rather, they show forth the wonderful variety of means by which the Creator hath provided for our needs.
+To this I answer, that Natural Operations, being ordained by Divine Providence, can in no way diminish the nobility of those Arts which proceed from Talent. Rather, they show forth the wonderful variety of means by which Providence hath provided for our needs.
 
 Secondly, that these Natural Operations are too slow & laborious to be of practical use.
 

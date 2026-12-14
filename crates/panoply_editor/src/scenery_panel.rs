@@ -157,7 +157,7 @@ fn show_cut(cut: Res<SceneryCut>, mut buttons: Query<&mut ButtonVariant, With<Cu
 
 /// Whether `tool` has options above its exemplars.
 fn has_options(tool: SceneryTool) -> bool {
-    // TODO(PAN95): the floor tool's shapes.
+    // TODO(PAN95a): the floor tool's shapes.
     tool == SceneryTool::PlaceWall
 }
 

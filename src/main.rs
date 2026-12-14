@@ -8,7 +8,7 @@ use panoply_exemplar::ExemplarPlugin;
 use std::f32::consts::PI;
 use window_settings::WindowSettingsPlugin;
 
-// REFERENCE(PAN95): uncompiled, deleted as the rewrites replace it.
+// REFERENCE(PAN95b): uncompiled, deleted as the rewrites replace it.
 // #[cfg(feature = "editor")]
 // mod editor;
 
@@ -35,7 +35,7 @@ use panoply_render::PanoplyRenderPlugin;
 use panoply_scenery::PanoplySceneryPlugin;
 use panoply_terrain::PanoplyTerrainPlugin;
 
-// REFERENCE(PAN95)
+// REFERENCE(PAN95b)
 // #[derive(Resource)]
 // struct EditorImages {
 //     world: Handle<Image>,

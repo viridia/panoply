@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X219.**
+**Next: X220.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -910,3 +910,7 @@ dropped, not deferred. Numbers are never reused.
   stack of one. The keeper, the remark, the dialogue, what counts and how many are each use's own.
   *Gate:* the academy's librarian, and remarks a place sets off (PAN120's dialogue and an area the
   player enters).
+- **X219** Long signs: a sign or plaque too long for its face pages, as a scroll does, its arrows
+  above and below. The carved letters are copies of the text, each with a shadow, which a page's
+  fragments do not carry (D182): either the fragments carry `TextShadow`, or each copy is a
+  `PagedText` of its own. *Gate:* the first sign whose text does not fit its face.

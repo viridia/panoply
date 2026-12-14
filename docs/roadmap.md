@@ -82,13 +82,16 @@ A chunk that adds a mode or a tool starts from faery's design for it ([faery.md]
 its tool survey and screenshots), each chunk naming its faery source; then from what Blender does,
 scoped down. Scenery mode's overlays (faery's grid, floor cutaway, colliders, marks and portals) are
 `panoply_overlays` shapes in `mode_overlays.rs`. `src/editor`, written for the Quill editor, is
-reference (`REFERENCE(PAN95)`): each chunk that replaces a part of it deletes that part.
+reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes that part.
 
-- **PAN95 Place floors**, on PAN94's saving and PAN74a's floor entries: floors drawn on the current
-  tier, with the floor tool's shapes (`TODO(PAN95)` in `scenery_panel.rs`). With the floor tool's
-  options, each tool's panel becomes its own: its `construct` emits its options row and its list, as
-  faery's modes were each a component, and `show_tool_options`, which shows the wall toolbar and
-  moves the list's grid row from outside, goes.
+- **PAN95a Place floors**, on PAN94's saving and PAN74a's floor entries: floors drawn on the current
+  tier, with the floor tool's modes that are boolean operations on its polygons, faery's
+  `DrawFloorTool` and `StampFloorTool` with its shapes (`TODO(PAN95a)` in `scenery_panel.rs`). With
+  the floor tool's options, each tool's panel becomes its own: its `construct` emits its options row
+  and its list, as faery's modes were each a component, and `show_tool_options`, which shows the
+  wall toolbar and moves the list's grid row from outside, goes.
+- **PAN95b Floor vertices.** *Needs:* PAN95a. The floor tool's one mode that is not a boolean
+  operation, faery's `EditFloorTool`: a floor's vertices dragged.
 - **PAN98 Paint terrain effects**, on PAN94's saving and PAN74b's entries: the terrain effect tool
   (`SceneryTool::DrawTerrainFx`) painting effects into the precinct.
 - **PAN77 Scenery rect selection.** The RectSelect tool, whose button does nothing yet: drag out a
@@ -235,26 +238,29 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
 
 ## Interaction
 
-- **PAN125 Presence, idle and derived fields.** D123's two native aspects, each embedding a formula,
-  and their first source of logic longer than a line: `Presence { when }`, read by the native
-  present component (D105) in place of the conditions D106 combined, and `Idle { clip }`, naming a
-  clip from `ClipNames` that standing plays in place of D48's chain, which stays the fallback.
-  Proved with an actor whose `Idle` switches clips on a scripted aspect's `derived` field, and one
-  whose `Presence` follows a global, since quests do not exist yet; the latch is PAN6's. Checked in
-  `plans/actors.py`.
-  - A scripted aspect's `derived` field (`derived staggering: bool = hurt > 0.6`) is a formula
-    recomputed as what it reads changes, a cell per attached aspect (PAN105), named bare inside its
-    aspect and read through its accessor, never stored or saved. It writes nothing, so it needs no
-    queue of later passes. PAN79's gates, PAN106b's `open` and X123's exported quest signals are its
-    later customers.
-- **PAN79a Plate and spears.** *Needs:* PAN116. The first mechanism, from faery's `spearTrap2` and
-  `pressurePlate` (`game/src/behaviors/playground.ts`, `game/src/aspects/mechanisms.ts`). The
-  puzzle: the spears are down only while something stands on the plate, so the player must get a
-  follower or a weight onto it to pass.
-  - A native sensor on the `PressurePlate`'s sensor collider, whose config names the collision
-    layers it senses (actors only, as faery's `canSense` sensed), and from whose contacts physics
-    writes `SensorState { active }`. Physics reports and scripts read: nothing calls a script from
-    the physics step, so faery's per-pair `canSense` has no counterpart.
+- **PAN125a Derived fields.** A scripted aspect's `derived` field
+  (`derived staggering: bool = hurt > 0.6`) is a formula recomputed as what it reads changes, a cell
+  per attached aspect (PAN105), named bare inside its aspect and read through its accessor, never
+  stored or saved. It writes nothing, so it needs no queue of later passes. PAN125b's `Idle`,
+  PAN79's gates, PAN106b's `open` and X123's exported quest signals are its customers. Checked by
+  `cargo test`.
+- **PAN125b Presence and idle.** *Needs:* PAN125a. D123's two native aspects, each embedding a
+  formula, and their first source of logic longer than a line: `Presence { when }`, read by the
+  native present component (D105) in place of the conditions D106 combined, and `Idle { clip }`,
+  naming a clip from `ClipNames` that standing plays in place of D48's chain, which stays the
+  fallback. Proved with an actor whose `Idle` switches clips on a scripted aspect's `derived` field,
+  and one whose `Presence` follows a global, since quests do not exist yet; the latch is PAN6's.
+  Checked in `plans/actors.py`.
+- **PAN79a Pressure plate.** *Needs:* PAN116. The first mechanism's sensor, from faery's
+  `pressurePlate` (`game/src/aspects/mechanisms.ts`): a native sensor on the `PressurePlate`'s
+  sensor collider, whose config names the collision layers it senses (actors only, as faery's
+  `canSense` sensed), and from whose contacts physics writes `SensorState { active }`. Physics
+  reports and scripts read: nothing calls a script from the physics step, so faery's per-pair
+  `canSense` has no counterpart. The plate sounds as it is pressed. Proved by the player stepping on
+  and off it. Where it is placed is decided in the chunk.
+- **PAN79b Spears.** *Needs:* PAN79a. The first signal binding, from faery's `spearTrap2`
+  (`game/src/behaviors/playground.ts`). The puzzle: the spears are down only while something stands
+  on PAN79a's plate, so the player must get a follower or a weight onto it to pass.
   - The first signal binding (D122): `SpearTrapControlled` requires a `SignalInput`, bound on the
     instance to the plate's `SensorState.active`, marked `@Signal`, and its `SceneryAnimations` open
     the spears while the input reads true; how a formula reads a binding is decided here, as is
@@ -268,9 +274,8 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
   - Picking the binding comes with it: the plate in the world, then its aspect and output, each
     chosen for the author where only one is offered; the popup chooser stays PAN79's.
   - Proved by the player standing on the plate, since there are no followers yet (X131) and nothing
-    to use as a weight (X140). No relay, and no damage until actors have health (PAN111). Where it
-    is placed is decided in the chunk.
-- **PAN79 Mechanisms.** *Needs:* PAN71, PAN79a, PAN104d. The stock elements puzzles are built from,
+    to use as a weight (X140). No relay, and no damage until actors have health (PAN111).
+- **PAN79 Mechanisms.** *Needs:* PAN71, PAN79b, PAN104d. The stock elements puzzles are built from,
   and how they are wired together, on SAGA's cells and reactions (PAN105) and scripted aspects.
   faery had doors, push and toggle buttons, pressure plates, remotely controlled openables,
   automatic doors, spear traps and fireball traps (whose fixed period, PAN87, becomes scripted: when
@@ -308,7 +313,7 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
   is not loaded, a `StructureRefNode` watching structures load and unload, and global variables or
   lazily loaded scope objects for long-range wiring; global references by realm and coordinates in
   `design/scripting/predicates.md`; animated instances (moving parts) kept apart from static
-  instancing in `engine/src/models/InstancedModels.ts`. The first gate is PAN79a's trap's second
+  instancing in `engine/src/models/InstancedModels.ts`. The first gate is PAN79b's trap's second
   part, which faery never built: once past the spears, the player throws a switch that locks them
   down, so the follower on the plate can rejoin the party; the trap is then open while the plate is
   pressed or the switch is on, logic across three entities. Then PAN6's door opened by a button
@@ -319,15 +324,6 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
   a town the player explores does not fill with doors left open. Out of sight would read better than
   far away, but needs a visibility test from the camera. NPCs closing doors behind them (PAN16j)
   cover only the doors their routes pass.
-
-PAN78, Signs and books, in lettered parts: things to read. The frames are in `assets/modals/books/`
-and the documents in `assets/documents/`. A carried book is `Readable`, and is read from the
-inventory, as a document on scenery is read off a lectern, a notice board or a table.
-
-- **PAN78f Long signs.** A sign or plaque too long for its face pages, as a scroll does, its arrows
-  above and below. The carved letters are copies of the text, each with a shadow, which a page's
-  fragments do not carry (D182): either the fragments carry `TextShadow`, or each copy is a
-  `PagedText` of its own.
 
 ## Editor
 
@@ -408,15 +404,18 @@ set an edit is one of (`EditKind`).
   only stay usable, measured there rather than at `plans/perf.py`'s stops. With it, the view's speed
   (`CAMERA_SPEED`, `src/input.rs`) scales by the camera's distance over the game's, never below it,
   so the map is quick to cross zoomed out and play is unchanged.
-- **PAN188 Overlay variants.** `panoply_overlays` in four variants, triangles, lines, points and
-  billboards, each its own builder, its primitive topology an associated constant; today's
-  `ShapeBuilder` is the triangles one. The lines builder draws Bevy's geometric primitives as
-  wireframes from the gizmos' outlines (`GizmoPrimitive3d`, which `GizmoAsset` also takes), since a
-  `Meshable` mesh's triangle edges would cross each face. Lines and points are a pixel wide on most
-  backends. A line suits a subtle overlay, where a quad that thin would alias, and reads well in a
-  contrasting color, light on dark above all; a stroke with width stays triangles, and a sized dot
-  is a billboard. Terrain's overlays move from retained gizmos to lines, gaining the underlay, and
-  D66 is amended.
+- **PAN188a Line overlays.** `panoply_overlays` in variants, each its own builder, its primitive
+  topology an associated constant: today's `ShapeBuilder` is the triangles one, and lines the first
+  new one. The lines builder draws Bevy's geometric primitives as wireframes from the gizmos'
+  outlines (`GizmoPrimitive3d`, which `GizmoAsset` also takes), since a `Meshable` mesh's triangle
+  edges would cross each face. Lines are a pixel wide on most backends. A line suits a subtle
+  overlay, where a quad that thin would alias, and reads well in a contrasting color, light on dark
+  above all; a stroke with width stays triangles. Proved by scenery mode's tile grid, whose
+  centimetre strokes alias today, drawn as lines (`TileGrid` in `mode_overlays.rs`).
+- **PAN188b Terrain overlays as lines.** *Needs:* PAN188a. Terrain's overlays move from retained
+  gizmos to PAN188a's lines, gaining the underlay, and D66 is amended.
+- **PAN188c Points and billboards.** *Needs:* PAN188a. The last two variants: points, a pixel wide
+  as lines are, and billboards, for a sized dot.
 - **PAN193 Unused slot keys.** The property panel shows a map whose type gives its keys
   (`PropertyMapKeys`) as a row per given key only, so `Colors` and `Features` keys naming no slot of
   the actor's skin go unseen. Changing an exemplar's prototype to one with another skin keeps the
@@ -863,7 +862,7 @@ their design.
   Inventories) becomes `StartingContents` on the instances Panoply has of them, so the playground's
   chests and Holm's townsfolk hold their items. Settled in the chunk: whether a script writes them
   into the precincts or the author enters them in the editor's dialog.
-- **PAN106b Lid follows the screen.** *Needs:* PAN125. `Container`'s `open` becomes a `derived`
+- **PAN106b Lid follows the screen.** *Needs:* PAN125a. `Container`'s `open` becomes a `derived`
   field, `showing(self)`, a native memo true while the screen shows this container, so the lid stays
   open as long as the screen does, the screen never writes a script's field, as faery's wrote the
   container's `open` ([faery.md](faery.md), Aspects), and a game saved with the screen up never
@@ -1054,7 +1053,7 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   faery's `start` (`los-data/meta/scenes.json`), converted: Ivy walks to the player and wakes them,
   then hands them to her conversation. faery's other scenes are not cutscenes: `start-dev` and
   `debug` are starting contents (PAN196), and `player-death` waits for death.
-- **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN111, PAN120, PAN125, PAN143, PAN198. The first
+- **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN111, PAN120, PAN125b, PAN143, PAN198. The first
   playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
   [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
   presence (D123), with both latches: an actor appears and disappears only out of view, whether its
