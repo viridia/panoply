@@ -1637,5 +1637,45 @@
       "ActorScale": 0.89
     },
     "extends": "#Proto.HumanMaleTunic"
+  },
+  "MilesGrayson": {
+    "kind": "Actor",
+    "extends": "#Proto.HumanMaleRobe",
+    "aspects": {
+      "Features": {
+        "HairMediumCutLock": true
+      },
+      "Colors": {
+        "Belt": "#423A2D",
+        "Boots": "#1F190F",
+        "Face": "#D1A785",
+        "Hair": "#604636",
+        "Robe": "#575561",
+        "RobeTrim": "#38363E",
+        "RobeTrim2": "#221947"
+      }
+    }
+  },
+  "ZafterHaberstock": {
+    "kind": "Actor",
+    "extends": "#Proto.HumanMaleTunic",
+    "aspects": {
+      "Features": {
+        "FacialHairGoatee": true,
+        "HairLong": true,
+        "HairMediumCutLock": true
+      },
+      "Colors": {
+        "Belt": "#423A2D",
+        "Boots": "#641B49",
+        "Face": "#D1A785",
+        "FacialHair": "#A3813E",
+        "Gauntlets": "#740A0A",
+        "Hair": "#CCA14D",
+        "Legs": "#C72828",
+        "Tunic": "#49284A",
+        "TunicTrim": "#8E28C7"
+      }
+    }
   }
 }

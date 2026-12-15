@@ -119,7 +119,10 @@ Migration scripts below), `artwork/`.
     its own + − ▲ ▼; the terrain plot palette.
   - `scenery-select.png`, `scenery-walls.png`, `scenery-actors.png`: the scenery tools as a grid of
     buttons, the selected tool's palette with a search box, New and Clone; for actors, the selected
-    exemplar's properties below.
+    exemplar's properties below. `faery-new-exemplar.png`: New's dialog, a searchable Extends list
+    starting with "(none)", a target catalog dropdown and the name, with Create Catalog…, Cancel and
+    Create. `faery-clone-exemplar.png`: Clone's, a list of catalogs and the name, starting with the
+    original's and Copy.
   - `catalogs-quests.png`: catalog kinds (quests, dialogues, remarks, books, particles, items, item
     tables, spawn tables, cut scenes), the chosen kind's entries, New, Clone and search.
   - `play.png`: the realm's actors, the selected one's goal tree, then its state.
@@ -174,7 +177,7 @@ Migration scripts below), `artwork/`.
   host functions and host commands are in SAGA.
 - `game/src/systems/`: `GameClock`, `RealmLighting` (see X12), `MusicSystem`, `OceanSounds`,
   `ParticleDamage`, `PlayerDeath`.
-- `design/`: `combat.md`, `dialog.md`, `items.md`, `talents.md`, `game-save.md`, `Scripting.md`,
+- `design/`: `combat.md`, `dialog.md`, `items.md`, `game-save.md`, `Scripting.md`,
   `scripting/predicates.md`, `Particles.md`, `UI.md`, `Bootstrapping.md`, `missing.md`;
   `archive/SAGA.md` (see X7).
 - `TODO.md` at the root (21 KB): the old engine's own open items.

@@ -64,25 +64,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   unnoticed until later, when undoing them would undo the work since. Candidate: the wall tool
   ignores a press within about 300 ms of a scroll. Deleting them in selection mode loses nothing.
   Found by the author (PAN92).
-- **I103** New, Clone and Rename of exemplars (roadmap's PAN28g) cannot work in memory: Bevy gives
-  an asset a path only by loading it, and has no public way to add a label to a loaded catalog
-  (`get_or_create_path_handle` is `pub(crate)`), while precincts, tools and property roots name
-  exemplars by `file#Label`. Loading a label the file lacks reloads the whole catalog, losing its
-  unsaved edits, then fails with `MissingLabel`. Candidates: write each creation or rename through
-  to the file at once, with undo actions that write files; or catalogs that own their exemplars as a
-  map, an exemplar named by catalog and name rather than by a labeled asset, the precinct format
-  unchanged, so creating and renaming are edits like any other. The second also drops the aliases'
-  duplicate assets (`Exemplar::edit`'s `ptr_eq` scan) and the loader's Bevy #10549 workaround, and
-  would cover `EntryCatalog` too, which has the same limit. glTFs keep labels: Panoply only reads
-  them. Read in the locked commit's `bevy_asset`. A third, proposed on the Bevy Discord: an upstream
-  `AssetServer::reserve_path_handle`, giving a path its handle without a load, the asset then
-  inserted under it and kept by the catalog; a later load of the file matches the label to it. As
-  proposed it leaves the handle `NotLoaded`, and `load` requests a load in that state (`info.rs`,
-  `HandleLoadingMode::Request`), which reloads the whole catalog, so the reservation must also
-  record the asset as loaded. Landed as `AssetServer::add_with_path`
-  ([bevy#26696](https://github.com/bevyengine/bevy/pull/26696)), which sends the asset through a
-  loader's path, so it should read as loaded; unchecked at runtime (PAN190). Also: PAN28f and PAN28g
-  are reused ids in the roadmap, both landed (changelog); letters from n on are free.
 - **I104** A marker's pins hide behind walls and floors, though its other overlays show through,
   fainter, as the overlay crate draws them where hidden. The pins are `StandardMaterial` quads,
   depth-tested, while a path's points are handles picked in screen space since PAN102c, so a hidden

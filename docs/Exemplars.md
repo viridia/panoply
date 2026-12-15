@@ -146,7 +146,8 @@ floors, terrain effects, books, quests, dialogues, spawn tables (D90). Both are 
 JSON files mapping labels to what they hold, and named `file#Label`.
 
 - A catalog of exemplars (`wall-tiles.exem.json`) may give an exemplar an `alias` list, other labels
-  that name it.
+  that name it. The editor puts a new exemplar into a loaded catalog under its `file#Label` path
+  (`ExemplarCatalog::add`, through `AssetServer::add_with_path`), as though the file had held it.
 - A catalog of entries holds one kind, its extension naming the kind (`floors.floor.json`), any
   number of files per kind (D91). An entry has no aliases, so a rename rewrites its references. A
   kind is a Rust type implementing `CatalogEntry`, read through reflection onto its default, so a
@@ -187,8 +188,10 @@ edited exemplar or entry is serialized as loaded and as it is now, and only wher
 does the file change, so what neither serialization holds survives: aspect types no plugin
 registers, fields no type has. The file omits defaults, so a field edited back to its default leaves
 it, and writes `extends` relative to itself. A key the file lacks goes after the nearest key before
-it in the type's serialization. An aspect's map with string keys is a `BTreeMap`, and the catalogs
-keep each such map sorted by key, so a save changes only the lines of the keys edited (D85).
+it in the type's serialization. An exemplar the editor put into the catalog (New…, Clone…) is
+written whole after the file's last, and one it took out leaves the file. An aspect's map with
+string keys is a `BTreeMap`, and the catalogs keep each such map sorted by key, so a save changes
+only the lines of the keys edited (D85).
 
 ## Editing workflow
 

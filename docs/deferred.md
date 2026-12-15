@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X224.**
+**Next: X225.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -154,7 +154,7 @@ dropped, not deferred. Numbers are never reused.
   renamed and arranged into trees. Nodes are data: id, name, icon, description, branch, layout
   position, and prerequisites (other nodes, points spent, level; a formula only for the unusual
   one). A node grants a skill or a passive modifier, or sets a named stat or flag that engine
-  systems read at extension points (barter reads a price stat). faery's `design/talents.md` sketches
+  systems read at extension points (barter reads a price stat). [talents.md](talents.md) sketches
   branches and their talents. *Gate:* enough of PAN170's talents to arrange.
 - **X54** Graphics settings for weaker GPUs, such as `Aerdra`'s integrated one (notes.md). A
   `GraphicsSettings` resource deriving `SettingsGroup`, as `WindowSettings` does, is all that saving
@@ -914,3 +914,9 @@ dropped, not deferred. Numbers are never reused.
   braces, `*` imports, names qualified through a package with no import (`package::a::f()`), and
   `public import` to re-export. *Gate:* two imports binding one name, or a package wanting to
   re-export another's.
+- **X224** An exemplar's info dialog, opened by an icon button in its pane's caption (a "Rename"
+  text button would crowd the caption, and no Lucide or Material icon says rename), holding Rename,
+  whose old name joins the `alias` list so precincts naming it still load, and Move to another
+  catalog, which is also how an exemplar reaches a new, empty catalog: New and Clone use the chosen
+  exemplar's. Both are rare, done today by editing the JSON. *Gate:* a rename or move wanted while
+  editing, or a catalog with no exemplars to choose that New should fill.

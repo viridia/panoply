@@ -1005,7 +1005,10 @@ fn look_at_pushed_while_it_turns_turns_again() {
     assert_eq!(turning(&app, actor), Some(heading_toward(pushed, near)));
     app.world_mut()
         .entity_mut(actor)
-        .insert(ActorMotion::standing_at(pushed, heading_toward(pushed, near)));
+        .insert(ActorMotion::standing_at(
+            pushed,
+            heading_toward(pushed, near),
+        ));
     end_turn(&mut app, actor);
     assert_eq!(playing(&app, actor), wave());
 }

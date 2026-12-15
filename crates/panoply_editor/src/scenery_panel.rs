@@ -25,9 +25,11 @@ use bevy_immediate::{
     Imm,
 };
 use panoply_core::Realm;
+use panoply_exemplar::Exemplar;
 use panoply_scenery::precinct::Precinct;
 
 use crate::{
+    exemplar_edit::{new_exemplar_target, open_new_exemplar_dialog, NewExemplar},
     exemplar_list::{has_list, tool_chooser, SceneryChoices},
     instance_list::{instance_chooser, place_of},
     instance_selection::ScenerySelection,
@@ -141,7 +143,7 @@ impl Plugin for SceneryPanelPlugin {
             BevyImmediateAttachPlugin::<CapsUiFeathers, SceneryExemplars>::new(),
             BevyImmediateAttachPlugin::<CapsUiFeathers, WallToolbar>::new(),
         ))
-        .add_systems(Update, (show_tool_options, show_cut));
+        .add_systems(Update, (show_tool_options, show_cut, enable_new_exemplar));
     }
 }
 
@@ -152,6 +154,32 @@ struct CutButton;
 fn show_cut(cut: Res<SceneryCut>, mut buttons: Query<&mut ButtonVariant, With<CutButton>>) {
     for mut variant in &mut buttons {
         variant.set_if_neq(ButtonVariant::selected(cut.0));
+    }
+}
+
+/// New… or Clone…, enabled while the tool has an exemplar chosen.
+#[derive(Component, Default, Clone)]
+struct NewExemplarButton;
+
+fn enable_new_exemplar(
+    settings: Res<EditorModeSettings>,
+    choices: Res<SceneryChoices>,
+    server: Res<AssetServer>,
+    exemplars: Res<Assets<Exemplar>>,
+    buttons: Query<(Entity, Has<InteractionDisabled>), With<NewExemplarButton>>,
+    mut commands: Commands,
+) {
+    let enabled = new_exemplar_target(&settings, &choices, &server, &exemplars).is_some();
+    for (button, disabled) in &buttons {
+        match (enabled, disabled) {
+            (true, true) => {
+                commands.entity(button).remove::<InteractionDisabled>();
+            }
+            (false, false) => {
+                commands.entity(button).insert(InteractionDisabled);
+            }
+            _ => {}
+        }
     }
 }
 
@@ -283,16 +311,25 @@ pub(crate) fn scenery_panel() -> impl Scene {
                 on(|_: On<Activate>, mut tier: ResMut<SceneryTier>| step_tier(&mut tier, -1))
             ]
             --
-            // TODO(PAN28g): New and Clone act on the chosen exemplar.
+            // Enabled while the tool has an exemplar chosen (`enable_new_exemplar`).
+            // TODO(PAN28p): the floor and terrain effect tools' catalog entries.
             @FeathersButton { @caption: bsn! { Text("New…") ThemedText } }
             #New
+            NewExemplarButton
             Node { grid_column: {GridPlacement::start(1)}, grid_row: {GridPlacement::start(4)} }
             InteractionDisabled
+            on(|_: On<Activate>, mut commands: Commands| {
+                commands.run_system_cached_with(open_new_exemplar_dialog, NewExemplar::New);
+            })
             --
             @FeathersButton { @caption: bsn! { Text("Clone…") ThemedText } }
             #Clone
+            NewExemplarButton
             Node { grid_column: {GridPlacement::start(1)}, grid_row: {GridPlacement::start(5)} }
             InteractionDisabled
+            on(|_: On<Activate>, mut commands: Commands| {
+                commands.run_system_cached_with(open_new_exemplar_dialog, NewExemplar::Clone);
+            })
             --
             // The properties of the chosen exemplar, or in selection mode of the selected
             // instance, across both columns in the last row, which takes the rest of the panel's

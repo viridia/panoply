@@ -29,8 +29,8 @@ Paragon and Renegade, punishes mixed play and locks players into one lane early.
   Execute (no sentence without a verdict), Shackle before Liberation. A social skill that is a
   prerequisite also does something in combat, so a fighter who must take it is not paying for
   nothing.
-- faery's `design/talents.md` holds the first brainstorm of names and functions. Skills as assets
-  come with combat, one at a time (PAN170), and their trees are X53.
+- [talents.md](talents.md) holds the brainstorm of names and functions. Skills as assets come with
+  combat, one at a time (PAN170), and their trees are X53.
 
 ### Combat skills
 

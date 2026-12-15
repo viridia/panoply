@@ -2,10 +2,12 @@
 
     bevy-remote-driver plans/scenery.py
 
-- Palette: Scenery mode starts on Floor and chooses the tool; New and Clone wait for a selection.
-  The wall tool has options above its list, the fixture tool none. A tool lists its exemplars,
-  the abstract ones they extend too; the filter narrows the list and its × empties it; returning
-  to a tool keeps its choice.
+- Palette: Scenery mode starts on Floor and chooses the tool; New and Clone wait for a chosen
+  exemplar. The wall tool has options above its list, the fixture tool none. A tool lists its
+  exemplars, the abstract ones they extend too; the filter narrows the list and its × empties it;
+  Clone copies the chosen wall, chosen, and undo takes the copy out, as it does New's wall, which
+  extends the wall chosen in its dialog (`new_dialog.png`, checked by eye);
+  returning to a tool keeps its choice.
 - Walls: a click places a wall and a drag a row, undoably, rebuilding the navigation mesh; the
   wall a release would replace is hidden; `(erase)` erases one; Escape cancels a drag. Save writes
   the precinct (restored afterwards) and a new one (deleted afterwards), whose ground is navigated
@@ -163,9 +165,48 @@ def palette(driver):
     driver.click("Exemplars/CottageWall")
     expect_choice(driver, "wall", "CottageWall")
     driver.screenshot("scenery_panel")
+    new_and_clone(driver)
     # The filter box's × empties it, showing every wall again.
     driver.click("Exemplars/ClearFilter")
     driver.present("Exemplars/BasementWall")
+
+
+def new_and_clone(driver):
+    """With a wall chosen, Clone… puts a copy of it into its catalog, chosen, refusing a name in
+    use; undo takes it out and chooses the wall again. New… once, extending another wall, to show
+    it is wired. Nothing is saved, so the catalog's file is untouched."""
+    for name in ["SceneryPanel/New", "SceneryPanel/Clone"]:
+        expect_disabled(driver, name, False)
+    driver.click("SceneryPanel/Clone")
+    # The box starts with the copy's name, selected, checked by eye in `clone_dialog.png`.
+    driver.present("TextEntryDialog/Entry")
+    driver.frames(2)
+    driver.screenshot("clone_dialog")
+    retype(driver, "TextEntryDialog/Entry", "BasementWall")
+    driver.expect("TextEntryDialog/Hint", TEXT, "Name in use")
+    retype(driver, "TextEntryDialog/Entry", "CottageWallCopy")
+    expect_disabled(driver, "TextEntryDialog/Ok", False)
+    driver.click("TextEntryDialog/Ok")
+    driver.absent("TextEntryDialog")
+    driver.present("Exemplars/CottageWallCopy", timeout=WAIT)
+    expect_choice(driver, "wall", "CottageWallCopy")
+    undo(driver)
+    driver.absent("Exemplars/CottageWallCopy", timeout=WAIT)
+    expect_choice(driver, "wall", "CottageWall")
+
+    # New's dialog asks what the wall extends, then its name, which has the focus.
+    driver.click("SceneryPanel/New")
+    driver.present("TextEntryDialog/Entry")
+    driver.type("PlanWall")
+    driver.click("TextEntryDialog/Filter")
+    driver.type("BasementWall")
+    driver.click("TextEntryDialog/BasementWall")
+    driver.screenshot("new_dialog")
+    driver.click("TextEntryDialog/Ok")
+    expect_choice(driver, "wall", "PlanWall")
+    driver.expect("Properties/extends/pick/name", TEXT, "BasementWall")
+    undo(driver)
+    expect_choice(driver, "wall", "CottageWall")
 
 
 def nav_vertices(driver, precinct=SPOT_PRECINCT_ENTITY):

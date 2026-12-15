@@ -1,5 +1,5 @@
 use bevy::platform::collections::HashMap;
-use bevy::prelude::*;
+use bevy::{asset::AssetPath, prelude::*};
 use panoply_saga::FormulaRef;
 use std::sync::Arc;
 
@@ -220,6 +220,53 @@ pub struct ExemplarCatalog {
     /// exemplar's data rather than changing it, so this stays as the file says; saving compares
     /// it with the exemplar's data now to find what was edited.
     pub(crate) loaded: Vec<(String, Arc<ExemplarData>)>,
+
+    /// The exemplars put in since the file loaded ([`ExemplarCatalog::add`]), in order, which
+    /// saving writes into the file whole.
+    pub(crate) added: Vec<String>,
+}
+
+impl ExemplarCatalog {
+    /// Every label the catalog holds, aliases included: the names a new exemplar may not take.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.entries.keys().map(String::as_str)
+    }
+
+    /// Puts `data` into the catalog at `path` as the exemplar `name`, under the path `path#name`,
+    /// as though the file had held it all along: the label reads as loaded from the next frame, so
+    /// a later request for it finds it rather than reloading the catalog. The catalog holds its
+    /// handle, so it stays loaded.
+    pub fn add(
+        &mut self,
+        server: &AssetServer,
+        path: &AssetPath,
+        name: &str,
+        data: Arc<ExemplarData>,
+    ) -> Handle<Exemplar> {
+        let handle = server.add_with_path(
+            path.clone_owned().with_label(name.to_owned()),
+            Exemplar(data),
+        );
+        self.entries.insert(name.to_owned(), handle.clone());
+        self.added.push(name.to_owned());
+        handle
+    }
+
+    /// Takes the exemplar `name` and its aliases out of the catalog, returning its data, which
+    /// [`ExemplarCatalog::add`] puts back. Its asset goes once nothing else holds its handle.
+    pub fn remove(
+        &mut self,
+        exemplars: &Assets<Exemplar>,
+        name: &str,
+    ) -> Option<Arc<ExemplarData>> {
+        let data = exemplars.get(self.entries.get(name)?)?.0.clone();
+        self.entries.remove(name);
+        self.added.retain(|added| added != name);
+        for alias in &data.alias {
+            self.entries.remove(alias);
+        }
+        Some(data)
+    }
 }
 
 #[cfg(test)]

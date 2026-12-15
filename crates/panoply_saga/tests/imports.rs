@@ -113,9 +113,8 @@ fn calls_chain_across_modules() {
 #[test]
 fn import_errors() {
     let host = HostState::new();
-    let error = |src: &'static str| {
-        compile(&host, &[("math.saga", MATH), ("top.saga", src)]).unwrap_err()
-    };
+    let error =
+        |src: &'static str| compile(&host, &[("math.saga", MATH), ("top.saga", src)]).unwrap_err();
     assert!(matches!(
         error("import package::math::{hidden};"),
         CompilationError::PrivateImport(..)
@@ -264,9 +263,7 @@ fn imported_task_errors() {
         let (_, err) = &module.disabled_aspects()[0];
         format!("{err}")
     };
-    let private = error(
-        "import package::work; aspect A for Actor { goals { work::Secret } }",
-    );
+    let private = error("import package::work; aspect A for Actor { goals { work::Secret } }");
     assert!(private.contains("private"), "{private}");
     // A formula in an imported task compiles in the module using it, whose names are not the
     // task's module's, so it is refused, and reported at the use, with its place in the task.
@@ -288,7 +285,10 @@ fn imported_task_errors() {
     };
     assert_eq!(task, "Watch");
     assert!(message.starts_with("watch.saga:1:"), "{message}");
-    assert!(message.contains("a formula in an imported task"), "{message}");
+    assert!(
+        message.contains("a formula in an imported task"),
+        "{message}"
+    );
 }
 
 #[test]

@@ -180,9 +180,35 @@ fn without_nulls(value: &Value) -> Value {
     }
 }
 
+/// What saving does to one exemplar's entry in its catalog's file.
+enum EntryChange {
+    /// An exemplar the file held, edited: the change from the first value to the second.
+    Edit(Value, Value),
+    /// An exemplar put into the catalog since it loaded, written whole after the file's last.
+    Insert(Value),
+    /// An exemplar the file held, taken out of the catalog.
+    Remove,
+}
+
+/// Makes each of `changes`, by exemplar name, in `entries`, the file's exemplars.
+fn change_entries(entries: &mut Map<String, Value>, changes: Vec<(String, EntryChange)>) {
+    for (name, change) in changes {
+        match (change, entries.get_mut(&name)) {
+            (EntryChange::Edit(base, new), Some(original)) => merge(original, &base, &new),
+            // The file lost the entry since it loaded: written whole, as though new.
+            (EntryChange::Edit(_, new) | EntryChange::Insert(new), _) => {
+                entries.insert(name, new);
+            }
+            (EntryChange::Remove, _) => {
+                entries.shift_remove(&name);
+            }
+        }
+    }
+}
+
 impl ExemplarCatalog {
-    /// Writes the catalog's edits into `file`, its file's JSON. An exemplar whose data is still as
-    /// loaded is not looked at.
+    /// Writes the catalog's edits into `file`, its file's JSON: exemplars edited, put in and taken
+    /// out. An exemplar whose data is still as loaded is not looked at.
     pub fn merge_into(
         &self,
         file: &mut Value,
@@ -193,8 +219,10 @@ impl ExemplarCatalog {
         let entries = file
             .as_object_mut()
             .ok_or("the catalog is not a JSON object")?;
+        let mut changes = Vec::new();
         for (name, loaded) in &self.loaded {
             let Some(handle) = self.entries.get(name) else {
+                changes.push((name.clone(), EntryChange::Remove));
                 continue;
             };
             let Some(now) = exemplars.get(handle) else {
@@ -206,13 +234,21 @@ impl ExemplarCatalog {
             let own = server.get_path(handle).ok_or("the exemplar has no path")?;
             let base = exemplar_json(loaded, &own, registry, server)?;
             let new = exemplar_json(&now.0, &own, registry, server)?;
-            match entries.get_mut(name) {
-                Some(original) => merge(original, &base, &new),
-                None => {
-                    entries.insert(name.clone(), new);
-                }
-            }
+            changes.push((name.clone(), EntryChange::Edit(base, new)));
         }
+        for name in &self.added {
+            let handle = self
+                .entries
+                .get(name)
+                .ok_or("an exemplar added is not in the catalog")?;
+            let now = exemplars
+                .get(handle)
+                .ok_or("an exemplar added is not loaded")?;
+            let own = server.get_path(handle).ok_or("the exemplar has no path")?;
+            let new = exemplar_json(&now.0, &own, registry, server)?;
+            changes.push((name.clone(), EntryChange::Insert(new)));
+        }
+        change_entries(entries, changes);
         Ok(())
     }
 }
@@ -376,6 +412,49 @@ mod tests {
             relative_reference(from, &to("exemplars/characters.exem.json#Proto.NPC")),
             "../characters.exem.json#Proto.NPC"
         );
+    }
+
+    /// The keys of `entries` after `changes`, in order.
+    fn changed_keys(entries: Value, changes: Vec<(&str, EntryChange)>) -> Value {
+        let Value::Object(mut entries) = entries else {
+            panic!("not an object");
+        };
+        let changes = changes
+            .into_iter()
+            .map(|(name, change)| (name.to_string(), change))
+            .collect();
+        change_entries(&mut entries, changes);
+        Value::Object(entries)
+    }
+
+    #[test]
+    fn an_exemplar_added_goes_last_and_one_removed_leaves_the_file() {
+        let file = json!({ "Door": { "kind": "Wall" }, "Chair": { "kind": "Fixture", "x": 1 } });
+        let changed = changed_keys(
+            file,
+            vec![
+                ("Door", EntryChange::Remove),
+                (
+                    "ChairCopy",
+                    EntryChange::Insert(json!({ "kind": "Fixture" })),
+                ),
+            ],
+        );
+        let keys: Vec<&String> = changed.as_object().unwrap().keys().collect();
+        assert_eq!(keys, ["Chair", "ChairCopy"]);
+        assert_eq!(changed["Chair"], json!({ "kind": "Fixture", "x": 1 }));
+    }
+
+    #[test]
+    fn an_edit_of_an_entry_the_file_lost_writes_it_whole() {
+        let changed = changed_keys(
+            json!({}),
+            vec![(
+                "Chair",
+                EntryChange::Edit(json!({ "a": 1 }), json!({ "a": 2 })),
+            )],
+        );
+        assert_eq!(changed, json!({ "Chair": { "a": 2 } }));
     }
 
     #[test]

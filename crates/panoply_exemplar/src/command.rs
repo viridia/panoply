@@ -400,11 +400,9 @@ mod tests {
     fn a_required_aspect_of_another_module_attaches_at_its_defaults() {
         let host = panoply_saga::HostState::new();
         let compile = |path, src, resolver: &mut OneModule| {
-            futures_lite::future::block_on(panoply_saga::compile_module(
-                path, src, &host, resolver,
-            ))
-            .unwrap()
-            .share()
+            futures_lite::future::block_on(panoply_saga::compile_module(path, src, &host, resolver))
+                .unwrap()
+                .share()
         };
         let marks = compile(
             "scripts/marks.saga",

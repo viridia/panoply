@@ -2,7 +2,8 @@
 //! [`TextEntered`] on the dialog and closes it; the opener observes the event on the entity it
 //! spawned. OK is disabled while the text, trimmed, is empty (unless the dialog is clearable), one
 //! of the dialog's taken values, or refused by its rule. The taken values are given when it opens: a modal dialog's taken names
-//! cannot change while it is open.
+//! cannot change while it is open. A dialog may also hold a list above the box (`EntryList`), a
+//! chooser whose selection comes with the text, as New's asks what the new exemplar extends.
 
 use bevy::{
     feathers::{
@@ -23,6 +24,8 @@ use bevy::{
     ui_widgets::{Activate, RequestClose},
 };
 use bevy_action_map::prelude::*;
+
+use crate::chooser::{chooser, Chooser};
 
 /// The dialog's root, holding the values the text may not take, and the text the box starts with.
 #[derive(Component, Default, Clone)]
@@ -63,6 +66,16 @@ pub struct TextEntered {
     pub dialog: Entity,
     /// The text, trimmed.
     pub text: String,
+    /// The item selected in the dialog's list, if it has one and an item is selected.
+    pub chosen: Option<String>,
+}
+
+/// A list above a dialog's box, labeled `label`, starting with `selected` selected.
+#[derive(Clone, Default)]
+pub struct EntryList {
+    pub label: String,
+    pub items: Vec<String>,
+    pub selected: Option<String>,
 }
 
 /// The box's keys, above `widget_keys`' claim on a focused text input.
@@ -113,6 +126,25 @@ pub fn text_entry_dialog_with_rule(
     entry_dialog(title, label, dialog)
 }
 
+/// As [`text_entry_dialog_with_rule`], its box starting with `text`, selected, as a copy's name
+/// starts with the original's, and with `list`, if given, above the box.
+pub fn text_entry_dialog_with_list(
+    title: &str,
+    label: &str,
+    taken: HashSet<String>,
+    rule: Option<TextEntryRule>,
+    text: String,
+    list: Option<EntryList>,
+) -> impl Scene {
+    let dialog = TextEntryDialog {
+        taken,
+        rule,
+        text,
+        ..default()
+    };
+    list_entry_dialog(title, label, dialog, list)
+}
+
 /// As [`text_entry_dialog`], its box starting with `text`, as a rename starts with the name, and
 /// clearable: a × empties the box, and OK then clears the value.
 pub fn clearable_text_entry_dialog(
@@ -131,13 +163,22 @@ pub fn clearable_text_entry_dialog(
 }
 
 fn entry_dialog(title: &str, label: &str, dialog: TextEntryDialog) -> impl Scene {
+    list_entry_dialog(title, label, dialog, None)
+}
+
+fn list_entry_dialog(
+    title: &str,
+    label: &str,
+    dialog: TextEntryDialog,
+    list: Option<EntryList>,
+) -> impl Scene {
     let (title, label) = (title.to_string(), label.to_string());
     let clearable = dialog.clearable;
     bsn! {
         @FeathersDialog {
             @width: px(320),
             @contents: {
-                Box::new(dialog_contents(title.clone(), label.clone(), clearable))
+                Box::new(dialog_contents(title.clone(), label.clone(), clearable, list.clone()))
                     as Box<dyn SceneList>
             },
         }
@@ -155,7 +196,12 @@ fn entry_dialog(title: &str, label: &str, dialog: TextEntryDialog) -> impl Scene
 }
 
 /// The contents, in a function of their own, as `goto.rs` explains for its own.
-fn dialog_contents(title: String, label: String, clearable: bool) -> impl SceneList {
+fn dialog_contents(
+    title: String,
+    label: String,
+    clearable: bool,
+    list: Option<EntryList>,
+) -> impl SceneList {
     bsn_list! {
         @FeathersDialogHeader Children [
             Text({title.clone()}) ThemedText
@@ -166,6 +212,8 @@ fn dialog_contents(title: String, label: String, clearable: bool) -> impl SceneL
         @FeathersDialogBody
         Node { flex_direction: FlexDirection::Column, row_gap: px(4) }
         Children [
+            {entry_list(list.clone())}
+            --
             Text({label.clone()}) ThemedText
             --
             @entry_box(clearable)
@@ -192,6 +240,28 @@ fn dialog_contents(title: String, label: String, clearable: bool) -> impl SceneL
             on(accept_on_ok)
         ]
     }
+}
+
+/// The list above the box and its label, if the dialog has one; otherwise nothing. Both are
+/// children of the dialog's body, as the box and its label are: feathers carries the dialog's font
+/// down only through entities with `ThemedText`, so a label inside a plain node would miss it. The
+/// list's filter box does not take the focus, which the text box does.
+fn entry_list(list: Option<EntryList>) -> Option<impl SceneList> {
+    let EntryList {
+        label,
+        items,
+        selected,
+    } = list?;
+    Some(bsn_list! {
+        Text({label.clone()}) ThemedText
+        --
+        Node {
+            height: px(240),
+            flex_direction: FlexDirection::Column,
+            margin: UiRect::bottom(px(8)),
+        }
+        Children [ @chooser(false, items.clone(), selected.clone(), bsn_list! {}) ]
+    })
 }
 
 /// The text box, and in a clearable dialog the × after it, as the chooser's filter box has one.
@@ -343,6 +413,7 @@ struct Accept<'w, 's> {
     children: Query<'w, 's, &'static Children>,
     dialogs: Query<'w, 's, &'static TextEntryDialog>,
     inputs: Query<'w, 's, &'static EditableText, With<TextEntryInput>>,
+    lists: Query<'w, 's, &'static Chooser>,
     commands: Commands<'w, 's>,
 }
 
@@ -368,7 +439,16 @@ impl Accept<'_, '_> {
         if rejection(dialog, &text).is_some() {
             return;
         }
-        self.commands.trigger(TextEntered { dialog: root, text });
+        let chosen = self
+            .children
+            .iter_descendants(root)
+            .find_map(|e| self.lists.get(e).ok())
+            .and_then(|list| list.selected.clone());
+        self.commands.trigger(TextEntered {
+            dialog: root,
+            text,
+            chosen,
+        });
         self.commands.entity(root).despawn();
     }
 }

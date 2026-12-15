@@ -452,3 +452,7 @@ calls for work becomes an issue in [issues.md](issues.md).
 - Goal testing recipe (2026-12-10): to watch characters work through their goals by hand, open the
   entity inspector (F12, PAN190) and set Speed, in its draggable bar, to 4×. It makes testing much
   faster.
+- Feathers propagates a container's font (`InheritableFont`, as a dialog body has) only through
+  entities with `ThemedText` (`HierarchyPropagatePlugin::<TextFont, With<ThemedText>>`, locked
+  commit's `bevy_feathers/src/lib.rs`): a `Text` under a plain `Node` gets Bevy's default font. Keep
+  labels direct children of the body, as `text_entry.rs` does (2026-12-14).

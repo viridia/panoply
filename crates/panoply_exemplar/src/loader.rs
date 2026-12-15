@@ -214,7 +214,11 @@ impl<'de> Visitor<'de> for CatalogVisitor<'_, '_> {
             }
         }
 
-        Ok(ExemplarCatalog { entries, loaded })
+        Ok(ExemplarCatalog {
+            entries,
+            loaded,
+            added: Vec::new(),
+        })
     }
 }
 

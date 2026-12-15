@@ -28,6 +28,7 @@ pub mod contour_chooser;
 pub mod contour_thumbnails;
 pub mod debug_views;
 pub mod diagnostics;
+pub mod exemplar_edit;
 pub mod exemplar_list;
 pub mod fixture_tool;
 pub mod goto;

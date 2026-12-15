@@ -26,9 +26,7 @@ fn app(files: &[(&str, &str)]) -> App {
     app.add_plugins(TaskPoolPlugin::default())
         .register_asset_source(
             "mem",
-            AssetSourceBuilder::new(move || {
-                Box::new(MemoryAssetReader { root: dir.clone() })
-            }),
+            AssetSourceBuilder::new(move || Box::new(MemoryAssetReader { root: dir.clone() })),
         )
         .add_plugins((AssetPlugin::default(), SagaPlugin));
     app.finish();

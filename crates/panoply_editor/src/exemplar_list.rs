@@ -67,7 +67,7 @@ impl SceneryChoices {
     }
 
     /// The choice for `tool`, if it has a list.
-    fn choice_mut(&mut self, tool: SceneryTool) -> Option<&mut Option<String>> {
+    pub(crate) fn choice_mut(&mut self, tool: SceneryTool) -> Option<&mut Option<String>> {
         match tool {
             SceneryTool::PlaceFloor => Some(&mut self.floor),
             SceneryTool::PlaceWall => Some(&mut self.wall),

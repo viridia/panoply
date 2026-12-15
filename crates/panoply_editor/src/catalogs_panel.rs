@@ -98,7 +98,7 @@ pub(crate) fn catalogs_panel() -> impl Scene {
                 height: px(0),
             }
             --
-            // TODO(PAN28g): New and Clone act on the chosen entry.
+            // TODO(PAN28p): New and Clone act on the chosen entry.
             @FeathersButton { @caption: bsn! { Text("New…") ThemedText } }
             #New
             Node { grid_column: {GridPlacement::start(1)}, grid_row: {GridPlacement::start(2)} }

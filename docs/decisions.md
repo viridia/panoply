@@ -570,8 +570,8 @@ never reused.
   not the whole file: the loader skips aspect types no plugin registers, serde ignores fields no
   type has, and the file omits defaults and writes `extends` relative to itself. A merge keeps all
   of that, and a save's diff shows only the edit. Reversing it means saving the model and losing all
-  of that, or a model that keeps every unknown. Creating an exemplar (PAN28g) needs an insert path
-  beside the merge. (PAN28b)
+  of that, or a model that keeps every unknown. An exemplar created in the editor is inserted whole
+  beside the merge (PAN28n). (PAN28b)
 - **D74** A stateful aspect is its authored state, serialized in the exemplar or the authored
   instance; the state play changes is a separate component the aspect inserts
   ([Exemplars.md](Exemplars.md), Config and state). The asset stays the author's, editable while the

@@ -1728,7 +1728,10 @@ fn through_newtypes(
 /// A new value of the type `type_id`, for a list's item or a map's entry: its default, or, for a
 /// list or map type with none (Bevy gives `Vec` and the maps no `ReflectDefault`), an empty one.
 /// A real value of the type, built through `registry`.
-fn new_value(registry: &TypeRegistry, type_id: std::any::TypeId) -> Option<Box<dyn PartialReflect>> {
+fn new_value(
+    registry: &TypeRegistry,
+    type_id: std::any::TypeId,
+) -> Option<Box<dyn PartialReflect>> {
     if let Some(default) = registry.get_type_data::<ReflectDefault>(type_id) {
         return Some(default.default().into_partial_reflect());
     }

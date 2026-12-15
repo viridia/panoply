@@ -39,13 +39,13 @@ asset unsaved and goes on the undo stack.
 - **PAN40 Water and biome.** In terrain mode, buttons that toggle whether the selected plot is water
   or terrain, and a selector for the current parcel's biome (faery's `PlotEditPanel.tsx`,
   `terrain.png`).
-- **PAN80 Biome blend sliders.** Biome blend properties as data, with sliders: move
-  `BiomeSurfaceAttrs` out of the constants in `ground_material.rs` into `terrain.biomes.json`,
-  reflectable and live-editable, so a surface's transition can be tuned by eye. The file lists
-  biomes, several sharing a surface (the meadows), and the properties are per surface, so where they
-  sit in it is to be decided. `blend_var` sets how much of a parcel the transition spans and the gap
-  between `blend_t0` and `blend_t1` the sharpness of a clump's border; separate fields for the two
-  would suit sliders better.
+- **PAN80 Biome blend tuning.** Biome blend properties as data: move `BiomeSurfaceAttrs` out of the
+  constants in `ground_material.rs` into `terrain.biomes.json`, held in a reflected resource and
+  tuned by eye in the entity inspector (PAN190), so no editor UI. The file lists biomes, several
+  sharing a surface (the meadows), and the properties are per surface, so where they sit in it is to
+  be decided. `blend_var` sets how much of a parcel the transition spans and the gap between
+  `blend_t0` and `blend_t1` the sharpness of a clump's border; separate fields for the two would be
+  easier to tune.
 
 ## Water
 
@@ -62,9 +62,9 @@ of flow, so water shading changes (X11) must keep them readable as moving bumps.
 
 - **PAN81 Surface tuning.** Live tuning of surface looks: a reflected resource (like `Sunlight` and
   `HemisphereLight`) holding the water's look (water and sky colors, sky scale and weight, alpha,
-  chop, glint) and the seabed tint, copied into the materials on change, with sliders in the editor
-  panel, in a sub-mode (e.g. of terrain or realm). Tuning water (X11) one rebuild and screenshot at
-  a time was slow; shaders now hot-reload (D32), but uniforms set from Rust do not.
+  chop, glint) and the seabed tint, copied into the materials on change, and tuned in the entity
+  inspector (PAN190), so no editor UI. Tuning water (X11) one rebuild and screenshot at a time was
+  slow; shaders now hot-reload (D32), but uniforms set from Rust do not.
 - **PAN85a Current shading.** The effect, on test data: `water_mesh.rs` writes currents from a test
   function of position into `depth_motion.yz` (a straight channel, a bend, and a still edge), judged
   by eye in motion at a plan spot. With four axis directions, a diagonal current may read as two
@@ -343,20 +343,17 @@ set an edit is one of (`EditKind`).
   UI's `LinearGradient`): a stop per key, dragged along it, added by a click, removed by its ×, and
   the selected stop's color in feathers' color input. Its own type (`ColorGradient`), so the
   property editor picks the widget by type (D45). Neither faery nor arbor_day has one.
-- **PAN28f Nav points.** A root for the realm panel's selected nav point (faery's `NavPointEditor`),
+- **PAN28q Nav points.** A root for the realm panel's selected nav point (faery's `NavPointEditor`),
   saved as the realm's `NavPointsAsset` is now.
-- **PAN28g New, Clone and Rename.** The scenery panel's New… and Clone… (`TODO(PAN28g)`), which add
-  exemplars to a catalog: saving merges edits into the file (D73), so a new exemplar needs an insert
-  beside it. A new exemplar goes into the loaded catalog under its `file#Label` path through
-  `AssetServer::add_with_path` (bevy#26696), as though the file had held it all along; I103 lists
-  the alternatives, and the label's later load must not reload the catalog. Renaming an exemplar,
-  whose old name joins its `alias` list, so that precincts naming it keep working until they are
-  saved again. And Make Exemplar on a selected instance: a New whose `extends` is the instance's
-  exemplar and whose aspects are its overrides, after which the instance names the new exemplar and
-  its overrides are cleared, as one undoable edit (Unreal's Blueprint from selection, Unity's prefab
-  variant). Until then, `precinct.py show --label` prints an instance's overrides as catalog JSON.
-  Catalogs mode's New… and Clone… (`TODO(PAN28g)` in `catalogs_panel.rs`) add catalog entries and
-  item exemplars the same way.
+- **PAN28o Make Exemplar.** On a selected instance: a new exemplar (`ExemplarCatalog::add`, as New…
+  makes one) whose `extends` is the instance's exemplar and whose aspects are its overrides, after
+  which the instance names the new exemplar and its overrides are cleared, as one undoable edit
+  (Unreal's Blueprint from selection, Unity's prefab variant). Until then,
+  `precinct.py show --label` prints an instance's overrides as catalog JSON.
+- **PAN28p Catalogs mode's New and Clone.** Catalogs mode's New… and Clone… (`TODO(PAN28p)` in
+  `catalogs_panel.rs`, and the floor and terrain effect tools' in `scenery_panel.rs`) add catalog
+  entries and item exemplars as the scenery panel adds exemplars (`exemplar_edit.rs`):
+  `EntryCatalog` needs the same `add`, `remove` and save insert.
 - **PAN152 Editor fixes.** Small fixes found in use, each proved by `cargo test` or the editor plan
   of its area; split by letter if it runs long.
   - Removing an aspect checks again the formulas of its exemplar and those extending it:
@@ -1020,8 +1017,9 @@ one talent asset and by an NPC able to choose it (D151), roughly in the order of
 how cheaply it can be tested. Each needs PAN169's opportunity actions. A talent is an asset of its
 own (targeting, cost, cooldown, animation, an effect formula), given straight to an actor to test,
 and renamed and arranged into trees later (X53); statuses ([stats.md](stats.md), Statuses) come with
-the first part that applies one. A talent's name comes from the author's pool (faery's
-`design/talents.md`), matched to the mechanism, not taken with the mechanic the brainstorm gave it.
+the first part that applies one. A talent's name comes from the author's pool
+([talents.md](talents.md)), matched to the mechanism, not taken with the mechanic the brainstorm
+gave it.
 
 - **PAN170a Resolve.** *Needs:* PAN169. A pool: a value, the triggers that fill and drain it, and
   what overflow and empty do. The hero's is Resolve, filled by taking hits, driving the comeback
