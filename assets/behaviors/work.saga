@@ -22,3 +22,26 @@ pub task Chop(fixture: String) {
         Unequip,
     ]
 }
+
+// Stands on the nearest `use` mark of `fixture`, a forge, and works the fire with the tongs, facing
+// it. The tongs stay in hand, so the steel goes on to the anvil.
+pub task Forge(fixture: String) {
+    Contingent [
+        Travel { to: Mark(fixture, "use") },
+        LookAt { target: Scenery(fixture) },
+        Equip { item: "exemplars/weapons.exem.json#SmithingTongs" },
+        Pose { clip: "WorkForge", hold: 4 },
+    ]
+}
+
+// Stands on the nearest `use` mark of `fixture`, an anvil, and hammers the steel the tongs hold on
+// it, facing it. Both tools stay in hand, so the steel goes back to the forge.
+pub task Anvil(fixture: String) {
+    Contingent [
+        Travel { to: Mark(fixture, "use") },
+        LookAt { target: Scenery(fixture) },
+        Equip { item: "exemplars/weapons.exem.json#SmithingHammer" },
+        Equip { item: "exemplars/weapons.exem.json#SmithingTongs" },
+        Pose { clip: "WorkAnvil", hold: 4 },
+    ]
+}

@@ -1,9 +1,23 @@
 // Tambry's townsfolk.
-import package::behaviors::work::{Sweep};
+import package::behaviors::work::{Anvil, Forge, Sweep};
 
 // Sigrid Ryba, `ryba.sigrid`: sweeps her house.
 aspect Sigrid for Actor {
     goals {
         Sequence { looping: true } [ Sweep { area: "tambry.sigrid.sweep" } ],
+    }
+}
+
+// Poul Ryba, `ryba.poul`: works the smithy, between the forge and the anvil, never the same twice
+// running, resting a while between.
+aspect Poul for Actor {
+    goals {
+        Sequence { looping: true } [
+            Random { no_repeat: true } [
+                Forge { fixture: "tambry.bsmith.forge" },
+                Anvil { fixture: "tambry.bsmith.anvil" },
+            ],
+            Wait { delay: 2 },
+        ],
     }
 }

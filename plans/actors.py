@@ -1570,13 +1570,14 @@ def check_lab_wander(driver):
 @stage
 def check_lab_fixture(driver):
     """The goal lab's fixture stage, its trees in `panoply_goals`: in play the smith travels to
-    the nearer of `lab.fixture.anvil`'s `use` marks, faces the anvil and works (`Pose`), and the
-    player walking into it while it works does not move it. The cook, sent to
+    the nearer of `lab.fixture.anvil`'s `use` marks, faces the anvil and works it (`Anvil`), hammer
+    and tongs in hand, and the player walking into it while it works does not move it. The cook, sent to
     `lab.fixture.cookpot`'s `work` mark from nearer than the pot's collider lets anyone stand, fails and
     stands where it was placed. The worker chops at `lab.fixture.worktable` (`Chop`): it stands on a `use` mark,
     knife in hand, facing the nearest `work` mark. Choosing a mark by route length,
     standing closely, the slack and the waits are checked by `cargo test`. Checked by eye in
-    `lab_fixture.png`: the smith at the anvil's west side, facing it, at work, and the cook idle
+    `lab_fixture.png`: the smith at the anvil's west side, facing it, hammering red-hot steel held
+    in the tongs, and the cook idle
     west of the pot."""
 
     driver.mode("Edit")
@@ -1597,13 +1598,16 @@ def check_lab_fixture(driver):
     )
 
     def smith_at_work():
+        play = component(driver, LAB_SMITH, PLAY_CLIP)
         at = component(driver, LAB_SMITH, MOTION)["position"]
-        working = component(driver, LAB_SMITH, PLAY_CLIP) is not None
-        return working, lambda: f"at {at}"
+        return bool(play) and play["clip"] == "WorkAnvil", lambda: f"at {at}, playing {play}"
 
     driver.mode("Play")
     with driver.sped_up("the smith to the anvil"):
         driver.wait(smith_at_work, "the smith to work at the anvil", {"seconds": 30})
+    # Two tools at once, one in each hand: the later Equip does not put the earlier away.
+    for tool in ("weapon.R/WieldedModel/SmithingHammer", "weapon.L/WieldedModel/SmithingTongs"):
+        driver.present(f"{LAB_SMITH}/{tool}", timeout={"seconds": 2})
     smith = component(driver, LAB_SMITH, MOTION)
     at = smith["position"]
     print(

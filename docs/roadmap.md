@@ -528,18 +528,6 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     not the feet, come near it. The nav cut-out of a round collider is faery's octagon, up to 7 cm
     beyond the circle between the axes, so four of the six stands are about 4 cm off; a finer
     polygon in `panoply_nav`'s `clipping.rs` if that shows.
-- **PAN134q Poul's day.** *Needs:* PAN209. `poul` works the Ryba smithy as faery's did by day
-  (`behaviors/tambry.tsx`, `UseForge` and `UseAnvil` in `work.ts`): a looping Sequence of a
-  no-repeat Random between the forge (`tambry.bsmith.forge`, a wall, `WorkForge`, tongs) and the
-  anvil (`tambry.bsmith.anvil`, `WorkAnvil`, hammer and tongs), then a 2 s wait. PAN138 later
-  replaces the Random with utility.
-  - A task each, `Forge` and `Anvil`, in `work.saga` as `Chop` is (D131). `Anvil` takes up two
-    tools: the hammer in the right hand, `SmithingTongs` in the left, the bar in them red hot (its
-    `RedHotSteel` material in `props/weapons.glb`; whether it glows here is checked by eye).
-  - He never puts the tools down between stations: he carries the hot steel from anvil to forge.
-    Neither task ends with an `Unequip`, so the next station's `Equip` finds them in hand.
-  - Proved: the lab's smith working its anvil with `WorkAnvil`, hammer and tongs; Poul's day by the
-    author in Tambry.
 - **PAN134e Pursue.** A moving target (R52): replanning as it moves 1 m, pace by distance, and
   getting as near as possible where it cannot be reached. PAN111's henchmen close on the hero with
   it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd and follower
@@ -584,9 +572,9 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   goal that writes state (R52's mutate state), as an effect field, and a score's second term, the
   longer the higher. Proved on PAN138a's stage: the station left longest is picked first more often
   than not.
-- **PAN138 Utility choice.** *Needs:* PAN134j, PAN134q, PAN138b, PAN210. Poul and Sigrid share the
-  Ryba smithy in holm-overland by a division of labor, each choosing its next work by utility.
-  faery's Poul chose at random between the forge and the anvil (`tambry.bsmith.forge`,
+- **PAN138 Utility choice.** *Needs:* PAN134j, PAN138b, PAN210. Poul and Sigrid share the Ryba
+  smithy in holm-overland by a division of labor, each choosing its next work by utility. faery's
+  Poul chose at random between the forge and the anvil (`tambry.bsmith.forge`,
   `tambry.bsmith.anvil`, `UseForge` and `UseAnvil` in `work.ts`); here both choose among the
   smithy's stations, the forge, the anvil and the grindstone, and Sigrid's sweeping.
   - All are placed in `holm-overland/p010-p016`. The forge is a wall tile (`wall-tiles.exem.json`),

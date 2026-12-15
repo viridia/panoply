@@ -1,5 +1,5 @@
 // The playground's test characters.
-import package::behaviors::work::{Chop};
+import package::behaviors::work::{Anvil, Chop};
 
 // One of four poses, never the same twice running.
 task Flourish {
@@ -89,11 +89,7 @@ aspect Wanderer for Actor {
 aspect Smith for Actor {
     goals {
         Sequence { looping: true } [
-            Contingent [
-                Travel { to: Mark("lab.fixture.anvil", "use") },
-                LookAt { target: Scenery("lab.fixture.anvil") },
-                Pose { clip: "Labor", hold: 4 },
-            ],
+            Anvil { fixture: "lab.fixture.anvil" },
             Wait { delay: 2 },
         ],
     }
