@@ -214,10 +214,9 @@ impl Default for PortraitStyle {
             // faery's 10° over its 80 high, widened with the height, `tan(fov / 2)` in proportion,
             // so what is framed keeps its size: a taller portrait shows more around it.
             fov: 12.11,
-            // About 0.55 m of height in view.
-            distance: 2.6,
+            distance: 2.3,
             rise: 0.2,
-            turn: 27.0,
+            turn: 60.0,
             // The head bone is at the base of the skull.
             aim: Vec3::new(0.0, -0.00489, 0.0),
             key: PortraitLight {
@@ -243,7 +242,7 @@ impl Default for PortraitStyle {
             rim_power: 3.0,
             wrap: 0.5,
             threshold: 0.4,
-            softness: 0.05,
+            softness: 0.2,
             hair_shine: 0.07,
             outline: Color::BLACK,
             outline_width: 0.0065,
