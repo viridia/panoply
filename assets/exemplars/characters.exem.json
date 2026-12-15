@@ -225,6 +225,26 @@
     },
     "extends": "#Proto.Dabori"
   },
+  "Proto.DaboriApron": {
+    "kind": "Actor",
+    "abstract": true,
+    "aspects": {
+      "Armature": {},
+      "Skin": "characters/dabori.glb#DaboriApron",
+      "PortraitFraming": {
+        "distance": 3
+      }
+    },
+    "extends": "#Proto.NPC"
+  },
+  "Proto.DaboriFemaleArmored": {
+    "kind": "Actor",
+    "abstract": true,
+    "aspects": {
+      "Skin": "characters/dabori.glb#DaboriFemaleArmored"
+    },
+    "extends": "#Proto.Dabori"
+  },
   "Farmer1": {
     "kind": "Actor",
     "display_name": "Clyde Hardy",
@@ -1721,6 +1741,159 @@
       "Features": {
         "HairLong": true,
         "HatBroadBrimmed": true
+      }
+    }
+  },
+  "DaboriSentinel": {
+    "kind": "Actor",
+    "display_name": "Dabori Sentinel",
+    "extends": "#Proto.DaboriArmored",
+    "aspects": {
+      "Features": {
+        "FacialHairMuttonChops": true,
+        "HairMohawk": true,
+        "HairTwinMohawk": true
+      },
+      "Colors": {
+        "Armor": "#3F3D3A",
+        "Fur": "#947562",
+        "Hair": "#6E5444"
+      }
+    }
+  },
+  "DaboriSentinel2": {
+    "kind": "Actor",
+    "display_name": "Dabori Sentinel",
+    "extends": "#Proto.DaboriArmored",
+    "aspects": {
+      "Features": {
+        "FacialHairSoul": true,
+        "HairTwinMohawk": true
+      },
+      "Colors": {
+        "Armor": "#5C4F42",
+        "Fur": "#765744",
+        "Hair": "#B3945B"
+      }
+    }
+  },
+  "DaboriWorker": {
+    "kind": "Actor",
+    "display_name": "Dabori Worker",
+    "extends": "#Proto.Dabori",
+    "aspects": {
+      "Features": {
+        "FacialHairMuttonChops": true,
+        "HairCrewMane": true
+      },
+      "Colors": {
+        "Fur": "#694834",
+        "Hair": "#2B2418"
+      }
+    }
+  },
+  "DaboriWorker2": {
+    "kind": "Actor",
+    "display_name": "Dabori Worker",
+    "extends": "#Proto.Dabori",
+    "aspects": {
+      "Features": {
+        "HairCrewMane": true,
+        "HairTopKnot": true
+      },
+      "Colors": {
+        "Fur": "#866B3A",
+        "Hair": "#96886D"
+      }
+    }
+  },
+  "DaboriHonorMaiden": {
+    "kind": "Actor",
+    "display_name": "Dabori Honor Maiden",
+    "extends": "#Proto.DaboriFemaleArmored",
+    "aspects": {
+      "Features": {
+        "HairCrewMane": true
+      },
+      "Colors": {
+        "Boots": "#5F5552",
+        "Fur": "#907F60",
+        "Hair": "#D1C2A4",
+        "LeatherArmor": "#5F5552",
+        "Loincloth": "#82725C"
+      }
+    }
+  },
+  "DaboriCraftsman": {
+    "kind": "Actor",
+    "display_name": "Dabori Craftsman",
+    "extends": "#Proto.DaboriApron",
+    "aspects": {
+      "Features": {
+        "FacialHairMuttonChops": true,
+        "FacialHairSoul": true
+      },
+      "Colors": {
+        "Apron": "#362112",
+        "Belt": "#766554",
+        "Boots": "#835D3A",
+        "Bracers": "#845D39",
+        "Fur": "#694834",
+        "Hair": "#2B2418",
+        "Loincloth": "#766554"
+      }
+    }
+  },
+  "DaboriCraftsman2": {
+    "kind": "Actor",
+    "display_name": "Dabori Craftsman",
+    "extends": "#Proto.DaboriApron",
+    "aspects": {
+      "Features": {
+        "FacialHairSoul": true,
+        "FacialHairVanDyke": true,
+        "HairTwinMohawk": true
+      },
+      "Colors": {
+        "Apron": "#814A24",
+        "Belt": "#766554",
+        "Boots": "#835D3A",
+        "Bracers": "#786D63",
+        "Fur": "#C0B19A",
+        "Hair": "#E9D1A7",
+        "Loincloth": "#766554"
+      }
+    }
+  },
+  "DaboriSentinel3": {
+    "kind": "Actor",
+    "display_name": "Dabori Sentinel",
+    "extends": "#Proto.DaboriArmored",
+    "aspects": {
+      "Features": {
+        "FacialHairVanDyke": true
+      },
+      "Colors": {
+        "Armor": "#56565F",
+        "Fur": "#564235",
+        "Hair": "#312816"
+      }
+    }
+  },
+  "DaboriShieldMaiden": {
+    "kind": "Actor",
+    "display_name": "Dabori Shield Maiden",
+    "extends": "#Proto.DaboriFemaleArmored",
+    "aspects": {
+      "Features": {
+        "HairMohawk": true
+      },
+      "Colors": {
+        "Boots": "#6A411B",
+        "Fur": "#1F1A13",
+        "Hair": "#473D28",
+        "LeatherArmor": "#86481E",
+        "Loincloth": "#8E5425"
       }
     }
   }

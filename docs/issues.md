@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I151.**
+**Next: I152.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -15,12 +15,14 @@ confirmed by running something or only by reading. Numbers are never reused.
   `TravelTo` is) or a debug key, which shows a clip with the game's outlines, crossfades and layers,
   which catwalk cannot. Held items are another use: whether one clears the body through a clip, as
   Sigrid's broom does not while walking (I124).
-- **I17** Every overrun run rewrites the terrain textures (`assets/terrain/textures/*.ktx2`, 14
-  files) and `assets/terrain/models-new/temperate.glb` with different bytes, sizes shifting under
-  1%, though their sources and `pipeline.ts` are unchanged; no difference shows. Likely a
-  nondeterministic encoder; each run leaves unrelated binary changes to revert. Part of the
-  discussion of replacing overrun. Confirmed by running (`git diff --stat` after a run). It does not
-  happen when the author runs overrun by hand.
+- **I17** The terrain textures (`assets/terrain/textures/*.ktx2`) and
+  `assets/terrain/models-new/temperate.glb` change bytes, though not looks, when the author and an
+  agent take turns running overrun. The two run different Nodes: `pipeline.ts` compresses with
+  Node's `zlib`, and Homebrew's Node (26.6.0, zlib 1.2.12) and nvm's (26.13.0, Chromium's zlib)
+  compress the same data differently. The committed textures match Homebrew's exactly and nvm's, the
+  agent's, not at all. Confirmed by running, for the textures; `temperate.glb` is presumed the same.
+  Candidates: compress with a JavaScript library (`fflate`), the same under any Node and on Aerdra;
+  or run the pipeline under one pinned Node.
 - **I52** faery chose scenery tools by key, `w` for walls and `f` for floors
   (`SceneryEditPanel.tsx`, `createShortcuts`), which Panoply leaves out: W is the editor camera's
   forward (`ViewpointControl` in `src/input.rs`), so tool keys need other letters, or a modifier.
@@ -183,3 +185,8 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I150** A plan's failed assertion ends a bevy-remote-driver run with a traceback from `run_plan`
   (`run.py`), so the plans after it never run, though the driver's help says a failed plan does not
   stop the rest. Run (PAN133's plans, `actors.py` first of five).
+- **I151** The editor's list filters are lost on switching modes: the panel is respawned for each
+  mode (`PanelBody` in `shell.rs`), and the filter's text lives only in its text box (`chooser.rs`).
+  Switching scenery tools respawns the list too, so likely loses it the same way. Candidate: keep
+  each list's filter text in a resource, as `choices` keeps each tool's selection, and spawn the box
+  with it. Seen by the author; the cause read, not run.

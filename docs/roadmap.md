@@ -422,10 +422,6 @@ PAN3, Actors, in lettered parts. Requirements, from faery's actor module, are in
 (existence, goals, planning, body, presentation) talk through components, with readiness as
 components and every layer restartable from saved state (R104).
 
-- **PAN164 Dabori to place.** The dabori have only abstract exemplars (`Proto.Dabori`,
-  `Proto.DaboriArmored` in `characters.exem.json`), so none can be placed. A few concrete ones
-  extending each, with display names as `Farmer1` has, and colors where the skin has slots. They
-  stand and idle until PAN161 gives them clips.
 - **PAN34 Incident log.** Unusual events, recorded for later analysis: what happened, to which
   actor, where and when. First PAN3m's put-backs, which log nothing today, and PAN3q's rescues; a
   rescue's record says what trapped the actor, so traps can be found and fixed in the content. Where
@@ -754,7 +750,13 @@ D111.
   the goals' poses, likely many; then each retargeted onto the humanoid skeleton (D28) at the cost
   PAN24's trial measured, and checked in style against the hand-keyed clips. Layering in the
   animation graph (D44, R39) cuts how many are needed. Mixamo stays out: its files may not be
-  redistributed, which a public repo or extractable assets may break.
+  redistributed, which a public repo or extractable assets may break. Then two trials on other rigs,
+  for the basic clips PAN161 finds missing (fighting, not walks and runs): PAN24's clip on a dabori,
+  whose short legs and long arms the retarget's limb scaling should absorb; and a `Lunge` on a
+  reshari, its upper body retargeted and its digitigrade legs kept in their own `CombatStance`,
+  taking only the hips' shift and the feet's placement from the clip. Each needs a bone map for
+  `retarget_smpl.py`, which knows only SMPL's bones and the humanoid's. Deaths and sleep on the
+  reshari stay hand-keyed.
 - **PAN46 Blender procedures.** In the same Blender session as PAN24, so that new clips and
   characters are looked up rather than relearned. A section in `artwork/characters/Blender.md`, for
   Blender 5.2, click by click with the traps at their steps: a new character on the shared armature
