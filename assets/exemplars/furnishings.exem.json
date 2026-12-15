@@ -2015,7 +2015,12 @@
           "radius": 0.2,
           "half_height": 0.5
         }
-      ]
+      ],
+      "AmbientSound": {
+        "asset": "sfx/stream-loop-lowpass.ogg",
+        "near": 10,
+        "far": 24
+      }
     }
   },
   "SuitOfPlate": {

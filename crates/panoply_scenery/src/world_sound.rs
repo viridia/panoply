@@ -1,6 +1,7 @@
 //! Sounds made at a place in the world, as loud as their distance from the viewpoint makes them (D63).
 
 use bevy::{
+    annotations::{Step, Unit},
     audio::{SpatialScale, Volume},
     prelude::*,
 };
@@ -19,32 +20,61 @@ pub struct WorldSound {
     pub volume: f32,
 }
 
-/// Within this distance of the viewpoint, in metres, a sound is at full volume.
-const SOUND_NEAR: f32 = 2.;
+/// How sounds fade with distance from the viewpoint, which follows the player, so that zooming the
+/// camera does not change them. A resource so that it can be tuned by ear in the inspector.
+#[derive(Resource, Reflect, Debug, Clone)]
+#[reflect(Resource, Default)]
+pub struct SoundFalloff {
+    /// Within this distance, a sound is at full volume.
+    #[reflect(@Step(0.5), @Unit("m"))]
+    pub near: f32,
+    /// From this distance on, a sound is silent.
+    #[reflect(@Step(0.5), @Unit("m"))]
+    pub far: f32,
+    /// The exponent of the curve between the two: higher fades sooner.
+    #[reflect(@Step(0.1))]
+    pub exponent: f32,
+}
 
-/// At this distance from the viewpoint, in metres, and beyond, a sound is silent.
-const SOUND_FAR: f32 = 16.;
+impl Default for SoundFalloff {
+    fn default() -> Self {
+        Self {
+            near: 2.,
+            far: 16.,
+            exponent: 1.9,
+        }
+    }
+}
 
-/// The exponent of the curve between [`SOUND_NEAR`] and [`SOUND_FAR`].
-const SOUND_FALLOFF: f32 = 1.9;
+impl SoundFalloff {
+    /// The gain of a sound `distance` metres from the viewpoint.
+    fn gain(&self, distance: f32) -> f32 {
+        self.gain_between(self.near, self.far, distance)
+    }
+
+    /// As [`SoundFalloff::gain`], for a sound with distances of its own.
+    pub(crate) fn gain_between(&self, near: f32, far: f32, distance: f32) -> f32 {
+        if distance >= far {
+            0.
+        } else if distance <= near {
+            1.
+        } else {
+            ((far - distance) / (far - near)).powf(self.exponent)
+        }
+    }
+}
 
 /// Shrinks positions so that every ear is within rodio's 1 unit of the emitter, where its
-/// inverse-square falloff has no effect: [`sound_gain`] sets the loudness and the spatial sink only
+/// inverse-square falloff has no effect: [`SoundFalloff`] sets the loudness and the spatial sink only
 /// pans, which depends on the ratio of the distances and so is unaffected by the scale. Rodio's
 /// falloff measured from the camera would leave a chest 11 m away almost silent.
-const SOUND_PAN_ONLY: SpatialScale = SpatialScale::new(0.001);
-
-/// The gain of a sound of `volume`, `distance` metres from the viewpoint. Measured from the
-/// viewpoint, which follows the player, so that zooming the camera does not change it.
-fn sound_gain(volume: f32, distance: f32) -> f32 {
-    let t = ((distance - SOUND_NEAR) / (SOUND_FAR - SOUND_NEAR)).clamp(0., 1.);
-    volume * (1. - t).powf(SOUND_FALLOFF)
-}
+pub(crate) const SOUND_PAN_ONLY: SpatialScale = SpatialScale::new(0.001);
 
 /// Starts each [`WorldSound`] whose wait is over, at the loudness its distance gives it then.
 pub(crate) fn start_world_sounds(
     time: Res<Time>,
     viewpoint: Res<Viewpoint>,
+    falloff: Res<SoundFalloff>,
     mut commands: Commands,
     mut sounds: Query<(Entity, &mut WorldSound, &Transform)>,
 ) {
@@ -54,7 +84,7 @@ pub(crate) fn start_world_sounds(
             continue;
         }
         let distance = viewpoint.position.distance(transform.translation);
-        let gain = sound_gain(sound.volume, distance);
+        let gain = sound.volume * falloff.gain(distance);
         if gain <= 0. {
             commands.entity(entity).despawn();
             continue;
@@ -68,5 +98,33 @@ pub(crate) fn start_world_sounds(
                 ..PlaybackSettings::DESPAWN
             },
         ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gain_falls_from_full_to_silent_between_the_distances() {
+        let falloff = SoundFalloff::default();
+        let gain = |distance| falloff.gain_between(10., 24., distance);
+        assert_eq!((gain(0.), gain(10.), gain(24.)), (1., 1., 0.));
+        assert!(gain(12.) > gain(20.) && gain(20.) > 0.);
+    }
+
+    /// As an edit may leave them for a moment.
+    #[test]
+    fn distances_that_cross_still_give_a_gain() {
+        let falloff = SoundFalloff::default();
+        for (near, far) in [(8., 8.), (10., 4.)] {
+            for distance in [0., 4., 8., 9., 12.] {
+                let gain = falloff.gain_between(near, far, distance);
+                assert!(
+                    (0. ..=1.).contains(&gain),
+                    "{near} {far} {distance}: {gain}"
+                );
+            }
+        }
     }
 }

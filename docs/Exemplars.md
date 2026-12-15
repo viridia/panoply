@@ -590,7 +590,6 @@ A list of aspects that are planned to be implement in panoply:
 - `scenery::PortalAperture` - portal dimensions
 - `scenery::PortalTarget` - portal target location
 - `scenery::LightSource` - point light source location
-- `scenery::SoundSource` - ambient sound emitter
 - `scenery::WallSize` - grid alignment options
 - `mechanics::PushButton` - click to interact
 - `mechanics::ToggleButton` - click to interact

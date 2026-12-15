@@ -494,7 +494,9 @@ never reused.
   starts, and left and right are the screen's: Bevy's spatial audio only pans it, from a listener on
   the camera. A tiny `SpatialScale` holds rodio's inverse-square distance term at 1, which would
   otherwise measure from the camera and change with zoom. Reversing it means tuning the scale
-  against the camera distance and losing the authored cut-off at 16 m. (PAN64)
+  against the camera distance and losing the authored cut-off at 16 m. (PAN64) An ambient sound's
+  loudness follows the view instead, and all the sources of one file in earshot play as one loop, as
+  loud as the loudest, as faery's did: a loop each would play the recording over itself. (PAN174)
 - **D64** The camera works as film and theatre do: a jump in space or time (another realm, a
   teleport, a passage of time) is a hard cut, and movement within a scene a smooth change of view. A
   gliding camera across a jump reads as travel that did not happen. `Go To` and

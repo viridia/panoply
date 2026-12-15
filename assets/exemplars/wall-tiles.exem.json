@@ -1315,6 +1315,10 @@
         "offset": [0, 0.3, 0.55],
         "radius": 3,
         "color": "#f6952d"
+      },
+      "AmbientSound": {
+        "asset": "sfx/loop-fireplace-light.ogg",
+        "far": 8
       }
     }
   },
@@ -1635,6 +1639,10 @@
         "use": [
           [0, 0.5, 0.8]
         ]
+      },
+      "AmbientSound": {
+        "asset": "sfx/loop-fireplace-heavy.ogg",
+        "far": 8
       }
     }
   },
@@ -2990,6 +2998,10 @@
         "offset": [0, 0.2, 0.25],
         "radius": 2.7,
         "color": "#f46f15"
+      },
+      "AmbientSound": {
+        "asset": "sfx/loop-fireplace-light.ogg",
+        "far": 8
       }
     }
   },

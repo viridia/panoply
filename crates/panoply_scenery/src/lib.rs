@@ -15,6 +15,7 @@ use panoply_saga::SagaHostBuilder;
 use precinct_cache::{spawn_precincts, PrecinctIndices};
 
 use self::{
+    ambient_sound::play_ambient_sounds,
     animation_aspect::{bind_scenery_animations, drive_scenery_animations, SceneryAnimations},
     floor_mesh::{
         gen_floor_meshes, insert_floor_meshes, rebuild_floor_materials, update_floor_aspects,
@@ -29,9 +30,10 @@ use self::{
         mark_changed_terrain_effects, rebuild_parcel_terrain_fx, rebuild_terrain_fx_vertex_attrs,
     },
     wall_aspect::WallSize,
-    world_sound::start_world_sounds,
+    world_sound::{start_world_sounds, SoundFalloff},
 };
 
+mod ambient_sound;
 mod animation_aspect;
 pub mod cutaways;
 mod door_aspect;
@@ -66,6 +68,7 @@ pub use terrain_fx_map::{RebuildTerrainFxVertexAttrs, TerrainFxMap};
 mod wall_aspect;
 mod world_sound;
 
+pub use ambient_sound::AmbientSound;
 pub use animation_aspect::AnimationsAtRest;
 pub use panoply_core::metrics::{PRECINCT_SIZE, PRECINCT_SIZE_F};
 pub use pending::{PrecinctStatus, SceneryPending};
@@ -124,6 +127,14 @@ impl Plugin for PanoplySceneryPlugin {
             .add_systems(
                 Update,
                 (drive_scenery_animations, start_world_sounds).chain(),
+            )
+            .register_type::<SoundFalloff>()
+            .init_resource::<SoundFalloff>()
+            .register_type::<AmbientSound>()
+            // Once scenery spawned this frame has its place in the world.
+            .add_systems(
+                PostUpdate,
+                play_ambient_sounds.after(TransformSystems::Propagate),
             )
             .register_type::<WallSize>()
             .register_type::<SceneryModel>()

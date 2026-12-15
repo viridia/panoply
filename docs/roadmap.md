@@ -664,15 +664,6 @@ D111.
   shadowed point light renders the depth around it six times a frame, a cube map, which is the cost
   that stays. Later: `enabled`, which needs instance properties, and missiles, which `can_attach`
   does not yet allow.
-- **PAN174 Ambient sounds.** A scenery aspect that plays a looping sound while its instance is near
-  the view, as faery's `soundSource` did (`audio/SoundSources.ts`): its sound, volume and the
-  distances it is at full volume within and heard to, its loudness D63's curve from the viewpoint,
-  followed as the view moves rather than set once as a transition sound's is, and stopped as its
-  precinct goes. On faery's users of it: the `Forge` (`loop-fireplace-heavy`), `Hearth`, `BrickOven`
-  and `Campfire` (`loop-fireplace-light`), each heard to 8 m, and the `RiverCurrent` marker
-  (`stream-loop-lowpass`, 10 m to 24 m). D63's falloff is tuned here, against Poul Ryba at his forge
-  in Tambry: his hammer faint from just off-screen and louder on walking up to him. Music and the
-  terrain's sounds stay X61's.
 - **PAN87 Missiles.** Entities without automatic instancing that collide, light, sound and emit
   particles, as faery's particles did and GPU particles cannot ([particles.md](particles.md), Two
   layers). The first are the fireball traps: `FireballEmitter` and `FireballEmitterRapid`

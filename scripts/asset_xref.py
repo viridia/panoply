@@ -11,8 +11,8 @@ catalog entry (`assets/catalog/**`) names files in its `AssetFile` fields: a flo
 item category's icon and sound, a particle effect's texture. An exemplar catalog
 (`assets/exemplars/**/*.exem.json`) names, in its aspects, models as
 `file.glb#Name`: the file must exist and hold a scene of that name (`SceneryModels`, `Skin`,
-`ItemModel`). Files: an `Item`'s icon, an `ItemSound`, a `SceneryAnimations` transition's
-sound. An empty path names no file. An `extends` must resolve as a
+`ItemModel`). Files: an `AmbientSound`'s, an `Item`'s icon, an `ItemSound`, a `SceneryAnimations`
+transition's sound. An empty path names no file. An `extends` must resolve as a
 precinct's exemplar does. An exemplar with an `Armature` and a `Skin`, its own or inherited, needs
 the armature in the Skin's file: the one `Armature.node` names, or else the file's only one; and
 its clips file, `Armature.clips` or else the Skin's file, must hold clips. An exemplar's own
@@ -419,6 +419,7 @@ MODEL_FIELDS = [
 # The aspects that name files (`AssetFile`), as (aspect, field or None for the aspect's own value).
 # An empty path names none.
 FILE_FIELDS = [
+    ("AmbientSound", "asset"),
     ("Item", "icon"),
     ("ItemSound", None),
 ]

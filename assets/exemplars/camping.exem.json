@@ -42,7 +42,11 @@
           "effect": "catalog/particles.particles.json#WhiteSmoke",
           "offset": [0, 0.15, 0]
         }
-      ]
+      ],
+      "AmbientSound": {
+        "asset": "sfx/loop-fireplace-light.ogg",
+        "far": 8
+      }
     }
   },
   "Test.Particles.1": {

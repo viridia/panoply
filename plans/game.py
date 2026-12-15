@@ -9,7 +9,7 @@
   Screenshots at a scenery element (walls, and the road from terrain effects) and at the origin
   (the tiered dungeon floors of precinct 0,0).
 - Particles: the village campfire's emitter has spawned smoke, its bounds grown above the fire;
-  a screenshot of it (`campfire`).
+  a screenshot of it (`campfire`). Its crackle plays (`AmbientSound`), and stops out of earshot.
 - Actors: after that tour, which evicts the ground under the actors at the start, none is falling.
 - Editor: T shows the editor panel beside the view, starting on Realm. Each mode's button
   chooses it, highlighted, its panel shown, in a screenshot each; F2 switches to play and back to
@@ -362,6 +362,9 @@ def particles(driver):
     assert emitters, "no particle emitter"
     assert any(row["components"][AABB]["half_extents"][1] > 0.5 for row in emitters), emitters
     driver.screenshot("campfire")
+    driver.present("AmbientLoop")
+    driver.goto(FAR, 6.0)
+    driver.absent("AmbientLoop")
 
 
 def editor(driver):
