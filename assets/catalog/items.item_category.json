@@ -32,7 +32,7 @@
   "Currency": {
     "name": "Currency",
     "order": 6,
-    "sound": "sfx/deselect.ogg"
+    "sound": "sfx/coin-move.ogg"
   },
   "Quest": {
     "name": "Quest items",

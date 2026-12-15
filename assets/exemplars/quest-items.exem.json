@@ -5,6 +5,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Quest",
+        "icon": "icons/items/parcel.png",
         "description": "Hungry guardsman is hungry!"
       }
     }

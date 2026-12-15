@@ -4,7 +4,8 @@
     "display_name": "Kreekin Venom Sac",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Ingredient"
+        "category": "catalog/items.item_category.json#Ingredient",
+        "icon": "icons/items/vial-poison.png"
       },
       "Stackable": {
         "max": 20

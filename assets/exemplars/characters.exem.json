@@ -1640,6 +1640,7 @@
   },
   "MilesGrayson": {
     "kind": "Actor",
+    "display_name": "Miles Grayson",
     "extends": "#Proto.HumanMaleRobe",
     "aspects": {
       "Features": {
@@ -1658,6 +1659,7 @@
   },
   "ZafterHaberstock": {
     "kind": "Actor",
+    "display_name": "Zafter Haberstock",
     "extends": "#Proto.HumanMaleTunic",
     "aspects": {
       "Features": {
@@ -1675,6 +1677,51 @@
         "Legs": "#C72828",
         "Tunic": "#49284A",
         "TunicTrim": "#8E28C7"
+      }
+    }
+  },
+  "NevaWhitley": {
+    "kind": "Actor",
+    "display_name": "Neva Whitley",
+    "extends": "#Proto.HumanFemaleDress",
+    "aspects": {
+      "Features": {
+        "HairCoiffed": true
+      },
+      "Colors": {
+        "Boots": "#49284A",
+        "Face": "#CB9568",
+        "Gloves": "#CB9568",
+        "Hair": "#AE7C18",
+        "Skirt": "#4C695B",
+        "SkirtTrim": "#4E9271",
+        "Sleeves": "#9DC550",
+        "Tunic": "#4C695B",
+        "TunicTrim": "#4E9271"
+      }
+    }
+  },
+  "VanessaWydden": {
+    "kind": "Actor",
+    "display_name": "Vanessa Wydden",
+    "extends": "#Proto.HumanFemaleFancyGown",
+    "aspects": {
+      "Colors": {
+        "Corset": "#9E5757",
+        "Face": "#BD8A5F",
+        "Gloves": "#A75A5A",
+        "Gorget": "#BD8A5F",
+        "Hair": "#0D0B06",
+        "HatDetail": "#A75A5A",
+        "HatPrimary": "#8A2323",
+        "Petticoat": "#B16F6F",
+        "Robe": "#8A2323",
+        "RobeTrim": "#C16060",
+        "Sleeves": "#E0BABA"
+      },
+      "Features": {
+        "HairLong": true,
+        "HatBroadBrimmed": true
       }
     }
   }

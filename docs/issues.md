@@ -104,10 +104,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   profile (flat, a 2 m or 4 m step, a small or large corner), read from each contour's edge heights,
   so a click could instead pick the rotation whose edges match the neighbouring parcels, keeping the
   current one when none or several match. Raised in discussion (PAN39).
-- **I119** Chair backs are hard to pick in the editor: they have no collider, on purpose, since
-  navigation does not need one and it would get in the way, but the editor's pick meets only
-  colliders. Candidate: a collider in a group only the pick meets, as the canopy is a group of its
-  own. Raised by the author.
 - **I125** The game's modal dialogs (`panoply_game_ui`'s `modal.rs`, D155) carry no accessibility
   role, where Bevy's modal gives a `Role::Dialog` node: Bevy no longer re-exports `accesskit`, so
   the fork would need it as a dependency, at Bevy's version. Nothing in Panoply reads roles yet.

@@ -5,6 +5,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/hatchet.png",
         "description": "Splits wood, opinions, and the occasional shield"
       },
       "ItemModel": "props/weapons.glb#Axe",
@@ -107,6 +108,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/hammer.png",
         "description": "Points out the flaws in an opponent’s helmet"
       },
       "ItemModel": "props/weapons.glb#WarHammer",
@@ -144,6 +146,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/stick.png",
         "description": "Old men lean on them and pretend that’s all they’re doing"
       },
       "ItemModel": "props/weapons.glb#StaffPlain",
@@ -156,6 +159,7 @@
     "aspects": {
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/wand.png",
         "description": "Ordinary walking staff, save for the orb that is plainly not for walking"
       },
       "ItemModel": "props/weapons.glb#StaffOrbed",
@@ -204,7 +208,7 @@
       "ItemModel": "props/weapons.glb#BattleAxe",
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
-        "icon": "",
+        "icon": "icons/items/battleaxe.png",
         "description": "An honest weapon, for an age less civilized"
       }
     },
@@ -214,7 +218,8 @@
     "kind": "Item",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/hammer.png"
       },
       "ItemModel": "props/weapons.glb#SmithingHammer",
       "EquipSlot": "weapon.R"
@@ -236,7 +241,8 @@
     "display_name": "Pick Axe",
     "aspects": {
       "Item": {
-        "category": "catalog/items.item_category.json#Weapon"
+        "category": "catalog/items.item_category.json#Weapon",
+        "icon": "icons/items/battleaxe.png"
       },
       "ItemModel": "props/weapons.glb#PickAxe",
       "EquipSlot": "weapon.L"
