@@ -192,6 +192,13 @@ pub struct ActorArmature {
     clip_names: HashMap<String, String>,
 }
 
+impl ActorArmature {
+    /// The actor whose movement the skeleton follows.
+    pub(crate) fn actor(&self) -> Entity {
+        self.actor
+    }
+}
+
 /// The nodes of a skeleton's animation graph, one per clip the actor has played or can play, by
 /// the clips file's name for it, and the clip each state the species can play resolves to. Every
 /// clip hangs from the graph's root, and `AnimationTransitions` crossfades by their weights.

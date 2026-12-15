@@ -1,0 +1,18 @@
+{
+  "KitchenWork": {
+    "sounds": [
+      {
+        "asset": "sfx/knife-knock.ogg",
+        "time": 0.3
+      }
+    ]
+  },
+  "WorkAnvil": {
+    "sounds": [
+      {
+        "asset": "sfx/anvil-strike.ogg",
+        "time": 0.33
+      }
+    ]
+  }
+}

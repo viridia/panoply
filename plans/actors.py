@@ -112,13 +112,15 @@ OFF_THE_MAP = [-5.0, 2.0, 47.0]
 INSIDE = [53.0, 0.5, 41.0]
 # In front of the mossy wall switch at (7.6, 26.4), on a wall facing +z.
 SWITCH_STAND = [7.6, 1.0, 27.2]
-# The cottage door at (36.5, 38.5) in precinct (0, 0), on a wall along x: south of it, facing it;
-# and in its swing, 0.6 m south of its hinge at (36.9, 38.8), which its leaf passes as it opens.
-DOOR = [36.5, 0.0, 38.5]
-BEFORE_DOOR = [36.5, 0.2, 37.9]
-IN_SWING = [36.9, 0.2, 38.2]
-# West of the open leaf, which ends near (37.0, 38.4), so facing east faces it.
-BESIDE_OPEN_LEAF = [36.4, 0.2, 38.2]
+# The cottage door at (60.5, 59.5) in precinct (0, 0), on a wall along x, with room to stand clear
+# of its swing: south of it, facing it; and in its swing, 0.6 m south of its hinge at (60.9, 59.8),
+# which its leaf passes as it opens, and far enough in from the next wall, at x 61, that the prompt's
+# probe, 0.1 m to either side, meets only the doorway.
+DOOR = [60.5, 0.0, 59.5]
+BEFORE_DOOR = [60.5, 0.2, 58.9]
+IN_SWING = [60.8, 0.2, 59.2]
+# West of the open leaf, which ends near (61.0, 59.4), so facing east faces it.
+BESIDE_OPEN_LEAF = [60.4, 0.2, 59.2]
 # The iron gate at (39.5, 50.5), on a fence along z: west of its opening, and the fence's line.
 BEFORE_GATE = [38.7, 0.2, 51.0]
 GATE_LINE_X = 39.5
@@ -878,7 +880,7 @@ def check_door(driver):
     driver.frames(5)
     pressed = driver.get("Actor", MOTION)["position"]
     print(f"pressed against the door: {pressed}")
-    assert pressed[2] < 38.75, f"walked through the shut door to {pressed}"
+    assert pressed[2] < DOOR[2] + 0.25, f"walked through the shut door to {pressed}"
     assert prompt(driver) == "[E] Open", f"prompt {prompt(driver)!r} at the door"
     driver.screenshot("door_shut")
 
@@ -1574,7 +1576,7 @@ def check_lab_fixture(driver):
     and tongs in hand, and the player walking into it while it works does not move it. The cook, sent to
     `lab.fixture.cookpot`'s `work` mark from nearer than the pot's collider lets anyone stand, fails and
     stands where it was placed. The worker chops at `lab.fixture.worktable` (`Chop`): it stands on a `use` mark,
-    knife in hand, facing the nearest `work` mark. Choosing a mark by route length,
+    knife in hand, facing the nearest `work` mark, and its clip's knock is heard. Choosing a mark by route length,
     standing closely, the slack and the waits are checked by `cargo test`. Checked by eye in
     `lab_fixture.png`: the smith at the anvil's west side, facing it, hammering red-hot steel held
     in the tongs, and the cook idle
@@ -1651,6 +1653,8 @@ def check_lab_fixture(driver):
 
     with driver.sped_up("the worker to the worktable"):
         driver.wait(chopping, "the worker to chop at the worktable", {"seconds": 30})
+    # The clip knocks on every loop, each knock an entity while it is heard.
+    driver.present("KitchenWorkSound", timeout={"seconds": 3})
     # The knife's model spawns once its file loads, which on its first use can be a few frames
     # after the clip starts: within the clip's hold.
     driver.present(f"{LAB_WORKER}/weapon.R/WieldedModel", timeout={"seconds": 2})

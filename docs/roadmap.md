@@ -500,22 +500,13 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN209 Clip sounds.** A sound at a time in a clip, played each time the clip passes it, so on
-  every loop and only when the motion is reached, as faery's `anvil-strike` at 0.3 s with `repeat`
-  (`UseAnvil` in `work.ts`). A property of the clip, so every actor playing it is heard: Bevy's
-  animation events, set from the clip's data (where it lives is the chunk's to find), heard by D63's
-  falloff as transition sounds are. `KitchenWork` knocks (`sfx/knife-knock.ogg`, two strikes in one
-  sound, which matched the clip in faery; whether the clip strikes twice is unchecked) and
-  `WorkAnvil` strikes (`sfx/anvil-strike.ogg`). Both times are tuned by ear. One loop of `WorkAnvil`
-  is one strike, as of `Labor`, so the count is the hold's loops; a varying count, if wanted, is a
-  hold drawn from a range as the pose starts. Proved once, on the lab's worktable worker's `Chop`.
-- **PAN134j Ivy's day.** *Needs:* PAN209. `ivy` works the inn as faery's `ivy` did by day
-  (`behaviors/tambry.tsx`, R99): a looping Sequence of a no-repeat Random among the cook pot
-  (`tambry.inn.cookpot`), the two cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping
-  (`tambry.ivy.sweep`, `Sweep` in `behaviors/work.saga`) and standing at the counter
-  (`tambry.ivy.counter`) for 10 s, then a 2 s wait. The counter is a Travel to a fixture named by
-  its label, and an `Unequip` first, since sweeping leaves the broom in her hand. Her night is
-  X157's, and her conversation PAN120a's `Converse`, given lines of her own.
+- **PAN134j Ivy's day.** `ivy` works the inn as faery's `ivy` did by day (`behaviors/tambry.tsx`,
+  R99): a looping Sequence of a no-repeat Random among the cook pot (`tambry.inn.cookpot`), the two
+  cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping (`tambry.ivy.sweep`, `Sweep` in
+  `behaviors/work.saga`) and standing at the counter (`tambry.ivy.counter`) for 10 s, then a 2 s
+  wait. The counter is a Travel to a fixture named by its label, and an `Unequip` first, since
+  sweeping leaves the broom in her hand. Her night is X157's, and her conversation PAN120a's
+  `Converse`, given lines of her own.
   - The boards are `Chop`'s (D131), imported from `behaviors/work.saga`. The cook pot is a new
     `Stir` there, `Chop` with `StirringSpoon` and `KitchenStir`, standing on the pot's `use` marks
     and facing its `work` mark; `ShortReach`'s 0.4 stays the lab's failure case. The spoon's reach

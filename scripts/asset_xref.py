@@ -423,8 +423,10 @@ FILE_FIELDS = [
     ("ItemSound", None),
 ]
 
-# The catalog entries that name files, as (extension, path of keys to the field within an entry).
+# The catalog entries that name files, as (extension, path of keys to the field within an entry, a
+# list on the way standing for each of its items).
 ENTRY_FILE_FIELDS = [
+    (".clip_sounds.json", ("sounds", "asset")),
     (".floor.json", ("material", "Standard", "texture")),
     (".item_category.json", ("icon",)),
     (".item_category.json", ("sound",)),
@@ -479,10 +481,15 @@ def check_entries(assets, report):
         for file in sorted(CATALOG.glob(f"**/*{extension}")):
             source = asset_name(file)
             for label, entry in json.loads(file.read_text()).items():
-                reference = entry
+                values = [entry]
                 for key in keys:
-                    reference = reference.get(key) if isinstance(reference, dict) else None
-                if reference:
+                    values = [value.get(key) for value in values if isinstance(value, dict)]
+                    values = [
+                        item
+                        for value in values
+                        for item in (value if isinstance(value, list) else [value])
+                    ]
+                for reference in filter(None, values):
                     report(f"{source}#{label}", reference, assets.file_problem(reference))
 
 

@@ -17,6 +17,7 @@ use bevy::{
     reflect::{CreateTypeData, TypeInfo},
     settings::{ReflectSettingsGroup, SaveSettingsDeferred, SettingsGroup},
 };
+use panoply_actors::ClipSounds;
 use panoply_exemplar::{CatalogEntry, EntryCatalog, EntryRef, InstanceKind};
 use panoply_items::ItemCategory;
 use panoply_particles::ParticleEffect;
@@ -37,6 +38,7 @@ pub struct CatalogEntriesPlugin;
 impl Plugin for CatalogEntriesPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(Update, save_entry_choice)
+            .edit_catalog_entry::<ClipSounds>()
             .edit_catalog_entry::<FloorSurface>()
             .edit_exemplar_kind(InstanceKind::Item)
             .edit_catalog_entry::<ItemCategory>()

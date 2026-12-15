@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D185.**
+**Next: D186.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1563,3 +1563,9 @@ never reused.
   compiled modules it imports, which are nested immediate loads, so a cycle cannot load. Reversing
   the first means a keyword for package visibility and a package boundary the compiler knows; the
   second, compiling a cycle's modules together, or declarations before code. (PAN71)
+- **D185** A clip's sounds are a catalog entry named for the clip
+  (`assets/catalog/clips.clip_sounds.json`), set on the loaded clip as Bevy's animation events. Not
+  in the `.blend`, where each retiming would be an export, nor an aspect, which every prototype
+  sharing a clips file would repeat. The key is the clip's name alone, so species whose files use
+  one name for different motions share its sounds; reversing it means keying by file and clip. A
+  clip fading out is silent, though Bevy still sends its events. (PAN209)

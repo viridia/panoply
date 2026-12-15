@@ -1,17 +1,15 @@
 use bevy::{
     annotations::DisplayName,
-    audio::{SpatialScale, Volume},
     ecs::{lifecycle::HookContext, system::SystemParam, world::DeferredWorld},
     gltf::Gltf,
     prelude::*,
     world_serialization::WorldInstanceReady,
 };
-use panoply_core::Viewpoint;
 use panoply_exemplar::{annotations::AspectIcon, *};
 use panoply_saga::{CellId, Formula, Reactions};
 use serde::{Deserialize, Serialize};
 
-use super::scenery_element::SceneryElementMesh;
+use super::{scenery_element::SceneryElementMesh, world_sound::WorldSound};
 
 /// What happens when an animation's `when` changes to `to`.
 #[derive(Debug, Reflect, Clone, Default, Serialize, Deserialize)]
@@ -97,9 +95,9 @@ impl SceneryAnimation {
             delay: transition.map_or(0., |transition| transition.delay),
             sound: transition
                 .and_then(|transition| transition.sound.as_ref())
-                .map(|sound| BoundSound {
+                .map(|sound| WorldSound {
                     source: asset_server.load(sound.asset.path().to_owned()),
-                    delay: sound.delay,
+                    wait: sound.delay,
                     volume: sound.volume,
                 }),
         }
@@ -124,19 +122,10 @@ impl NativeAspect for SceneryAnimations {
     }
 }
 
-/// A [`TransitionSound`], its file loading from the time the model binds so that it is ready to
-/// play.
-#[derive(Clone)]
-struct BoundSound {
-    source: Handle<AudioSource>,
-    delay: f32,
-    volume: f32,
-}
-
 /// An [`AnimationTransition`], bound to its model.
 struct BoundTransition {
     delay: f32,
-    sound: Option<BoundSound>,
+    sound: Option<WorldSound>,
 }
 
 /// One [`SceneryAnimation`] that follows its `when`, bound to its model.
@@ -326,10 +315,7 @@ pub(crate) fn drive_scenery_animations(
                 commands.spawn((
                     Name::new("TransitionSound"),
                     Transform::from_translation(transform.translation()),
-                    PendingSound {
-                        sound: sound.clone(),
-                        wait: sound.delay,
-                    },
+                    sound.clone(),
                 ));
             }
             let Ok(mut player) = players.get_mut(bound.player) else {
@@ -346,66 +332,6 @@ pub(crate) fn drive_scenery_animations(
                 active.seek_to(time).set_speed(if value { 1. } else { -1. });
             }
         }
-    }
-}
-
-/// A sound whose [`TransitionSound::delay`] is still running. An entity of its own, so that a
-/// sound already on its way is heard even if the input changes back.
-#[derive(Component)]
-pub(crate) struct PendingSound {
-    sound: BoundSound,
-    wait: f32,
-}
-
-/// Within this distance of the viewpoint, in metres, a sound is at full volume.
-const SOUND_NEAR: f32 = 2.;
-
-/// At this distance from the viewpoint, in metres, and beyond, a sound is silent.
-const SOUND_FAR: f32 = 16.;
-
-/// The exponent of the curve between [`SOUND_NEAR`] and [`SOUND_FAR`].
-const SOUND_FALLOFF: f32 = 1.9;
-
-/// Shrinks positions so that every ear is within rodio's 1 unit of the emitter, where its
-/// inverse-square falloff has no effect: [`sound_gain`] sets the loudness and the spatial sink only
-/// pans, which depends on the ratio of the distances and so is unaffected by the scale. Rodio's
-/// falloff measured from the camera would leave a chest 11 m away almost silent.
-const SOUND_PAN_ONLY: SpatialScale = SpatialScale::new(0.001);
-
-/// The gain of a sound of `volume`, `distance` metres from the viewpoint. Measured from the
-/// viewpoint, which follows the player, so that zooming the camera does not change it.
-fn sound_gain(volume: f32, distance: f32) -> f32 {
-    let t = ((distance - SOUND_NEAR) / (SOUND_FAR - SOUND_NEAR)).clamp(0., 1.);
-    volume * (1. - t).powf(SOUND_FALLOFF)
-}
-
-/// Starts each [`PendingSound`] whose delay is over, at the loudness its distance gives it then.
-pub(crate) fn start_pending_sounds(
-    time: Res<Time>,
-    viewpoint: Res<Viewpoint>,
-    mut commands: Commands,
-    mut pending: Query<(Entity, &mut PendingSound, &Transform)>,
-) {
-    for (entity, mut sound, transform) in &mut pending {
-        sound.wait -= time.delta_secs();
-        if sound.wait > 0. {
-            continue;
-        }
-        let distance = viewpoint.position.distance(transform.translation);
-        let gain = sound_gain(sound.sound.volume, distance);
-        if gain <= 0. {
-            commands.entity(entity).despawn();
-            continue;
-        }
-        commands.entity(entity).remove::<PendingSound>().insert((
-            AudioPlayer::new(sound.sound.source.clone()),
-            PlaybackSettings {
-                volume: Volume::Linear(gain),
-                spatial: true,
-                spatial_scale: Some(SOUND_PAN_ONLY),
-                ..PlaybackSettings::DESPAWN
-            },
-        ));
     }
 }
 

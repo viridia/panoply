@@ -191,7 +191,7 @@ dropped, not deferred. Numbers are never reused.
   the 3D view while its entry is selected, as faery's dialogue state machine editor did
   ([faery.md](faery.md), Editor, `catalogs-dialogue.png`). *Gate:* the first catalog kind whose
   entries do not fit the panel is taken up; dialogues are the likely first.
-- **X61** Audio beyond transition sounds, clips' sounds (PAN134q) and ambient emitters (PAN174): the
+- **X61** Audio beyond transition sounds, clips' sounds (PAN209) and ambient emitters (PAN174): the
   old engine's music, sounds from the terrain near the view (`OceanSounds`' waves) and its
   audio-effect system (`AudioFx`, `AudioFxTemplate`). Music also changed on entering a region marker
   (PAN102), as Heron Creek's armory's did on a rect; situational music is undiscussed. The proving

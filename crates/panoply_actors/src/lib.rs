@@ -5,7 +5,8 @@ use panoply_core::{
     Realm, Viewpoint,
 };
 use panoply_exemplar::{
-    CatalogServer, Exemplar, InstanceAspects, ScriptComponentAppExt, UpdateAspects,
+    CatalogEntryAppExt, CatalogServer, Exemplar, InstanceAspects, ScriptComponentAppExt,
+    UpdateAspects,
 };
 use panoply_items::StartingContents;
 use panoply_saga::SagaHostBuilder;
@@ -27,6 +28,7 @@ mod actor_slots;
 mod actor_travel;
 mod actor_wield;
 mod character_menu;
+mod clip_sounds;
 mod container_screen;
 mod entry_rows;
 mod health;
@@ -58,6 +60,7 @@ pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
 pub use character_menu::{
     CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleInventory,
 };
+pub use clip_sounds::{ClipSound, ClipSounds};
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
 pub use health::{Health, HealthMax, HealthState};
 pub use portrait::{
@@ -88,6 +91,7 @@ use self::actor_probe::{
 use self::actor_route::{end_route, plan_routes, replace_route, replan_blocked};
 use self::actor_travel::{travel_actors, turn_actors};
 use self::actor_wield::{attach_wielded_items, take_up_wielded_items};
+use self::clip_sounds::{load_clip_sounds, play_clip_sound, set_clip_sounds};
 use self::precinct_actors::{
     mark_precinct_actors, put_back_precinct_actors, spawn_precinct_actors,
 };
@@ -118,7 +122,11 @@ pub struct ActorsPlugin;
 
 impl Plugin for ActorsPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<Armature>()
+        app.register_catalog_entry::<ClipSounds>()
+            .add_systems(Startup, load_clip_sounds)
+            .add_systems(Update, set_clip_sounds)
+            .add_observer(play_clip_sound)
+            .register_type::<Armature>()
             .register_type::<ClipNames>()
             .register_type::<Skin>()
             .register_type::<CollisionSize>()

@@ -15,9 +15,7 @@ use panoply_saga::SagaHostBuilder;
 use precinct_cache::{spawn_precincts, PrecinctIndices};
 
 use self::{
-    animation_aspect::{
-        bind_scenery_animations, drive_scenery_animations, start_pending_sounds, SceneryAnimations,
-    },
+    animation_aspect::{bind_scenery_animations, drive_scenery_animations, SceneryAnimations},
     floor_mesh::{
         gen_floor_meshes, insert_floor_meshes, rebuild_floor_materials, update_floor_aspects,
     },
@@ -31,6 +29,7 @@ use self::{
         mark_changed_terrain_effects, rebuild_parcel_terrain_fx, rebuild_terrain_fx_vertex_attrs,
     },
     wall_aspect::WallSize,
+    world_sound::start_world_sounds,
 };
 
 mod animation_aspect;
@@ -65,6 +64,7 @@ mod terrain_fx_map;
 pub use terrain_effect::TerrainEffect;
 pub use terrain_fx_map::{RebuildTerrainFxVertexAttrs, TerrainFxMap};
 mod wall_aspect;
+mod world_sound;
 
 pub use animation_aspect::AnimationsAtRest;
 pub use panoply_core::metrics::{PRECINCT_SIZE, PRECINCT_SIZE_F};
@@ -73,6 +73,7 @@ pub use precinct_cache::PrecinctCache;
 pub use scenery_aspect::{SceneryColliders, SceneryMarks, SceneryModel};
 pub use scenery_colliders::{ColliderDesc, ColliderShape, ColliderType};
 pub use simulation::SimulatedPrecinct;
+pub use world_sound::WorldSound;
 
 pub const FLOOR_THICKNESS: f32 = 0.2; // Thickness of floors
 pub const PHYSICS_FLOOR_THICKNESS: f32 = 0.1; // Thickness of floor colliders
@@ -122,7 +123,7 @@ impl Plugin for PanoplySceneryPlugin {
             // Chained, so that a sound with no delay of its own starts in the frame its clips do.
             .add_systems(
                 Update,
-                (drive_scenery_animations, start_pending_sounds).chain(),
+                (drive_scenery_animations, start_world_sounds).chain(),
             )
             .register_type::<WallSize>()
             .register_type::<SceneryModel>()
