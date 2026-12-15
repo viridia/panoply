@@ -52,6 +52,10 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 - `glb_compare.py`: what a re-export changed, clip by clip and pose by pose, against git `HEAD`.
 - `local_sweep.py`: asks a local Ollama model the same questions about each of several files, one
   answer per file, citing lines, for bulk reading whose claims are then checked at the source.
+- The asset pipeline, `packages/build-assets/pipeline.ts`, reads `artwork/` and writes `assets/`:
+  `npm --prefix /Users/talin/Projects/games/panoply/packages/build-assets run build` (or
+  `build:watch`, backgrounded; the game hot-reloads). Run it after `artwork/` or the pipeline
+  changes, then `git status` shows which assets it wrote.
 - `font_corath.py`: builds the game UI's font, Corath, from the Macondo fonts in
   `artwork/fonts/Macondo/`. It runs through `uv`, which fetches fontTools on first use.
 - `font_firava.py`: builds the editor's italic value font from `artwork/fonts/Firava/`, renamed into

@@ -267,6 +267,12 @@ calls for work becomes an issue in [issues.md](issues.md).
   same `bsn_list!` spliced straight into `Children [...]` does not collide, so the cause lies in how
   a scene component's props resolve, not in the nested macro's call site. Build such a list in a
   function of its own (`goto::dialog_contents`). Filed as bevy#26446.
+- A bsn `#name` also inserts `Name("name")`, so the parts of feathers widgets (the color picker's
+  `wheel`, `hex_input`) are reachable by remote-driver selectors: read the widget's `bsn!` for its
+  `#name`s before concluding a part is unnamed.
+- To change a component an inherited scene sets, write it in the same `bsn!` after the `@Scene`:
+  `bsn! { @FeathersMenuPopup Popover { positions: vec![...], window_margin: 10.0 } }`, not a
+  separate insert.
 - `UiTransform` on nested nodes (PAN37's map size control, locked Bevy 784b85d): rotated and scaled
   buttons draw and pick where they are shown; the smoke plan clicks them turned by 237°. A node's
   `UiTransform` scales before it rotates, so a squash applied after a turn takes a parent node of

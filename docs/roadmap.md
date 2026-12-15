@@ -6,9 +6,10 @@ they are in [decisions.md](decisions.md), work put off until an event in
 
 A chunk's id, `PAN<n>`, is permanent: taken from the counter below and never reused, and named in
 its commit subjects. Code waiting for a chunk is marked `TODO(PAN<n>)`, or `TODO(X<n>)` for a
-deferral. Uncompiled code kept as reference until a chunk replaces it is marked
-`REFERENCE(PAN<n>)`. When a chunk lands, its entry here is deleted and a line added to the
-changelog.
+deferral. Uncompiled code kept as reference until a chunk replaces it is marked `REFERENCE(PAN<n>)`.
+When a chunk lands, its entry here is deleted and a line added to the changelog. A chunk broken up
+keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
+still cover the series.
 
 **Next: PAN211.**
 

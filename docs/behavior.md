@@ -247,7 +247,10 @@ aspect Grumbler for Actor {
 - **Packages.** Each node in a `goals` block is the root of one tree. A package attaches to an
   exemplar or an instance as any aspect does (D104, D107). Attaching it spawns its trees on the
   actor, each root carrying a `GoalPackage` naming the package's key, and detaching it despawns
-  them; a reattached package, after an edit or a reload, respawns them (Saves).
+  them; a reattached package, after an edit or a reload, respawns them (Saves). A townsperson's
+  package goes on their instance in the game map, not their exemplar: every actor also appears in
+  the playground's townsfolk area, where the package's fixture labels (`tambry.bsmith.anvil`) do not
+  resolve and each visit would log errors.
 - **Nodes.** `Type { field: value, ... } [ child, ... ]`, the braces left out with no fields and the
   brackets with no children, fields and children separated by commas, a trailing one allowed. A
   field is `name: value`, or `name` alone for `name: name`, as Rust's shorthand: `Wander { area }`
