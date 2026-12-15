@@ -500,22 +500,6 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134j Ivy's day.** `ivy` works the inn as faery's `ivy` did by day (`behaviors/tambry.tsx`,
-  R99): a looping Sequence of a no-repeat Random among the cook pot (`tambry.inn.cookpot`), the two
-  cutting boards (`tambry.inn.worktable.0`, `.1`), sweeping (`tambry.ivy.sweep`, `Sweep` in
-  `behaviors/work.saga`) and standing at the counter (`tambry.ivy.counter`) for 10 s, then a 2 s
-  wait. The counter is a Travel to a fixture named by its label, and an `Unequip` first, since
-  sweeping leaves the broom in her hand. Her night is X157's, and her conversation PAN120a's
-  `Converse`, given lines of her own.
-  - The boards are `Chop`'s (D131), imported from `behaviors/work.saga`. The cook pot is a new
-    `Stir` there, `Chop` with `StirringSpoon` and `KitchenStir`, standing on the pot's `use` marks
-    and facing its `work` mark; `ShortReach`'s 0.4 stays the lab's failure case. The spoon's reach
-    is I147's.
-  - The stand at the pot is set with the pose, so the spoon's circle meets the pot's opening: the
-    `use` ring is at contact (0.6 m), and the collider may shrink, the pot low enough that the arms,
-    not the feet, come near it. The nav cut-out of a round collider is faery's octagon, up to 7 cm
-    beyond the circle between the axes, so four of the six stands are about 4 cm off; a finer
-    polygon in `panoply_nav`'s `clipping.rs` if that shows.
 - **PAN134e Pursue.** A moving target (R52): replanning as it moves 1 m, pace by distance, and
   getting as near as possible where it cannot be reached. PAN111's henchmen close on the hero with
   it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd and follower
@@ -560,11 +544,11 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   goal that writes state (R52's mutate state), as an effect field, and a score's second term, the
   longer the higher. Proved on PAN138a's stage: the station left longest is picked first more often
   than not.
-- **PAN138 Utility choice.** *Needs:* PAN134j, PAN138b, PAN210. Poul and Sigrid share the Ryba
-  smithy in holm-overland by a division of labor, each choosing its next work by utility. faery's
-  Poul chose at random between the forge and the anvil (`tambry.bsmith.forge`,
-  `tambry.bsmith.anvil`, `UseForge` and `UseAnvil` in `work.ts`); here both choose among the
-  smithy's stations, the forge, the anvil and the grindstone, and Sigrid's sweeping.
+- **PAN138 Utility choice.** *Needs:* PAN138b, PAN210. Poul and Sigrid share the Ryba smithy in
+  holm-overland by a division of labor, each choosing its next work by utility. faery's Poul chose
+  at random between the forge and the anvil (`tambry.bsmith.forge`, `tambry.bsmith.anvil`,
+  `UseForge` and `UseAnvil` in `work.ts`); here both choose among the smithy's stations, the forge,
+  the anvil and the grindstone, and Sigrid's sweeping.
   - All are placed in `holm-overland/p010-p016`. The forge is a wall tile (`wall-tiles.exem.json`),
     so the station is a wall, which a `SceneryLabel` may name.
   - The grindstone (`tambry.bsmith.gs.wheel`) has use marks but no clip of its own yet (I148), so
@@ -775,7 +759,8 @@ D111.
   compiles, and nothing is spawned at run time. `Converse` then moves from
   `behaviors/playground.saga` to `standard.saga`, as behavior.md has it, since `FaceToward`'s target
   is a formula; PAN138's station scores need it too, a station's score reading its fixture
-  parameter. Proved by a compiler test: an imported task whose `when` reads its parameter.
+  parameter. Ivy's package then takes `Converse`, with lines of her own. Proved by a compiler test:
+  an imported task whose `when` reads its parameter.
 - **PAN115 Equality, integer fields and literal types** in SAGA. `target == self`,
   `name == "chest"`, and `!=`: today `==` takes only numbers and booleans (`binary_op_accepts`,
   `check.rs`). Entities compare as values; strings by content, through the evaluation's `SlotStore`.
@@ -913,9 +898,8 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
 - **PAN182 Equipment.** What the player and followers have equipped from their inventories, shown on
   their slots' bones (R14) in place of the `WieldedItems` aspect, which other NPCs keep (D152),
   equipped from the character menu's inventory by Equip and Unequip. Equipping marks an entry
-  `Equipped(slot)` (D175), and `EquipSlot` gains the slot an item excludes, as a bow or two-handed
-  weapon takes both hands (faery's `equipSlotExclude`). Likely split in lettered parts, such as the
-  player's equipment, then a follower's.
+  `Equipped(slot)` (D175), and respects the slot an item `excludes`, as a bow takes both hands.
+  Likely split in lettered parts, such as the player's equipment, then a follower's.
 
 ## Combat
 

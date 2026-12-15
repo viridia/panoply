@@ -1,5 +1,5 @@
 // Tambry's townsfolk.
-import package::behaviors::work::{Anvil, Forge, Sweep};
+import package::behaviors::work::{Anvil, Chop, Forge, Stir, Sweep};
 
 // Sigrid Ryba, `ryba.sigrid`: sweeps her house.
 aspect Sigrid for Actor {
@@ -16,6 +16,28 @@ aspect Poul for Actor {
             Random { no_repeat: true } [
                 Forge { fixture: "tambry.bsmith.forge" },
                 Anvil { fixture: "tambry.bsmith.anvil" },
+            ],
+            Wait { delay: 2 },
+        ],
+    }
+}
+
+// Ivy Fischer, `ivy`: works the inn, at the cook pot, the two cutting boards, sweeping or minding
+// the counter, never the same twice running, resting a while between. She minds the counter with
+// empty hands, putting away the broom she swept with.
+aspect Ivy for Actor {
+    goals {
+        Sequence { looping: true } [
+            Random { no_repeat: true } [
+                Stir { fixture: "tambry.inn.cookpot" },
+                Chop { fixture: "tambry.inn.worktable.0" },
+                Chop { fixture: "tambry.inn.worktable.1" },
+                Sweep { area: "tambry.ivy.sweep" },
+                Contingent [
+                    Unequip,
+                    Travel { to: Scenery("tambry.ivy.counter") },
+                    Wait { delay: 10 },
+                ],
             ],
             Wait { delay: 2 },
         ],

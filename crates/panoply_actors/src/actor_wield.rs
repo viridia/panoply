@@ -1,10 +1,10 @@
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::{
+    cmp::Reverse,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 use bevy::{
-    gltf::Gltf,
-    platform::collections::{hash_map::Entry, HashMap, HashSet},
-    prelude::*,
-    world_serialization::WorldAssetRoot,
+    gltf::Gltf, platform::collections::HashSet, prelude::*, world_serialization::WorldAssetRoot,
 };
 use panoply_exemplar::{CatalogServer, Exemplar};
 use panoply_items::{EquipSlot, ItemModel};
@@ -19,7 +19,8 @@ use super::{actor_aspect::WieldedItems, ActorBody};
 pub struct WieldedItem {
     /// The item's exemplar path.
     item: String,
-    /// When it was taken up, against the actor's other items: of two in one hand, the later stays.
+    /// When it was taken up, against the actor's other items: of two needing one hand, the later
+    /// stays.
     order: u64,
     /// The item's model and slot, once its exemplar has loaded.
     source: Option<ModelSource>,
@@ -29,7 +30,8 @@ pub struct WieldedItem {
 static TAKEN_UP: AtomicU64 = AtomicU64::new(0);
 
 impl WieldedItem {
-    /// `item`, an item exemplar's path, held by `actor`, which puts away what that hand held.
+    /// `item`, an item exemplar's path, held by `actor`, which puts away what the hands it takes
+    /// held.
     pub fn held_by(actor: Entity, item: impl Into<String>) -> impl Bundle {
         (
             Self {
@@ -72,7 +74,14 @@ pub(crate) struct WieldedModel(Entity);
 struct ModelSource {
     gltf: Handle<Gltf>,
     scene: String,
-    slot: String,
+    slot: EquipSlot,
+}
+
+impl ModelSource {
+    /// The slots the item takes: its own, and the one it excludes.
+    fn takes(&self) -> [Option<&str>; 2] {
+        [Some(&self.slot.slot), self.slot.excludes.as_deref()]
+    }
 }
 
 /// Takes up the items of the actor's `WieldedItems` that it does not hold, as the aspect is applied.
@@ -115,8 +124,8 @@ pub(crate) fn put_back_wielded_items(
 
 /// Gives each held item a model, attached to its slot's bone, once the item's exemplar and the
 /// model's file have loaded, and the actor's body has spawned; again when a rebuilt body took the
-/// old model with it. Of two items in one hand, the earlier is put away. The root `Gltf` is loaded,
-/// not the scene by label (D28).
+/// old model with it. Of two items that take one hand, the earlier is put away. The root `Gltf` is
+/// loaded, not the scene by label (D28).
 pub fn attach_wielded_items(
     mut commands: Commands,
     mut items: Query<(Entity, &mut WieldedItem, &WieldedBy, Has<WieldedModel>)>,
@@ -148,13 +157,13 @@ pub fn attach_wielded_items(
         wielded.source = Some(ModelSource {
             gltf: server.load(file.to_owned()),
             scene: scene.to_owned(),
-            slot: slot.0.clone(),
+            slot: slot.clone(),
         });
     }
 
-    let put_away = earlier_in_each_hand(items.iter().filter_map(|(entity, wielded, actor, _)| {
+    let put_away = earlier_in_a_hand(items.iter().filter_map(|(entity, wielded, actor, _)| {
         let source = wielded.source.as_ref()?;
-        Some((entity, actor.0, source.slot.as_str(), wielded.order))
+        Some((entity, actor.0, source.takes(), wielded.order))
     }));
     for &entity in &put_away {
         commands.entity(entity).despawn();
@@ -193,10 +202,13 @@ pub fn attach_wielded_items(
             .find(|entity| {
                 names
                     .get(*entity)
-                    .is_ok_and(|name| name.as_str() == source.slot)
+                    .is_ok_and(|name| name.as_str() == source.slot.slot)
             });
         let Some(bone) = bone else {
-            error!("Wielded item bone [{}] not found in the body", source.slot);
+            error!(
+                "Wielded item bone [{}] not found in the body",
+                source.slot.slot
+            );
             commands.entity(entity).despawn();
             continue;
         };
@@ -208,25 +220,21 @@ pub fn attach_wielded_items(
     }
 }
 
-/// Of the items given as (item, actor, slot, order), those another item taken up later holds the
-/// same hand against.
-fn earlier_in_each_hand<'a>(
-    items: impl Iterator<Item = (Entity, Entity, &'a str, u64)>,
+/// Of the items given as (item, actor, slots taken, order), those that take a slot an item the same
+/// actor took up later takes.
+fn earlier_in_a_hand<'a>(
+    items: impl Iterator<Item = (Entity, Entity, [Option<&'a str>; 2], u64)>,
 ) -> HashSet<Entity> {
-    let mut hands: HashMap<(Entity, &str), (u64, Entity)> = HashMap::default();
+    let mut items: Vec<_> = items.collect();
+    items.sort_by_key(|&(.., order)| Reverse(order));
+    let mut taken: HashSet<(Entity, &str)> = HashSet::default();
     let mut put_away = HashSet::default();
-    for (item, actor, slot, order) in items {
-        match hands.entry((actor, slot)) {
-            Entry::Vacant(hand) => {
-                hand.insert((order, item));
-            }
-            Entry::Occupied(mut hand) => {
-                if hand.get().0 < order {
-                    put_away.insert(hand.insert((order, item)).1);
-                } else {
-                    put_away.insert(item);
-                }
-            }
+    for (item, actor, slots, _) in items {
+        let slots = slots.into_iter().flatten().map(|slot| (actor, slot));
+        if slots.clone().any(|slot| taken.contains(&slot)) {
+            put_away.insert(item);
+        } else {
+            taken.extend(slots);
         }
     }
     put_away
@@ -236,20 +244,40 @@ fn earlier_in_each_hand<'a>(
 mod tests {
     use super::*;
 
+    const LEFT: [Option<&str>; 2] = [Some("weapon.L"), None];
+    const RIGHT: [Option<&str>; 2] = [Some("weapon.R"), None];
+
     #[test]
     fn the_later_item_holds_a_hand() {
         let mut world = World::new();
-        let [actor, other, sword, broom, spoon, knife] =
+        let [actor, other, sword, tongs, spoon, knife] =
             std::array::from_fn(|_| world.spawn_empty().id());
-        let put_away = earlier_in_each_hand(
+        let put_away = earlier_in_a_hand(
             [
-                (broom, actor, "weapon.L", 3),
-                (sword, actor, "weapon.L", 1),
-                (spoon, actor, "weapon.R", 2),
-                (knife, other, "weapon.L", 0),
+                (tongs, actor, LEFT, 3),
+                (sword, actor, LEFT, 1),
+                (spoon, actor, RIGHT, 2),
+                (knife, other, LEFT, 0),
             ]
             .into_iter(),
         );
         assert_eq!(put_away, HashSet::from_iter([sword]));
+    }
+
+    #[test]
+    fn an_item_taking_both_hands_shares_neither() {
+        let mut world = World::new();
+        let [actor, broom, knife] = std::array::from_fn(|_| world.spawn_empty().id());
+        let both = [Some("weapon.L"), Some("weapon.R")];
+        for (broom_order, knife_order, earlier) in [(0, 1, broom), (1, 0, knife)] {
+            let put_away = earlier_in_a_hand(
+                [
+                    (broom, actor, both, broom_order),
+                    (knife, actor, RIGHT, knife_order),
+                ]
+                .into_iter(),
+            );
+            assert_eq!(put_away, HashSet::from_iter([earlier]));
+        }
     }
 }

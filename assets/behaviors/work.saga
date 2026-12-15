@@ -12,13 +12,27 @@ pub task Sweep(area: String) {
 }
 
 // Stands on the nearest `use` mark of `fixture`, a worktable, and chops facing its nearest `work`
-// mark, the board.
+// mark, the board. The knife is put away once her hand is back at her side.
 pub task Chop(fixture: String) {
     Contingent [
         Travel { to: Mark(fixture, "use") },
         LookAt { target: Mark(fixture, "work") },
         Equip { item: "exemplars/weapons.exem.json#KitchenKnife" },
         Pose { clip: "KitchenWork", hold: 4 },
+        Wait { delay: 0.5 },
+        Unequip,
+    ]
+}
+
+// Stands on the nearest `use` mark of `fixture`, a cook pot, and stirs it, facing its `work` mark,
+// the pot's mouth. The spoon is put away as the knife is.
+pub task Stir(fixture: String) {
+    Contingent [
+        Travel { to: Mark(fixture, "use") },
+        LookAt { target: Mark(fixture, "work") },
+        Equip { item: "exemplars/weapons.exem.json#StirringSpoon" },
+        Pose { clip: "KitchenStir", hold: 4 },
+        Wait { delay: 0.5 },
         Unequip,
     ]
 }

@@ -403,10 +403,10 @@ Panoply will not carry over because it has a better way; which is which is undec
   shop); `healthMax` (9 actors in `demorun`); inline `goals`, the patrol routes of five guards in
   `demorun/p002-p002`.
 - Items (`items`, `quest-items`, `weapons`, `books`, `creature-parts`, `common`): `type`, `model`
-  (as `ItemModel`) and `equipSlot` (as `EquipSlot`, `weaponR` renamed to the bone's `weapon.R`) are
-  kept, and `icon`, as `Item`'s, in `assets/icons/items/`, but for the spoon's and the staffs',
-  which were a dagger's, and stack sizes, as `Stackable`; weapon stats, document content and quest
-  hooks, weight, price and sounds are dropped.
+  (as `ItemModel`) and `equipSlot` (as `EquipSlot`, `weaponR` renamed to the bone's `weapon.R`, with
+  `equipSlotExclude` as its `excludes`) are kept, and `icon`, as `Item`'s, in `assets/icons/items/`,
+  but for the spoon's and the staffs', which were a dagger's, and stack sizes, as `Stackable`;
+  weapon stats, document content and quest hooks, weight, price and sounds are dropped.
 - Wall and fixture aspects: `door`, `stairs`, `ladder`, `toggleButton`, `pushButton`,
   `pressurePlate`, `controlledOpenable`, `wall:autoDoor`, `container` (`openDelay`,
   `containerType`), `sign` (`frame`), `book`, `soundSource` (`sound`, distances), `particles`

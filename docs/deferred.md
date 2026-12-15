@@ -72,7 +72,7 @@ dropped, not deferred. Numbers are never reused.
   whether the headroom is needed.
 - **X17** What goals still lack after PAN134's parts, as [behavior.md](behavior.md) designs them:
   the editor's goal inspector (R55) beyond the text dump, saves of goal state, and the testing
-  tools. *Gate:* PAN134j, the last of PAN134's parts.
+  tools. *Gate:* PAN134e and PAN134s, the last of PAN134's parts.
 - **X20** Keep unknown aspects lossless (D25) in precincts: hold each as an opaque value that saves
   back unchanged, so the editor cannot drop data owned by a mod or module that is not loaded.
   Catalogs already keep them, since a save merges edits into the file (D73). faery's data does not
@@ -597,15 +597,15 @@ dropped, not deferred. Numbers are never reused.
   closes to shooting range without coming within reach of a blade; a follower keeps elbow room from
   the player and the other followers, so as not to be underfoot, while staying in conversation
   range. *Gate:* ranged combat's approach, or followers (R86).
-- **X157** Ivy's full day and night: PAN134j's day by daylight, and by night asleep in
-  `tambry.ivy.bed`, as faery's `ivy` was (`behaviors/tambry.tsx`), the switch a condition on the
-  clock. *Gate:* PAN121, PAN134b and PAN143a.
+- **X157** Ivy's full day and night: her day's work (`behaviors/tambry.saga`) by daylight, and by
+  night asleep in `tambry.ivy.bed`, as faery's `ivy` was (`behaviors/tambry.tsx`), the switch a
+  condition on the clock. *Gate:* PAN121, PAN134b and PAN143a.
 - **X158** Spooksy's later behaviors, after PAN144's, each taken up when its clips are drawn and its
   goals have landed: tagging along at the player's heel round town, and drifting home past the walls
   (followers, R86); making the rounds, sitting by a townsperson at work and leaving Sigrid be while
   she sweeps (PAN138a's reading of another actor's state; a Sit clip); begging by the cook pot while
-  Ivy uses it (PAN134j); napping by the inn's hearth at night (PAN121's clock, PAN143a if he gets a
-  bed); barking at guards and the Watch passing through (disposition, X146; a Bark clip and sound).
+  Ivy uses it; napping by the inn's hearth at night (PAN121's clock, PAN143a if he gets a bed);
+  barking at guards and the Watch passing through (disposition, X146; a Bark clip and sound).
   *Gate:* PAN144, then each behavior's clip and goals.
 - **X159** A `Ranked` composite (R51), an if / else-if chain: the first of its children whose `when`
   holds, as the alternatives to one step inside a longer tree. Choosing between goals is otherwise

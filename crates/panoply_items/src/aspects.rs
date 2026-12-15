@@ -107,11 +107,18 @@ impl NativeAspect for ItemModel {
     }
 }
 
-/// Where the item is held: the name of the bone its model attaches to (R14).
+/// Where the item is held.
 #[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
 #[reflect(Aspect, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/backpack.png"))]
-pub struct EquipSlot(pub String);
+pub struct EquipSlot {
+    /// The name of the bone its model attaches to (R14).
+    pub slot: String,
+    /// Another slot it takes up, empty while it is held, as a bow or a broom takes both hands.
+    #[reflect(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub excludes: Option<String>,
+}
 
 impl NativeAspect for EquipSlot {
     type Config = Self;

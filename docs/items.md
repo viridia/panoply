@@ -80,7 +80,7 @@ An aspect that native systems read is native; behavior over it is a scripted asp
 | `Stackable` | native | most per stack |
 | `ItemSound` | native | the sound moving into or out of an inventory |
 | `ItemModel` | native | the model, wielded or in a pile |
-| `EquipSlot` | native | the bone it is held at (R14) |
+| `EquipSlot` | native | the bone it is held at (R14), and another slot it takes up, as a broom takes both hands |
 | `Weapon` | native | class, damage, speed, reach, damage type |
 | `Armor` | native | what it covers, absorption by damage type |
 | `Writing` | native | what it says (D157) |

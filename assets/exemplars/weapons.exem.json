@@ -9,7 +9,9 @@
         "description": "Splits wood, opinions, and the occasional shield"
       },
       "ItemModel": "props/weapons.glb#Axe",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "Bow": {
@@ -22,7 +24,10 @@
         "description": "Quieter than a quarrel and twice as patient"
       },
       "ItemModel": "props/weapons.glb#RecurveBow",
-      "EquipSlot": "weapon.L"
+      "EquipSlot": {
+        "slot": "weapon.L",
+        "excludes": "weapon.R"
+      }
     }
   },
   "Broadsword": {
@@ -35,7 +40,9 @@
         "description": "Cuts through what a courtesy would not"
       },
       "ItemModel": "props/weapons.glb#Broadsword",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "Shortsword": {
@@ -48,7 +55,9 @@
         "description": "For work too close for a long blade and too honest for a dagger"
       },
       "ItemModel": "props/weapons.glb#Shortsword",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "Sabre": {
@@ -61,7 +70,9 @@
         "description": "Theirs was not to reason why"
       },
       "ItemModel": "props/weapons.glb#Sabre",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "Cutlass": {
@@ -74,7 +85,9 @@
         "description": "The reason one boards a ship politely"
       },
       "ItemModel": "props/weapons.glb#Cutlass",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "Dagger": {
@@ -87,7 +100,9 @@
         "description": "The last word in many a disputed succession"
       },
       "ItemModel": "props/weapons.glb#Dagger",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "Mace": {
@@ -99,7 +114,9 @@
         "description": "Harder than most heads"
       },
       "ItemModel": "props/weapons.glb#Mace",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "WarHammer": {
@@ -112,7 +129,9 @@
         "description": "Points out the flaws in an opponent’s helmet"
       },
       "ItemModel": "props/weapons.glb#WarHammer",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "KitchenKnife": {
@@ -125,7 +144,9 @@
         "description": "The onion was asking for it"
       },
       "ItemModel": "props/weapons.glb#KitchenKnife",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "StirringSpoon": {
@@ -137,7 +158,9 @@
         "description": "An implement of diplomacy in a well-run pot"
       },
       "ItemModel": "props/weapons.glb#StirringSpoon",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "StaffPlain": {
@@ -150,7 +173,9 @@
         "description": "Old men lean on them and pretend that’s all they’re doing"
       },
       "ItemModel": "props/weapons.glb#StaffPlain",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "StaffOrbed": {
@@ -163,7 +188,9 @@
         "description": "Ordinary walking staff, save for the orb that is plainly not for walking"
       },
       "ItemModel": "props/weapons.glb#StaffOrbed",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "WandOrbRed": {
@@ -175,7 +202,9 @@
         "icon": "icons/items/wand.png"
       },
       "ItemModel": "props/weapons.glb#WandOrbRed",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "PotMetalSword": {
@@ -187,7 +216,9 @@
         "icon": "icons/items/sword.png",
         "description": "Barely qualifies as a sword, and knows it"
       },
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "RustyIronSword": {
@@ -198,7 +229,9 @@
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/sword.png"
       },
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "BattleAxe": {
@@ -222,7 +255,9 @@
         "icon": "icons/items/hammer.png"
       },
       "ItemModel": "props/weapons.glb#SmithingHammer",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "SmithingTongs": {
@@ -233,7 +268,9 @@
         "category": "catalog/items.item_category.json#Weapon"
       },
       "ItemModel": "props/weapons.glb#SmithingTongs",
-      "EquipSlot": "weapon.L"
+      "EquipSlot": {
+        "slot": "weapon.L"
+      }
     }
   },
   "PickAxe": {
@@ -245,7 +282,10 @@
         "icon": "icons/items/battleaxe.png"
       },
       "ItemModel": "props/weapons.glb#PickAxe",
-      "EquipSlot": "weapon.L"
+      "EquipSlot": {
+        "slot": "weapon.L",
+        "excludes": "weapon.R"
+      }
     }
   },
   "Rake": {
@@ -256,7 +296,10 @@
         "category": "catalog/items.item_category.json#Weapon"
       },
       "ItemModel": "props/weapons.glb#Rake",
-      "EquipSlot": "weapon.L"
+      "EquipSlot": {
+        "slot": "weapon.L",
+        "excludes": "weapon.R"
+      }
     }
   },
   "Hoe": {
@@ -268,7 +311,10 @@
         "description": "A farming tool that has seen the sharp end of more than dirt"
       },
       "ItemModel": "props/weapons.glb#Hoe",
-      "EquipSlot": "weapon.L"
+      "EquipSlot": {
+        "slot": "weapon.L",
+        "excludes": "weapon.R"
+      }
     }
   },
   "Broom": {
@@ -280,7 +326,10 @@
         "description": "To describe it as a tool would be a sweeping generalization"
       },
       "ItemModel": "props/weapons.glb#Broom",
-      "EquipSlot": "weapon.L"
+      "EquipSlot": {
+        "slot": "weapon.L",
+        "excludes": "weapon.R"
+      }
     }
   },
   "VorpalBlade": {
@@ -293,7 +342,9 @@
         "description": "Goes snicker-snack"
       },
       "ItemModel": "props/weapons.glb#Shortsword",
-      "EquipSlot": "weapon.R"
+      "EquipSlot": {
+        "slot": "weapon.R"
+      }
     }
   },
   "FlameWand": {
@@ -301,7 +352,9 @@
     "display_name": "Flame Wand",
     "aspects": {
       "ItemModel": "props/weapons.glb#WandOrbRed",
-      "EquipSlot": "weapon.R",
+      "EquipSlot": {
+        "slot": "weapon.R"
+      },
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/wand.png",

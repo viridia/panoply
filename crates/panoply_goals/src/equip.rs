@@ -4,8 +4,9 @@ use panoply_saga::Required;
 
 use crate::{Goal, GoalContext, GoalEval, GoalOutcome};
 
-/// Takes up `item`, an item exemplar's path, unless the actor holds it, putting away what that
-/// hand held. It stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away.
+/// Takes up `item`, an item exemplar's path, unless the actor holds it, putting away what
+/// the hands it takes held. It stays in hand until an `Unequip`, or an `Equip` into a hand it
+/// takes, puts it away.
 /// Satisfied once it has run, until it is reset, whatever the actor holds since, so an `Unequip`
 /// after it does not send a `Contingent` back to it.
 #[derive(Component, Reflect, Debug, Clone, Default)]

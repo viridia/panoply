@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN134j** Ivy works the Tambry inn: the cook pot, the cutting boards, the broom and the counter.
 - **PAN209** A cook's knife knocks and a smith's hammer rings at each stroke, timed in the editor.
 - **PAN164** Six dabori to place: two sentinels, two workers, a craftsman and an honor maiden.
 - **PAN134q** Poul works the Ryba forge and anvil, tongs in one hand and hammer in the other.

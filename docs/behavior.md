@@ -84,7 +84,7 @@ in editor restarts the world, so an actor is edited where it was placed.
 | `LookAt { target, brisk }` | Turns in place to face `target`, a `Point`, a fixture by `Scenery`, or the nearest of its marks by `Mark`, through `TurnTo`, at ease, or promptly if `brisk`. Satisfied while the actor faces it within 0.05 rad, checked first at every evaluation; turns again if pushed aside while it turns. |
 | `FaceToward { target, brisk }` | Turns in place to face `target`, an entity, a formula (`player`), through `TurnTo`, at ease, as to glance at someone passing, or promptly if `brisk`, as to one who speaks to the actor. Satisfied once the actor faces it within 0.05 rad, and from then on until the target is 0.3 rad off, checked first at every evaluation, so a `Contingent` goes back to it once the target has moved and not for every step. A turn that ends short of a target that moved meanwhile is followed by another. Fails only with no target. |
 | `Wait { delay }` | Does nothing for `delay` seconds, asking for a wake when they are up; satisfied then. |
-| `Equip { item }` | Takes up `item`, an item exemplar's path, on the bone its `EquipSlot` names, unless the actor holds it, putting away what that hand held. It stays in hand until an `Unequip`, or an `Equip` into its hand, puts it away. Satisfied once it has run, until it is reset, whatever the actor holds since. |
+| `Equip { item }` | Takes up `item`, an item exemplar's path, on the bone its `EquipSlot` names, unless the actor holds it, putting away what the hands it takes held. It stays in hand until an `Unequip`, or an `Equip` into a hand it takes, puts it away. Satisfied once it has run, until it is reset, whatever the actor holds since. |
 | `Unequip` | Puts away whatever the actor holds, the `WieldedItems` aspect's items too, at once; satisfied then. |
 | `Speak { line }` | Says the remark `line` names, `dialogue/x.dialogue.md#Entry/id` ([dialogue.md](dialogue.md), Remarks), on the remark line, a line at a time for each one's reading time, holding the speech floor; satisfied after the last, and from then on. Waits while the floor is taken and while the entry loads; fails if the entry has no such remark. Cut off by a conversation, it ends. Reset while it speaks, as its tree's `when` turns false or a higher band pre-empts it, it leaves its remaining lines to the floor, which says them and then quiets the voice: a speaker finishes what they started, and the player reads the remark line wherever they are. A voice goal. |
 
@@ -133,6 +133,7 @@ pub task Chop(fixture: SceneryLabel) {
         LookAt { target: Mark(fixture, "work") },
         Equip { item: "exemplars/weapons.exem.json#KitchenKnife" },
         Pose { clip: "KitchenWork", hold: 4 },
+        Wait { delay: 0.5 },
         Unequip,
     ]
 }
@@ -183,7 +184,11 @@ aspect Ivy for Actor {
                 Chop { fixture: "tambry.inn.worktable.0" },
                 Chop { fixture: "tambry.inn.worktable.1" },
                 Sweep { area: "tambry.ivy.sweep" },
-                Contingent [ Travel { to: Scenery("tambry.ivy.counter") }, Wait { delay: 10 } ],
+                Contingent [
+                    Unequip,
+                    Travel { to: Scenery("tambry.ivy.counter") },
+                    Wait { delay: 10 },
+                ],
             ],
             Wait { delay: 2 },
         ],

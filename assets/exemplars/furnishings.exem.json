@@ -738,7 +738,7 @@
       "SceneryColliders": [
         {
           "shape": "cylinder",
-          "radius": 0.3,
+          "radius": 0.25,
           "half_height": 0.2
         }
       ],
