@@ -18,7 +18,7 @@ use bevy_quill::prelude::*;
 use bevy_quill_obsidian::{prelude::*, RoundedCorners};
 use panoply_exemplar::Exemplar;
 
-use super::{controls::ExemplarChooser, tool_floor_create, tool_floor_edit};
+use super::{controls::ExemplarChooser, tool_floor_edit};
 
 pub(crate) struct EditSceneryPlugin;
 
@@ -59,17 +59,11 @@ impl Plugin for EditSceneryPlugin {
             .register_type::<ActorFilter>()
             .register_type::<SelectedTier>()
             .register_type::<SelectedFacing>()
-            .add_systems(
-                OnEnter(SceneryOverlay::FloorCreate),
-                tool_floor_create::enter,
-            )
-            .add_systems(OnExit(SceneryOverlay::FloorCreate), tool_floor_create::exit)
             .add_systems(OnEnter(SceneryOverlay::FloorDraw), tool_floor_edit::enter)
             .add_systems(OnExit(SceneryOverlay::FloorDraw), tool_floor_edit::exit)
             .add_systems(
                 Update,
                 (
-                    tool_floor_create::update.run_if(in_state(SceneryOverlay::FloorCreate)),
                     tool_floor_edit::update.run_if(in_state(SceneryOverlay::FloorDraw)),
                     update.run_if(in_state(EditorMode::Scenery)),
                 ),
@@ -139,11 +133,6 @@ pub enum SceneryTool {
 pub enum FloorTool {
     #[default]
     Move,
-    Draw,
-    RectM,
-    RectL,
-    RectXL,
-    Beveled,
 }
 
 #[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Reflect)]
@@ -158,7 +147,6 @@ pub enum WallSnap {
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum SceneryOverlay {
     FloorDraw,
-    FloorCreate,
     PlaceWall,
     PlaceFixture,
     PlaceActor,
@@ -174,7 +162,6 @@ pub(crate) struct SceneryDragState {
     pub(crate) anchor_pos: Vec2,
     pub(crate) cursor_pos: Vec2,
     pub(crate) anchor_height: i32,
-    pub(crate) floor_outline: Vec<Vec2>,
     pub(crate) cursor_exemplar: Option<AssetId<Exemplar>>,
     pub(crate) cursor_model: Option<Entity>,
     pub(crate) cursor_layer: usize,
@@ -189,10 +176,7 @@ impl ComputedStates for SceneryOverlay {
         }
         match sources.1 {
             SceneryTool::FloorDraw => match sources.2 {
-                FloorTool::Move | FloorTool::Draw => Some(SceneryOverlay::FloorDraw),
-                FloorTool::RectM | FloorTool::RectL | FloorTool::RectXL | FloorTool::Beveled => {
-                    Some(SceneryOverlay::FloorCreate)
-                }
+                FloorTool::Move => Some(SceneryOverlay::FloorDraw),
             },
             SceneryTool::WallDraw => Some(SceneryOverlay::PlaceWall),
             SceneryTool::FixtureDraw => Some(SceneryOverlay::PlaceFixture),
@@ -417,47 +401,6 @@ impl ViewTemplate for FloorToolSelector {
                     .on_click(
                         cx.create_callback(|mut mode: ResMut<NextState<FloorTool>>| {
                             mode.set(FloorTool::Move);
-                        }),
-                    ),
-                ToolIconButton::new("editor/icons/pencil.png")
-                    .size(Vec2::new(16., 16.))
-                    .selected(st == FloorTool::Draw)
-                    .on_click(
-                        cx.create_callback(|mut mode: ResMut<NextState<FloorTool>>| {
-                            mode.set(FloorTool::Draw);
-                        }),
-                    ),
-                ToolIconButton::new("editor/icons/tile1.png")
-                    .size(Vec2::new(16., 16.))
-                    .selected(st == FloorTool::RectM)
-                    .on_click(
-                        cx.create_callback(|mut mode: ResMut<NextState<FloorTool>>| {
-                            mode.set(FloorTool::RectM);
-                        }),
-                    ),
-                ToolIconButton::new("editor/icons/tile2.png")
-                    .size(Vec2::new(16., 16.))
-                    .selected(st == FloorTool::RectL)
-                    .on_click(
-                        cx.create_callback(|mut mode: ResMut<NextState<FloorTool>>| {
-                            mode.set(FloorTool::RectL);
-                        }),
-                    ),
-                ToolIconButton::new("editor/icons/tile3.png")
-                    .size(Vec2::new(16., 16.))
-                    .selected(st == FloorTool::RectXL)
-                    .on_click(
-                        cx.create_callback(|mut mode: ResMut<NextState<FloorTool>>| {
-                            mode.set(FloorTool::RectXL);
-                        }),
-                    ),
-                ToolIconButton::new("editor/icons/octagon.png")
-                    .size(Vec2::new(16., 16.))
-                    .corners(RoundedCorners::Right)
-                    .selected(st == FloorTool::Beveled)
-                    .on_click(
-                        cx.create_callback(|mut mode: ResMut<NextState<FloorTool>>| {
-                            mode.set(FloorTool::Beveled);
                         }),
                     ),
             ))

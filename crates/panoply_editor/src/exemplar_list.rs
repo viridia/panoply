@@ -23,7 +23,8 @@ use crate::{
     shell::SAVE_DELAY,
 };
 
-/// The wall list's first row, which places no wall: the wall tool erases with it.
+/// The wall and floor lists' first row, which places nothing: the wall and floor tools erase with
+/// it.
 pub const ERASE: &str = "(erase)";
 
 /// The folders of exemplar catalogs, of catalog entries, of scripts and of behaviors, loaded and

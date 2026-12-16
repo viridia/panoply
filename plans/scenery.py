@@ -3,11 +3,13 @@
     bevy-remote-driver plans/scenery.py
 
 - Palette: Scenery mode starts on Floor and chooses the tool; New and Clone wait for a chosen
-  exemplar. The wall tool has options above its list, the fixture tool none. A tool lists its
+  exemplar. The fixture tool has no options above its list. A tool lists its
   exemplars, the abstract ones they extend too; the filter narrows the list and its × empties it;
   Clone copies the chosen wall, chosen, and undo takes the copy out, as it does New's wall, which
   extends the wall chosen in its dialog (`new_dialog.png`, checked by eye);
   returning to a tool keeps its choice.
+- Floors: a drag places one, undoably, and Escape cancels an outline begun by a click. Checked by
+  eye in `floor_drag.png`: the outline covers whole tiles; and in `floor_placed.png`: the floor.
 - Walls: a click places a wall and a drag a row, undoably, rebuilding the navigation mesh; the
   wall a release would replace is hidden; `(erase)` erases one; Escape cancels a drag. Save writes
   the precinct (restored afterwards) and a new one (deleted afterwards), whose ground is navigated
@@ -55,7 +57,6 @@ from _editor import (
     expect_checked,
     expect_choice,
     expect_disabled,
-    expect_display,
     expect_highlight,
     hidden,
     open_editor,
@@ -85,6 +86,9 @@ SCENERY_BUTTONS = [
     "PlaceFloor", "PlaceWall", "PlaceFixture", "PlaceActor", "DrawTerrainFx", "SelectInstance",
     "Layers", "RectSelect",
 ]
+FLOOR_BUTTONS = [
+    "FloorDraw", "FloorTiles", "FloorTilesQuarter", "FloorTilesHalf", "FloorOctagon",
+]
 SNAP_BUTTONS = ["SnapNormal", "SnapOffset", "SnapQuarter"]
 # The playground precinct under `SPOT`, and one with no file, which the realm's bounds hold.
 SPOT_PRECINCT = "scenery/precincts/playground/p001-p002.msgpack"
@@ -113,6 +117,8 @@ def run(driver):
     open_editor(driver, "Scenery")
     driver.caption("palette")
     palette(driver)
+    driver.caption("floors")
+    floor_tool(driver)
     driver.caption("walls")
     wall_tool(driver)
     driver.caption("fixtures")
@@ -152,8 +158,6 @@ def palette(driver):
     expect_highlight(driver, "PlaceWall", SCENERY_BUTTONS)
     for name in ["SceneryPanel/New", "SceneryPanel/Clone"]:
         expect_disabled(driver, name, True)
-    # The wall tool has options above its list; the floor tool, so far, none.
-    expect_display(driver, "ToolOptions", "Flex")
     expect_highlight(driver, "SnapNormal", SNAP_BUTTONS)
 
     # The wall tool lists the walls, after a row that erases, as the exemplars load.
@@ -208,6 +212,50 @@ def new_and_clone(driver):
     driver.expect("Properties/extends/pick/name", TEXT, "BasementWall")
     undo(driver)
     expect_choice(driver, "wall", "CottageWall")
+
+
+def floor_tool(driver):
+    """The floor tool, over the playground at `SPOT`, whose precinct has no floors: a drag places
+    one, which undo takes out. With the drawing shape, a click begins an outline, which Escape
+    drops, without quitting. Nothing is saved. Ends on the wall tool."""
+    driver.click("PlaceFloor")
+    wait_mode(driver, scenery_tool, "PlaceFloor")
+    expect_highlight(driver, "FloorTiles", FLOOR_BUTTONS)
+    driver.present("Exemplars/(erase)", timeout=WAIT)
+    choose(driver, "floor", "Slate")
+    driver.goto(SPOT, 20.0, azimuth=0.0)
+    window, scale, middle, _ = view_points(driver)
+
+    def expect_floors(expected):
+        def check():
+            found = len(by_name(driver, "FloorRegion"))
+            return found == expected, lambda: f"{found} floors"
+
+        driver.wait(check, f"{expected} floors", {"seconds": 5})
+
+    base = len(by_name(driver, "FloorRegion"))
+    move_pointer(driver, window, scale, middle)
+    button(driver, window, "Pressed")
+    move_pointer(driver, window, scale, (middle[0] + 150, middle[1] + 100))
+    driver.frames(2)
+    driver.screenshot("floor_drag")
+    button(driver, window, "Released")
+    expect_floors(base + 1)
+    driver.screenshot("floor_placed")
+    undo(driver)
+    driver.expect("Toast/ToastText", TEXT, "Undo: Place Slate")
+    expect_floors(base)
+
+    driver.click("FloorDraw")
+    expect_highlight(driver, "FloorDraw", FLOOR_BUTTONS)
+    move_pointer(driver, window, scale, middle)
+    button(driver, window, "Pressed")
+    button(driver, window, "Released")
+    driver.frames(2)
+    # With no outline to drop, Escape would quit the game, and the click after it fail.
+    driver.key("Escape")
+    driver.click("PlaceWall")
+    wait_mode(driver, scenery_tool, "PlaceWall")
 
 
 def nav_vertices(driver, precinct=SPOT_PRECINCT_ENTITY):
@@ -405,7 +453,7 @@ def fixture_tool(driver):
     turns the fixtures to place, and Save writes the precinct (restored afterwards)."""
     driver.click("PlaceFixture")
     wait_mode(driver, scenery_tool, "PlaceFixture")
-    expect_display(driver, "ToolOptions", "None")
+    driver.absent("ToolOptions")
     driver.present("Exemplars/FlowerPot", timeout=WAIT)
     choose(driver, "fixture", "FlowerPot")
     driver.goto(SPOT, 20.0, azimuth=0.0)

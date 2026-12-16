@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN95a** Scenery mode's floor tool draws floors and stamps them in four shapes, and erases them.
 - **PAN16h** Many actors setting out at once no longer stall a frame: their routes take turns.
 - **PAN134e** A goal, `Approach`, brings an actor up to a moving target; the lab's arena shows it.
 - **PAN81** Water shows its waves from every angle, and its look can be tuned in the inspector.

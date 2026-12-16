@@ -1,6 +1,6 @@
-//! Where the wall, fixture or actor tool would place something, or a drag of the instance gizmo has
-//! it, as text in the view's bottom left corner, so that an instance can be put at coordinates
-//! decided beforehand.
+//! Where the floor, wall, fixture or actor tool would place something, or a drag of the instance
+//! gizmo has it, as text in the view's bottom left corner, so that an instance can be put at
+//! coordinates decided beforehand.
 
 use bevy::{color::palettes, prelude::*};
 use panoply_core::ViewOverlay;
@@ -17,9 +17,10 @@ pub(crate) struct ToolPlace(pub Option<ToolPoint>);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) struct ToolPoint {
-    /// In the world's coordinates. For a wall drag, the tile at the pointer's corner.
+    /// In the world's coordinates. For a drag of walls or floor, the middle of the tile at the
+    /// pointer's corner.
     pub position: Vec3,
-    /// The size in x and z of the rectangle a wall drag fills, in meters.
+    /// The size in x and z of the rectangle of tiles such a drag covers, in meters.
     pub size: Option<Vec2>,
 }
 

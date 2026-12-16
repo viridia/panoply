@@ -91,13 +91,7 @@ scoped down. Scenery mode's overlays (faery's grid, floor cutaway, colliders, ma
 `panoply_overlays` shapes in `mode_overlays.rs`. `src/editor`, written for the Quill editor, is
 reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes that part.
 
-- **PAN95a Place floors**, on PAN94's saving and PAN74a's floor entries: floors drawn on the current
-  tier, with the floor tool's modes that are boolean operations on its polygons, faery's
-  `DrawFloorTool` and `StampFloorTool` with its shapes (`TODO(PAN95a)` in `scenery_panel.rs`). With
-  the floor tool's options, each tool's panel becomes its own: its `construct` emits its options row
-  and its list, as faery's modes were each a component, and `show_tool_options`, which shows the
-  wall toolbar and moves the list's grid row from outside, goes.
-- **PAN95b Floor vertices.** *Needs:* PAN95a. The floor tool's one mode that is not a boolean
+- **PAN95b Floor vertices**, on PAN95a's floor tool. The floor tool's one mode that is not a boolean
   operation, faery's `EditFloorTool`: a floor's vertices dragged.
 - **PAN98 Paint terrain effects**, on PAN94's saving and PAN74b's entries: the terrain effect tool
   (`SceneryTool::DrawTerrainFx`) painting effects into the precinct.

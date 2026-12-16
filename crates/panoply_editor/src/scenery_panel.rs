@@ -1,7 +1,7 @@
 //! Scenery mode's panel, laid out as faery's: a grid whose left column holds the tool palette, the
-//! layers' Cut ▲ ▼, then New… and Clone…; whose right column holds the chosen tool's options, then
-//! its exemplars. The palette is a segmented grid of buttons, as terrain mode's is: each tool button
-//! chooses its [`SceneryTool`].
+//! layers' Cut ▲ ▼, then New… and Clone…; whose right column holds the chosen tool's panel, its
+//! options and then the list of what it places. The palette is a segmented grid of buttons, as
+//! terrain mode's is: each tool button chooses its [`SceneryTool`].
 
 use bevy::{
     app::PropagateOver,
@@ -31,6 +31,7 @@ use panoply_scenery::precinct::Precinct;
 use crate::{
     exemplar_edit::{new_exemplar_target, open_new_exemplar_dialog, NewExemplar},
     exemplar_list::{has_list, tool_chooser, SceneryChoices},
+    floor_tool::{FloorShape, FloorToolSettings},
     instance_list::{instance_chooser, place_of},
     instance_selection::ScenerySelection,
     mode_selector::{EditorModeSettings, SceneryTool},
@@ -48,7 +49,7 @@ pub struct SceneryPanel;
 #[derive(Component, Default, Clone)]
 struct SceneryPalette;
 
-/// The immediate-mode root holding the chosen tool's exemplars.
+/// The immediate-mode root holding the chosen tool's panel.
 #[derive(Component, Default, Clone)]
 struct SceneryExemplars;
 
@@ -110,10 +111,31 @@ const BUTTONS: [(&str, &str, f32, SceneryTool); 8] = [
     ),
 ];
 
-/// The wall toolbar's buttons' size, and their icons' height.
+/// The tools' options' buttons' size, and their icons' height.
 const OPTION_WIDTH: f32 = 32.0;
 const OPTION_HEIGHT: f32 = 28.0;
 const OPTION_ICON: f32 = 18.0;
+
+/// The floor shape buttons, in faery's order: a name, an icon, and the shape each chooses.
+const FLOOR_SHAPES: [(&str, &str, FloorShape); 5] = [
+    ("FloorDraw", "editor/icons/pencil.png", FloorShape::Draw),
+    ("FloorTiles", "editor/icons/tile1.png", FloorShape::Tiles),
+    (
+        "FloorTilesQuarter",
+        "editor/icons/tile2.png",
+        FloorShape::TilesQuarter,
+    ),
+    (
+        "FloorTilesHalf",
+        "editor/icons/tile3.png",
+        FloorShape::TilesHalf,
+    ),
+    (
+        "FloorOctagon",
+        "editor/icons/octagon.png",
+        FloorShape::Octagon,
+    ),
+];
 
 /// The snap buttons: a name, an icon, and the snap each chooses.
 const SNAPS: [(&str, &str, WallSnap); 3] = [
@@ -141,9 +163,10 @@ impl Plugin for SceneryPanelPlugin {
         app.add_plugins((
             BevyImmediateAttachPlugin::<CapsUiFeathers, SceneryPalette>::new(),
             BevyImmediateAttachPlugin::<CapsUiFeathers, SceneryExemplars>::new(),
+            BevyImmediateAttachPlugin::<CapsUiFeathers, FloorToolbar>::new(),
             BevyImmediateAttachPlugin::<CapsUiFeathers, WallToolbar>::new(),
         ))
-        .add_systems(Update, (show_tool_options, show_cut, enable_new_exemplar));
+        .add_systems(Update, (show_cut, enable_new_exemplar));
     }
 }
 
@@ -183,36 +206,45 @@ fn enable_new_exemplar(
     }
 }
 
-/// Whether `tool` has options above its exemplars.
-fn has_options(tool: SceneryTool) -> bool {
-    // TODO(PAN95a): the floor tool's shapes.
-    tool == SceneryTool::PlaceWall
-}
-
-/// Shows the options row for a tool that has options; otherwise the exemplars take its place.
-fn show_tool_options(
-    settings: Res<EditorModeSettings>,
-    mut options: Query<&mut Node, (With<WallToolbar>, Without<SceneryExemplars>)>,
-    mut exemplars: Query<&mut Node, (With<SceneryExemplars>, Without<WallToolbar>)>,
-) {
-    let shown = has_options(settings.scenery_tool);
-    for mut node in &mut options {
-        let display = if shown { Display::Flex } else { Display::None };
-        if node.display != display {
-            node.display = display;
+/// The panel of a tool with a list: its options, for a tool that has some, then the list of what it
+/// places, with `selected` selected.
+fn tool_panel(tool: SceneryTool, selected: Option<String>) -> impl Scene {
+    let options: Box<dyn SceneList> = match tool {
+        SceneryTool::PlaceFloor => Box::new(bsn_list! { @options_row() FloorToolbar }),
+        SceneryTool::PlaceWall => Box::new(bsn_list! { @options_row() WallToolbar }),
+        _ => Box::new(bsn_list! {}),
+    };
+    bsn! {
+        Node {
+            flex_direction: FlexDirection::Column,
+            row_gap: px(4),
+            flex_grow: 1.0,
+            min_height: px(0),
         }
-    }
-    for mut node in &mut exemplars {
-        let rows = GridPlacement::start_end(if shown { 2 } else { 1 }, 6);
-        if node.grid_row != rows {
-            node.grid_row = rows;
-        }
+        Children [
+            {options}
+            --
+            @tool_chooser(tool, selected)
+        ]
     }
 }
 
-/// The panel, which `PanelBody` shows while in scenery mode. Grid rows: the palette spans the
-/// first two, beside the tool's options and then the top of the exemplars, which reach down beside
-/// Cut ▲ ▼, New… and Clone… and through the last row, which takes the rest of the panel's height.
+/// The row a tool's options are in, which the tool's toolbar fills.
+fn options_row() -> impl Scene {
+    bsn! {
+        #ToolOptions
+        Node {
+            height: px(32),
+            flex_shrink: 0.0,
+            column_gap: px(8),
+            align_items: AlignItems::Center,
+        }
+    }
+}
+
+/// The panel, which `PanelBody` shows while in scenery mode. Grid rows: the palette, Cut ▲ ▼, New…
+/// and Clone…, all beside the chosen tool's panel, then the properties, which take the rest of the
+/// panel's height.
 pub(crate) fn scenery_panel() -> impl Scene {
     bsn! {
         #SceneryPanel
@@ -223,7 +255,7 @@ pub(crate) fn scenery_panel() -> impl Scene {
                 vec![RepeatedGridTrack::auto(1), RepeatedGridTrack::flex(1, 1.0)]
             },
             grid_template_rows: {
-                vec![RepeatedGridTrack::auto(5), RepeatedGridTrack::flex(1, 1.0)]
+                vec![RepeatedGridTrack::auto(4), RepeatedGridTrack::flex(1, 1.0)]
             },
             column_gap: px(4),
             row_gap: px(4),
@@ -235,7 +267,7 @@ pub(crate) fn scenery_panel() -> impl Scene {
             Node {
                 display: Display::Grid,
                 grid_column: {GridPlacement::start(1)},
-                grid_row: {GridPlacement::start_span(1, 2)},
+                grid_row: {GridPlacement::start(1)},
                 grid_template_columns: {
                     vec![RepeatedGridTrack::px(COLUMNS as u16, BUTTON_WIDTH)]
                 },
@@ -243,18 +275,6 @@ pub(crate) fn scenery_panel() -> impl Scene {
                 column_gap: px(1),
                 row_gap: px(1),
                 align_self: AlignSelf::Start,
-            }
-            --
-            // The chosen tool's options, shown only for a tool that has some
-            // (`show_tool_options`).
-            WallToolbar
-            #ToolOptions
-            Node {
-                grid_column: {GridPlacement::start(2)},
-                grid_row: {GridPlacement::start(1)},
-                height: px(32),
-                column_gap: px(8),
-                align_items: AlignItems::Center,
             }
             --
             // Down to the bottom of Clone…. An auto row grows to the max-content height of what
@@ -266,7 +286,7 @@ pub(crate) fn scenery_panel() -> impl Scene {
             #Exemplars
             Node {
                 grid_column: {GridPlacement::start(2)},
-                grid_row: {GridPlacement::start_end(2, 6)},
+                grid_row: {GridPlacement::start_end(1, 5)},
                 flex_direction: FlexDirection::Column,
                 min_width: px(0),
                 min_height: percent(100),
@@ -276,7 +296,7 @@ pub(crate) fn scenery_panel() -> impl Scene {
             // The current tier, which ▲ ▼ step, and Cut, which hides what is above it.
             Node {
                 grid_column: {GridPlacement::start(1)},
-                grid_row: {GridPlacement::start(3)},
+                grid_row: {GridPlacement::start(2)},
                 column_gap: px(1),
             }
             Children [
@@ -316,7 +336,7 @@ pub(crate) fn scenery_panel() -> impl Scene {
             @FeathersButton { @caption: bsn! { Text("New…") ThemedText } }
             #New
             NewExemplarButton
-            Node { grid_column: {GridPlacement::start(1)}, grid_row: {GridPlacement::start(4)} }
+            Node { grid_column: {GridPlacement::start(1)}, grid_row: {GridPlacement::start(3)} }
             InteractionDisabled
             on(|_: On<Activate>, mut commands: Commands| {
                 commands.run_system_cached_with(open_new_exemplar_dialog, NewExemplar::New);
@@ -325,7 +345,7 @@ pub(crate) fn scenery_panel() -> impl Scene {
             @FeathersButton { @caption: bsn! { Text("Clone…") ThemedText } }
             #Clone
             NewExemplarButton
-            Node { grid_column: {GridPlacement::start(1)}, grid_row: {GridPlacement::start(5)} }
+            Node { grid_column: {GridPlacement::start(1)}, grid_row: {GridPlacement::start(4)} }
             InteractionDisabled
             on(|_: On<Activate>, mut commands: Commands| {
                 commands.run_system_cached_with(open_new_exemplar_dialog, NewExemplar::Clone);
@@ -338,7 +358,7 @@ pub(crate) fn scenery_panel() -> impl Scene {
             SceneryProperties
             Node {
                 grid_column: {GridPlacement::start_end(1, -1)},
-                grid_row: {GridPlacement::start(6)},
+                grid_row: {GridPlacement::start(5)},
                 flex_direction: FlexDirection::Column,
                 min_height: px(0),
             }
@@ -358,8 +378,8 @@ struct SceneryExemplarsParams<'w, 's> {
 impl ImmediateAttach<CapsUiFeathers> for SceneryExemplars {
     type Params = SceneryExemplarsParams<'static, 'static>;
 
-    /// The chosen tool's chooser, keyed by the tool, so choosing another replaces it; none for a
-    /// tool that has no list. In selection mode, the instance list, named by its precinct's place.
+    /// The chosen tool's panel, keyed by the tool, so choosing another replaces it; none for a tool
+    /// that has no list. In selection mode, the instance list, named by its precinct's place.
     fn construct(ui: &mut Imm<CapsUiFeathers>, params: &mut SceneryExemplarsParams) {
         let tool = params.settings.scenery_tool;
         if tool == SceneryTool::SelectInstance {
@@ -393,7 +413,7 @@ impl ImmediateAttach<CapsUiFeathers> for SceneryExemplars {
         }
         let selected = params.choices.choice(tool);
         ui.ch_id(tool)
-            .on_spawn_apply_scene(move || tool_chooser(tool, selected.clone()));
+            .on_spawn_apply_scene(move || tool_panel(tool, selected));
     }
 }
 
@@ -457,6 +477,41 @@ impl ImmediateAttach<CapsUiFeathers> for SceneryPalette {
     }
 }
 
+/// The floor tool's options: its shapes.
+#[derive(Component, Default, Clone)]
+struct FloorToolbar;
+
+#[derive(SystemParam)]
+struct FloorToolbarParams<'w, 's> {
+    settings: ResMut<'w, FloorToolSettings>,
+    /// The shape the buttons last showed: `is_changed` would miss the toolbar's own changes.
+    shown: Local<'s, Option<FloorShape>>,
+    commands: Commands<'w, 's>,
+}
+
+impl ImmediateAttach<CapsUiFeathers> for FloorToolbar {
+    type Params = FloorToolbarParams<'static, 'static>;
+
+    /// A button per shape, segmented, the chosen one highlighted.
+    fn construct(ui: &mut Imm<CapsUiFeathers>, params: &mut FloorToolbarParams) {
+        let mut settings = *params.settings;
+        let changed = *params.shown != Some(settings.shape);
+        *params.shown = Some(settings.shape);
+        ui.ch_id("shape").on_spawn_insert(segmented).add(|ui| {
+            for (index, &(name, image, shape)) in FLOOR_SHAPES.iter().enumerate() {
+                let corners = segment_corners(index, FLOOR_SHAPES.len());
+                let selected = settings.shape == shape;
+                if option_button(ui, name, image, corners, selected, changed, false) {
+                    settings.shape = shape;
+                }
+            }
+        });
+        if params.settings.set_if_neq(settings) {
+            params.commands.queue(SaveSettingsDeferred(SAVE_DELAY));
+        }
+    }
+}
+
 /// The wall tool's options: the snap, Replace, and the rotate buttons.
 #[derive(Component, Default, Clone)]
 struct WallToolbar;
@@ -480,11 +535,7 @@ impl ImmediateAttach<CapsUiFeathers> for WallToolbar {
         *params.shown = Some(settings);
         ui.ch_id("snap").on_spawn_insert(segmented).add(|ui| {
             for (index, &(name, image, snap)) in SNAPS.iter().enumerate() {
-                let corners = match index {
-                    0 => RoundedCorners::Left,
-                    i if i == SNAPS.len() - 1 => RoundedCorners::Right,
-                    _ => RoundedCorners::None,
-                };
+                let corners = segment_corners(index, SNAPS.len());
                 let selected = settings.snap == snap;
                 if option_button(ui, name, image, corners, selected, changed, false) {
                     settings.snap = snap;
@@ -542,9 +593,17 @@ fn segmented() -> Node {
     }
 }
 
-/// One of the wall toolbar's buttons, named `name`, its icon mirrored if `mirrored`, as the rotate
-/// buttons share one; highlighted while `selected`, updated when `changed`. Returns whether it was
-/// clicked.
+/// The rounded corners of the button at `index` of `count` in such a row.
+fn segment_corners(index: usize, count: usize) -> RoundedCorners {
+    match index {
+        0 => RoundedCorners::Left,
+        i if i == count - 1 => RoundedCorners::Right,
+        _ => RoundedCorners::None,
+    }
+}
+
+/// One of a toolbar's buttons, named `name`, its icon mirrored if `mirrored`, as the rotate buttons
+/// share one; highlighted while `selected`, updated when `changed`. Returns whether it was clicked.
 fn option_button(
     ui: &mut Imm<CapsUiFeathers>,
     name: &'static str,

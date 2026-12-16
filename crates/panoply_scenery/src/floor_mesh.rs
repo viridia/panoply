@@ -535,7 +535,7 @@ fn compute_outline_sides(
             // Bevel between side and bottom.
             let bi: u32 = if i > 0 { i - 1 } else { count - 1 } as u32;
             indices.extend([polygon_index + 1, polygon_index + 3, path_base + bi]);
-            indices.extend([next_index + 1, i as u32, path_base + bi]);
+            indices.extend([next_index + 1, path_base + i as u32, path_base + bi]);
             indices.extend([polygon_index + 3, next_index + 1, path_base + bi]);
 
             polygon_index = next_index;
@@ -607,6 +607,43 @@ mod tests {
                 a.dot(b.cross(c)) / 6.
             })
             .sum()
+    }
+
+    /// Around an L-shaped hole, whose inner corner is beveled, the outline's sides stay at the
+    /// hole, none reaching across the floor to its edge.
+    #[test]
+    fn a_holes_outline_keeps_to_the_hole() {
+        let mut hole: Vec<Vec2> = [(4., 4.), (6., 4.), (6., 5.), (5., 5.), (5., 6.), (4., 6.)]
+            .map(Vec2::from)
+            .into();
+        hole.reverse();
+        let poly = square(0., 10.);
+        let flat: Vec<f64> = poly
+            .iter()
+            .chain(&hole)
+            .flat_map(|v| [v.x as f64, v.y as f64])
+            .collect();
+        let triangles = earcutr::earcut(&flat, &[poly.len()], 2).unwrap();
+        let params = FloorMeshParams {
+            level: 0,
+            poly,
+            holes: vec![hole],
+            has_texture: false,
+            sides: true,
+            raise: 0.,
+        };
+        let mesh = compute_outline_geometry(&params, &triangles);
+        let positions = mesh
+            .attribute(Mesh::ATTRIBUTE_POSITION)
+            .unwrap()
+            .as_float3()
+            .unwrap();
+        let indices: Vec<usize> = mesh.indices().unwrap().iter().collect();
+        let at_hole = |index: usize| (4.0..=6.0).contains(&positions[index][0]);
+        for side in indices[triangles.len()..].as_chunks::<3>().0 {
+            let count = side.iter().filter(|&&index| at_hole(index)).count();
+            assert!(count == 0 || count == 3, "{side:?} crosses the floor");
+        }
     }
 
     #[test]

@@ -4938,6 +4938,7 @@ dependencies = [
  "bevy_action_map",
  "bevy_immediate",
  "futures-lite",
+ "i_overlay",
  "panoply_actors",
  "panoply_core",
  "panoply_exemplar",

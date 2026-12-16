@@ -25,7 +25,7 @@ use panoply_scenery::{FloorSurface, TerrainEffect};
 
 use crate::{
     chooser::{chooser_dialog, Chooser, ItemChosen},
-    exemplar_list::{placed_entry, CatalogFolders, SceneryChoices, ToolChooser},
+    exemplar_list::{placed_entry, CatalogFolders, SceneryChoices, ToolChooser, ERASE},
     mode_selector::{EditorMode, EditorModeSettings, SceneryTool},
     properties::edit::{apply_property_edits, read_inspected_values, InspectedRoots, PropertyRoot},
     shell::SAVE_DELAY,
@@ -280,10 +280,13 @@ fn list_entries<T: CatalogEntry>(
         if !lists {
             continue;
         }
-        let items: Vec<String> = named_entries(&server, &catalogs)
+        let mut items: Vec<String> = named_entries(&server, &catalogs)
             .into_iter()
             .map(|(name, _)| name)
             .collect();
+        if tool.is_some_and(|list| list.tool == SceneryTool::PlaceFloor) {
+            items.insert(0, ERASE.to_string());
+        }
         if chooser.items != items {
             chooser.items = items;
         }

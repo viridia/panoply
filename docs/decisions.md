@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D189.**
+**Next: D190.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1593,3 +1593,8 @@ never reused.
   run that plans the same each time, since which frame a search falls in depends on the machine.
   Reversing it means searches off the main thread (X229), over copies of the meshes, with answers
   that arrive after the world has moved on. (PAN16h)
+- **D189** The floor tool never leaves two floors overlapping where it worked: whatever its shape, a
+  floor joins those of its type that it meets and is cut out of the others. Faery's did so for its
+  stamps, and laid a drawn floor over what was there, two surfaces at one height. So a carpet cuts
+  the floor under it, though it is raised. Reversing it means a floor surface saying that it lies on
+  others, and the tool leaving those beneath it whole. (PAN95a)

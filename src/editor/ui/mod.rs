@@ -7,7 +7,6 @@ pub mod mode_selector;
 pub mod mode_terrain;
 mod overlays;
 pub mod save_button;
-pub mod tool_floor_create;
 pub mod tool_floor_edit;
 pub mod tool_terrain_edit;
 pub mod zoom_selector;

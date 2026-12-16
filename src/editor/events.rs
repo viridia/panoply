@@ -1,5 +1,4 @@
 use bevy::prelude::*;
-use panoply_exemplar::Exemplar;
 
 use crate::{scenery::precinct_asset::PrecinctAsset, terrain::ShapeRef};
 
@@ -9,15 +8,6 @@ pub struct ModifyTerrainMapEvent {
     pub realm: Entity,
     pub coords: IVec2,
     pub shape: ShapeRef,
-}
-
-/// Trigger event which does a boolean operation on floors.
-#[derive(Clone, Debug, Event)]
-pub struct FloorStampEvent {
-    pub precinct: Entity,
-    pub tier: i32,
-    pub floor_type: Option<AssetId<Exemplar>>,
-    pub shape: Vec<Vec<Vec2>>,
 }
 
 /// Trigger event which fires when a terrain contour is changed. This causes a rebuild of

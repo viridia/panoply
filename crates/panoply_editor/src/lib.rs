@@ -33,6 +33,8 @@ pub mod diagnostics;
 pub mod exemplar_edit;
 pub mod exemplar_list;
 pub mod fixture_tool;
+pub mod floor_stamp;
+pub mod floor_tool;
 pub mod goto;
 pub mod image_icon;
 pub mod instance_gizmo;
@@ -114,6 +116,7 @@ impl PluginGroup for EditorPlugins {
             .add(scenery_pointer::SceneryPointerPlugin)
             .add(precinct_edit::PrecinctEditPlugin)
             .add(wall_tool::WallToolPlugin)
+            .add(floor_tool::FloorToolPlugin)
             .add(placement::PlacementPlugin)
             .add(tool_readout::ToolReadoutPlugin)
             .add(portal_gizmos::PortalGizmosPlugin)
