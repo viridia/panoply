@@ -13,33 +13,14 @@ dropped, not deferred. Numbers are never reused.
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
   saga.md's Order of work becomes a chunk.
-- **X11** Water, continued in small steps, each checked by eye in motion (`plans/lighting.py`,
-  `bluff` and `shore`). D31 landed colors, alpha, the seabed and a little more sky. The sky weight
-  is still well below three.js's (`mix(water, sky * 0.5, opacity * 0.5)`, about 0.1-0.3; three.js
-  had `mix(water, sky, opacity)`, fully sky at grazing angles); tune further by eye. Compared with
-  the three.js version, the water lacks its large, soft, pale sky reflections over deep indigo (most
-  of what made it read as water), is teal-gray rather than blue (its blue came from the sky term),
-  and has narrower, dimmer foam without the ragged breakup at the seaward edge; our sun glint is new
-  (three.js water was unlit) and large. Use `plans/lighting.py`'s `ocean` spot (189, 62, open water
-  only). The sky term is the blocker: `water-clouds.png` is nearly binary, and the lookup follows
-  the rippled reflection, which jumps between neighboring far pixels (no mips), so where the sky
-  weight is high (grazing angles, far water) it reads as hard-edged blotches; near water it is
-  weighted almost to zero, so it looks flat. Confirmed by turning `ENABLE_SKY` off (blotches gone).
-  Neither a lower lookup frequency (`* 0.1`) nor clamping `reflect_vector /= y` toward the horizon
-  helped. Next try a soft (blurred) cloud texture, then raise the sky weight; then foam; then the
-  glint. Shaders now hot-reload in editor builds (D32). Optionally tie the sky colors to
-  `HemisphereLight` so water dims at night and in interiors (X12). Blur the seabed with depth
-  (`textureSampleBias`), now that textures have mips (D33). Water is always at sea level (the
-  ground's underwater tint depends on it), so reflections of scenery could use one mirrored camera
-  (planar reflection), if their cost fits the budget; Bevy's SSR needs deferred rendering and does
-  not reach blended surfaces (see [notes.md](notes.md)). Texture noise in place of `snoise` was a
-  deliberate performance change; keep it. Findings from a reverted attempt: restoring the old blend
-  at full sky weight made the cloud texture read as fractal discoloration; replacing the clouds with
-  a smooth elevation gradient lost the look of fluid. The ripple normal map loads as sRGB, offset by
-  an empirical `- 0.25`; decoding it properly changes the ripples' strength and bias. Water costs
-  2.3 ms a frame on `Aerdra` at open sea ([notes.md](notes.md), the cost survey). The author would
-  like a different approach to water, its requirements unchanged, and has no idea for one yet.
-  *Gate:* author's direction.
+- **X11** Water's look, beyond the roadmap's chunks, each step checked by eye in motion
+  (`plans/lighting.py` with `SPOTS=ocean,shore,bluff,far`). Foam is narrower and dimmer than the
+  three.js version's and lacks its ragged seaward edge. The water, its sky and its foam are unlit,
+  so they do not dim at night or in interiors; tying them to `HemisphereLight` would (X12).
+  Reflections of scenery could use one mirrored camera (planar reflection) while water is all at sea
+  level, if the cost fits the budget; Bevy's SSR does not reach blended surfaces
+  ([notes.md](notes.md)). Texture noise in place of `snoise` was a deliberate performance change;
+  keep it. *Gate:* author's direction.
 - **X12** Art direction for lighting: painterly (pre-Raphaelite, art nouveau). D30 restored the
   three.js balance (no tone mapping, ambient over sun); tune `Sunlight` and `HemisphereLight` by eye
   with `plans/lighting.py` (`SUN=`, `AMBIENT=`, `SHOTS=`), then repaint textures in Krita where they

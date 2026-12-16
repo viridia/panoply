@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I153.**
+**Next: I154.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -190,3 +190,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   casts leave `ACTOR` out; the probe and selection mode, which meet that collider, would see the
   taller one. faery's picking capsule was 0.15 m larger in radius, so also that much taller. Seen by
   the author; the cause read, not run.
+- **I153** The sun's glint on water shows fine stripes inside its larger patches, at distance 20 and
+  closer. Seen in PAN81's screenshots and in October's. Likely the normal map's 8 bits: one step of
+  it changes the sharp highlight visibly. Not checked. If so, a larger `glint_size` hides it, and a
+  16-bit normal map cures it.

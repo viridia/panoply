@@ -113,6 +113,7 @@ pub struct GroundMaterial {
     #[sampler(14)]
     pub texture3: Handle<Image>,
 
+    /// What the ground blends toward underwater. Kept up to date by `sync_water_surface`.
     #[uniform(20)]
     pub water_color: LinearRgba,
 
@@ -280,7 +281,7 @@ impl GroundMaterialCache {
             texture1: biome_textures[1].clone(),
             texture2: biome_textures[2].clone(),
             texture3: biome_textures[3].clone(),
-            water_color: Srgba::rgb(0.0, 0.25, 0.3).into(),
+            water_color: LinearRgba::NONE,
             biome_weight,
             biome_surface,
             hemisphere: [LinearRgba::NONE; 2],

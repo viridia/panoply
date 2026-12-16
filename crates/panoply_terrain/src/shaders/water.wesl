@@ -18,28 +18,34 @@ const ENABLE_FRAGMENT_WAVES: bool = true;
 const ENABLE_FRAGMENT_WAVES_2: bool = false;
 const ENABLE_VERTEX_WAVES: bool = true;
 const ENABLE_FOAM: bool = true;
-const ENABLE_SKY: bool = true;
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(1)
-var<uniform> water_color: vec4<f32>;
+var<uniform> surface: WaterSurface;
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(2)
-var<uniform> sky_color: array<vec4<f32>, 2>;
-
-@group(constants::MATERIAL_BIND_GROUP) @binding(3)
 var waves: texture_2d<f32>;
-@group(constants::MATERIAL_BIND_GROUP) @binding(4)
+@group(constants::MATERIAL_BIND_GROUP) @binding(3)
 var waves_sampler: sampler;
 
-@group(constants::MATERIAL_BIND_GROUP) @binding(5)
-var sky: texture_2d<f32>;
-@group(constants::MATERIAL_BIND_GROUP) @binding(6)
-var sky_sampler: sampler;
-
-@group(constants::MATERIAL_BIND_GROUP) @binding(7)
+@group(constants::MATERIAL_BIND_GROUP) @binding(4)
 var foam: texture_2d<f32>;
-@group(constants::MATERIAL_BIND_GROUP) @binding(8)
+@group(constants::MATERIAL_BIND_GROUP) @binding(5)
 var foam_sampler: sampler;
+
+// Each field is documented on `WaterSurface` in `water_material.rs`.
+struct WaterSurface {
+    water_color: vec4<f32>,
+    sky_horizon: vec4<f32>,
+    sky_zenith: vec4<f32>,
+    opacity: f32,
+    sky_strength: f32,
+    ripple_strength: f32,
+    ripple_scale: f32,
+    ripple_speed: f32,
+    glint_brightness: f32,
+    glint_size: f32,
+    foam_width: f32,
+}
 
 struct Vertex {
     @location(0) position: vec3<f32>,
@@ -117,27 +123,32 @@ fn vertex(vertex: Vertex, @builtin(instance_index) instance_index: u32) -> Verte
 }
 
 struct FragmentWaveGenerator {
+    // Texture repeats per metre.
     freq: f32,
     strength: f32,
+    // Unit vector the layer travels along.
     direction: vec2<f32>,
 }
 
+const LONGEST_WAVE_FREQ: f32 = 0.11;
+
+// Each band of sizes travels four ways, a quarter turn apart, so that still water drifts nowhere;
+// the bands are turned from each other, so that no direction shows as a grid.
 const FRAGMENT_WAVES = array(
-    FragmentWaveGenerator(0.11, 0.07, vec2(1.0, 0.0)),
-    FragmentWaveGenerator(0.21, 0.03, vec2(0.9, 0.1)),
-    FragmentWaveGenerator(0.51, 0.03, vec2(0.9, -.1)),
+    FragmentWaveGenerator(0.11, 0.06, vec2(0.985, 0.174)),
+    FragmentWaveGenerator(0.12, 0.06, vec2(-0.174, 0.985)),
+    FragmentWaveGenerator(0.13, 0.06, vec2(-0.985, -0.174)),
+    FragmentWaveGenerator(0.14, 0.06, vec2(0.174, -0.985)),
 
-    FragmentWaveGenerator(0.12, 0.07, vec2(0.0, 1.0)),
-    FragmentWaveGenerator(0.22, 0.03, vec2(0.1, 0.9)),
-    FragmentWaveGenerator(0.52, 0.03, vec2(-.1, 0.9)),
+    FragmentWaveGenerator(0.21, 0.03, vec2(0.766, 0.643)),
+    FragmentWaveGenerator(0.22, 0.03, vec2(-0.643, 0.766)),
+    FragmentWaveGenerator(0.23, 0.03, vec2(-0.766, -0.643)),
+    FragmentWaveGenerator(0.24, 0.03, vec2(0.643, -0.766)),
 
-    FragmentWaveGenerator(0.13, 0.05, vec2(-1.0, 0.0)),
-    FragmentWaveGenerator(0.23, 0.03, vec2(-1.0, 0.0)),
-    FragmentWaveGenerator(0.53, 0.03, vec2(-1.0, 0.0)),
-
-    FragmentWaveGenerator(0.14, 0.05, vec2(0.0, -1.0)),
-    FragmentWaveGenerator(0.24, 0.03, vec2(0.0, -1.0)),
-    FragmentWaveGenerator(0.54, 0.03, vec2(0.0, -1.0)),
+    FragmentWaveGenerator(0.51, 0.03, vec2(0.342, 0.940)),
+    FragmentWaveGenerator(0.52, 0.03, vec2(-0.940, 0.342)),
+    FragmentWaveGenerator(0.53, 0.03, vec2(-0.342, -0.940)),
+    FragmentWaveGenerator(0.54, 0.03, vec2(0.940, -0.342)),
 );
 
 @fragment
@@ -148,24 +159,29 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
     var chop = vec3<f32>(0.);
 
     if ENABLE_FRAGMENT_WAVES {
-        var motion = vec2(0., 0.);
-        var time_mult = 0.7;
-        var weight = 0.0;
+        var slope = vec2<f32>(0.);
+        var strength_squared = 0.0;
         for (var i = 0u; i < 12u; i++) {
             let direction = FRAGMENT_WAVES[i].direction;
             let frequency = FRAGMENT_WAVES[i].freq;
-            var strength = FRAGMENT_WAVES[i].strength;
-            // if direction.x < 0.1 {
-            //     strength *= 0.1;
-            // }
+            let strength = FRAGMENT_WAVES[i].strength;
+            // As on deep water, a wave's speed goes with the square root of its length. Layers at
+            // one speed would slide along together as a sheet.
+            let speed = surface.ripple_speed * sqrt(LONGEST_WAVE_FREQ / frequency);
 
+            // The texture is turned to face along `direction`, so the slopes read from it must be
+            // turned back; otherwise bumps become swirls.
             let m = mat2x2(direction.x, direction.y, -direction.y, direction.x);
-            let p: vec2<f32> = (uv * m + vec2(time_mult * globals.time, 0.)) * frequency;
-            let d = textureSample(waves, waves_sampler, p).rgb - 0.25;
-            chop += vec3f(d.x, 0.0, d.y) * strength;
-            weight += strength;
+            let p: vec2<f32> = (uv * m - vec2(speed * globals.time, 0.))
+                * frequency / surface.ripple_scale;
+            let d = textureSample(waves, waves_sampler, p).xy * 2.0 - 1.0;
+            slope += m * d * strength;
+            strength_squared += strength * strength;
         }
-        normal = normalize(normal + chop / weight * 0.5);
+        // Layers that do not line up add as the root of their squares. Dividing by the plain sum
+        // would flatten the ripples as layers are added.
+        slope *= surface.ripple_strength / sqrt(strength_squared);
+        normal = normalize(normal + vec3f(slope.x, 0.0, slope.y));
     }
 
     if ENABLE_FRAGMENT_WAVES_2 {
@@ -192,25 +208,23 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     let view_vector = normalize(view.world_position - mesh.world_position.xyz);
-    var reflect_vector = reflect(view_vector, normal);
-    reflect_vector /= reflect_vector.y;
-    let angle = dot(view_vector, mesh.world_normal);
-    let opacity = 0.2 + 1.6 * pow(1.0 - angle, 2.);
-
-    var reflected_sky = sky_color[0];
-    if ENABLE_SKY {
-        reflected_sky = mix(
-            sky_color[0],
-            sky_color[1],
-            textureSample(sky, sky_sampler, reflect_vector.xz * 0.5).g);
-    }
-    var color = mix(vec4(water_color.rgb, 1.0), reflected_sky * 0.5, opacity * 0.5);
+    // Reflection grows as the view flattens against each ripple, which is what makes ripples
+    // visible away from the sun's glint. Real water (Schlick's curve) reflects far less at 45
+    // degrees and rises more sharply.
+    let facing = clamp(dot(view_vector, normal), 0.0, 1.0);
+    let sky_weight = clamp(0.04 + surface.sky_strength * pow(1.0 - facing, 2.), 0.0, 1.0);
+    let elevation = reflect(-view_vector, normal).y;
+    let reflected_sky = mix(
+        surface.sky_horizon.rgb,
+        surface.sky_zenith.rgb,
+        smoothstep(0.2, 1.0, elevation));
+    var color = vec4(mix(surface.water_color.rgb, reflected_sky, sky_weight), 1.0);
 
     if ENABLE_FOAM {
         let n1 = textureSample(foam, foam_sampler, uv * 0.15 + globals.time * vec2(0.02, 0.02)).g;
         let n2 = textureSample(foam, foam_sampler, uv * 0.15 + globals.time * vec2(-0.01, 0.03)).g;
         let n3 = textureSample(foam, foam_sampler, uv * 0.15 + globals.time * vec2(0.03, -0.02)).g;
-        var foam_level = 0.8 - pow(water_depth * 2.0 + 0.3, 0.6) + (n1 + n2 + n3) * 0.3; // + (n1 + n2 + n3 + n4 + n5);
+        var foam_level = 0.8 - pow(max(water_depth / surface.foam_width + 0.3, 0.0), 0.6) + (n1 + n2 + n3) * 0.3; // + (n1 + n2 + n3 + n4 + n5);
         foam_level = smoothstep(.3, .9, foam_level);
 
         color = mix(color, vec4(.8, .9, 1., 0.6), foam_level);
@@ -224,6 +238,13 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
     ), mesh.world_position);
 
     let V = fns::calculate_view(mesh.world_position, false);
+    // Widened by how much the normal varies across the pixel, and dimmed to match, so that distant
+    // ripples blur the glint instead of sparkling.
+    let normal_dx = dpdx(normal);
+    let normal_dy = dpdy(normal);
+    let glint_size2 = surface.glint_size * surface.glint_size;
+    let glint_wide2 = glint_size2
+        + min(0.25 * (dot(normal_dx, normal_dx) + dot(normal_dy, normal_dy)), 0.02);
     let n_directional_lights = lights.n_directional_lights;
     for (var i: u32 = 0u; i < n_directional_lights; i = i + 1u) {
         // check if this light should be skipped, which occurs if this light does not intersect with the view
@@ -239,10 +260,9 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
 
         let L = (*light).direction_to_light.xyz;
         let H = normalize(L + V);
-        let n_dot_h = dot(normal, H);
-        let spec = specular_fast_pbr(n_dot_h, 0.007) * 0.0005
-            + specular_fast_pbr(n_dot_h, 0.05) * 0.00002;
-        color += vec4f((*light).color.rgb * spec * shadow, 0.0);
+        let glint = surface.glint_brightness * (glint_size2 / glint_wide2)
+            * glint_lobe(dot(normal, H), glint_wide2);
+        color += vec4f((*light).color.rgb * view.exposure * glint * shadow, 0.0);
     }
 
     // var pbr_input: PbrInput = pbr_input_new();
@@ -262,14 +282,13 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
 
     // color = fns::apply_pbr_lighting(pbr_input);
 
-    // Alpha as in the three.js `LakeMaterial`: 0.4 for the water, rising to 1 with the sky.
-    color.a = mix(0.4, 1.0, opacity) * clamp(water_depth * 40. + 6.1, 0., 1.);
+    // The sky's reflection hides the ground too.
+    color.a = mix(surface.opacity, 1.0, sky_weight) * clamp(water_depth * 40. + 6.1, 0., 1.);
     return tone_mapping(color, view.color_grading);
 }
 
-fn specular_fast_pbr(NdotH: f32, roughness: f32) -> f32 {
-    let a = roughness * roughness;
-    let a2 = a * a;
-    let d = NdotH * NdotH * (a2 - 1.0) + 1.0;
-    return a2 / (d * d);
+// The shape of a GGX highlight, scaled to 1 at its center. `size2` is its width in radians, squared.
+fn glint_lobe(n_dot_h: f32, size2: f32) -> f32 {
+    let d = size2 / (1.0 - n_dot_h * n_dot_h * (1.0 - size2));
+    return d * d;
 }

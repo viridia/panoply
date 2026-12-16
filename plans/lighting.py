@@ -25,6 +25,10 @@ other values without a rebuild, through the reflected resources:
     SSAO_QUALITY=Low
                     ScreenSpaceAmbientOcclusion::quality_level: Low, Medium, High (the
                     default) or Ultra
+    WATER=sky_strength=0.5,opacity=0.6
+                    fields of WaterSurface, numbers only
+    SPOTS=shore,ocean
+                    only these spots
     SHOTS=before    prefixes the names, for side-by-side comparison
 """
 
@@ -39,6 +43,7 @@ DRIVER = PanoplyDriver
 TAGS = ["manual"]
 SUNLIGHT = "panoply_core::sunlight::Sunlight"
 HEMISPHERE = "panoply_terrain::hemisphere::HemisphereLight"
+WATER = "panoply_terrain::water_material::WaterSurface"
 TONEMAPPING = "bevy_render::view::Tonemapping"
 SSAO = "bevy_pbr::ssao::ScreenSpaceAmbientOcclusion"
 SMAA = "bevy_anti_alias::smaa::Smaa"
@@ -78,6 +83,9 @@ def run(driver):
         mutate(driver, SUNLIGHT, ".illuminance", float(os.environ["SUN"]))
     if "AMBIENT" in os.environ:
         mutate(driver, HEMISPHERE, ".brightness", float(os.environ["AMBIENT"]))
+    for setting in filter(None, os.environ.get("WATER", "").split(",")):
+        field, value = setting.split("=")
+        mutate(driver, WATER, f".{field}", float(value))
     if "TONEMAP" in os.environ:
         camera = driver.camera()
         driver.call(
@@ -114,7 +122,9 @@ def run(driver):
                 "value": float(os.environ["SSAO_RADIUS"]),
             },
         )
-    for spot, (realm, position, azimuth, distance) in SPOTS.items():
+    spots = os.environ["SPOTS"].split(",") if "SPOTS" in os.environ else SPOTS
+    for spot in spots:
+        realm, position, azimuth, distance = SPOTS[spot]
         driver.goto(position, distance, azimuth, realm=realm)
         driver.screenshot(name(f"lighting_{spot}"))
     driver.exits("Escape")

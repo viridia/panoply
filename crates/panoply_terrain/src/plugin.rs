@@ -8,7 +8,7 @@ use crate::{
         insert_terrain_maps, update_terrain_maps, TerrainMapAsset, TerrainMapLoader,
         TerrainMapsHandleResource,
     },
-    water_material::{create_water_material, WaterMaterialResource},
+    water_material::{create_water_material, sync_water_surface, WaterMaterialResource},
     water_mesh::{gen_water_meshes, insert_water_meshes},
     BiomesAsset, BiomesHandle, BiomesLoader, ParcelCache, TerrainContoursHandle,
     TerrainContoursTableAsset, TerrainContoursTableLoader, TerrainTypes, WaterMaterial,
@@ -36,12 +36,16 @@ impl Plugin for PanoplyTerrainPlugin {
             .init_resource::<TerrainMapsHandleResource>()
             .init_resource::<WaterMaterialResource>()
             .init_resource::<crate::HemisphereLight>()
+            .init_resource::<crate::WaterSurface>()
             .add_plugins((
                 MaterialPlugin::<GroundMaterial>::default(),
                 MaterialPlugin::<WaterMaterial>::default(),
             ))
             .add_systems(Startup, (create_water_material, cleanup_parcel_physics))
-            .add_systems(PostUpdate, crate::hemisphere::sync_hemisphere_light)
+            .add_systems(
+                PostUpdate,
+                (crate::hemisphere::sync_hemisphere_light, sync_water_surface),
+            )
             .add_systems(
                 Update,
                 (

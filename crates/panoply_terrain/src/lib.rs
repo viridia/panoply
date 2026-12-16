@@ -34,7 +34,9 @@ pub use terrain_contours::*;
 pub use terrain_fx::*;
 pub use terrain_groups::*;
 pub use terrain_map::{TerrainMap, TerrainMapAsset, TerrainMapChanged, TerrainMapSaver};
-pub use textures::{load_tiling_texture, tiling_sampler};
-pub use water_material::{WaterMaterial, WaterMaterialResource, ATTRIBUTE_DEPTH_MOTION};
+pub use textures::{load_tiling_data_texture, load_tiling_texture, tiling_sampler};
+pub use water_material::{
+    WaterMaterial, WaterMaterialResource, WaterSurface, ATTRIBUTE_DEPTH_MOTION,
+};
 
 pub use plugin::PanoplyTerrainPlugin;

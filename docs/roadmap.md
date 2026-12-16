@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN212.**
+**Next: PAN214.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -50,27 +50,33 @@ asset unsaved and goes on the undo stack.
 
 ## Water
 
+- **PAN212 Water depth.** The water shader reads the depth prepass, which SSAO already pays for
+  (`prepass_depth`), for how much water lies between the surface and what is behind it. Light falls
+  off with that distance, replacing `WaterSurface`'s opacity and the ground's sea-level tint, so
+  submerged scenery and actors fade too and the shading no longer needs water at sea level (the mesh
+  still does: `WATER_HEIGHT`). Foam follows it as well, around anything standing in the water.
+  Portal views and contour thumbnails have no prepass and keep the mesh's depth.
+- **PAN213 Refraction.** *Needs:* PAN212. The ground seen through water wobbles with the ripples and
+  blurs with depth, and red fades with depth before blue, which blending cannot do: the water moves
+  to Bevy's transmissive pass (`reads_view_transmission_texture`), at the cost of one copy of the
+  screen while water is in view. Measured on `Aerdra` first, and dropped if it costs too much.
+
 PAN85, Water currents, for rivers, in lettered parts; partly built. Flow cannot move vertices, which
 would stretch or compress where a current meets still water. Instead the fragment shader mixes noise
-layers, each scrolling in its own direction (`FRAGMENT_WAVES` in `water.wesl`: four directions, +x,
-+z, -x, -z, three frequencies each), and the current vector varies each layer's amplitude: still
-water weights all directions equally (standing chop), and a current boosts the layers that agree
-with it, e.g. a base weight plus `max(0, dot(direction, current))`. Normalizing by the total weight,
-as the loop already does, keeps ripple strength even across the boundary. The current is the water
-mesh's `depth_motion.yz` (written as zero in `water_mesh.rs`; `.x` is depth); the unused `motion`
-variable and the commented strength gate in the loop are the start. The ripples are the only carrier
-of flow, so water shading changes (X11) must keep them readable as moving bumps.
+layers, each travelling in its own direction (`FRAGMENT_WAVES` in `water.wesl`: three bands of
+sizes, each with four directions a quarter turn apart), and the current vector varies each layer's
+strength: still water weights all directions equally (standing chop), and a current boosts the
+layers that agree with it, e.g. a base weight plus `max(0, dot(direction, current))`. Dividing by
+the root of the summed squares, as the loop does, keeps ripple strength even across the boundary.
+The current is the water mesh's `depth_motion.yz` (written as zero in `water_mesh.rs`; `.x` is
+depth). The ripples are the only carrier of flow, so water shading changes must keep them readable
+as moving bumps.
 
-- **PAN81 Surface tuning.** Live tuning of surface looks: a reflected resource (like `Sunlight` and
-  `HemisphereLight`) holding the water's look (water and sky colors, sky scale and weight, alpha,
-  chop, glint) and the seabed tint, copied into the materials on change, and tuned in the entity
-  inspector (PAN190), so no editor UI. Tuning water (X11) one rebuild and screenshot at a time was
-  slow; shaders now hot-reload (D32), but uniforms set from Rust do not.
 - **PAN85a Current shading.** The effect, on test data: `water_mesh.rs` writes currents from a test
   function of position into `depth_motion.yz` (a straight channel, a bend, and a still edge), judged
-  by eye in motion at a plan spot. With four axis directions, a diagonal current may read as two
-  crossing patterns; six or eight directions would cover angles better, at more texture samples (now
-  12); how many is settled here.
+  by eye in motion at a plan spot. Each band has four directions, so a current between two of them
+  may read as crossing patterns; more would cover angles better, at more texture samples (now 12);
+  how many is settled here.
 - **PAN85b Currents mode.** *Needs:* PAN85a. An editor mode for drawing river currents, saved with
   the terrain data. Where they live is decided here: a contour is shared by every parcel that uses
   it, so a river crossing parcels likely needs data per parcel or per realm map, not per contour.

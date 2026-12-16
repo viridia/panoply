@@ -28,3 +28,15 @@ pub fn load_tiling_texture(server: &AssetServer, path: &'static str) -> Handle<I
         .with_settings(|settings: &mut ImageLoaderSettings| settings.sampler = tiling_sampler())
         .load(path)
 }
+
+/// As [`load_tiling_texture`], for a texture that holds data rather than color, such as a normal
+/// map: its values are read as stored, not decoded from sRGB.
+pub fn load_tiling_data_texture(server: &AssetServer, path: &'static str) -> Handle<Image> {
+    server
+        .load_builder()
+        .with_settings(|settings: &mut ImageLoaderSettings| {
+            settings.sampler = tiling_sampler();
+            settings.is_srgb = false;
+        })
+        .load(path)
+}

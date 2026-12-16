@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D186.**
+**Next: D187.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -192,19 +192,12 @@ never reused.
   defaults are 1.4 times both (1750, 700), which matched the old screenshots better. The sun's
   color and illuminance are `panoply_core::Sunlight`, reflected like `HemisphereLight`, applied
   to each realm's `RealmSun` light. Values are a starting point for tuning by eye (X12).
-- **D31** Water and seabed follow the three.js version, adopted in small steps judged by eye.
-  The three.js `LakeMaterial` was unlit (`lights: false`, its lighting result discarded). It
-  converted its colors to linear but never encoded its output (no `encodings_fragment` in
-  three.js 0.152), so linear values reached the sRGB canvas unconverted, darker and more
-  saturated than its numbers. Panoply uses the colors as shown
-  (`water_material::as_displayed_by_threejs`): water teal (0, 0.3, 0.3), sky (0.7, 0.8, 0.9)
-  and (0.6, 0.7, 0.9). Water alpha is three.js's `mix(0.4, 1.0, opacity)` (about 0.5 straight
-  down; was `opacity`, about 0.2). Underwater ground shows only its under layer (dirt), as in
-  the three.js `TerrainMaterial` ("No top coats underwater"): `under_mix` rises to 1 by 0.33 m
-  below sea level. The port had kept the grass top coat, whose high-frequency detail made the
-  water read as clear. Departures, by eye: brown dirt under the water looked gray and dark, so
-  the seabed tint is blue-green, `Srgba(0.0, 0.25, 0.3)` (three.js: dark blue (0, 0.1, 0.3)),
-  up to 0.8 (three.js 0.7); and the water's sky weight is `opacity * 0.5` (was `- 0.1`).
+- **D31** The seabed follows the three.js version: underwater ground shows only its under layer
+  (dirt), as in the three.js `TerrainMaterial` ("No top coats underwater"): `under_mix` rises to 1
+  by 0.33 m below sea level. The port had kept the grass top coat, whose high-frequency detail made
+  the water read as clear. Departure, by eye: brown dirt under the water looked gray and dark, so
+  the seabed tint is blue-green (three.js: dark blue (0, 0.1, 0.3)), up to 0.8 (three.js 0.7). The
+  water's surface followed three.js too, until D186.
 - **D32** Shaders are embedded (`embedded_asset!`, `embedded://<crate>/...`), in the app and in
   every crate under `crates/`. Crates are split out to cut compile times, and a crate cannot
   have its own asset folder: Bevy has no mechanism for one, and a crate that found a path to
@@ -224,16 +217,17 @@ never reused.
   (Node's built-in `zlib`; Bevy's `zlib` feature). Converter: `pngjs` and `ktx-parse`, written into
   `pipeline.ts` itself, because overrun runs that one file in a VM and cannot import local modules.
   Every texture is stored as sRGB, since Bevy loaded the PNGs as sRGB and the shaders were tuned
-  against that, including the water normal map's `- 0.25` (X11); Bevy takes sRGB-ness from
-  `ImageLoaderSettings::is_srgb`, not the file. Loaders use `panoply_terrain::load_tiling_texture`
-  (or `tiling_sampler` in an asset loader): repeat on every axis, linear mip filtering. The shaders
-  no longer wrap UVs with `fract`, which with mips would draw seams where UVs jump; this replaced
-  the disabled `config_textures_modes`, which set `Repeat` on U only and matched a folder no texture
-  was in. Alternatives: Bevy's asset processor (`CompressedImageSaver`) would run a second processor
-  beside overrun, and its block compression is lossy on painted textures; Bevy's `MipGenerationJobs`
-  is for render targets and has no sRGB formats; `sharp` needs native libvips; zstd needs another
-  npm package on Node 18. Size: 6.7 MB of KTX2 for 4.3 MB of PNG. Textures inside glTFs (flora
-  leaves, scenery) lack mips, with no visible cost so far.
+  against that; Bevy takes sRGB-ness from `ImageLoaderSettings::is_srgb`, not the file, so the water
+  normal map is read as stored, through `load_tiling_data_texture`. Loaders use
+  `panoply_terrain::load_tiling_texture` (or `tiling_sampler` in an asset loader): repeat on every
+  axis, linear mip filtering. The shaders no longer wrap UVs with `fract`, which with mips would
+  draw seams where UVs jump; this replaced the disabled `config_textures_modes`, which set `Repeat`
+  on U only and matched a folder no texture was in. Alternatives: Bevy's asset processor
+  (`CompressedImageSaver`) would run a second processor beside overrun, and its block compression is
+  lossy on painted textures; Bevy's `MipGenerationJobs` is for render targets and has no sRGB
+  formats; `sharp` needs native libvips; zstd needs another npm package on Node 18. Size: 6.7 MB of
+  KTX2 for 4.3 MB of PNG. Textures inside glTFs (flora leaves, scenery) lack mips, with no visible
+  cost so far.
 - **D34** Bevy is git main, not releases (supersedes D1): Panoply will not ship before 0.21 (BSN
   assets), and main has what the editor needs (split pane, tabs, tree view, `bevy_inspector`). Every
   repo in the family names it exactly
@@ -1570,3 +1564,12 @@ never reused.
   sharing a clips file would repeat. The key is the clip's name alone, so species whose files use
   one name for different motions share its sounds; reversing it means keying by file and clip. A
   clip fading out is silent, though Bevy still sends its events. (PAN209)
+- **D186** Water shows its ripples by how much sky each reflects: the reflection's strength and its
+  color, a gradient from horizon to zenith, both follow the rippled normal. Before, the strength
+  followed the vertex normal and the sky was a near-binary cloud texture at low weight, so ripples
+  showed only in the sun's glint. An earlier gradient sky lost the look of fluid because the ripples
+  were nearly flat, about 2 degrees: their layers were averaged, where dividing by the root of the
+  summed squares keeps their slope however many there are or however they are weighted (PAN85). The
+  curve is gentler than real water's, which at the game's 45 degrees reflects about 2%. The look is
+  one resource, `WaterSurface`, for every realm. Reversing it brings back the cloud texture,
+  `water-clouds.ktx2`, now unused. (PAN81)
