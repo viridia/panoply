@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X225.**
+**Next: X226.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -593,8 +593,8 @@ dropped, not deferred. Numbers are never reused.
   (`StandPoint`, `Equip.ts`, its comment naming `WieldSide` and `WieldBack`) and attached the item
   when the clip ended. Open: whether the clip is named by the item or by the slot it is carried in
   (a sword at the hip, a staff on the back), and whether the item appears at the clip's end or at a
-  marked moment, when the hand reaches it, which needs clip events. *Gate:* the first draw clips,
-  made by the author.
+  marked moment, when the hand reaches it, which needs clip moments (X225). *Gate:* the first draw
+  clips, made by the author.
 - **X161** `CompositeLayer` on any UI node, sending its subtree offscreen, as CSS's `will-change`
   hints at an animation without naming it, for effects (fade, scale, blur) on a layer below a root.
   Bevy honours `UiTargetCamera` only on a root and strips a nested one each frame
@@ -878,3 +878,12 @@ dropped, not deferred. Numbers are never reused.
   catalog, which is also how an exemplar reaches a new, empty catalog: New and Clone use the chosen
   exemplar's. Both are rare, done today by editing the JSON. *Gate:* a rename or move wanted while
   editing, or a catalog with no exemplars to choose that New should fill.
+- **X225** Footsteps: a gait clip gives the moment each foot lands, sent as an event on the actor,
+  and an observer picks the sound, one of several takes, by the actor (boots, bare feet, paws) and
+  the ground under it, so a clip's entry cannot name the file as D185's do. Dust or footprints would
+  be observers of their own. The moments are named times in a clip, which X160 wants too. Open:
+  whether they live in the catalog beside the clip's sounds, or in the `.blend` as the clip's
+  extras, since they belong to the motion
+  ([bevy#27019](https://github.com/bevyengine/bevy/pull/27019) keeps extras on load; Blender exports
+  an action's custom properties, not its pose markers). *Gate:* the first footstep recordings
+  (I143).
