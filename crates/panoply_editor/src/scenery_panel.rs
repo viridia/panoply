@@ -292,7 +292,7 @@ pub(crate) fn scenery_panel() -> impl Scene {
                 @FeathersButton {
                     @caption: bsn! {
                         @icon(icons::CHEVRON_DOWN)
-                        Node { height: px(10) }
+                        Node { width: px(10), height: px(10) }
                         UiTransform { rotation: {Rot2::turn_fraction(0.5)} }
                     },
                     @corners: RoundedCorners::None,
@@ -303,7 +303,7 @@ pub(crate) fn scenery_panel() -> impl Scene {
                 @FeathersButton {
                     @caption: bsn! {
                         @icon(icons::CHEVRON_DOWN)
-                        Node { height: px(10) }
+                        Node { width: px(10), height: px(10) }
                     },
                     @corners: RoundedCorners::Right,
                 }

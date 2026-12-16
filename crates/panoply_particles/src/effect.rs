@@ -3,7 +3,6 @@
 
 use bevy::{
     annotations::{DisplayName, Step},
-    color::Mix,
     prelude::*,
 };
 use panoply_core::HexColor;

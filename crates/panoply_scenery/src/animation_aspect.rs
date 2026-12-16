@@ -178,8 +178,8 @@ pub struct AnimationsAtRest<'w, 's> {
 
 impl AnimationsAtRest<'_, '_> {
     /// Whether `instance`'s animations are at rest: each `when` seen at its latest value, no
-    /// transition waiting out its delay, and every clip played has run its course. An instance
-    /// with none, or whose model has not spawned, is.
+    /// transition waiting out its delay, and every clip played has run its course and posed the
+    /// model. An instance with none, or whose model has not spawned, is.
     pub fn at_rest(&self, instance: Entity) -> bool {
         let Ok(bound) = self.bound.get(instance) else {
             return true;
@@ -191,7 +191,7 @@ impl AnimationsAtRest<'_, '_> {
                 && animation.nodes.iter().all(|&(node, _)| {
                     player
                         .and_then(|player| player.animation(node))
-                        .is_none_or(|active| active.is_finished())
+                        .is_none_or(|active| active.is_finished_and_applied())
                 })
         })
     }

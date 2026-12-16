@@ -59,6 +59,7 @@ from _editor import (
     expect_highlight,
     hidden,
     open_editor,
+    overlay_drawn,
     restore,
     retype,
     save,
@@ -412,7 +413,7 @@ def fixture_tool(driver):
     original = precinct.read_bytes()
 
     def dial_shown():
-        return driver.get("FacingDial", INHERITED)
+        return overlay_drawn(driver, "FacingDial")
 
     def press_and_drag(to):
         move_pointer(driver, window, scale, middle)
@@ -490,13 +491,13 @@ def actor_tool(driver):
     try:
         move_pointer(driver, window, scale, middle)
         driver.frames(3)
-        assert driver.get("ActorFootprint", INHERITED), "no footprint on hover"
+        assert overlay_drawn(driver, "ActorFootprint"), "no footprint on hover"
         driver.present("ActorPreview", timeout=WAIT)
         assert driver.get("ActorPreview", INHERITED), "no preview on hover"
         button(driver, window, "Pressed")
         move_pointer(driver, window, scale, right)
         driver.frames(3)
-        assert driver.get("FacingDial", INHERITED), "no dial while dragging"
+        assert overlay_drawn(driver, "FacingDial"), "no dial while dragging"
         driver.expect("FacingReadout", TEXT, "270°")
         # The preview turns with the drag, before the release places the actor.
         facing = driver.get("ActorPreview", MOTION)["facing"]

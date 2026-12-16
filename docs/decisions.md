@@ -239,11 +239,10 @@ never reused.
   repo in the family names it exactly
   `git = "https://github.com/bevyengine/bevy.git", branch = "main"`: Cargo treats a `branch` and a
   `rev` as different sources even at the same commit, so a `rev` would build a second Bevy beside
-  the dependencies'. `Cargo.lock` holds the commit, `a35f1b5`, the same as `arbor_day`,
-  `bevy_action_map`, `bevy_immediate` and the driver's testbed. `bevy_action_map` is its git `main`
-  too (0.2.0-dev). Bump all repos together, one chunk per bump, with
-  `cargo update -p bevy_ecs --precise <commit>`; a plain `cargo update` takes main's head. API
-  source: Cargo's checkout of that commit, per AGENTS.md.
+  the dependencies'. `Cargo.lock` holds the commit, which the dependencies are built against too,
+  whatever their own locks say. `bevy_action_map` is its git `main` too (0.2.0-dev). Bump all repos
+  together, one chunk per bump, with `cargo update -p bevy_ecs --precise <commit>`; a plain
+  `cargo update` takes main's head. API source: Cargo's checkout of that commit, per AGENTS.md.
 - **D35** `rapier3d` 0.36, used directly (D22), not through `bevy_rapier`, so not tied to a Bevy
   version. Its math is glam, the same release as Bevy's (0.33), so `Vec3` passes without conversion.
   `RealmPhysics` wraps rapier's `PhysicsWorld`, which bundles the sets; queries go through

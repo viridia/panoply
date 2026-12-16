@@ -470,11 +470,12 @@ pub(crate) fn animate_actor_state(
         let idle_pushed =
             motion.push != Vec2::ZERO && intent.is_none_or(|intent| intent.speed == 0.0);
         let gait = clips.gait(speed).filter(|_| !idle_pushed);
-        // How long the main clip (a landing, or dying) has played, and whether it has finished.
+        // How long the main clip (a landing, or dying) has played, and whether it has finished and
+        // its last pose has been shown.
         let landing = transitions
             .get_main_animation()
             .and_then(|node| player.animation(node))
-            .map(|active| (active.elapsed(), active.is_finished()));
+            .map(|active| (active.elapsed(), active.is_finished_and_applied()));
         let touched_down = *state == Falling && clips.get(Landing).is_some();
         // Moving cuts a landing short, once it has held its crouch.
         let still_landing = *state == Landing
@@ -575,7 +576,7 @@ pub(crate) fn animate_actor_state(
         } else if next == Pose && !new_pose {
             let ended = match held {
                 Some(hold) => active.elapsed() >= hold,
-                None => active.is_finished(),
+                None => active.is_finished_and_applied(),
             };
             if ended {
                 commands.entity(armature.actor).remove::<PlayClip>();

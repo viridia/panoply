@@ -142,24 +142,17 @@ confirmed by running something or only by reading. Numbers are never reused.
   day's two runs before. Not the inspector: with it off, the stops came within 0.1 ms of the run
   with it on, the editor stop 0.17 ms faster without it (9.29 against 9.46). Candidates among the
   commits: Taffy 16 (#26647), parley 0.13 (#26512), contiguous batching and indexed change tracking
-  (#26643), subpixel text positioning (#26010). The run that settles it: `perf.py` against Bevy at a
-  midpoint of the range, bisecting while the stop at 128 stays over 7.9 ms.
+  (#26643), subpixel text positioning (#26010). PAN211's bump (to `1370959`) took 0.2 to 0.3 ms off
+  most stops but left 128 at 8.19, against 8.24 to 8.34 that day. The run that settles it: `perf.py`
+  against Bevy at a midpoint of the range, bisecting while the stop at 128 stays over 7.9 ms.
 - **I135** The target's ring (`target.rs`) is faery's `TargetingCircle` as it was, two flat yellow
   rings pulsing in opacity and size, unlit and blended, a stand-in for the design in
   [portraits.md](portraits.md), Target ring. Seen by the author (PAN192).
-- **I136** `plans/actors.py`'s `check_lab_wander` failed in PAN192's directory run: the wander actor's
-  last two spots were 0.37 m apart (`[2.66, 231.04]`, `[2.87, 230.73]`), under the 0.5 m it
+- **I136** `plans/actors.py`'s `check_lab_wander` failed in PAN192's directory run: the wander
+  actor's last two spots were 0.37 m apart (`[2.66, 231.04]`, `[2.87, 230.73]`), under the 0.5 m it
   asks. It passed alone minutes before on the same code. Candidates, neither checked: the plan
   counts as a spot where a failed route ended (`RouteTo` gone, the actor barely moved) before the
   tree's next try; or two random samples landing that close. Run.
-- **I138** Bevy's render debug overlay (`bevy_dev_tools`'s `render_debug.rs`, `update_overlay`, in
-  `Update`) panics when a camera is despawned on the frame it first sees it: it queues
-  `insert(RenderDebugOverlay)` on every camera lacking one, and the default error handler panics
-  when the despawn applies first. The portrait trial does it at launch with `PORTRAITS=once`,
-  replacing its row as actors load, before its cameras draw. `main.rs` disables the plugin, which
-  nothing uses (its keys are off by default), until Bevy fixes it. An upstream report for the
-  author: `try_insert` there. Confirmed by running, with a probe naming the despawning path
-  (PAN191).
 - **I140** The entity inspector (PAN190) covers the portrait being tuned in it, so `PortraitStyle`
   cannot be watched while edited. Seen by the author (PAN163c).
 - **I141** A portrait's outline thins with its species' framing: `outline_width` is in mesh units,

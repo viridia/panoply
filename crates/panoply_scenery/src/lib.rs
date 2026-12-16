@@ -131,11 +131,9 @@ impl Plugin for PanoplySceneryPlugin {
             .register_type::<SoundFalloff>()
             .init_resource::<SoundFalloff>()
             .register_type::<AmbientSound>()
-            // Once scenery spawned this frame has its place in the world.
-            .add_systems(
-                PostUpdate,
-                play_ambient_sounds.after(TransformSystems::Propagate),
-            )
+            // Once scenery spawned this frame has its place in the world, and not in `PostUpdate`,
+            // where Bevy starts the sounds that have loaded, and panics on one despawned beside it.
+            .add_systems(Last, play_ambient_sounds)
             .register_type::<WallSize>()
             .register_type::<SceneryModel>()
             .register_type::<ModelComponent>()

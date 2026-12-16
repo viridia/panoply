@@ -5,7 +5,7 @@
 use std::sync::Mutex;
 
 use bevy::{
-    annotations::{ReadOnly, Step, ValueRange},
+    annotations::{Precision, ReadOnly, Step, ValueRange},
     asset::{AssetId, UntypedHandle},
     ecs::world::World,
     platform::collections::HashSet,
@@ -73,11 +73,6 @@ pub fn intern(text: &str) -> &'static str {
 /// `#[reflect(@AspectIcon("editor/icons/lucide/lock.png"))]` on the aspect type.
 #[derive(Clone, Copy, Debug, Reflect)]
 pub struct AspectIcon(pub &'static str);
-
-/// The decimal places a number's input rounds to while it is dragged, as
-/// `#[reflect(@Precision(2))]` on the field. Typed values are kept as typed.
-#[derive(Clone, Copy, Debug, Reflect)]
-pub struct Precision(pub i32);
 
 /// A text that may break lines, edited in a box several rows tall that wraps, Enter breaking a
 /// line, as `#[reflect(@Multiline)]` on the field.

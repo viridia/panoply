@@ -3,7 +3,7 @@ use std::f32::consts::FRAC_PI_2;
 
 use bevy::{
     annotations::{DisplayName, Step},
-    gltf::{Gltf, GltfNode},
+    gltf::Gltf,
     math::Affine3A,
     prelude::*,
 };
@@ -443,7 +443,6 @@ pub(crate) fn follow_animated_colliders(
     nodes: Query<(Ref<Transform>, &ChildOf)>,
     globals: Query<&GlobalTransform>,
     gltfs: Res<Assets<Gltf>>,
-    gltf_nodes: Res<Assets<GltfNode>>,
     mut realms: Query<&mut RealmPhysics>,
 ) {
     for (element, mut animated, owned, element_global) in &mut elements {
@@ -454,7 +453,7 @@ pub(crate) fn follow_animated_colliders(
                     element,
                     &collider.node,
                     (&models, &children, &names),
-                    (&gltfs, &gltf_nodes),
+                    &gltfs,
                 );
             }
             let Some(bound) = &collider.bound else {
@@ -495,16 +494,12 @@ fn bind_node(
         &Query<&Children>,
         &Query<&Name>,
     ),
-    (gltfs, gltf_nodes): (&Assets<Gltf>, &Assets<GltfNode>),
+    gltfs: &Assets<Gltf>,
 ) -> Option<BoundNode> {
     children.iter_descendants(element).find_map(|model| {
         let mesh = models.get(model).ok()?;
-        let rest = gltfs
-            .get(&mesh.handle)?
-            .named_nodes
-            .get(name)
-            .and_then(|handle| gltf_nodes.get(handle))?
-            .transform;
+        let gltf = gltfs.get(&mesh.handle)?;
+        let rest = gltf.nodes[*gltf.named_nodes.get(name)?].transform;
         let entity = children
             .iter_descendants(model)
             .find(|node| names.get(*node).is_ok_and(|n| n.as_str() == name))?;

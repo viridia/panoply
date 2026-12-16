@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN211** A newer Bevy main: the editor's number inputs step with the Up and Down keys.
 - **PAN174** Fires crackle and the river runs, louder nearer; any wall or fixture can make a sound.
 - **PAN134j** Ivy works the Tambry inn: the cook pot, the cutting boards, the broom and the counter.
 - **PAN209** A cook's knife knocks and a smith's hammer rings at each stroke, timed in the editor.

@@ -41,6 +41,7 @@ from _editor import (
     expect_choice,
     expect_disabled,
     expect_marker,
+    f32,
     open_editor,
     restore,
     retype,
@@ -103,21 +104,21 @@ def floor_entries(driver):
     driver.absent("Exemplars/CottageWall")
     choose(driver, "floor", "MossyPaversBordered")
     raise_input = "Properties/raise/input"
-    driver.expect(raise_input, NUMERIC, {"F64": 0.0})
+    driver.expect(raise_input, NUMERIC, f32(0.0))
     driver.absent("PaneHeader/aspects")
     driver.screenshot("floor_entry")
     retype(driver, raise_input, "0.5")
     driver.key("Enter")
-    driver.expect(raise_input, NUMERIC, {"F64": 0.5})
+    driver.expect(raise_input, NUMERIC, f32(0.5))
     driver.frames(10)
     driver.screenshot("floor_raised")
     row = "Exemplars/MossyPaversBordered"
     driver.click(row)
     undo(driver)
     driver.expect("Toast/ToastText", TEXT, "Undo: Set MossyPaversBordered.raise")
-    driver.expect(raise_input, NUMERIC, {"F64": 0.0})
+    driver.expect(raise_input, NUMERIC, f32(0.0))
     undo(driver, redo=True)
-    driver.expect(raise_input, NUMERIC, {"F64": 0.5})
+    driver.expect(raise_input, NUMERIC, f32(0.5))
     saved_diff(driver, FLOORS, row, ["-    }", "+    },", '+    "raise": 0.5'])
     driver.click("Exemplars/ClearFilter")
 
@@ -135,12 +136,12 @@ def terrain_effects(driver):
     driver.absent("Exemplars/MossyPaversBordered")
     choose(driver, "terrain_fx", "Tilled.Z")
     elevation = "Properties/elevation/input"
-    driver.expect(elevation, NUMERIC, {"F64": 0.3})
+    driver.expect(elevation, NUMERIC, f32(0.3))
     driver.absent("PaneHeader/aspects")
     driver.screenshot("terrain_effect_entry")
     retype(driver, elevation, "1")
     driver.key("Enter")
-    driver.expect(elevation, NUMERIC, {"F64": 1.0})
+    driver.expect(elevation, NUMERIC, f32(1.0))
     driver.frames(10)
     driver.screenshot("terrain_effect_raised")
     saved_diff(
@@ -226,11 +227,11 @@ def catalogs_mode(driver):
     driver.absent("Entries/MossyPaversBordered")
     driver.click(row)
     rate = "Properties/rate/input"
-    driver.expect(rate, NUMERIC, {"F64": 6.0}, timeout=WAIT)
+    driver.expect(rate, NUMERIC, f32(6.0), timeout=WAIT)
     driver.screenshot("catalogs_mode")
     retype(driver, rate, "30")
     driver.key("Enter")
-    driver.expect(rate, NUMERIC, {"F64": 30.0})
+    driver.expect(rate, NUMERIC, f32(30.0))
     saved_diff(driver, PARTICLES, row, ['-    "rate": 6,', '+    "rate": 30,'])
 
     # Items, exemplars listed beside the entries: linen's aspects, its category an entry, and a
@@ -283,9 +284,8 @@ def exemplar_properties(driver):
     expect_choice(driver, "actor", "FeralDogAlpha")
     driver.present("Properties/extends")
     scale = "Properties/ActorScale/input"
-    # An f32 field's input holds its shortest decimal (X169).
-    loaded = {"F64": 1.2}
-    edited = {"F64": 1.5}
+    loaded = f32(1.2)
+    edited = f32(1.5)
     driver.expect(scale, NUMERIC, loaded)
     # Its `Precision` rounds a drag to two places.
     expect_marker(driver, scale, PRECISION, True, ("rounded", "unrounded"))

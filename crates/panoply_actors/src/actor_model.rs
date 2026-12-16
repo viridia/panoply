@@ -1,8 +1,5 @@
 use bevy::{
-    gltf::{Gltf, GltfNode, GltfSkin},
-    platform::collections::HashSet,
-    prelude::*,
-    world_serialization::WorldAssetRoot,
+    gltf::Gltf, platform::collections::HashSet, prelude::*, world_serialization::WorldAssetRoot,
 };
 
 use super::{
@@ -115,8 +112,6 @@ pub fn spawn_actor_body_scenes(
     mut commands: Commands,
     mut query: Query<(Entity, &mut ActorBody), Without<WorldAssetRoot>>,
     gltfs: Res<Assets<Gltf>>,
-    nodes: Res<Assets<GltfNode>>,
-    skins: Res<Assets<GltfSkin>>,
 ) {
     for (entity, body) in query.iter_mut() {
         let body = body.into_inner();
@@ -128,7 +123,7 @@ pub fn spawn_actor_body_scenes(
             .as_mut()
             .filter(|armature| armature.node.is_none())
         {
-            let found = armatures(gltf, &nodes, &skins);
+            let found = armatures(gltf);
             match found.as_slice() {
                 [node] => armature.node = Some(node.clone()),
                 _ => error!(
@@ -154,24 +149,19 @@ pub fn spawn_actor_body_scenes(
 
 /// The names of `gltf`'s armatures: the nodes, not bones themselves, that hold its skins' root
 /// bones.
-fn armatures(gltf: &Gltf, nodes: &Assets<GltfNode>, skins: &Assets<GltfSkin>) -> Vec<String> {
-    let bones: HashSet<AssetId<GltfNode>> = gltf
+fn armatures(gltf: &Gltf) -> Vec<String> {
+    let bones: HashSet<usize> = gltf
         .skins
         .iter()
-        .filter_map(|skin| skins.get(skin))
-        .flat_map(|skin| skin.joints.iter().map(Handle::id))
+        .flat_map(|skin| skin.joints.iter().copied())
         .collect();
     let mut names: Vec<String> = gltf
         .nodes
         .iter()
-        .filter(|node| !bones.contains(&node.id()))
-        .filter_map(|node| nodes.get(node))
-        .filter(|node| {
-            node.children
-                .iter()
-                .any(|child| bones.contains(&child.id()))
-        })
-        .map(|node| node.name.clone())
+        .enumerate()
+        .filter(|(index, _)| !bones.contains(index))
+        .filter(|(_, node)| node.children.iter().any(|child| bones.contains(child)))
+        .map(|(_, node)| node.name.clone())
         .collect();
     names.sort();
     names.dedup();

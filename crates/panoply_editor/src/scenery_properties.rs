@@ -16,20 +16,18 @@ use std::{any::Any, sync::Arc};
 
 use bevy::{
     annotations::DisplayName,
-    app::PropagateOver,
     asset::{AssetPath, UntypedAssetId},
     ecs::{system::SystemParam, template::EntityTemplate},
     feathers::{
-        constants::{fonts, size},
         containers::{pane, pane_body, pane_header},
         controls::{FeathersScrollbar, ScrollbarGutter},
+        display::label,
         theme::ThemeTextColor,
         tokens,
     },
     platform::collections::HashMap,
     prelude::*,
     reflect::{ParsedPath, TypeRegistry},
-    text::FontSourceTemplate,
     ui_widgets::{ControlOrientation, NumericValue, ScrollArea},
 };
 use bevy_immediate::{
@@ -879,14 +877,10 @@ impl ImmediateAttach<CapsPanel> for SceneryProperties {
                             })
                             .add(|ui| {
                                 ui.ch()
-                                    .on_spawn_apply_scene(|| {
-                                        header_text(fonts::REGULAR, FontWeight::NORMAL)
-                                    })
+                                    .on_spawn_apply_scene(|| header_text(FontWeight::NORMAL))
                                     .on_hash_change_text_fn(&kind, || kind.clone());
                                 ui.ch()
-                                    .on_spawn_apply_scene(|| {
-                                        header_text(fonts::BOLD, FontWeight::BOLD)
-                                    })
+                                    .on_spawn_apply_scene(|| header_text(FontWeight::BOLD))
                                     .on_hash_change_text_fn(name, || name.clone());
                             });
                         ui.ch().on_spawn_insert(|| Node {
@@ -939,17 +933,12 @@ impl ImmediateAttach<CapsPanel> for SceneryProperties {
     }
 }
 
-/// Part of the pane's caption, in `font` at the header's size: the header's own font does not
-/// reach text inside a nested node.
-pub(crate) fn header_text(font: &'static str, weight: FontWeight) -> impl Scene {
+/// Part of the pane's caption, in `weight`, with a font of its own: the header's does not reach
+/// text inside a nested node.
+pub(crate) fn header_text(weight: FontWeight) -> impl Scene {
     bsn! {
-        Text("")
-        TextFont {
-            font: FontSourceTemplate::Handle(font),
-            font_size: size::MEDIUM_FONT,
-            weight: weight,
-        }
-        PropagateOver<TextFont>
+        @label("")
+        TextFont { weight: weight }
         ThemeTextColor(HEADER_TEXT)
     }
 }

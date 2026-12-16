@@ -428,9 +428,9 @@ mod tests {
 
     #[test]
     fn attributes_are_the_editors_annotations() {
-        use bevy::annotations::{ReadOnly, Step, ValueRange};
+        use bevy::annotations::{Precision, ReadOnly, Step, ValueRange};
 
-        use crate::annotations::{AspectIcon, Precision};
+        use crate::annotations::AspectIcon;
 
         let decls = declare(
             r#"#[icon("editor/icons/lucide/lock.png")]
@@ -446,7 +446,7 @@ mod tests {
         let reach = &decls[0].field("reach").unwrap().attributes;
         assert_eq!(reach.get::<ValueRange>(), Some(&ValueRange(0.0..=2.5)));
         assert_eq!(reach.get::<Step>(), Some(&Step(0.5)));
-        assert_eq!(reach.get::<Precision>().map(|places| places.0), Some(1));
+        assert_eq!(reach.get::<Precision>(), Some(&Precision(1)));
         assert!(decls[0]
             .field("pulls")
             .unwrap()

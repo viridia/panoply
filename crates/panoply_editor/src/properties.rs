@@ -46,10 +46,9 @@ pub mod edit;
 use std::{ops::RangeInclusive, path::Path, sync::Arc};
 
 use bevy::{
-    annotations::{DisplayName, ReadOnly, Step, ValueRange},
-    app::PropagateOver,
+    annotations::{DisplayName, Precision, ReadOnly, Step, ValueRange},
     feathers::{
-        constants::{fonts, icons, size},
+        constants::{icons, size},
         containers::{subpane, subpane_body, subpane_header},
         controls::{
             ButtonVariant, ColorInputValue, FeathersButton, FeathersCheckbox, FeathersColorInput,
@@ -58,7 +57,7 @@ use bevy::{
             FeathersTextInput, FeathersTextInputContainer, FeathersToolButton, HardLimit,
             NumberInputPrecision, NumberInputSnapToStep, NumberInputStep, OptionIndex,
         },
-        display::{caption as option_caption, icon, label},
+        display::{caption as option_caption, icon, label, label_dim},
         theme::{
             InheritableThemeTextColor, ThemeBorderColor, ThemeTextColor, ThemeToken, ThemedText,
         },
@@ -77,7 +76,7 @@ use bevy::{
         tuple::DynamicTuple,
         ParsedPath, ReflectFromReflect, ReflectRef, TypeInfo, TypeRegistry,
     },
-    text::{EditableText, FontSourceTemplate, FontStyle, LineBreak, TextLayout, TextReadWriteMode},
+    text::{EditableText, FontStyle, LineBreak, TextLayout, TextReadWriteMode},
     ui::{InteractionDisabled, Selected},
     ui_widgets::{
         popover::{Popover, PopoverAlign, PopoverPlacement, PopoverSide},
@@ -103,9 +102,7 @@ use bevy_immediate::{
 };
 use panoply_core::HexColor;
 use panoply_exemplar::{
-    annotations::{
-        intern, AspectIcon, Multiline, Precision, ReflectPropertyMapKeys, ReflectPropertySummary,
-    },
+    annotations::{intern, AspectIcon, Multiline, ReflectPropertyMapKeys, ReflectPropertySummary},
     ReflectAssetFile, ScriptedAspect,
 };
 use panoply_items::StartingContents;
@@ -113,12 +110,13 @@ use panoply_items::StartingContents;
 use crate::{
     catalog_entries::{open_entry_chooser, ChosenEntry, ReflectEntryRef},
     contents_dialog::open_contents_dialog,
+    image_icon::image_icon,
     instance_list::open_label_dialog,
     model_picker::{model_field, open_file_picker, open_model_picker, ChosenModel, ModelKind},
     scenery_properties::{open_extends_chooser, ExemplarRef, InstanceLabel},
     text_commit::TextEdited,
     unsaved::asset_file,
-    VALUE_FONT, VALUE_WEIGHT,
+    value_text,
 };
 use edit::{EditKind, InspectedValue, PaneRole, PathSteps, PropertyEdits, PropertyRoot};
 
@@ -390,7 +388,7 @@ pub fn root_pane(
                 ui.ch().on_spawn_insert(heading_start).add(|ui| {
                     expanded = disclosure(ui, rows.collapsed, key.clone(), !inherited);
                     ui.ch()
-                        .on_spawn_apply_scene(move || bsn! { @icon(image) Node { height: px(14) } });
+                        .on_spawn_apply_scene(move || bsn! { @image_icon(image) Node { height: px(14) } });
                     ui.ch()
                         .on_spawn_apply_scene(move || header_caption(caption.clone(), inherited));
                     rows.summary(ui, value, expanded);
@@ -464,7 +462,7 @@ fn missing_pane(
                     });
                     ui.ch().on_spawn_apply_scene(move || {
                         bsn! {
-                            @icon(image) Node { height: px(14) } TextColor ThemeTextColor(tokens::TEXT_DIM)
+                            @image_icon(image) Node { height: px(14) } TextColor ThemeTextColor(tokens::TEXT_DIM)
                         }
                     });
                     ui.ch()
@@ -472,7 +470,7 @@ fn missing_pane(
                     if blocked {
                         ui.ch_id("blocked").on_spawn_apply_scene(|| {
                             bsn! {
-                                @icon(WARNING_ICON)
+                                @image_icon(WARNING_ICON)
                                 Node { height: px(12) }
                                 TextColor
                                 ThemeTextColor(tokens::TEXT_DIM)
@@ -518,14 +516,8 @@ fn header_caption(caption: String, dim: bool) -> impl Scene {
         false => (FontStyle::Normal, HEADER_TEXT),
     };
     bsn! {
-        Text(caption)
-        TextFont {
-            font: FontSourceTemplate::Families(fonts::SANS),
-            font_size: size::MEDIUM_FONT,
-            weight: FontWeight::NORMAL,
-            style: style,
-        }
-        PropagateOver<TextFont>
+        @label(caption)
+        TextFont { style: style }
         TextLayout { linebreak: LineBreak::NoWrap }
         ThemeTextColor(color)
     }
@@ -599,14 +591,8 @@ fn no_rows_note(value: &dyn PartialReflect) -> Option<&'static str> {
 fn placeholder(text: impl Into<String>) -> impl Scene {
     let text: String = text.into();
     bsn! {
-        Text(text)
-        TextFont {
-            font: FontSourceTemplate::Families(fonts::SANS),
-            font_size: size::MEDIUM_FONT,
-            style: FontStyle::Italic,
-        }
-        PropagateOver<TextFont>
-        ThemeTextColor(tokens::TEXT_DIM)
+        @label_dim(text)
+        TextFont { style: FontStyle::Italic }
         Name("placeholder")
     }
 }
@@ -702,14 +688,7 @@ impl Rows<'_> {
         ui.ch_id("summary")
             .on_spawn_apply_scene(|| {
                 bsn! {
-                    Text("")
-                    TextFont {
-                        font: FontSourceTemplate::Families(VALUE_FONT),
-                        font_size: size::MEDIUM_FONT,
-                        weight: VALUE_WEIGHT,
-                    }
-                    PropagateOver<TextFont>
-                    TextLayout { linebreak: LineBreak::NoWrap }
+                    @value_text("")
                     ThemeTextColor(tokens::TEXT_DIM)
                     Name("summary")
                     Node { min_width: px(0), overflow: Overflow::clip_x() }
@@ -909,7 +888,7 @@ impl Rows<'_> {
                     bsn! {
                         @FeathersMenuToolButton {
                             @caption: bsn! {
-                                @icon(ADD_ICON) Node { height: px(18) }
+                                @image_icon(ADD_ICON) Node { height: px(18) }
                             },
                             @arrow: false,
                         }
@@ -1119,9 +1098,8 @@ impl Rows<'_> {
                 self.set(&path, edited);
             }
         } else if let Some(&number) = value.try_downcast_ref::<f32>() {
-            let shown = shown_f32(number);
-            if let Some(edited) = self.number_row(row, head, attrs, shown, remove) {
-                self.set(&path, edited as f32);
+            if let Some(edited) = self.number_row(row, head, attrs, number, remove) {
+                self.set(&path, edited);
             }
         } else if let Some(&number) = value.try_downcast_ref::<f64>() {
             if let Some(edited) = self.number_row(row, head, attrs, number, remove) {
@@ -1258,8 +1236,8 @@ impl Rows<'_> {
         path: &ParsedPath,
         remove: Option<&mut bool>,
     ) {
-        let look = NumberLook::from_attributes::<f64>(attrs);
-        let shown = value.to_array().map(shown_f32);
+        let look = NumberLook::from_attributes::<f32>(attrs);
+        let shown = value.to_array();
         let mut edited = shown;
         row.on_spawn_insert(move || head.node()).add(|ui| {
             head.caption_cell(ui);
@@ -1276,7 +1254,7 @@ impl Rows<'_> {
         });
         for ((axis, old), new) in ["x", "y", "z"].into_iter().zip(shown).zip(edited) {
             if new != old {
-                self.set(&path.with_field(axis), new as f32);
+                self.set(&path.with_field(axis), new);
             }
         }
     }
@@ -1685,13 +1663,6 @@ impl Rows<'_> {
             self.row(ui, name, attrs, field, field_path, None);
         }
     }
-}
-
-/// An `f32` as the number input is given it: the `f64` of its shortest decimal, 0.35 rather than
-/// 0.3499999940395355, so the input's chevrons step off it.
-// TODO(X169): give the input the `f32` once feathers' chevrons allow for an `f32`'s error.
-fn shown_f32(value: f32) -> f64 {
-    value.to_string().parse().unwrap_or(value.into())
 }
 
 /// The boxed plus that adds a field or an item.
@@ -2282,7 +2253,7 @@ fn asset_file_row(
         button.add(|ui| {
             ui.ch_id("icon").on_spawn_apply_scene(|| {
                 bsn! {
-                    @icon(FOLDER_ICON) Node { height: px(14) }
+                    @image_icon(FOLDER_ICON) Node { height: px(14) }
                     TextColor ThemeTextColor(tokens::TEXT_DIM)
                 }
             });
@@ -2501,15 +2472,8 @@ fn instance_label_row(row: ImmEntity<CapsPanel>, head: RowHead, value: &Instance
         ui.ch_id(key)
             .on_spawn_apply_scene(move || {
                 bsn! {
-                    Text("")
-                    TextFont {
-                        font: FontSourceTemplate::Families(VALUE_FONT),
-                        font_size: size::MEDIUM_FONT,
-                        weight: VALUE_WEIGHT,
-                        style: style,
-                    }
-                    PropagateOver<TextFont>
-                    TextLayout { linebreak: LineBreak::NoWrap }
+                    @value_text("")
+                    TextFont { style: style }
                     ThemeTextColor(color)
                     Node { min_width: px(0), overflow: Overflow::clip_x() }
                     Name("InstanceLabel")
@@ -2530,20 +2494,12 @@ fn instance_label_row(row: ImmEntity<CapsPanel>, head: RowHead, value: &Instance
     });
 }
 
-/// The text of a picker's button, named `name`: in a value's font, since it is a value rather
-/// than an action, and on one line, since a model path has hyphens to break at and a second line
-/// would spill out of the button, which clips only its sides.
+/// The text of a picker's button, named `name`: a value's, since it is a value rather than an
+/// action, whose one line matters here, since a model path has hyphens to break at and a second
+/// line would spill out of the button, which clips only its sides.
 fn button_text(name: &'static str) -> impl Scene {
     bsn! {
-        Text("")
-        ThemedText
-        TextFont {
-            font: FontSourceTemplate::Families(VALUE_FONT),
-            font_size: size::MEDIUM_FONT,
-            weight: VALUE_WEIGHT,
-        }
-        PropagateOver<TextFont>
-        TextLayout { linebreak: LineBreak::NoWrap }
+        @value_text("")
         Name(name)
     }
 }
@@ -2575,7 +2531,10 @@ fn remove_button(ui: &mut Imm<CapsPanel>, remove: Option<&mut bool>) {
     *remove |= button.activated();
     button.add(|ui| {
         ui.ch_id(icons::X).on_spawn_apply_scene(|| {
-            bsn! { @icon(icons::X) Node { height: px(12) } TextColor ThemeTextColor(tokens::TEXT_DIM) }
+            bsn! {
+                @icon(icons::X) Node { width: px(12), height: px(12) }
+                TextColor ThemeTextColor(tokens::TEXT_DIM)
+            }
         });
     });
 }
@@ -2600,7 +2559,7 @@ pub(crate) fn icon_button(
     button.add(|ui| {
         ui.ch_id(image).on_spawn_apply_scene(move || {
             // `ThemeTextColor` colors only a `TextColor` already there as it is inserted.
-            bsn! { @icon(image) Node { height: {height} } TextColor ThemeTextColor({color}) }
+            bsn! { @image_icon(image) Node { height: {height} } TextColor ThemeTextColor({color}) }
         });
     });
     clicked
@@ -2819,13 +2778,8 @@ fn heading_caption(ui: &mut Imm<CapsPanel>, caption: &'static str) {
 /// A heading's text, bold, in `color`.
 fn heading_text(caption: &'static str, color: ThemeToken) -> impl Scene {
     bsn! {
-        Text(caption)
-        TextFont {
-            font: FontSourceTemplate::Handle(fonts::BOLD),
-            font_size: size::SMALL_FONT,
-            weight: FontWeight::BOLD,
-        }
-        PropagateOver<TextFont>
+        @label(caption)
+        TextFont { font_size: size::SMALL_FONT, weight: FontWeight::BOLD }
         ThemeTextColor({color})
     }
 }
@@ -2967,7 +2921,7 @@ mod tests {
 
     use bevy::{math::Vec3, reflect::TypeRegistry};
 
-    use super::{caption_width, file_edit, new_value, shown_f32, FileEdit, CAPTION_WIDTH, INDENT};
+    use super::{caption_width, file_edit, new_value, FileEdit, CAPTION_WIDTH, INDENT};
 
     #[test]
     fn a_list_or_map_with_no_default_is_new_and_empty() {
@@ -3013,13 +2967,5 @@ mod tests {
         for depth in 0..4 {
             assert_eq!(caption_width(depth) + depth as f32 * INDENT, CAPTION_WIDTH);
         }
-    }
-
-    #[test]
-    fn an_f32_is_shown_as_its_decimal() {
-        assert_eq!(shown_f32(0.35), 0.35);
-        assert_eq!(shown_f32(0.3), 0.3);
-        assert_eq!(shown_f32(-1.5e-7), -1.5e-7);
-        assert_eq!(shown_f32(2.0), 2.0);
     }
 }

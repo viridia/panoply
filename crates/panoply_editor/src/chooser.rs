@@ -4,7 +4,6 @@
 //! move the selection and Enter activates the selected item, or the first shown if none is.
 
 use bevy::{
-    app::PropagateOver,
     ecs::system::SystemParam,
     feathers::{
         constants::icons,
@@ -20,7 +19,7 @@ use bevy::{
     input_focus::{AutoFocus, InputFocus},
     picking::{events::PointerClick, pointer::PointerButton},
     prelude::*,
-    text::{EditableText, FontSize, FontSourceTemplate, FontStyle, Placeholder},
+    text::{EditableText, FontStyle, Placeholder},
     ui::{InteractionDisabled, ScrollIntoView, ScrollIntoViewContainer, Selected},
     ui_widgets::{listbox_update_selection, Activate, ListBox, RequestClose, ValueChange},
 };
@@ -31,7 +30,7 @@ use bevy_immediate::{
     Imm, ImmMarker,
 };
 
-use crate::{search_filter::SearchFilter, VALUE_FONT, VALUE_WEIGHT};
+use crate::{search_filter::SearchFilter, value_text};
 
 /// The list's root. `selected` decides which row is highlighted, and a row that becomes highlighted
 /// scrolls into view. A selected item the filter hides is deselected. The items in `italic` are
@@ -448,18 +447,8 @@ fn row(name: String, italic: bool) -> impl Scene {
         }
         ChooserRow({name.clone()})
         Children [
-            Text({label.clone()})
-            ThemedText
-            // One line, clipped by the row, never wrapped at a space.
-            TextLayout { linebreak: LineBreak::NoWrap }
-            // A value's font, in the row's style.
-            TextFont {
-                font: FontSourceTemplate::Families(VALUE_FONT),
-                font_size: FontSize::Px(14.0),
-                weight: VALUE_WEIGHT,
-                style: {style},
-            }
-            PropagateOver<TextFont>
+            @value_text(label.clone())
+            TextFont { style: {style} }
         ]
     }
 }

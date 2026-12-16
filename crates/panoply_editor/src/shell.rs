@@ -13,7 +13,6 @@ use bevy::{
             FeathersButton, FeathersCheckbox, FeathersMenu, FeathersMenuPopup,
             FeathersMenuToolButton, FeathersPane, FeathersSplitPane, FeathersSplitPaneHandle,
         },
-        display::icon,
         theme::{ThemeBackgroundColor, ThemedText},
         tokens,
     },
@@ -37,6 +36,7 @@ use crate::{
     catalogs_panel::catalogs_panel,
     debug_views::DebugViews,
     goto::OpenGotoDialog,
+    image_icon::image_icon,
     mode_selector::{EditorMode, ModeSelector, ToggleGameMode, SELECTOR_WIDTH},
     realm_panel::realm_panel,
     scenery_panel::scenery_panel,
@@ -193,7 +193,7 @@ fn shell() -> impl Scene {
                         Node { flex_grow: 1.0 }
                         --
                         @FeathersButton {
-                            @caption: bsn! { @icon("editor/icons/save.png") Node { height: px(20) } },
+                            @caption: bsn! { @image_icon("editor/icons/save.png") Node { height: px(20) } },
                         }
                         // Square, as tall as the mode selector's buttons.
                         Node {
@@ -436,7 +436,7 @@ impl ImmediateAttach<CapsUiFeathers> for ShowMenu {
                 ui.ch().on_spawn_apply_scene(|| {
                     bsn! {
                         @FeathersMenuToolButton {
-                            @caption: bsn! { @icon("editor/icons/menu.png") Node { height: px(20) } },
+                            @caption: bsn! { @image_icon("editor/icons/menu.png") Node { height: px(20) } },
                             @arrow: false,
                         }
                         // Square, as tall as the mode selector's buttons.

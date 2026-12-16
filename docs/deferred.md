@@ -252,13 +252,6 @@ dropped, not deferred. Numbers are never reused.
 - **X83** Bevy's math types handed to rapier directly. Bevy is on glam 0.34 and rapier on 0.33
   (through `glamx`), so each crossing converts with `panoply_core::rapier_math`'s `to_rapier` and
   `to_bevy`. *Gate:* a rapier release on Bevy's glam; then delete the module and its calls.
-- **X84** The townsfolk stop's 1 ms lost to bevy#26371 (PAN68's bump): 11.61 and 11.82 ms in two
-  runs, against 10.40 to 10.94 before it (`docs/perf.csv`). It adds `Changed<GlobalTransform>` to
-  `check_entities_needing_specialization`, so every moving mesh is re-specialized each frame, though
-  only transparent items' cached sort centers needed refreshing; townsfolk has the most moving
-  meshes. Not confirmed by reverting it. Reported on Discord (2026-11-10); Bevy is tracking an
-  alternate fix, with no PR yet. *Gate:* that fix in the Bevy we build against; then compare
-  townsfolk in `perf.py`.
 - **X86** Dynamic lists in SAGA, beyond fixed-size arrays ([saga.md](saga.md), Values). Open: how
   one lives on a stack that holds no owned data, and whether lists weaken the rule that sets of
   entities are native aggregates. *Gate:* a helper module that needs a list whose length is not
@@ -631,12 +624,11 @@ dropped, not deferred. Numbers are never reused.
   below a root (a HUD panel), after PAN128.
 - **X162** Upstream tickets from PAN128, for `bevy_ui_widgets`, whose game UIs want transitions;
   feathers keeps its scene and despawns at once. Panoply's modal fork (D155) is the prototype for
-  the first three: Escape handled on the `ModalDialog`, which helps any structure
-  ([bevy#26762](https://github.com/bevyengine/bevy/issues/26762)); the modal's click and Escape
-  handling not assuming the barrier is the dialog's ancestor (`modal.rs`), so a frame can be its own
-  root; and a closing state apart from exited, which an owner that despawns on `RequestClose` never
-  sees ([bevy#26761](https://github.com/bevyengine/bevy/issues/26761)). Then premultiplied blending
-  for an `ImageNode`, though a `UiMaterial` can set its own
+  the first two: the modal's click handling not assuming the barrier is the dialog's ancestor
+  (`modal.rs`), so a frame can be its own root; and a closing state apart from exited, which an
+  owner that despawns on `RequestClose` never sees
+  ([bevy#26761](https://github.com/bevyengine/bevy/issues/26761)). Then premultiplied blending for
+  an `ImageNode`, though a `UiMaterial` can set its own
   ([bevy#26760](https://github.com/bevyengine/bevy/issues/26760)). With X161 upstream, the frame
   could stay the barrier's child. Bevy's review queue is the constraint, short of reviewers. *Gate:*
   PAN128 lands, and the author judges the queue has room.
@@ -664,21 +656,12 @@ dropped, not deferred. Numbers are never reused.
   unfiled ones are the author's to file. *Gate:* a Bevy bump that brings one.
   - Bevy's inspector overlay adds `FeathersPlugins` itself, so an app that adds them too panics; it
     should add them only when they are missing. `EditorPlugins` leaves them out (D166).
-  - Number input: no Up and Down keys to nudge by the step, a hundred steps with Cmd, as faery's had
-    ([bevy#26535](https://github.com/bevyengine/bevy/issues/26535)).
   - Number input: at `SurfaceLevel::Higher` the field fill is raised to `GRAY_3`, the label's fill,
     so the X, Y and Z labels vanish into it
     ([bevy#26534](https://github.com/bevyengine/bevy/issues/26534)); `raise_input_labels`.
   - Number input: a stepped input drags a step per 100 px (`BASE_DRAG_SPEED`), so a snapped value
     sits still for an inch; faery dragged a step per pixel
     ([bevy#26533](https://github.com/bevyengine/bevy/issues/26533)). Panoply cannot set it.
-  - Number input: chevrons stick on some `f32` values snapped to their step, `step_snapped_f64`
-    allowing 1e-9 of a step where a widened `f32` is off by 1e-7
-    ([bevy#26536](https://github.com/bevyengine/bevy/issues/26536)); `shown_f32`.
-  - A mesh whose `Mesh3d` was removed and inserted again draws nothing: its material instance is
-    swept and taken back only on a change of `ViewVisibility` or `MeshMaterial3d<M>` (`bevy_pbr`'s
-    `material.rs`). `panoply_overlays` hides the entity instead
-    ([bevy#26756](https://github.com/bevyengine/bevy/issues/26756)).
   - A camera's `is_active` turned on from a plan panics in `prepare_lights`, which unwraps cascades
     built only for cameras already active. `plans/ablate.py`'s `camera inactive` hit it with a
     portal in view, and once ended the app silently at (23, 23) in the lair; it now ends the portal
@@ -841,12 +824,6 @@ dropped, not deferred. Numbers are never reused.
 - **X210** A cutscene that changes for who is present ([dialogue.md](dialogue.md), Cutscenes):
   optional roles and variants within a passage. Until then a scene plays the same for any cast.
   *Gate:* a scene that must change for who is present, as a follower's lines in a shared scene.
-- **X211** The editor's value text in feathers' own Firava (bevyengine/bevy#26955): `VALUE_FONT`
-  becomes `fonts::SANS`, and the editor's copy of Firava goes (`ValueFonts`, `assets/fonts/Firava/`,
-  `artwork/fonts/Firava/`, `scripts/font_firava.py` with its allow rule and its line in
-  `AGENTS.md`). The two uses of `fonts::BOLD`, the properties pane's headings and the scenery
-  header, become `fonts::SANS` at `FontWeight::BOLD`. Feathers' text then loses Greek and Cyrillic,
-  which the editor can do without. *Gate:* Panoply's Bevy lock passing that PR's merge.
 - **X212** The main world on Bevy's single-threaded executor: 14 to 20% off `Falryn`'s frame
   (`PANOPLY_SINGLE_THREADED=1`), and steady from launch to launch where the multi-threaded executor
   varies by up to 1.5 ms; on `Aerdra`, no difference ([notes.md](notes.md), the main world on the

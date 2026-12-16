@@ -7,14 +7,16 @@
 //! whether or not the app has, and adding them twice panics.
 
 use bevy::{
-    app::PluginGroupBuilder,
+    app::{PluginGroupBuilder, PropagateOver},
     feathers::{
+        constants::{fonts, size},
         dark_theme::create_dark_theme,
         palette,
-        theme::{SemanticToken, SurfaceLevel, ThemeProps, ThemeToken, UiTheme},
+        theme::{SemanticToken, SurfaceLevel, ThemeProps, ThemeToken, ThemedText, UiTheme},
         tokens,
     },
     prelude::*,
+    text::FontSourceTemplate,
 };
 
 pub mod actor_tool;
@@ -32,6 +34,7 @@ pub mod exemplar_edit;
 pub mod exemplar_list;
 pub mod fixture_tool;
 pub mod goto;
+pub mod image_icon;
 pub mod instance_gizmo;
 pub mod instance_index;
 pub mod instance_labels;
@@ -142,34 +145,23 @@ impl Plugin for EditorThemePlugin {
         theme
             .token_assignments
             .insert(TEXT_BRIGHT, tokens::semantic::TEXT_ON_ACCENT);
-        app.insert_resource(UiTheme(theme))
-            .init_resource::<ValueFonts>();
+        app.insert_resource(UiTheme(theme));
     }
 }
 
-/// The fonts of text that shows a value (a list's rows, a picker's choice, a collapsed field's
-/// summary), lighter than a button's, which acts. Feathers bundles Fira Sans in Regular and Bold
-/// only; Firava is Fira Sans made variable, so it has every weight, but far fewer characters, the
-/// rest of which come from Fira Sans.
-pub(crate) const VALUE_FONT: &str = "Firava, Fira Sans, Key Symbols";
-
-/// The weight of [`VALUE_FONT`]'s text.
-pub(crate) const VALUE_WEIGHT: FontWeight = FontWeight::LIGHT;
-
-/// Holds Firava's faces, so that they stay loaded and its family stays registered.
-#[derive(Resource)]
-struct ValueFonts {
-    _upright: Handle<Font>,
-    _italic: Handle<Font>,
-}
-
-impl FromWorld for ValueFonts {
-    fn from_world(world: &mut World) -> Self {
-        let assets = world.resource::<AssetServer>();
-        Self {
-            _upright: assets.load("fonts/Firava/Firava.ttf"),
-            _italic: assets.load("fonts/Firava/FiravaItalic.ttf"),
+/// Text that shows a value (a list's rows, a picker's choice, a collapsed field's summary), on one
+/// line and lighter than a button's, which acts. Its color is inherited unless a patch sets one.
+pub(crate) fn value_text(text: impl Into<String>) -> impl Scene {
+    bsn! {
+        Text(text)
+        ThemedText
+        TextFont {
+            font: FontSourceTemplate::Families(fonts::SANS),
+            font_size: size::MEDIUM_FONT,
+            weight: FontWeight::LIGHT,
         }
+        PropagateOver<TextFont>
+        TextLayout { linebreak: LineBreak::NoWrap }
     }
 }
 

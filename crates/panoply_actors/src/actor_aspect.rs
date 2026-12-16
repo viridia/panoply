@@ -1,8 +1,11 @@
 use std::collections::BTreeMap;
 
-use bevy::{annotations::DisplayName, prelude::*};
+use bevy::{
+    annotations::{DisplayName, Precision},
+    prelude::*,
+};
 use panoply_exemplar::{
-    annotations::{AspectIcon, Precision, ReflectPropertyMapKeys},
+    annotations::{AspectIcon, ReflectPropertyMapKeys},
     *,
 };
 use serde::{Deserialize, Serialize};

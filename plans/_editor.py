@@ -1,6 +1,7 @@
 """The editor plans' shared steps and names: `from _editor import ...`."""
 
 import difflib
+import struct
 from pathlib import Path
 
 NAME = "bevy_ecs::name::Name"
@@ -36,6 +37,17 @@ SPOT = [110.0, 0.0, 150.0]
 SPOT_PARCEL = [6, 9]
 # The nav point "warehouse", from `world.locations.json`.
 WAREHOUSE = [41.59800604609949, 0.0, 41.48915667709594]
+
+
+def f32(number):
+    """`number` as a number input holds an `f32`: BRP sends it widened, 0.3 as
+    0.30000001192092896."""
+    return {"F32": struct.unpack("f", struct.pack("f", number))[0]}
+
+
+def overlay_drawn(driver, name):
+    """Whether the overlay `name` draws anything: one with nothing to draw has no mesh."""
+    return bool(by_name(driver, name, with_=[MESH]))
 
 
 def view(driver):

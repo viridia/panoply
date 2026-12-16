@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 use bevy::{
-    camera::visibility::RenderLayers, dev_tools::render_debug::RenderDebugOverlayPlugin,
-    input_focus::InputDispatchPlugin, prelude::*, settings::SettingsPlugin, window::ExitCondition,
+    camera::visibility::RenderLayers, input_focus::InputDispatchPlugin, prelude::*,
+    settings::SettingsPlugin, window::ExitCondition,
 };
 use panoply_core::{HudCamera, PanoplyCorePlugin, PrimaryCamera, Realm, ReservedLayers, Viewpoint};
 use panoply_exemplar::ExemplarPlugin;
@@ -61,10 +61,7 @@ fn main() {
         })
         .set(AssetPlugin::default())
         // Widgets get their keys from the mapper (`widget_keys`).
-        .disable::<InputDispatchPlugin>()
-        // Never shown (its keys are off), it inserts into every camera the frame it first
-        // sees it, and panics when the camera was despawned that frame, as a portrait's can be.
-        .disable::<RenderDebugOverlayPlugin>();
+        .disable::<InputDispatchPlugin>();
     // The render world on the main thread, after the main world, rather than on a thread of its
     // own a frame behind, for comparing the two: `PANOPLY_NO_PIPELINING=1`.
     if std::env::var_os("PANOPLY_NO_PIPELINING").is_some() {

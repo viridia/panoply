@@ -6,7 +6,7 @@ use bevy::{
     feathers::{
         constants::icons,
         controls::{ButtonVariant, FeathersMenuToolButton},
-        display::icon,
+        display::{icon, ThemedIcon},
     },
     prelude::*,
 };
@@ -16,9 +16,9 @@ pub fn adornment_menu_button(image: &'static str) -> impl Scene {
     bsn! {
         @FeathersMenuToolButton {
             @caption: bsn_list! {
-                @icon(image)
+                Node { height: px(14) } ImageNode { image: image } ThemedIcon
                 --
-                @icon(icons::CHEVRON_DOWN) Node { height: px(8) }
+                @icon(icons::CHEVRON_DOWN) Node { width: px(8), height: px(8) }
             },
             @arrow: false,
         }

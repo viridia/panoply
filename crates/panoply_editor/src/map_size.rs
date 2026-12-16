@@ -155,7 +155,7 @@ fn edge_button(name: &'static str, column: i16, row: i16, min: IVec2, max: IVec2
         @FeathersButton {
             @caption: bsn! {
                 @icon(icons::CHEVRON_RIGHT)
-                Node { height: px(10) }
+                Node { width: px(10), height: px(10) }
                 UiTransform { rotation: {Rot2::turn_fraction(turn)} }
             }
         }
