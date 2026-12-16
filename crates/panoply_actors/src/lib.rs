@@ -48,7 +48,7 @@ pub use actor_control::{
     angle_between, ActorIntent, Pace, PlayerActor, PlayerControl, PlayerFast, PlayerInteract,
     PlayerTurn, PlayerWalk,
 };
-pub use actor_doors::DoorWork;
+pub use actor_doors::{DoorWork, RouteSteps};
 pub use actor_features::ActorFeature;
 pub use actor_model::*;
 pub use actor_physics::{capsule, ActorHeld, ActorMotion, ActorResting};

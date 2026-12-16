@@ -253,7 +253,9 @@ pub(crate) fn travel_actors(
         // Slowed while turning, so the actor turns toward a near target rather than circling it;
         // further off, `move_actors` turns it in place. Never past the target in one tick.
         let alignment = angle_between(motion.facing, heading).cos().max(0.0);
-        let speed = (travel.speed * alignment).min(distance / dt);
+        // A route's speed may change on the way.
+        let pace = route.map_or(travel.speed, |route| route.speed);
+        let speed = (pace * alignment).min(distance / dt);
         *intent = ActorIntent { heading, speed };
     }
 }
@@ -426,6 +428,29 @@ mod tests {
         app.update();
         assert!(app.world().get::<TurnTo>(actor).is_none(), "still turning");
         assert_eq!(app.world().resource::<Finished>().0, 1);
+    }
+
+    #[test]
+    fn travel_follows_its_routes_speed_as_it_changes() {
+        let mut app = App::new();
+        app.init_resource::<Time<Fixed>>()
+            .add_systems(Update, travel_actors);
+        let goal = Vec3::Z * 10.0;
+        let actor = app
+            .world_mut()
+            .spawn((
+                ActorMotion::standing_at(Vec3::ZERO, 0.0),
+                ActorIntent::default(),
+                RouteTo::new(goal, 0.0, 1.5),
+                TravelTo::to(goal, 1.5),
+            ))
+            .id();
+        app.update();
+        let speed = |app: &App| app.world().get::<ActorIntent>(actor).unwrap().speed;
+        assert_eq!(speed(&app), 1.5);
+        app.world_mut().get_mut::<RouteTo>(actor).unwrap().speed = 5.0;
+        app.update();
+        assert_eq!(speed(&app), 5.0);
     }
 
     /// The rate, in radians per second, of each tick of a turn from 0 to `heading`, the actor

@@ -26,6 +26,7 @@ use panoply_exemplar::{new_aspect, Aspect, InstanceKind, ReflectAspect};
 use panoply_saga::{scripted::AspectDecl, ScriptModuleAsset};
 
 use crate::{
+    contents_dialog::scrolling,
     properties::edit::{aspect_name, PropertyEdits, PropertyRoot},
     scenery_properties::held_aspects,
 };
@@ -178,10 +179,10 @@ fn dialog_contents(rows: Box<dyn SceneList>) -> impl SceneList {
         @FeathersDialogBody
         Node {
             flex_direction: FlexDirection::Column,
-            max_height: vh(60),
-            overflow: Overflow::scroll_y(),
+            height: vh(60),
+            min_height: px(0),
         }
-        Children [ {rows} ]
+        Children [ @scrolling(rows) ]
         --
         @FeathersDialogFooter Children [
             @FeathersButton { @caption: bsn! { Text("Cancel") ThemedText } }

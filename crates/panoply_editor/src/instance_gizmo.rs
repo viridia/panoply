@@ -62,6 +62,7 @@ use crate::{
     scenery_pointer::{precinct_at, SceneryPointer, SceneryPointerSystems},
     terrain_cursor::level_point,
     toast::ShowToast,
+    tool_readout::{clear_tool_place, ToolPlace, ToolPoint},
 };
 
 /// The gizmo's size, in meters per meter from the camera, so it keeps its size on screen. Its
@@ -153,7 +154,10 @@ impl Plugin for InstanceGizmoPlugin {
                 commands.spawn((Name::new("ChosenPartKeys"), ChosenPartKeys));
             })
             .add_systems(OnEnter(SceneryTool::SelectInstance), spawn_gizmo)
-            .add_systems(OnExit(SceneryTool::SelectInstance), end_drag)
+            .add_systems(
+                OnExit(SceneryTool::SelectInstance),
+                (end_drag, clear_tool_place),
+            )
             .add_systems(
                 PreUpdate,
                 pick_gizmo
@@ -948,6 +952,7 @@ fn drag_gizmo(
     world: EditWorld,
     selection: Res<ScenerySelection>,
     mut readout: ResMut<TurnReadout>,
+    mut place: ResMut<ToolPlace>,
 ) {
     let pressed = input
         .pointers
@@ -1059,6 +1064,10 @@ fn drag_gizmo(
     if readout.0 != turning {
         readout.0 = turning;
     }
+    place.set_if_neq(ToolPlace(drag.0.as_ref().map(|drag| ToolPoint {
+        position: drag.position,
+        size: None,
+    })));
 }
 
 /// Drops the selected fixture straight down onto what is under it on End, as one edit, or its

@@ -279,10 +279,12 @@ def wall_tool(driver):
         button(driver, window, "Pressed")
         move_pointer(driver, window, scale, right)
         driver.screenshot("wall_drag")
+        readout = driver.get("ToolReadout", TEXT)
         button(driver, window, "Released")
         driver.frames(5)
         placed = count() - base
         assert placed >= 2, f"the drag placed {placed} walls"
+        assert readout.endswith(f"  {placed} × 1 m"), f"{placed} walls, the readout {readout!r}"
         undo(driver)
         driver.expect("Toast/ToastText", TEXT, f"Undo: Place {placed} walls")
         expect_count(base + 1)
@@ -600,6 +602,8 @@ def select_instance(driver):
         assert driver.get_resource(GIZMO)["held"] == handle, f"the press did not take {handle}"
         move_pointer(driver, window, scale, (point[0] + 60, point[1] - 60))
         driver.screenshot("gizmo_drag")
+        readout = driver.get("ToolReadout", TEXT)
+        assert readout.startswith("x "), f"no coordinates during the drag: {readout!r}"
         button(driver, window, "Released")
         assert selected()["instance"] is not None, "the drag changed the selection"
         undo(driver)

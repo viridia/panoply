@@ -74,7 +74,7 @@ pub fn mark_floor(mark: Vec3, base: f32) -> Vec3 {
 /// The distance from `a` to `b`, in which height counts for nothing on one floor, and for more than
 /// it is off it: faery's `distanceWithElevation`. So a step or a ramp's rise does not keep an
 /// actor from arriving, and standing under a balcony is not being on it.
-fn floor_distance(a: Vec3, b: Vec3) -> f32 {
+pub fn floor_distance(a: Vec3, b: Vec3) -> f32 {
     let rise = (a.y - b.y).abs();
     let rise = if rise < SAME_FLOOR {
         0.0

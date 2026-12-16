@@ -27,6 +27,7 @@ const MAX_REPLANS: u32 = 3;
 pub struct RouteTo {
     pub goal: Vec3,
     pub reach: f32,
+    /// Set in place, it changes the actor's pace on the route it has.
     pub speed: f32,
     /// Give up if no route comes within `reach`, rather than going to the nearest point one can.
     #[reflect(default)]
@@ -77,11 +78,22 @@ fn give_up(commands: &mut Commands, entity: Entity, reason: impl FnOnce() -> Str
 type ActorSize = (Option<&'static CollisionSize>, Option<&'static ActorScale>);
 
 /// Asks a route for each request without one, around the actors standing in its realm: those not
-/// travelling a route of their own (R86). A request waits while a mesh it needs is not built; one
-/// whose actor stands off the mesh, or that must reach its goal and cannot, gives up.
+/// travelling a route of their own (R86). A request waits while a mesh it needs is not built, its
+/// actor standing, even if the request replaced one it was travelling; one whose actor stands off
+/// the mesh, or that must reach its goal and cannot, gives up.
 pub(crate) fn plan_routes(
     mut commands: Commands,
-    actors: Query<(Entity, &Actor, &ActorMotion, &RouteTo, ActorSize), Without<PlannedRoute>>,
+    mut actors: Query<
+        (
+            Entity,
+            &Actor,
+            &ActorMotion,
+            &RouteTo,
+            ActorSize,
+            &mut ActorIntent,
+        ),
+        Without<PlannedRoute>,
+    >,
     standing: Query<
         (
             &Actor,
@@ -94,7 +106,7 @@ pub(crate) fn plan_routes(
     >,
     routes: NavRoutes,
 ) {
-    for (entity, actor, motion, request, (size, scale)) in &actors {
+    for (entity, actor, motion, request, (size, scale), mut intent) in &mut actors {
         let query = RouteQuery {
             start: motion.position,
             goal: request.goal,
@@ -127,7 +139,9 @@ pub(crate) fn plan_routes(
                     actor.insert(steps);
                 }
             }
-            Err(RouteError::NotReady(_)) => {}
+            Err(RouteError::NotReady(_)) => {
+                intent.speed = 0.0;
+            }
             Err(error) => {
                 give_up(&mut commands, entity, || {
                     format!("no route to {}: {error}", request.goal)
@@ -166,5 +180,48 @@ pub(crate) fn replan_blocked(
                 format!("blocked on the way to {goal}")
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use panoply_scenery::precinct::Precinct;
+    use rapier3d::prelude::RigidBodyHandle;
+
+    use super::*;
+
+    #[test]
+    fn an_actor_stands_while_its_mesh_is_not_built() {
+        let mut app = App::new();
+        app.add_systems(Update, plan_routes);
+        let realm = app.world_mut().spawn_empty().id();
+        // Loaded, with no mesh yet.
+        app.world_mut().spawn(Precinct {
+            realm,
+            render_layer: default(),
+            coords: IVec2::ZERO,
+            visible: true,
+            asset: None,
+            physics: RigidBodyHandle::invalid(),
+        });
+        // Walking, as from a route this request replaced.
+        let actor = app
+            .world_mut()
+            .spawn((
+                Actor {
+                    exemplar: default(),
+                    realm,
+                },
+                ActorMotion::standing_at(Vec3::new(2.0, 0.0, 2.0), 0.0),
+                ActorIntent {
+                    heading: 0.0,
+                    speed: 3.0,
+                },
+                RouteTo::new(Vec3::new(8.0, 0.0, 8.0), 0.0, 3.0),
+            ))
+            .id();
+        app.update();
+        assert!(app.world().get::<RouteTo>(actor).is_some(), "gave up");
+        assert_eq!(app.world().get::<ActorIntent>(actor).unwrap().speed, 0.0);
     }
 }

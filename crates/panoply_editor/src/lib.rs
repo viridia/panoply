@@ -72,6 +72,7 @@ pub mod terrain_panel;
 pub mod text_commit;
 pub mod text_entry;
 pub mod toast;
+pub mod tool_readout;
 pub mod undo;
 pub mod unsaved;
 pub mod wall_tool;
@@ -114,6 +115,7 @@ impl PluginGroup for EditorPlugins {
             .add(precinct_edit::PrecinctEditPlugin)
             .add(wall_tool::WallToolPlugin)
             .add(placement::PlacementPlugin)
+            .add(tool_readout::ToolReadoutPlugin)
             .add(portal_gizmos::PortalGizmosPlugin)
             .add(fixture_tool::FixtureToolPlugin)
             .add(actor_tool::ActorToolPlugin)

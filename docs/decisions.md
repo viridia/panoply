@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D187.**
+**Next: D188.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1573,3 +1573,13 @@ never reused.
   curve is gentler than real water's, which at the game's 45 degrees reflects about 2%. The look is
   one resource, `WaterSurface`, for every realm. Reversing it brings back the cloud texture,
   `water-clouds.ktx2`, now unused. (PAN81)
+- **D187** An actor follows a moving target by its goal, `Approach`, asking for a new route as the
+  target moves, as `FaceToward` asks for a new turn (D159); `RouteTo` still goes to a point. The
+  stride does not break, since a new route is planned in the tick the old one goes, before the actor
+  moves, and a change of pace sets the route's speed in place. The goal looks at most 0.2 s apart,
+  and sooner as it nears, since a route leads to the target and not to the edge of its range.
+  Satisfied means within range, always, so the interaction that follows can rely on it: the slack
+  that stops a small step sending the actor on again is inside the range, where `Travel`'s is
+  outside its distance. Rejected: a `RouteTo` that follows an entity, which would put the range, the
+  pace and giving up in the body, out of the tree's sight. Reversing it means that, and `Approach`
+  waiting on it. (PAN134e)

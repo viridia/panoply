@@ -29,7 +29,8 @@ time, timed or skipped, that clicks and Escape go through, after which he walks 
 and shuts it behind, then walks its square and, at the corner by the sign, faces the sign and
 waits. Approached within 2 m on its square, it stops and faces the player, and once the player
 leaves, walks on to the end of its leg. The lab's smith works at the nearer side of its anvil and is not pushed while it works;
-its cook, sent nearer its pot than anyone can stand, stays put. A click on the ground sends the player there by a route. In a house, in
+its cook, sent nearer its pot than anyone can stand, stays put. Its arena's actor follows the
+player round a pillar without a stop, and goes home once they leave. A click on the ground sends the player there by a route. In a house, in
 play,
 the floor above is cut away (R15).
 The navigation input of precincts (0, 0) and (1, 0) is written to `panoply_nav`'s fixtures, which
@@ -48,7 +49,7 @@ In `guard.png`, the guardsman poses at his path's last corner; in `conversation.
 greeting over four options; in `lab_path.png`, the lab's path
 actor faces the signpost from the square's corner; in `lab_face.png`, it faces the player who
 stopped it on its square; in `lab_fixture.png`, the lab's smith works
-at its anvil's west side.
+at its anvil's west side; in `lab_arena.png`, the arena's actor faces the player it followed.
 """
 
 import math
@@ -180,6 +181,16 @@ LAB_WORKER = "Actor:lab.fixture.worker"
 LAB_WORKTABLE = [35.52, 0.0, 225.94]
 LAB_WORKTABLE_WORK = ([35.52, 0.0, 225.34], [35.52, 0.0, 226.54])
 LAB_WORKTABLE_USE = tuple([x, 0.0, z] for x in (34.82, 36.22) for z in (225.34, 226.54))
+# The goal lab's arena, in precinct (0, 3): four pillars at the corners of an 8 m square, and
+# `lab.arena.actor` beside `lab.arena.home`, 4 m south of it. The player starts near the actor and
+# goes between the pillars, then round the one at +x +z.
+LAB_ARENA_ACTOR = "Actor:lab.arena.actor"
+LAB_ARENA = [53.5, 0.0, 226.5]
+LAB_ARENA_HOME = [53.5, 0.0, 218.5]
+LAB_ARENA_PLAYER = [53.5, 0.2, 224.0]
+LAB_ARENA_WALK = [[53.5, 0.0, 233.0], [60.5, 0.0, 233.0], [60.5, 0.0, 224.0]]
+# `Approach`'s range without one, in `panoply_goals`.
+APPROACH_RANGE = 1.5
 # How far from a heading an actor faces it, `FACING_DISTANCE` in `panoply_actors`.
 FACING_DISTANCE = 0.05
 # The Crimson Watch skirmisher in precinct (1, 0), facing +x, the Combatant.
@@ -1670,6 +1681,79 @@ def check_lab_fixture(driver):
     facing = math.atan2(board[0] - at[0], board[2] - at[2])
     off = angle_between(worker["facing"], facing)
     assert abs(off) < FACING_DISTANCE, f"the worker chops {off:.3f} rad off its board"
+    driver.mode("Edit")
+
+
+@stage
+def check_lab_arena(driver):
+    """The goal lab's arena actor, its package `Approacher` in `behaviors/playground.saga`: in play
+    it comes up to the player, and as the player trots off round a pillar follows on one route after
+    another, never stopping between them (`Approach`). Once the player stops, it stands in range,
+    facing them, and once the player has gone, goes home. When it routes again, its pace, and what
+    fails it are checked by `cargo test`. Checked by eye in `lab_arena.png`: the actor standing by
+    the player, facing them, beyond the pillars from the waymark."""
+
+    driver.mode("Edit")
+    driver.goto(LAB_ARENA, 20.0, azimuth=math.pi)
+    place(driver, LAB_ARENA_PLAYER)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    driver.present(LAB_ARENA_ACTOR, timeout=WAIT)
+    driver.wait(
+        lambda: (component(driver, LAB_ARENA_ACTOR, MOTION) is not None, "no motion"),
+        "the lab's arena actor",
+        WAIT,
+    )
+    driver.wait(
+        lambda: (component(driver, LAB_PRECINCT, NAV_MESH) is not None, "no mesh"),
+        "the navigation mesh under the lab",
+        {"seconds": 30},
+    )
+
+    def with_player():
+        now = component(driver, LAB_ARENA_ACTOR, MOTION)
+        player = driver.get("Actor", MOTION)["position"]
+        at = now["position"]
+        distance = flat_distance(at, player)
+        off = angle_between(now["facing"], math.atan2(player[0] - at[0], player[2] - at[2]))
+        route = component(driver, LAB_ARENA_ACTOR, ROUTE_TO)
+        ok = route is None and distance <= APPROACH_RANGE and abs(off) < 0.35
+        return ok, lambda: f"{distance:.2f} m and {off:.3f} rad off, route {route}"
+
+    driver.mode("Play")
+    driver.wait(with_player, "the arena actor to come up to the player", {"seconds": 10})
+
+    goals = []
+    speeds = []
+
+    def followed():
+        route = component(driver, LAB_ARENA_ACTOR, ROUTE_TO)
+        if route is not None and route["goal"] not in goals:
+            goals.append(route["goal"])
+        speed = component(driver, LAB_ARENA_ACTOR, INTENT)["speed"]
+        walking = component(driver, "Actor", TRAVEL) is not None
+        # From when it sets off until the player stops.
+        if walking and (speeds or speed > 0):
+            speeds.append(speed)
+        return not walking, lambda: f"routes to {goals}"
+
+    driver.set("Actor", TRAVEL, {"waypoints": LAB_ARENA_WALK, "speed": TROT})
+    driver.wait(followed, "the player to go round the pillar", {"seconds": 20})
+    print(f"the arena actor took {len(goals)} routes, {len(speeds)} samples")
+    assert len(goals) >= 3, f"the arena actor took only {len(goals)} routes: {goals}"
+    assert min(speeds) > 0, f"the arena actor stopped on the way: speeds {speeds}"
+    driver.wait(with_player, "the arena actor to catch up with the player", {"seconds": 10})
+    driver.screenshot("lab_arena")
+
+    place(driver, LAB_WANDER_PLAYER)
+
+    def home():
+        at = component(driver, LAB_ARENA_ACTOR, MOTION)["position"]
+        route = component(driver, LAB_ARENA_ACTOR, ROUTE_TO)
+        near = flat_distance(at, LAB_ARENA_HOME) < 1.3
+        return near and route is None, lambda: f"at {at}, route {route}"
+
+    with driver.sped_up("the arena actor home"):
+        driver.wait(home, "the arena actor to go home", {"seconds": 30})
     driver.mode("Edit")
 
 

@@ -24,7 +24,7 @@ const OPEN_TIMEOUT: f32 = 5.0;
 /// What is left of an actor's route beyond the leg it travels: that leg's stop, then each leg
 /// after with its stop. Gone once the last leg starts, so that its end is the route's.
 #[derive(Component, Debug, Clone, Default)]
-pub(crate) struct RouteSteps(VecDeque<RouteStep>);
+pub struct RouteSteps(VecDeque<RouteStep>);
 
 #[derive(Debug, Clone)]
 enum RouteStep {
@@ -50,6 +50,18 @@ impl RouteSteps {
 
     pub(crate) fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+
+    /// Whether the actor is on its way through a door it opened, which it has yet to shut behind
+    /// it: the next door it stops at is one to shut.
+    pub fn passing_door(&self) -> bool {
+        self.0
+            .iter()
+            .find_map(|step| match step {
+                RouteStep::Door(stop) => Some(!stop.open),
+                RouteStep::Travel(_) => None,
+            })
+            .unwrap_or(false)
     }
 }
 
@@ -254,6 +266,23 @@ mod tests {
         assert!(!is_open(&app, door));
         assert!(app.world().get::<DoorWork>(actor).is_none());
         assert!(app.world().get::<PlannedRoute>(actor).is_none());
+    }
+
+    #[test]
+    fn passing_a_door_lasts_from_opening_it_to_shutting_it() {
+        let travel = || RouteStep::Travel(Vec::new());
+        let stop = |open| {
+            RouteStep::Door(DoorStop {
+                door: Entity::PLACEHOLDER,
+                open,
+            })
+        };
+        let passing = |steps: Vec<RouteStep>| RouteSteps(steps.into()).passing_door();
+        // On the way to it, then once it is open, then on the leg through it, then beyond.
+        assert!(!passing(vec![stop(true), travel(), stop(false), travel()]));
+        assert!(passing(vec![travel(), stop(false), travel()]));
+        assert!(passing(vec![stop(false), travel()]));
+        assert!(!passing(vec![travel()]));
     }
 
     #[test]

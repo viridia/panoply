@@ -37,6 +37,7 @@ use crate::{
     mode_selector::SceneryTool,
     scenery_pointer::{precinct_at, SceneryPointer, SceneryPointerSystems},
     terrain_cursor::level_point,
+    tool_readout::{clear_tool_place, ToolPlace, ToolPoint},
 };
 
 /// How far along the pointer's ray an instance is cast, in meters.
@@ -99,8 +100,14 @@ impl Plugin for PlacementPlugin {
                     .consume();
             })
             .add_systems(Startup, spawn_drag_display)
-            .add_systems(OnExit(SceneryTool::PlaceFixture), clear_drag)
-            .add_systems(OnExit(SceneryTool::PlaceActor), clear_drag)
+            .add_systems(
+                OnExit(SceneryTool::PlaceFixture),
+                (clear_drag, clear_tool_place),
+            )
+            .add_systems(
+                OnExit(SceneryTool::PlaceActor),
+                (clear_drag, clear_tool_place),
+            )
             .add_systems(
                 Update,
                 (show_dial, show_readout)
@@ -186,6 +193,7 @@ pub(crate) struct PlacementGesture<'w, 's> {
     pointers: Res<'w, PointerState>,
     keys: ContextActions<'w, 's, PlacementDragKeys>,
     drag: ResMut<'w, PlacementDragState>,
+    place: ResMut<'w, ToolPlace>,
     was_pressed: Local<'s, bool>,
     ui_nodes: Query<'w, 's, (), With<Node>>,
     windows: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
@@ -274,6 +282,11 @@ impl PlacementGesture<'_, '_> {
             Some(drag) => (!drag.cancelled).then_some((drag.dial.center, drag.facing)),
             None => land(facing).map(|position| (position, facing)),
         };
+        self.place
+            .set_if_neq(ToolPlace(target.map(|(position, _)| ToolPoint {
+                position,
+                size: None,
+            })));
         PlacementFrame { target, released }
     }
 }

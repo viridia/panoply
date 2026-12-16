@@ -399,7 +399,7 @@ fn dialog_contents(rows: Box<dyn SceneList>) -> impl SceneList {
 }
 
 /// `rows`, scrolling, with a scrollbar at their right, as `model_picker`'s tree has.
-fn scrolling(rows: Box<dyn SceneList>) -> impl Scene {
+pub(crate) fn scrolling(rows: Box<dyn SceneList>) -> impl Scene {
     bsn! {
         Node { flex_grow: 1.0, min_height: px(0) }
         Children [

@@ -131,10 +131,12 @@ what counts as a valid route) or behavior. Which part handles each is not yet de
 - **R83** NPCs stay near home: no NPC travels across the world or between realms, so
   navigation and simulation are needed only around loaded, simulated precincts (R8).
 - **R84** Followers go where the player goes, without walking through portals. When the player
-  changes realm, followers arrive with them, however far away they were. A follower stuck on
-  terrain (pathfinding is imperfect) cheats its way back without being seen: it reappears out of
-  view and walks in. Skyrim's followers are the model. *Open:* when a stuck follower cheats
-  (distance, time, out of view), and how a quest or scene keeps a follower from reaching the
+  changes realm, followers arrive with them, however far away they were. A follower stuck on terrain
+  (pathfinding is imperfect), one too far from the player, or one whose precinct despawns cheats its
+  way back without being seen: it reappears out of view and walks in. Where is searched for over the
+  navigation mesh outward from the player, so that it can be walked from: the nearest point out of
+  view, preferring the side the follower was coming from. Skyrim's followers are the model. *Open:*
+  how far is too far, how long is stuck, and how a quest or scene keeps a follower from reaching the
   player.
 - **R85** An NPC who meets the player in several places is a separate placed instance at each, each
   present only in its quest stages (R10); none travels between them. Quest NPCs cannot be killed or

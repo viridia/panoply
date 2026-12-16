@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN134e** A goal, `Approach`, brings an actor up to a moving target; the lab's arena shows it.
 - **PAN81** Water shows its waves from every angle, and its look can be tuned in the inspector.
 - **PAN211** A newer Bevy main: the editor's number inputs step with the Up and Down keys.
 - **PAN174** Fires crackle and the river runs, louder nearer; any wall or fixture can make a sound.

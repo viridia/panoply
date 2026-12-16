@@ -11,13 +11,14 @@ use panoply_saga::{
 };
 
 use crate::{
-    goal::exit_tree, BodyAction, Contingent, Equip, FaceToward, GoalCooldown, GoalLane, GoalOf,
-    GoalPriority, GoalTimeout, GoalWeight, GoalWhen, Goals, LookAt, Patrol, Pose, Random, Repeat,
-    Sequence, SubgoalOf, Travel, Unequip, Wait, Wander,
+    goal::exit_tree, Approach, BodyAction, Contingent, Equip, FaceToward, GoalCooldown, GoalLane,
+    GoalOf, GoalPriority, GoalTimeout, GoalWeight, GoalWhen, Goals, LookAt, Patrol, Pose, Random,
+    Repeat, Sequence, SubgoalOf, Travel, Unequip, Wait, Wander,
 };
 
 /// Registers the goal types, which a package's trees name, and their priorities on `host`.
 pub fn add_goals(host: &mut HostState) {
+    host.add_goal::<Approach>("Approach");
     host.add_goal::<Contingent>("Contingent");
     host.add_goal::<Equip>("Equip");
     host.add_goal::<FaceToward>("FaceToward");

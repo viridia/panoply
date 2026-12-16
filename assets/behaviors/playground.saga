@@ -116,3 +116,16 @@ aspect ShortReach for Actor {
         ],
     }
 }
+
+// The goal lab's arena actor, `lab.arena.actor`: comes up to whoever is within 12 m, round the
+// pillars, and stays with them, facing them, until they are 14 m off; then goes home.
+aspect Approacher for Actor {
+    goals {
+        Contingent { when: proximity(self, player, 12.0, 14.0), priority: Social } [
+            Approach { target: player },
+            FaceToward { target: player, brisk: true },
+            Repeat [ Wait { delay: 0.25 } ],
+        ],
+        Travel { to: Scenery("lab.arena.home"), distance: 1.0 },
+    }
+}

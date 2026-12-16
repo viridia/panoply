@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN216.**
+**Next: PAN217.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -486,12 +486,11 @@ components and every layer restartable from saved state (R104).
   exceeds the budget; tasks off the main thread only if both fall short.
 - **PAN16k Portals in routes.** *Needs:* PAN4c. The portal area is set per query, open to the
   player's click-to-move routes and closed to NPCs' (R31), as faery's portal areas were.
-- **PAN214 Places around a target.** *Needs:* PAN134e. Each actor approaching a target claims a
-  place of its own within its range, scored by its distance from the places others have claimed, not
-  only from where they stand, so a band spreads out as it closes rather than once it has bunched up.
-  It answers R86's question of where each aims; a limit on who may claim the inner places (R88) is
-  PAN111's. Proved in the lab's arena: several henchmen approaching one target end apart from each
-  other.
+- **PAN214 Places around a target.** Each actor approaching a target claims a place of its own
+  within its range, scored by its distance from the places others have claimed, not only from where
+  they stand, so a band spreads out as it closes rather than once it has bunched up. It answers
+  R86's question of where each aims; a limit on who may claim the inner places (R88) is PAN111's.
+  Proved in the lab's arena: several henchmen approaching one target end apart from each other.
 - **PAN16l Crowd and follower scenarios.** *Needs:* PAN214. Crowd and follower behavior (R86, R87)
   staged in driver plans, in the goal lab's arena with a doorway added: eight skeletons rushing the
   player, two followers through a doorway. They judge whether the actors spread out, for room to
@@ -512,18 +511,6 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134e Approach.** `Approach { target, range, urgency }` brings an actor near enough to a
-  moving target for what it means to do there: faery's pursue (R52), as a step before an interaction
-  in a `Contingent`, which returns to it when the target moves off.
-  - `range` is the interaction's: an ability's comes from its asset (R89), and talking or handing
-    something over has a default. Here it is a greatest distance alone (X155 has the least).
-  - `urgency` is the intent's, since one interaction can be sauntered or charged to: at leisure, a
-    walk all the way; promptly, the pace by distance (R52); or chasing, a run until in range.
-  - The route is replanned as the target moves 1 m, without a hitch in the actor's stride.
-  - It fails when the target cannot be reached, so that what chose the interaction can choose
-    another, as the bow for the blade. Until PAN138a's `Choose`, a tree needs a fallback of its own,
-    or its actor stands idle.
-  - Proved in the lab's arena, open ground with a few pillars, which PAN16l's scenarios share.
 - **PAN134s Missing markers skip.** A goal whose marker (a path, an area, a fixture) is not in its
   actor's precinct is `Skipped`, not `Waiting`, still asking for its retry wake, so the trees below
   it run, and the tree wins again once the marker turns up. As it is, a waiting tree wins the
@@ -634,8 +621,7 @@ clips the author makes; the behaviors after the first chunk are X158's.
   PAN144, a trot, a sit and a stretch, each a new action exported with `blend_export.py`, judged by
   the author in the game. The finding goes to [notes.md](notes.md): which kinds of motion came out
   well, which need the author's hand, and the recipe.
-- **PAN144 Spooksy explores.** *Needs:* PAN134e. Three behaviors on PAN134's goals, and one native
-  body feature.
+- **PAN144 Spooksy explores.** Three behaviors on PAN134's goals, and one native body feature.
   - Explore: a Wander of `tambry.spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new
     clips in `canine.glb`.
   - Greet: within about 8 m of the player he runs up (Approach), wags and circles once, then a
@@ -937,15 +923,14 @@ to judge the decisions; whether players accept enemies waiting as a convention d
 presentation, and is judged here only roughly. Each part ends with the author playing the arena. The
 arena's plan is `plans/combat.py`, made by PAN111b.
 
-- **PAN111b Tempo.** *Needs:* PAN16h, PAN134e. Each player action hands tempo points to the enemies,
-  who act once they have banked enough ([combat.md](combat.md), Tempo). The plain actions are
-  attack, guard and step. Guard is the first interceptor, so this part chooses X149's mechanism.
-  combat.md's open questions on tempo are settings in the arena's asset, decided by playing: one
-  pool for the enemies or one each, a floor on an action's price, what the hero recovers by, and
-  whether followers hand over points. No turns are taken while a screen is open (D156). A blow that
-  lands on the hero with no target makes its attacker the target (`PlayerTarget`,
-  [portraits.md](portraits.md), Targeting). Proved in `plans/combat.py`: two henchmen act only after
-  the hero does.
+- **PAN111b Tempo.** *Needs:* PAN16h. Each player action hands tempo points to the enemies, who act
+  once they have banked enough ([combat.md](combat.md), Tempo). The plain actions are attack, guard
+  and step. Guard is the first interceptor, so this part chooses X149's mechanism. combat.md's open
+  questions on tempo are settings in the arena's asset, decided by playing: one pool for the enemies
+  or one each, a floor on an action's price, what the hero recovers by, and whether followers hand
+  over points. No turns are taken while a screen is open (D156). A blow that lands on the hero with
+  no target makes its attacker the target (`PlayerTarget`, [portraits.md](portraits.md), Targeting).
+  Proved in `plans/combat.py`: two henchmen act only after the hero does.
 - **PAN111c The circle.** *Needs:* PAN111b. At most about two enemies engage one character; the rest
   hold back and idle, and the next steps in when an engaged one falls ([combat.md](combat.md), The
   circle). Where the waiting stand is R86's open question. Proved with four henchmen, two engaged at
@@ -1109,6 +1094,25 @@ X212.
 
 ## Plans
 
+PAN216, Plans on Aerdra, in two parts, one for each machine: plans run on the other laptop,
+commanded from the Mac, so that the author can use the Mac meanwhile. Screenshots need the game's
+window in front and `perf.py` a quiet machine, so a run on the Mac, even with PAN117, would still
+hold it.
+
+- **PAN216a Aerdra ready for plans.** Done on Aerdra. It stays awake, its display on and unlocked,
+  while plugged in with the lid open: GNOME's `sleep-inactive-ac-type` `nothing`, `idle-delay` 0 and
+  `lock-enabled` false. It takes SSH from the Mac by key. The driver, Rust and the build's packages
+  are there, and the author stays logged in to the desktop, whose session the game's window needs.
+  Proved by one plan started over SSH, with the desktop session's environment (`WAYLAND_DISPLAY`,
+  `XDG_RUNTIME_DIR`, `DBUS_SESSION_BUS_ADDRESS`), whose screenshots are not empty.
+- **PAN216b Plans sent from the Mac.** *Needs:* PAN216a. Done on the Mac. A script in `scripts/`,
+  with its allow rule, that takes the driver's arguments: it syncs the working tree, uncommitted
+  changes included, to a directory on Aerdra kept for this, apart from any checkout there; runs the
+  driver; and copies back the reports, logs, screenshots and any new line of `docs/perf.csv`, which
+  must still name the right commit. It exits as the driver did. `AGENTS.md`'s Verify then says which
+  runs go to Aerdra and which stay on the Mac: Aerdra draws through Vulkan and Wayland, not Metal,
+  and its frame is the GPU's, so a run on the Mac now and then still checks Metal and keeps
+  `Falryn`'s line in `perf.csv` going.
 - **PAN117 Hands-off runs.** In `../bevy_remote_driver`, so that the author can keep working while a
   plan runs. First, the pointer. Plans inject `CursorMoved` messages (`plans/_panoply_driver.py`,
   `move_pointer`), and the real mouse over the window overwrites them. The candidate is for the

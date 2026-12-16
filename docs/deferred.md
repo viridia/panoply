@@ -53,7 +53,7 @@ dropped, not deferred. Numbers are never reused.
   whether the headroom is needed.
 - **X17** What goals still lack after PAN134's parts, as [behavior.md](behavior.md) designs them:
   the editor's goal inspector (R55) beyond the text dump, saves of goal state, and the testing
-  tools. *Gate:* PAN134e and PAN134s, the last of PAN134's parts.
+  tools. *Gate:* PAN134s, the last of PAN134's parts.
 - **X20** Keep unknown aspects lossless (D25) in precincts: hold each as an opaque value that saves
   back unchanged, so the editor cannot drop data owned by a mod or module that is not loaded.
   Catalogs already keep them, since a save merges edits into the file (D73). faery's data does not
@@ -891,7 +891,10 @@ dropped, not deferred. Numbers are never reused.
   any interaction pre-empts. The range is wide, about 2 to 5 m, and the follower moves only once its
   leader is well outside it, so it does not answer every step; it yields when the leader walks at
   it; and its place is apart from the leader's and the other followers', out of doorways and the
-  leader's line of fire. *Gate:* the first follower (X131).
+  leader's line of fire. Catching up unseen and crossing portals (R84) are goals of their own beside
+  it and `Approach`, not rules inside them: each has a `when` that brings it in and a higher
+  `utility` (PAN138a). Whether a follower is following is state on the actor, which those formulas
+  read and a test sets. *Gate:* the first follower (X131).
 - **X227** A worker asks whoever is in its way to move. Where the player or a follower holds the
   last of a fixture's marks (`MarksBlocked`, PAN215), it stops just short, faces them and complains,
   a remark in its voice, rather than shoving at once. A follower steps aside (X226); the player has

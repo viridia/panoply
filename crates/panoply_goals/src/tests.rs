@@ -5,12 +5,12 @@ use bevy::{
     state::{app::StatesPlugin, state::StateTransition},
 };
 use panoply_actors::{
-    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, HomePrecinct, Pace,
-    PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
+    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, DoorWork, HomePrecinct,
+    Pace, PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
 };
 use panoply_core::{GameMode, GameScreen, ScreenExempt};
 use panoply_exemplar::{Aspect, ScriptedAspect};
-use panoply_nav::{NavAreaKind, NavEdge, NavMesh, NavPolygon, PrecinctNavMesh};
+use panoply_nav::{DoorStop, NavAreaKind, NavEdge, NavMesh, NavPolygon, PrecinctNavMesh};
 use panoply_saga::{
     compile_module, ExprType, NoImports, ReactionPass, SagaHost, SagaHostBuilder, SagaPlugin,
     ScriptModule, ScriptVm, StackValue, VMError,
@@ -1987,6 +1987,179 @@ fn face_toward_without_a_target_fails() {
     );
     assert_eq!(turning(&app, actor), None);
     assert_eq!(playing(&app, actor), wave(), "went on past the failure");
+}
+
+/// Goes up to `mark` while it is near, then poses.
+const APPROACHING: &str = r#"
+aspect Guard for Actor {
+    goals {
+        Contingent { when: alert, priority: Social } [
+            Approach { target: mark },
+            Pose { clip: "Wave", hold: 10 },
+            Repeat [ Wait { delay: 0.25 } ],
+        ],
+        Pose { clip: "Labor", hold: 10 },
+    }
+}"#;
+
+/// Where an approached mark stands: 10 m off along z.
+const MARK_AT: Vec3 = Vec3::new(0.0, 0.0, 10.0);
+
+/// Long enough for an approach to look at its target again, in seconds.
+const LOOK: f64 = 0.25;
+
+/// An actor at the origin with the package `src`, approaching a mark at `MARK_AT`; the module
+/// keeps the package alive.
+fn approaching(src: &str) -> (App, Entity, Entity, std::sync::Arc<ScriptModule>) {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    let mark = app
+        .world_mut()
+        .spawn(GlobalTransform::from_translation(MARK_AT))
+        .id();
+    app.world_mut().resource_mut::<Mark>().0 = Some(mark);
+    let module = attach(&mut app, actor, src);
+    set_alert(&mut app, true);
+    (app, actor, mark, module)
+}
+
+fn move_mark(app: &mut App, mark: Entity, to: Vec3) {
+    app.world_mut()
+        .entity_mut(mark)
+        .insert(GlobalTransform::from_translation(to));
+}
+
+fn approach_route(app: &App, actor: Entity) -> Option<RouteTo> {
+    app.world().get::<RouteTo>(actor).cloned()
+}
+
+fn wave_held() -> Option<(String, Option<f32>)> {
+    Some(("Wave".to_owned(), Some(10.0)))
+}
+
+#[test]
+fn approach_routes_again_once_its_target_has_moved_a_meter() {
+    let (mut app, actor, mark, _module) = approaching(APPROACHING);
+    let route = |to| RouteTo {
+        must_reach: true,
+        ..RouteTo::new(to, 1.25, Pace::Run.speed())
+    };
+    assert_eq!(approach_route(&app, actor), Some(route(MARK_AT)));
+    // A short step leaves it the route it has.
+    move_mark(&mut app, mark, MARK_AT + Vec3::X * 0.5);
+    advance(&mut app, LOOK);
+    assert_eq!(approach_route(&app, actor), Some(route(MARK_AT)));
+    let moved = MARK_AT + Vec3::X * 1.1;
+    move_mark(&mut app, mark, moved);
+    advance(&mut app, LOOK);
+    assert_eq!(approach_route(&app, actor), Some(route(moved)));
+}
+
+#[test]
+fn approach_stops_in_range_and_holds_to_the_ranges_edge() {
+    let (mut app, actor, mark, _module) = approaching(APPROACHING);
+    // In range, but not yet at its stop: on it goes.
+    stand_at(&mut app, actor, MARK_AT - Vec3::Z * 1.4);
+    advance(&mut app, LOOK);
+    assert!(approach_route(&app, actor).is_some(), "stopped early");
+    stand_at(&mut app, actor, MARK_AT - Vec3::Z * 1.2);
+    advance(&mut app, LOOK);
+    assert_eq!(approach_route(&app, actor), None, "still on its route");
+    assert_eq!(playing(&app, actor), wave_held());
+    // The target steps back, but not out of range.
+    move_mark(&mut app, mark, MARK_AT + Vec3::Z * 0.25);
+    wake(&mut app, actor);
+    assert_eq!(playing(&app, actor), wave_held(), "went after a small step");
+    // Out of range: the Contingent goes back to it.
+    let off = MARK_AT + Vec3::Z * 0.5;
+    move_mark(&mut app, mark, off);
+    wake(&mut app, actor);
+    assert_eq!(playing(&app, actor), None, "still posing out of range");
+    let goal = approach_route(&app, actor).map(|route| route.goal);
+    assert_eq!(goal, Some(off));
+}
+
+#[derive(Resource, Default)]
+struct RoutesAsked(usize);
+
+#[test]
+fn approach_changes_pace_on_the_route_it_has() {
+    let (mut app, actor, _mark, _module) = approaching(APPROACHING);
+    app.init_resource::<RoutesAsked>();
+    app.add_observer(|_: On<Insert<RouteTo>>, mut asked: ResMut<RoutesAsked>| asked.0 += 1);
+    for (off, pace) in [(4.5, Pace::Trot), (2.0, Pace::Walk)] {
+        stand_at(&mut app, actor, MARK_AT - Vec3::Z * off);
+        advance(&mut app, LOOK);
+        let speed = approach_route(&app, actor).map(|route| route.speed);
+        assert_eq!(speed, Some(pace.speed()), "{off} m off");
+    }
+    assert_eq!(app.world().resource::<RoutesAsked>().0, 0, "routed again");
+}
+
+#[test]
+fn approach_goes_on_from_where_its_target_was() {
+    let (mut app, actor, mark, _module) = approaching(APPROACHING);
+    // The route ends just as the target, not yet a meter off, steps out of range.
+    let moved = MARK_AT + Vec3::Z * 0.8;
+    move_mark(&mut app, mark, moved);
+    stand_at(&mut app, actor, MARK_AT - Vec3::Z * 1.2);
+    end_route(&mut app, actor, |entity, world| {
+        world.trigger(ActionFinished { entity })
+    });
+    let goal = approach_route(&app, actor).map(|route| route.goal);
+    assert_eq!(goal, Some(moved));
+}
+
+#[test]
+fn approach_that_gives_up_fails() {
+    let (mut app, actor, _mark, _module) = approaching(APPROACHING);
+    end_route(&mut app, actor, |entity, world| {
+        world.trigger(ActionFailed { entity })
+    });
+    assert_eq!(approach_route(&app, actor), None, "routed again");
+    assert_eq!(playing(&app, actor), labor_held());
+}
+
+#[test]
+fn approach_without_a_target_fails() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    let _module = attach(&mut app, actor, APPROACHING);
+    set_alert(&mut app, true);
+    assert_eq!(approach_route(&app, actor), None);
+    assert_eq!(playing(&app, actor), labor_held());
+}
+
+#[test]
+fn approach_keeps_its_route_while_at_a_door() {
+    let (mut app, actor, mark, _module) = approaching(APPROACHING);
+    app.world_mut().entity_mut(actor).insert(DoorWork {
+        stop: DoorStop {
+            door: Entity::PLACEHOLDER,
+            open: true,
+        },
+        opened: None,
+    });
+    let moved = MARK_AT + Vec3::X * 3.0;
+    move_mark(&mut app, mark, moved);
+    advance(&mut app, LOOK);
+    let goal = |app: &App| approach_route(app, actor).map(|route| route.goal);
+    assert_eq!(goal(&app), Some(MARK_AT), "left the door");
+    // Done there, it takes the new one.
+    app.world_mut().entity_mut(actor).remove::<DoorWork>();
+    advance(&mut app, LOOK);
+    assert_eq!(goal(&app), Some(moved));
+}
+
+#[test]
+fn approach_takes_its_range_and_urgency() {
+    let (app, actor, _mark, _module) = approaching(
+        r#"aspect Guard for Actor {
+            goals { Approach { target: mark, range: 3, urgency: Leisurely } }
+        }"#,
+    );
+    let route = approach_route(&app, actor).map(|route| (route.reach, route.speed));
+    assert_eq!(route, Some((2.75, Pace::Walk.speed())));
 }
 
 /// Ends the actor's turn, as the body does.

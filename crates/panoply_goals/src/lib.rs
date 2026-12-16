@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use panoply_core::{GameMode, GameScreen};
 use panoply_saga::{ReactionPass, SagaHostBuilder};
 
+mod approach;
 mod contingent;
 mod destination;
 mod equip;
@@ -26,6 +27,7 @@ mod travel;
 mod wait;
 mod wander;
 
+pub use approach::{Approach, ApproachState, ApproachUrgency};
 pub use contingent::{Contingent, ContingentState};
 pub use equip::{Equip, EquipState, Unequip, UnequipState};
 pub use face_toward::{FaceToward, FaceTowardState};
@@ -68,6 +70,8 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<GoalLane>()
             .register_type::<GoalPriority>()
             .register_type::<GoalWhenState>()
+            .register_type::<Approach>()
+            .register_type::<ApproachState>()
             .register_type::<FaceToward>()
             .register_type::<FaceTowardState>()
             .register_type::<GoalTimeout>()

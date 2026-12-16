@@ -41,6 +41,7 @@ use crate::{
     },
     shell::SAVE_DELAY,
     toast::ShowToast,
+    tool_readout::{clear_tool_place, ToolPlace, ToolPoint},
 };
 
 /// The points a wall snaps to.
@@ -225,7 +226,10 @@ impl Plugin for WallToolPlugin {
                 commands.spawn((Name::new("WallDragKeys"), WallDragKeys));
             })
             .add_systems(OnEnter(SceneryTool::PlaceWall), spawn_wall_tool)
-            .add_systems(OnExit(SceneryTool::PlaceWall), clear_drag)
+            .add_systems(
+                OnExit(SceneryTool::PlaceWall),
+                (clear_drag, clear_tool_place),
+            )
             .add_systems(
                 Update,
                 (rotate_keys, update_wall_tool, show_wall_target)
@@ -311,6 +315,7 @@ fn update_wall_tool(
     exemplars: Res<Assets<Exemplar>>,
     mut edits: PrecinctEdits,
     mut target: ResMut<WallTarget>,
+    mut place: ResMut<ToolPlace>,
     mut commands: Commands,
 ) {
     // A press in the view, not on the panel or a widget over the view.
@@ -396,6 +401,21 @@ fn update_wall_tool(
             },
         ),
     };
+    // While dragging, the corner the pointer moves, and the rectangle's size.
+    let (corner, size) = match drag.0 {
+        Some(drag) => (
+            Some(drag.corner.extend(height).xzy()),
+            Some((drag.corner - drag.anchor).abs().round() + 1.),
+        ),
+        None => (tiles.first().copied(), None),
+    };
+    let origin = (coords.as_vec2() * PRECINCT_SIZE_F).extend(0.).xzy();
+    place.set_if_neq(ToolPlace(corner.filter(|_| !tiles.is_empty()).map(
+        |corner| ToolPoint {
+            position: corner + origin,
+            size,
+        },
+    )));
     target.set_if_neq(WallTarget {
         coords,
         tiles,
