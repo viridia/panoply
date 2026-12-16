@@ -2,7 +2,7 @@
 //! here as it loads or changes, so an edit or a reload shows at once.
 
 use bevy::{
-    annotations::DisplayName,
+    annotations::{DisplayName, Step, ValueRange},
     image::{
         ImageAddressMode, ImageFilterMode, ImageLoaderSettings, ImageSampler,
         ImageSamplerDescriptor,
@@ -24,7 +24,7 @@ pub struct FloorSurface {
     #[reflect(@DisplayName("Material"))]
     pub material: FloorMaterial,
     /// How far the top is above the tier's level, as a carpet is.
-    #[reflect(@DisplayName("Raise"))]
+    #[reflect(@Step(0.01), @DisplayName("Raise"))]
     pub raise: f32,
     /// Whether the slab's sides are drawn.
     #[reflect(@DisplayName("Sides"))]
@@ -62,7 +62,7 @@ pub enum FloorMaterial {
         texture: Option<TextureFile>,
         #[reflect(default, @DisplayName("Color"))]
         color: Option<HexColor>,
-        #[reflect(default, @DisplayName("Roughness"))]
+        #[reflect(default, @Step(0.05), @ValueRange(0.0..=1.0), @DisplayName("Roughness"))]
         roughness: Option<f32>,
     },
     /// One color, unlit.
@@ -76,9 +76,9 @@ pub enum FloorMaterial {
         color: HexColor,
         #[reflect(@DisplayName("Second color"))]
         color_alt: HexColor,
-        #[reflect(@DisplayName("Roughness"))]
+        #[reflect(@Step(0.05), @ValueRange(0.0..=1.0), @DisplayName("Roughness"))]
         roughness: f32,
-        #[reflect(@DisplayName("Second roughness"))]
+        #[reflect(@Step(0.05), @ValueRange(0.0..=1.0), @DisplayName("Second roughness"))]
         roughness_alt: f32,
     },
 }

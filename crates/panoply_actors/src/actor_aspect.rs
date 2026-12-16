@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use bevy::{
-    annotations::{DisplayName, Precision},
+    annotations::{DisplayName, Precision, Step},
     prelude::*,
 };
 use panoply_exemplar::{
@@ -70,9 +70,9 @@ impl NativeAspect for ClipNames {
 #[reflect(Aspect, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/cylinder.png"))]
 pub struct CollisionSize {
-    #[reflect(@DisplayName("Height"))]
+    #[reflect(@Step(0.05), @DisplayName("Height"))]
     pub height: f32,
-    #[reflect(@DisplayName("Radius"))]
+    #[reflect(@Step(0.05), @DisplayName("Radius"))]
     pub radius: f32,
 }
 

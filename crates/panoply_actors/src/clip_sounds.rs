@@ -1,7 +1,12 @@
 //! The sounds clips make, catalog entries (`*.clip_sounds.json`, D185): each is named for its clip,
 //! and is heard from every actor that plays the clip, each time the clip passes it.
 
-use bevy::{animation::AnimationEvent, annotations::DisplayName, gltf::Gltf, prelude::*};
+use bevy::{
+    animation::AnimationEvent,
+    annotations::{DisplayName, Step},
+    gltf::Gltf,
+    prelude::*,
+};
 use panoply_exemplar::{CatalogEntry, EntryCatalog, SoundFile};
 use panoply_scenery::WorldSound;
 use serde::{Deserialize, Serialize};
@@ -31,11 +36,11 @@ pub struct ClipSound {
     pub asset: SoundFile,
 
     /// When the clip makes it, in seconds from the clip's start.
-    #[reflect(@DisplayName("Time"))]
+    #[reflect(@Step(0.01), @DisplayName("Time"))]
     pub time: f32,
 
     /// Linear gain at close range.
-    #[reflect(@DisplayName("Volume"))]
+    #[reflect(@Step(0.05), @DisplayName("Volume"))]
     pub volume: f32,
 }
 

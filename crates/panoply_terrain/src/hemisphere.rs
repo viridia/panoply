@@ -1,4 +1,4 @@
-use bevy::prelude::*;
+use bevy::{annotations::Step, prelude::*};
 
 use crate::GroundMaterial;
 
@@ -16,6 +16,7 @@ pub struct HemisphereLight {
     /// Light bounced up from the ground.
     pub ground_color: Color,
     /// Intensity, in the same units as `GlobalAmbientLight::brightness` (cd/m²).
+    #[reflect(@Step(25.0))]
     pub brightness: f32,
 }
 

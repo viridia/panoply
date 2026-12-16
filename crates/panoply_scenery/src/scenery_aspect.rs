@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use bevy::{
-    annotations::{DisplayName, Step},
+    annotations::{DisplayName, Precision, Step},
     prelude::*,
 };
 use panoply_core::HexColor;
@@ -28,27 +28,27 @@ pub struct ModelComponent {
     pub asset: SceneryModel,
 
     /// Model rotation in x-axis.
-    #[reflect(@DisplayName("X rotation"))]
+    #[reflect(@Precision(1), @DisplayName("X rotation"))]
     pub x_rotation: Option<f32>,
 
     /// Model rotation in y-axis.
-    #[reflect(@DisplayName("Y rotation"))]
+    #[reflect(@Precision(1), @DisplayName("Y rotation"))]
     pub y_rotation: Option<f32>,
 
     /// Model rotation in z-axis.
-    #[reflect(@DisplayName("Z rotation"))]
+    #[reflect(@Precision(1), @DisplayName("Z rotation"))]
     pub z_rotation: Option<f32>,
 
     /// Random variance of models rotation in x-axis.
-    #[reflect(@DisplayName("X rotation variance"))]
+    #[reflect(@Precision(1), @DisplayName("X rotation variance"))]
     pub x_rotation_variance: Option<f32>,
 
     /// Random variance of models rotation in y-axis.
-    #[reflect(@DisplayName("Y rotation variance"))]
+    #[reflect(@Precision(1), @DisplayName("Y rotation variance"))]
     pub y_rotation_variance: Option<f32>,
 
     /// Random variance of models rotation in z-axis.
-    #[reflect(@DisplayName("Z rotation variance"))]
+    #[reflect(@Precision(1), @DisplayName("Z rotation variance"))]
     pub z_rotation_variance: Option<f32>,
 
     /// Model translation from tile center.
@@ -56,11 +56,11 @@ pub struct ModelComponent {
     pub offset: Option<Vec3>,
 
     /// Model scale.
-    #[reflect(@DisplayName("Scale"))]
+    #[reflect(@Step(0.05), @DisplayName("Scale"))]
     pub scale: Option<f32>,
 
     /// Random variance of model scale.
-    #[reflect(@DisplayName("Scale variance"))]
+    #[reflect(@Step(0.05), @DisplayName("Scale variance"))]
     pub scale_variance: Option<f32>,
 
     /// Whether a pointer over the model's own triangles picks the element, as well as over its
@@ -122,7 +122,7 @@ impl NativeAspect for SceneryColliders {
 #[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
 #[reflect(Aspect, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/map-pin.png"))]
-pub struct SceneryMarks(pub BTreeMap<String, Vec<Vec3>>);
+pub struct SceneryMarks(#[reflect(@Step(0.05))] pub BTreeMap<String, Vec<Vec3>>);
 
 impl NativeAspect for SceneryMarks {
     type Config = Self;

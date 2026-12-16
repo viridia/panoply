@@ -1,7 +1,10 @@
 //! Terrain effects, catalog entries (`*.terrainfx.json`, D90): what a precinct's terrain effect
 //! map paints onto the ground of its parcels.
 
-use bevy::{annotations::DisplayName, prelude::*};
+use bevy::{
+    annotations::{DisplayName, Step, ValueRange},
+    prelude::*,
+};
 use panoply_exemplar::CatalogEntry;
 use panoply_terrain::{TerrainFxVertexAttr, TerrainOptions, TerrainTypes};
 
@@ -13,9 +16,9 @@ pub enum TerrainEffect {
     Surface {
         #[reflect(default, @DisplayName("Effect"))]
         effect: TerrainTypes,
-        #[reflect(default, @DisplayName("Strength"))]
+        #[reflect(default, @Step(0.05), @ValueRange(0.0..=1.0), @DisplayName("Strength"))]
         effect_strength: f32,
-        #[reflect(default, @DisplayName("Elevation"))]
+        #[reflect(default, @Step(0.01), @DisplayName("Elevation"))]
         elevation: f32,
         /// Whether the effect runs on along x into a neighbour's, rather than stopping at each
         /// tile, as a road does.

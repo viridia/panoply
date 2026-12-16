@@ -55,7 +55,7 @@ use bevy::{
             FeathersDisclosureToggle, FeathersListRow, FeathersMenu, FeathersMenuItem,
             FeathersMenuPopup, FeathersMenuToolButton, FeathersNumberInput, FeathersSelect,
             FeathersTextInput, FeathersTextInputContainer, FeathersToolButton, HardLimit,
-            NumberInputPrecision, NumberInputSnapToStep, NumberInputStep, OptionIndex,
+            NumberInputPrecision, NumberInputSnapToStep, NumberInputStep, OptionIndex, SoftLimit,
         },
         display::{caption as option_caption, icon, label, label_dim},
         theme::{
@@ -820,10 +820,18 @@ impl Rows<'_> {
             self.keyed(ui, inner, &path);
             return;
         }
+        // A newtype's list or map is annotated on the newtype's one field.
+        let unannotated = CustomAttributes::default();
+        let attrs = match value.get_represented_type_info() {
+            Some(TypeInfo::TupleStruct(info)) => info
+                .field_at(0)
+                .map_or(&unannotated, |field| field.custom_attributes()),
+            _ => &unannotated,
+        };
         match (value.reflect_ref(), inner.reflect_ref()) {
             (ReflectRef::Struct(_), _) => self.fields(ui, value, &ParsedPath::empty()),
-            (_, ReflectRef::List(_)) => self.items(ui, inner, &path),
-            _ if string_keyed(inner) => self.entries(ui, inner, &path),
+            (_, ReflectRef::List(_)) => self.items(ui, inner, &path, attrs),
+            _ if string_keyed(inner) => self.entries(ui, inner, &path, attrs),
             // Captioned by its type's `DisplayName`, if it has one, as an enum entry's is.
             _ => {
                 let attrs = match value.get_represented_type_info() {
@@ -1141,7 +1149,7 @@ impl Rows<'_> {
                 remove,
                 |_, ui| heading_caption(ui, caption),
                 |rows, ui| rows.add_button(ui, value, &path),
-                |rows, ui| rows.items(ui, value, &path),
+                |rows, ui| rows.items(ui, value, &path, attrs),
             );
         } else if string_keyed(value) {
             self.heading(
@@ -1152,7 +1160,7 @@ impl Rows<'_> {
                 remove,
                 |_, ui| heading_caption(ui, caption),
                 |rows, ui| rows.add_button(ui, value, &path),
-                |rows, ui| rows.entries(ui, value, &path),
+                |rows, ui| rows.entries(ui, value, &path, attrs),
             );
         } else if let ReflectRef::Struct(_) = value.reflect_ref() {
             self.heading(
@@ -1260,8 +1268,14 @@ impl Rows<'_> {
     }
 
     /// The rows of the items of `value`, a list at `path`, captioned and named "#1" and on, each
-    /// with a × that removes it.
-    fn items(&mut self, ui: &mut Imm<CapsPanel>, value: &dyn PartialReflect, path: &ParsedPath) {
+    /// with a × that removes it. `attrs`, the list's own, annotate each item.
+    fn items(
+        &mut self,
+        ui: &mut Imm<CapsPanel>,
+        value: &dyn PartialReflect,
+        path: &ParsedPath,
+        attrs: &CustomAttributes,
+    ) {
         let ReflectRef::List(list) = value.reflect_ref() else {
             return;
         };
@@ -1273,10 +1287,16 @@ impl Rows<'_> {
         let mut removed = None;
         for (index, item) in list.iter().enumerate() {
             let mut remove = false;
-            self.row(
+            // Captioned here rather than by `row`, which would take the list's `DisplayName`.
+            let head = RowHead {
+                name: item_caption(index),
+                caption: Some(item_caption(index)),
+                width: self.caption_width(),
+            };
+            self.row_with(
                 ui,
-                item_caption(index),
-                &CustomAttributes::default(),
+                head,
+                attrs,
                 item,
                 path.with_item(index),
                 Some(&mut remove),
@@ -1332,8 +1352,14 @@ impl Rows<'_> {
 
     /// The rows of the entries of `value`, a map with string keys at `path`, in the order of
     /// their keys, an entry whose key is still empty last, where a new one is added. Each has a ×
-    /// that removes it.
-    fn entries(&mut self, ui: &mut Imm<CapsPanel>, value: &dyn PartialReflect, path: &ParsedPath) {
+    /// that removes it. `attrs`, the map's own, annotate each value.
+    fn entries(
+        &mut self,
+        ui: &mut Imm<CapsPanel>,
+        value: &dyn PartialReflect,
+        path: &ParsedPath,
+        attrs: &CustomAttributes,
+    ) {
         let ReflectRef::Map(map) = value.reflect_ref() else {
             return;
         };
@@ -1350,7 +1376,7 @@ impl Rows<'_> {
         let (mut removed, mut renamed) = (None, None);
         for (key, value) in entries {
             let mut remove = false;
-            if let Some(new) = self.entry(ui, key, value, path, &mut remove) {
+            if let Some(new) = self.entry(ui, key, value, path, attrs, &mut remove) {
                 // A key that is empty, or another entry's, is not committed: the input shows the
                 // entry's own again.
                 if !new.is_empty() && map.get(&new).is_none() {
@@ -1525,6 +1551,7 @@ impl Rows<'_> {
         key: &str,
         value: &dyn PartialReflect,
         path: &ParsedPath,
+        attrs: &CustomAttributes,
         remove: &mut bool,
     ) -> Option<String> {
         let path = path.with_key(key);
@@ -1549,17 +1576,16 @@ impl Rows<'_> {
                     rows.add_button(ui, inner, &inner_path);
                 },
                 |rows, ui| match inner.reflect_ref() {
-                    ReflectRef::List(_) => rows.items(ui, inner, &inner_path),
+                    ReflectRef::List(_) => rows.items(ui, inner, &inner_path, attrs),
                     ReflectRef::Struct(_) => rows.fields(ui, inner, &inner_path),
-                    _ if string_keyed(inner) => rows.entries(ui, inner, &inner_path),
+                    _ if string_keyed(inner) => rows.entries(ui, inner, &inner_path, attrs),
                     _ => {
                         let head = RowHead {
                             name: "value",
                             caption: Some("Value"),
                             width: rows.caption_width(),
                         };
-                        let attrs = CustomAttributes::default();
-                        rows.row_with(ui, head, &attrs, inner, inner_path.clone(), None);
+                        rows.row_with(ui, head, attrs, inner, inner_path.clone(), None);
                     }
                 },
             );
@@ -1576,8 +1602,7 @@ impl Rows<'_> {
                             caption: None,
                             width: 0.0,
                         };
-                        let attrs = CustomAttributes::default();
-                        self.row_with(ui, head, &attrs, value, path, Some(remove));
+                        self.row_with(ui, head, attrs, value, path, Some(remove));
                     });
             });
         committed
@@ -2680,14 +2705,19 @@ fn number_look_row<T: NumberField>(
 #[derive(Clone)]
 struct NumberLook {
     range: Option<NumericRange>,
+    /// The annotated range, which the input shows as a slider and a drag spans. Not a range its
+    /// type alone gives, which would be too wide to drag across.
+    slider: Option<NumericRange>,
     step: Option<f64>,
     precision: Option<i32>,
 }
 
 impl NumberLook {
     fn from_attributes<T: NumberField>(attrs: &CustomAttributes) -> Self {
+        let range = attrs.get::<ValueRange>().map(|range| T::range(&range.0));
         Self {
-            range: attrs.get::<ValueRange>().map(|range| T::range(&range.0)),
+            slider: range.clone(),
+            range,
             step: attrs.get::<Step>().map(|step| step.0),
             precision: attrs.get::<Precision>().map(|precision| precision.0),
         }
@@ -2850,6 +2880,9 @@ fn number_input<T: NumberField>(
             commands.insert((Name::new(name), initial));
             if let Some(range) = look.range {
                 commands.insert(HardLimit(range));
+            }
+            if let Some(range) = look.slider {
+                commands.insert(SoftLimit(range));
             }
             // Snapped to the step, so values nudged by dragging line up with each other.
             if let Some(step) = look.step {

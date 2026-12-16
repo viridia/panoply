@@ -1,4 +1,4 @@
-use bevy::prelude::*;
+use bevy::{annotations::Step, prelude::*};
 
 /// Color and strength of every realm's sun. Kept low next to the hemisphere light, as in the
 /// three.js version (sun 0.4, hemisphere 0.5), so shadows stay soft and the painted textures read
@@ -13,6 +13,7 @@ use bevy::prelude::*;
 pub struct Sunlight {
     pub color: Color,
     /// Illuminance in lux, as `DirectionalLight::illuminance`.
+    #[reflect(@Step(50.0))]
     pub illuminance: f32,
 }
 

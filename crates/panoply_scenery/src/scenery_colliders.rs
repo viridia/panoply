@@ -112,7 +112,7 @@ pub struct ColliderDesc {
 
     /// For a collider that follows a node, where that node's pivot is at rest, relative to the
     /// element; `offset` is from it.
-    #[reflect(@DisplayName("Origin"))]
+    #[reflect(@Step(0.05), @DisplayName("Origin"))]
     pub origin: Option<Vec3>,
 
     /** Means we can walk on top of this collider. Affects pathfinding and physics. */
@@ -121,7 +121,7 @@ pub struct ColliderDesc {
 
     /// Extra clearance kept around the collider when navigation maps are built: its footprint
     /// grows by this much beyond the agent's radius.
-    #[reflect(@DisplayName("Margin"))]
+    #[reflect(@Step(0.05), @DisplayName("Margin"))]
     pub margin: Option<f32>,
 }
 

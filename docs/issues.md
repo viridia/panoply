@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I154.**
+**Next: I155.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -194,3 +194,11 @@ confirmed by running something or only by reading. Numbers are never reused.
   closer. Seen in PAN81's screenshots and in October's. Likely the normal map's 8 bits: one step of
   it changes the sharp highlight visibly. Not checked. If so, a larger `glint_size` hides it, and a
   16-bit normal map cures it.
+- **I154** Bevy's entity inspector ignores a `Step` on a `Vec3` field, so the arrows move
+  `PortraitStyle`'s and `PortraitFraming`'s `aim` by a meter. `children` in `bevy_inspector`'s
+  `details_panel/walk.rs` hands a field's step, range, precision and unit on to list items and an
+  `Option`'s value, but not to a struct's fields, which is how it walks a `Vec3`. An upstream fix;
+  until then Shift and Alt with the Up and Down keys scale the step, or type the number. The
+  property editor is not affected for a `Vec3`, but is for a `Vec2` (`Portal`'s `size`). The
+  inspector also makes a `ValueRange` only a `HardLimit`; as a `SoftLimit` too, it would show a
+  slider and drag at a speed to suit the range. Read, not run.

@@ -82,6 +82,11 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
   (`~/.cargo/git/checkouts/bevy-*/<short commit>/`), and its migration guides in
   `_release-content/migration-guides/`, rather than guessing APIs. `../bevy` is the author's
   working checkout, often on a branch.
+- A reflected number someone will tune, in the property editor or the entity inspector, gets a
+  `@Step`: one press of an arrow should make a small change that shows. Drags round to it too. Where
+  the arrows' default step of 1 is right, as for degrees, it gets a `@Precision` instead, which
+  rounds only drags. One with real bounds gets a `@ValueRange`, a hard limit, which the property
+  editor shows as a slider.
 
 ## Verify
 

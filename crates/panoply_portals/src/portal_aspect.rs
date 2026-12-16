@@ -1,4 +1,7 @@
-use bevy::{annotations::DisplayName, prelude::*};
+use bevy::{
+    annotations::{DisplayName, Step},
+    prelude::*,
+};
 use panoply_exemplar::*;
 use serde::{Deserialize, Serialize};
 
@@ -30,7 +33,7 @@ pub struct Portal {
     pub z_rotation: Option<f32>,
 
     /// Offset of the aperture from the center of the entity.
-    #[reflect(@DisplayName("Offset"))]
+    #[reflect(@Step(0.05), @DisplayName("Offset"))]
     pub offset: Vec3,
 
     /// The side the aperture is active from.
@@ -38,7 +41,7 @@ pub struct Portal {
     pub side: PortalSide,
 
     /// How far an entity crossing the portal is displaced, so that it is not left standing in it.
-    #[reflect(@DisplayName("Displacement"))]
+    #[reflect(@Step(0.05), @DisplayName("Displacement"))]
     pub displacement: Option<f32>,
 }
 

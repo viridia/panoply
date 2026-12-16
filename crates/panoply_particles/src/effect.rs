@@ -21,14 +21,14 @@ pub struct ParticleEffect {
     #[reflect(@DisplayName("Max particles"))]
     pub max_particles: u32,
     /// A particle's lifetime in seconds; without one, the time of the alpha curve's last key.
-    #[reflect(@DisplayName("Max age"))]
+    #[reflect(@Step(0.1), @DisplayName("Max age"))]
     pub max_age: Option<f32>,
     /// Particles spawned a second.
-    #[reflect(@DisplayName("Rate"))]
+    #[reflect(@Step(0.1), @DisplayName("Rate"))]
     pub rate: f32,
     /// Seconds simulated at once when an emitter starts, so that an effect already under way, as
     /// a campfire's smoke, is seen in full rather than starting up.
-    #[reflect(@DisplayName("Preroll"))]
+    #[reflect(@Step(0.5), @DisplayName("Preroll"))]
     pub preroll: f32,
     /// The radius of the disc particles spawn on, level in the emitter's space.
     #[reflect(@Step(0.1), @DisplayName("Emitter radius"))]
@@ -39,7 +39,7 @@ pub struct ParticleEffect {
     /// A particle's starting speed outward from the disc's centre, in meters a second at its rim,
     /// in proportion to its distance from the centre. Applies even when the radius is 0, as if
     /// the disc were a unit one, so speed and divergence together make a cone.
-    #[reflect(@DisplayName("Divergence"))]
+    #[reflect(@Step(0.01), @DisplayName("Divergence"))]
     pub divergence: f32,
     /// A particle's half-width in meters, over its age in seconds.
     #[reflect(@DisplayName("Size"))]
@@ -51,10 +51,10 @@ pub struct ParticleEffect {
     #[reflect(@DisplayName("Alpha"))]
     pub alpha: Vec<CurveKey<f32>>,
     /// A particle's spin in radians a second.
-    #[reflect(@DisplayName("Rotation speed"))]
+    #[reflect(@Step(0.1), @DisplayName("Rotation speed"))]
     pub rotation_speed: f32,
     /// How far each particle's spin varies either way from `rotation_speed`, at random.
-    #[reflect(@DisplayName("Rotation speed variance"))]
+    #[reflect(@Step(0.1), @DisplayName("Rotation speed variance"))]
     pub rotation_speed_variance: f32,
     /// How the particles combine with what is behind them.
     #[reflect(@DisplayName("Blend"))]
@@ -137,9 +137,9 @@ impl ParticleEffect {
 #[derive(Reflect, Clone, Debug, Default, PartialEq)]
 #[reflect(Default, where T: Default)]
 pub struct CurveKey<T> {
-    #[reflect(@DisplayName("Time"))]
+    #[reflect(@Step(0.1), @DisplayName("Time"))]
     pub time: f32,
-    #[reflect(@DisplayName("Value"))]
+    #[reflect(@Step(0.01), @DisplayName("Value"))]
     pub value: T,
 }
 

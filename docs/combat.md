@@ -111,6 +111,45 @@ actions from the weapon or stance (attack, guard, step); on the right, loadout s
   greedy play nearly matches search, there are no tactical choices to make, and a subtle action is
   one that search picks and greedy does not.
 
+## Basic skills
+
+The bar's constant actions come from the weapon in hand, or from bare hands. Each answers a question
+rather than being a size of attack, since a third size between "regular" and "special" is only
+"medium":
+
+- **Strike**: "I have a moment." Cheap, handing the enemies few points.
+- **Commit**: "I have an opening." Hits hard and hands over many. It winds up first, and the enemies
+  spend their points before it lands, so it can be interrupted as theirs can.
+- **Fend**: "Something is coming at me." Guard, made the weapon's own: how it deals with a wind-up.
+  Hitting back is the riposte's, an opportunity action.
+
+Step is the same with every weapon, so it is movement, not one of the three.
+
+| Weapon         | Strike     | Commit                         | Fend                                         |
+| -------------- | ---------- | ------------------------------ | -------------------------------------------- |
+| Rapier         | Thrust     | Lunge: extra reach             | Parry: opens the riposte                     |
+| Sabre, cutlass | Cut        | Running cut: passes the target | Beat aside: the foe loses some points        |
+| Axe            | Chop       | Hew: the wound keeps bleeding  | Hook: drags the weapon down, the foe open    |
+| Mace, hammer   | Swing      | Overhead: breaks a guard       | Brace: takes the blow, reduced               |
+| Staff          | Rap        | Sweep: hits all adjacent       | Shove: pushes the foe back                   |
+| Bow            | Fire arrow | Full draw: hits far harder     | Snap shot: spoils the wind-up, little damage |
+| Unarmed        | Punch      | Throw: moves the foe           | Slip: the foe overbalances                   |
+
+The axe is the small one-handed kind, whose beard does the hooking. A cutlass differs from a sabre
+in its numbers, with less reach and more damage.
+
+- **Rapier and bow first.** They are the furthest apart, so if the three questions suit both, the
+  rest should fit.
+- **Cost to build.** The humanoid skeleton has `Punch`, `Lunge`, `SlashHorizontal` and
+  `SlashVertical`; the bow has no clips, and no weapon has one for its Fend. Sweep needs area hits;
+  Shove and Throw need displacement (PAN170e); Hew needs a bleeding status.
+- **The full draw's close-up**, down the arrow's shaft to the archer's eye in bullet time, is kept
+  for a shot that kills or turns the fight, as time scale follows significance, if it survives the
+  overhead camera at all.
+- **Upgrades.** A trainer swaps a basic skill for a variant in the same slot (a lunge for a low
+  thrust that slows), a choice rather than a pure gain. A talent modifies whichever is there: after
+  a parry, the next Commit has no wind-up.
+
 ## Signals
 
 What the player must read (an enemy's bank, who is in the circle, which opportunity actions are

@@ -1,5 +1,5 @@
 use bevy::{
-    annotations::DisplayName,
+    annotations::{DisplayName, Step},
     ecs::{lifecycle::HookContext, system::SystemParam, world::DeferredWorld},
     gltf::Gltf,
     prelude::*,
@@ -21,7 +21,7 @@ pub struct AnimationTransition {
 
     /// How long to wait before playing, in seconds.
     #[serde(default)]
-    #[reflect(@DisplayName("Delay"))]
+    #[reflect(@Step(0.05), @DisplayName("Delay"))]
     pub delay: f32,
 
     /// Heard when the clips start.
@@ -39,12 +39,12 @@ pub struct TransitionSound {
 
     /// How long after the clips start to play it, in seconds.
     #[serde(default)]
-    #[reflect(@DisplayName("Delay"))]
+    #[reflect(@Step(0.05), @DisplayName("Delay"))]
     pub delay: f32,
 
     /// Linear gain at close range.
     #[serde(default = "full_volume")]
-    #[reflect(@DisplayName("Volume"))]
+    #[reflect(@Step(0.05), @DisplayName("Volume"))]
     pub volume: f32,
 }
 

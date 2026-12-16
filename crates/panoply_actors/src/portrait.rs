@@ -8,7 +8,7 @@
 //! the style and the actor's [`PortraitFraming`] say.
 
 use bevy::{
-    annotations::{DisplayName, Step, Unit, ValueRange},
+    annotations::{DisplayName, Precision, Step, Unit, ValueRange},
     app::Propagate,
     asset::UntypedAssetId,
     camera::{visibility::RenderLayers, RenderTarget},
@@ -93,7 +93,7 @@ pub struct PortraitStyle {
     pub msaa: bool,
     /// The camera's vertical field of view, in degrees; narrow, which flattens the face. A change
     /// of `size.y` keeps the framing when `tan(fov / 2)` changes in proportion.
-    #[reflect(@Unit("°"))]
+    #[reflect(@Step(0.1), @Unit("°"))]
     pub fov: f32,
     /// How far the camera stands from what it looks at, in meters.
     #[reflect(@Step(0.1), @Unit("m"))]
@@ -103,7 +103,7 @@ pub struct PortraitStyle {
     pub rise: f32,
     /// How far round from the actor's front the camera stands, toward the screen's middle, in
     /// degrees.
-    #[reflect(@Unit("°"))]
+    #[reflect(@Precision(1), @Unit("°"))]
     pub turn: f32,
     /// What the camera looks at, from the head bone, in the actor's space and meters, for a portrait
     /// on the left; the right's is mirrored across the actor's x.
@@ -168,7 +168,7 @@ pub struct PortraitFraming {
     #[reflect(@DisplayName("Rise"), @Step(0.02), @Unit("m"))]
     pub rise: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[reflect(@DisplayName("Turn"), @Unit("°"))]
+    #[reflect(@DisplayName("Turn"), @Precision(1), @Unit("°"))]
     pub turn: Option<f32>,
 }
 
