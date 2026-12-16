@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X229.**
+**Next: X230.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -116,7 +116,7 @@ dropped, not deferred. Numbers are never reused.
 - **X50** NPCs steering apart while they travel (R23, R86), on PAN90's repulsion: a small sideways
   bias, so two actors meeting head-on do not stall, and allies' wider spacing (0.5 m). A wider berth
   still for an actor on a collision course or seen as a threat, as people give one. *Gate:* NPCs
-  travel among each other (PAN16h, X17).
+  travel among each other (PAN111b, X17).
 - **X51** Wake only the resting actors near a collider change. Today any insertion or removal of a
   collider actors stand on wakes every resting actor in the realm for a tick (PAN3p), so while
   precincts and parcels stream in, the count changes on most ticks and a crowd stays awake. Instead,
@@ -908,3 +908,7 @@ dropped, not deferred. Numbers are never reused.
   and a `Random` over the benches tries the next. The hour counts from when he sits, not from when
   he sets out: at faery's clock, 100 times real time (R99), it is 36 s, which the walk could use up.
   *Gate:* PAN121 and PAN143a.
+- **X229** Route searches that outgrow the queue (D188). First, a search paused across frames, which
+  restarts when a precinct it touched gets a new mesh; then, if that falls short, searches in tasks
+  off the main thread. *Gate:* one search measured well over `ROUTE_BUDGET`, or a crowd seen walking
+  on the wrong way while it waits its turn.

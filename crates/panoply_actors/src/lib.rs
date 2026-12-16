@@ -88,7 +88,9 @@ use self::actor_probe::{
     clear_probed_interaction, probe_interaction, spawn_interaction_prompt, update_interaction_key,
     update_interaction_prompt, InteractionKey, ProbedInteraction,
 };
-use self::actor_route::{end_route, plan_routes, replace_route, replan_blocked};
+use self::actor_route::{
+    end_route, plan_routes, replace_route, replan_blocked, start_route_budget, RouteQueue,
+};
 use self::actor_travel::{travel_actors, turn_actors};
 use self::actor_wield::{attach_wielded_items, take_up_wielded_items};
 use self::clip_sounds::{load_clip_sounds, play_clip_sound, set_clip_sounds};
@@ -252,9 +254,13 @@ impl Plugin for ActorsPlugin {
             )
             .add_systems(
                 RunFixedMainLoop,
-                interpolate_actors.in_set(RunFixedMainLoopSystems::AfterFixedMainLoop),
+                (
+                    start_route_budget.in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
+                    interpolate_actors.in_set(RunFixedMainLoopSystems::AfterFixedMainLoop),
+                ),
             )
             .init_resource::<ActorMaterials>()
+            .init_resource::<RouteQueue>()
             .add_observer(replace_route)
             .add_observer(end_route)
             .add_observer(bind_actor_skeleton)

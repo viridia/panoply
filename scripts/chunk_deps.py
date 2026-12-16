@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Draw the roadmap's chunk dependencies as an HTML page, from each chunk's `*Needs:*` field.
 
-    scripts/chunk_deps.py OUT.html                   write the page
-    scripts/chunk_deps.py OUT.html --note "TEXT"     with a line on what changed since the last
+    scripts/chunk_deps.py docs/deps.html                   write the page, at its tracked path
+    scripts/chunk_deps.py docs/deps.html --note "TEXT"     with a line on what changed
 
 The page is `chunk_deps.html` beside this script, its `{{...}}` filled in: a mermaid graph grouped
 by roadmap section, the longest chains, the chunks that can start now and the standalone chunks. A
@@ -104,7 +104,12 @@ def main():
         t = chunks[n][0] if n in chunks else gates.get(n, "?")
         return f'{n}["{n} {t.replace(chr(34), chr(39))}"]'
 
-    lines = ["flowchart LR"]
+    # A directive, since the artifact host renders with its own configuration, not the page's.
+    lines = [
+        '%%{init: {"flowchart": {"rankSpacing": 30, "nodeSpacing": 20, "wrappingWidth": 130, '
+        '"padding": 8}}}%%',
+        "flowchart LR",
+    ]
     by_section = {}
     for n in order:
         if n in linked:

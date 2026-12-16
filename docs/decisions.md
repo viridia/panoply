@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D188.**
+**Next: D189.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1576,10 +1576,20 @@ never reused.
 - **D187** An actor follows a moving target by its goal, `Approach`, asking for a new route as the
   target moves, as `FaceToward` asks for a new turn (D159); `RouteTo` still goes to a point. The
   stride does not break, since a new route is planned in the tick the old one goes, before the actor
-  moves, and a change of pace sets the route's speed in place. The goal looks at most 0.2 s apart,
-  and sooner as it nears, since a route leads to the target and not to the edge of its range.
-  Satisfied means within range, always, so the interaction that follows can rely on it: the slack
-  that stops a small step sending the actor on again is inside the range, where `Travel`'s is
-  outside its distance. Rejected: a `RouteTo` that follows an entity, which would put the range, the
-  pace and giving up in the body, out of the tree's sight. Reversing it means that, and `Approach`
-  waiting on it. (PAN134e)
+  moves, or in a crowd a few frames later, the actor going on as it was (D188); and a change of pace
+  sets the route's speed in place. The goal looks at most 0.2 s apart, and sooner as it nears, since
+  a route leads to the target and not to the edge of its range. Satisfied means within range,
+  always, so the interaction that follows can rely on it: the slack that stops a small step sending
+  the actor on again is inside the range, where `Travel`'s is outside its distance. Rejected: a
+  `RouteTo` that follows an entity, which would put the range, the pace and giving up in the body,
+  out of the tree's sight. Reversing it means that, and `Approach` waiting on it. (PAN134e)
+- **D188** NPCs' route searches take turns within a budget of time per frame (`ROUTE_BUDGET`), on
+  the main thread, the first to ask first; the player's is searched at once, outside it. By time,
+  not a count of searches, since one takes from microseconds to about a millisecond; per frame, not
+  per fixed tick, or a slow frame's extra ticks would each spend a budget and slow the next. An
+  actor asking again while it waits keeps its place, or one after a fast target might never be
+  reached. A waiting actor goes on as it was, rather than standing, which would hitch a run at every
+  new route (D187); it walks its old heading for as many frames as the queue is long. Given up: a
+  run that plans the same each time, since which frame a search falls in depends on the machine.
+  Reversing it means searches off the main thread (X229), over copies of the meshes, with answers
+  that arrive after the world has moved on. (PAN16h)

@@ -40,8 +40,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 - `find.py "<description>"`: the ledger entries and doc passages closest in meaning to a description
   in any words, through a local Ollama embedding model, for when the id, the file and the words are
   forgotten. Each machine pulls the model once (`ollama pull qwen3-embedding:0.6b`).
-- `chunk_deps.py OUT.html`: draws the roadmap's `*Needs:*` as a page of the dependency graph, its
-  longest chains and the chunks that can start now, for publishing as an artifact.
+- `chunk_deps.py docs/deps.html`: draws the roadmap's `*Needs:*` as a page of the dependency graph,
+  its longest chains and the chunks that can start now.
 - `outlines.py`: lists the meshes in `assets/` drawn without an outline, and whether faery outlined
   them (`--none` for those nothing outlines).
 - `blend_inventory.py`: what is wrong with `.blend` files' clips, materials and export settings

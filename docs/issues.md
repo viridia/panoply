@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I155.**
+**Next: I156.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -202,3 +202,9 @@ confirmed by running something or only by reading. Numbers are never reused.
   property editor is not affected for a `Vec3`, but is for a `Vec2` (`Portal`'s `size`). The
   inspector also makes a `ValueRange` only a `HardLimit`; as a `SoftLimit` too, it would show a
   slider and drag at a speed to suit the range. Read, not run.
+- **I155** A `Travel` to a fixture or its marks searches a route to each mark as the goal is
+  evaluated (`choose_stand` in `travel.rs`), outside the queue and its budget (D188), then asks for
+  the route it chose, which is searched again. So a village's workers all setting out as its mesh is
+  built, each retrying every 0.5 s until then, may search in one frame. Candidates: the goal asks
+  the queue to choose among its points, its stand being the end of the route that comes back; or
+  leave it, if a measurement shows no hitch. PAN215 changes the same function. Read, not run.

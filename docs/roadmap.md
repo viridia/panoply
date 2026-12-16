@@ -477,13 +477,6 @@ components and every layer restartable from saved state (R104).
   through each species' `clip_names` where a clip of theirs serves, and the rest listed for the
   author to make in Blender. Checked in `plans/actors.py`: an actor of each species reaching, as the
   player does at the chest.
-- **PAN16h Route queue.** A queue for NPCs' route requests, for PAN111's henchmen, the first NPCs
-  walking somewhere at once. Goals already ask as PAN17a's click does (PAN134a), and `plan_routes`
-  searches every request the tick it is made, on the main thread, under a millisecond across the
-  lair and village fixtures (`tests/route.rs`), an unreachable goal included. Queued, NPCs' requests
-  run each frame until a budget is spent, the player's click ahead of them; a search paused across
-  frames, which restarts when a precinct it touched gets a new mesh, only if one search alone
-  exceeds the budget; tasks off the main thread only if both fall short.
 - **PAN16k Portals in routes.** *Needs:* PAN4c. The portal area is set per query, open to the
   player's click-to-move routes and closed to NPCs' (R31), as faery's portal areas were.
 - **PAN214 Places around a target.** Each actor approaching a target claims a place of its own
@@ -923,14 +916,14 @@ to judge the decisions; whether players accept enemies waiting as a convention d
 presentation, and is judged here only roughly. Each part ends with the author playing the arena. The
 arena's plan is `plans/combat.py`, made by PAN111b.
 
-- **PAN111b Tempo.** *Needs:* PAN16h. Each player action hands tempo points to the enemies, who act
-  once they have banked enough ([combat.md](combat.md), Tempo). The plain actions are attack, guard
-  and step. Guard is the first interceptor, so this part chooses X149's mechanism. combat.md's open
-  questions on tempo are settings in the arena's asset, decided by playing: one pool for the enemies
-  or one each, a floor on an action's price, what the hero recovers by, and whether followers hand
-  over points. No turns are taken while a screen is open (D156). A blow that lands on the hero with
-  no target makes its attacker the target (`PlayerTarget`, [portraits.md](portraits.md), Targeting).
-  Proved in `plans/combat.py`: two henchmen act only after the hero does.
+- **PAN111b Tempo.** Each player action hands tempo points to the enemies, who act once they have
+  banked enough ([combat.md](combat.md), Tempo). The plain actions are attack, guard and step. Guard
+  is the first interceptor, so this part chooses X149's mechanism. combat.md's open questions on
+  tempo are settings in the arena's asset, decided by playing: one pool for the enemies or one each,
+  a floor on an action's price, what the hero recovers by, and whether followers hand over points.
+  No turns are taken while a screen is open (D156). A blow that lands on the hero with no target
+  makes its attacker the target (`PlayerTarget`, [portraits.md](portraits.md), Targeting). Proved in
+  `plans/combat.py`: two henchmen act only after the hero does.
 - **PAN111c The circle.** *Needs:* PAN111b. At most about two enemies engage one character; the rest
   hold back and idle, and the next steps in when an engaged one falls ([combat.md](combat.md), The
   circle). Where the waiting stand is R86's open question. Proved with four henchmen, two engaged at
@@ -1032,12 +1025,12 @@ gave it.
   faery's `start` (`los-data/meta/scenes.json`), converted: Ivy walks to the player and wakes them,
   then hands them to her conversation. faery's other scenes are not cutscenes: `start-dev` and
   `debug` are starting contents (PAN196), and `player-death` waits for death.
-- **PAN6 Up in Arms.** *Needs:* PAN16h, PAN79, PAN111, PAN120, PAN125b, PAN143, PAN198. The first
-  playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
-  [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
-  presence (D123), with both latches: an actor appears and disappears only out of view, whether its
-  presence changes or its precinct is evicted ([instances.md](instances.md), Actors far from home).
-  Revises R10, which latches only disappearing.
+- **PAN6 Up in Arms.** *Needs:* PAN79, PAN111, PAN120, PAN125b, PAN143, PAN198. The first playable:
+  the "Up in Arms" quest, end to end. Its steps and what each needs are in [goals.md](goals.md). Its
+  quest phases Sergeant Stone and the Crimson Watch, so it builds on presence (D123), with both
+  latches: an actor appears and disappears only out of view, whether its presence changes or its
+  precinct is evicted ([instances.md](instances.md), Actors far from home). Revises R10, which
+  latches only disappearing.
 
 ## Performance
 
