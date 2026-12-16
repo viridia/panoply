@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X226.**
+**Next: X229.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -566,11 +566,10 @@ dropped, not deferred. Numbers are never reused.
   trees used one for the fixture's position, which `LookAt { target: Scenery(fixture) }` reads
   directly. *Gate:* the first goal whose subtree reads a value only it computes, such as a pursued
   target's last seen position.
-- **X155** A minimum distance for a goal's `Destination` (R52): arrived only between it and the
-  distance, and a route that ends outside the minimum, which `RouteQuery` cannot yet ask. An archer
-  closes to shooting range without coming within reach of a blade; a follower keeps elbow room from
-  the player and the other followers, so as not to be underfoot, while staying in conversation
-  range. *Gate:* ranged combat's approach, or followers (R86).
+- **X155** The rest of `Approach`'s range (PAN134e): a least distance, arrived only between it and
+  the greatest, with a route that ends outside it, which `RouteQuery` cannot yet ask; and line of
+  sight (R89). An archer closes to shooting range without coming within reach of a blade. *Gate:*
+  ranged combat's approach, or `Accompany` (X226).
 - **X157** Ivy's full day and night: her day's work (`behaviors/tambry.saga`) by daylight, and by
   night asleep in `tambry.ivy.bed`, as faery's `ivy` was (`behaviors/tambry.tsx`), the switch a
   condition on the clock. *Gate:* PAN121, PAN134b and PAN143a.
@@ -887,3 +886,22 @@ dropped, not deferred. Numbers are never reused.
   ([bevy#27019](https://github.com/bevyengine/bevy/pull/27019) keeps extras on load; Blender exports
   an action's custom properties, not its pose markers). *Gate:* the first footstep recordings
   (I143).
+- **X226** `Accompany`, the goal of a follower with nothing else to do (R86): on hand, not
+  underfoot. It shares `Approach`'s range and PAN214's places but never finishes, in a low band that
+  any interaction pre-empts. The range is wide, about 2 to 5 m, and the follower moves only once its
+  leader is well outside it, so it does not answer every step; it yields when the leader walks at
+  it; and its place is apart from the leader's and the other followers', out of doorways and the
+  leader's line of fire. *Gate:* the first follower (X131).
+- **X227** A worker asks whoever is in its way to move. Where the player or a follower holds the
+  last of a fixture's marks (`MarksBlocked`, PAN215), it stops just short, faces them and complains,
+  a remark in its voice, rather than shoving at once. A follower steps aside (X226); the player has
+  a few seconds, after which the worker pushes past or goes to other work, as its temperament has
+  it. The first is Philo at his alchemy table in Tambry, a healer with no patience for oafish
+  adventurers: a short wait, a sharp line, and he pushes past. *Gate:* PAN215, and Philo's work
+  scripted (X228).
+- **X228** Philo's day in Tambry: at work at his alchemy table (`tambry.philo.table`), and each
+  morning a walk to the inn, where he sits at one of the tables for about a game hour, on any of
+  `tambry.inn.bench.1` to `.6` with a free seat. So `Park` skips a fixture whose seats are taken,
+  and a `Random` over the benches tries the next. The hour counts from when he sits, not from when
+  he sets out: at faery's clock, 100 times real time (R99), it is 36 s, which the walk could use up.
+  *Gate:* PAN121 and PAN143a.

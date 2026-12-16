@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN214.**
+**Next: PAN216.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -486,16 +486,22 @@ components and every layer restartable from saved state (R104).
   exceeds the budget; tasks off the main thread only if both fall short.
 - **PAN16k Portals in routes.** *Needs:* PAN4c. The portal area is set per query, open to the
   player's click-to-move routes and closed to NPCs' (R31), as faery's portal areas were.
-- **PAN16l Crowd and follower scenarios.** Crowd and follower behavior (R86, R87) staged in driver
-  plans, in the goal lab's arena with a doorway added: eight skeletons rushing the player, two
-  followers through a doorway. They judge whether the actors spread out, for room to fight and apart
-  from their leader (R86's open question), not only whether they get through.
+- **PAN214 Places around a target.** *Needs:* PAN134e. Each actor approaching a target claims a
+  place of its own within its range, scored by its distance from the places others have claimed, not
+  only from where they stand, so a band spreads out as it closes rather than once it has bunched up.
+  It answers R86's question of where each aims; a limit on who may claim the inner places (R88) is
+  PAN111's. Proved in the lab's arena: several henchmen approaching one target end apart from each
+  other.
+- **PAN16l Crowd and follower scenarios.** *Needs:* PAN214. Crowd and follower behavior (R86, R87)
+  staged in driver plans, in the goal lab's arena with a doorway added: eight skeletons rushing the
+  player, two followers through a doorway. They judge whether the actors spread out, for room to
+  fight and apart from their leader (R86's open question), not only whether they get through.
 
 ## Goals
 
 PAN134, Goals, in lettered parts: the goal trees of [behavior.md](behavior.md), a slice at a time,
 from poses to faery's first demo, a guardsman walking a patrol path (`Patrol.tsx` in
-`game/src/goals`). Travel, Pursue, Wander and Patrol are the goals that navigate, Travel the
+`game/src/goals`). Travel, Approach, Wander and Patrol are the goals that navigate, Travel the
 simplest. What comes after these (the goal inspector of R55, saves of goal state) waits in X17.
 
 The goal lab is the playground's flat ground several precincts out in +z, beyond the load radius of
@@ -506,10 +512,18 @@ the warehouse and village kit's exemplars, its fixtures labelled `lab.<stage>.â€
 colored by stage. Tambry stays the place to judge a routine's believability; the lab stages what
 real content cannot cheaply or repeatably: failures, contention, pre-emption, crowds.
 
-- **PAN134e Pursue.** A moving target (R52): replanning as it moves 1 m, pace by distance, and
-  getting as near as possible where it cannot be reached. PAN111's henchmen close on the hero with
-  it. Proved in the lab's arena, open ground with a few pillars, which PAN16l's crowd and follower
-  scenarios share.
+- **PAN134e Approach.** `Approach { target, range, urgency }` brings an actor near enough to a
+  moving target for what it means to do there: faery's pursue (R52), as a step before an interaction
+  in a `Contingent`, which returns to it when the target moves off.
+  - `range` is the interaction's: an ability's comes from its asset (R89), and talking or handing
+    something over has a default. Here it is a greatest distance alone (X155 has the least).
+  - `urgency` is the intent's, since one interaction can be sauntered or charged to: at leisure, a
+    walk all the way; promptly, the pace by distance (R52); or chasing, a run until in range.
+  - The route is replanned as the target moves 1 m, without a hitch in the actor's stride.
+  - It fails when the target cannot be reached, so that what chose the interaction can choose
+    another, as the bow for the blade. Until PAN138a's `Choose`, a tree needs a fallback of its own,
+    or its actor stands idle.
+  - Proved in the lab's arena, open ground with a few pillars, which PAN16l's scenarios share.
 - **PAN134s Missing markers skip.** A goal whose marker (a path, an area, a fixture) is not in its
   actor's precinct is `Skipped`, not `Waiting`, still asking for its retry wake, so the trees below
   it run, and the tree wins again once the marker turns up. As it is, a waiting tree wins the
@@ -538,6 +552,19 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   - Proved on the lab's path actor: its head follows the player walking slowly round it, the body
     turning only past the threshold; checked by eye in a plan screenshot, the head's angle against
     the player's by the plan.
+- **PAN215 Occupied marks.** A `Travel` to a fixture's marks passes over one that another actor
+  stands on, whether working there or only idling, and takes the next nearest by route. Claiming a
+  station (PAN138a) does not cover a bystander, who claims nothing. `choose_stand` already routes to
+  each mark and keeps the shortest, so this filters its marks by the standing actors and leaves the
+  navigation mesh alone (D145).
+  - With every mark occupied, one held by an actor who can be pushed is still gone to, the push
+    parting them (D102); with all held by immovable ones (D153), the goal is `Skipped`, asking for a
+    retry wake.
+  - While every mark is occupied, the actor carries `MarksBlocked { by }`, naming who is in the way,
+    which formulas read, so a voice tree can complain of it (X227).
+  - The choice is made once, so a mark taken while the actor walks is looked for again on the way.
+  - Proved on a lab stage: a bystander on the nearer of a table's two marks, the worker uses the
+    other.
 - **PAN138a Choose.** PAN171's mechanism, proved without combat: `Choose`, a composite picking one
   child by its `utility`, a node field and a reactive formula as `when` is, at random among the
   children within a margin of the best, the roll native and seeded; the chosen child is state on the
@@ -611,7 +638,7 @@ clips the author makes; the behaviors after the first chunk are X158's.
   body feature.
   - Explore: a Wander of `tambry.spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new
     clips in `canine.glb`.
-  - Greet: within about 8 m of the player he runs up (Pursue), wags and circles once, then a
+  - Greet: within about 8 m of the player he runs up (Approach), wags and circles once, then a
     cooldown of a few minutes before he greets again.
   - Nap: now and then he lies down where he is, the Sleep clip, for a Wait.
   - The wag is procedural, an oscillation of the tail bones over whatever clip plays, so it needs no
@@ -958,6 +985,10 @@ arena's plan is `plans/combat.py`, made by PAN111b.
   wind up.
   - The score is a memo, so it wakes goals only when it changes (R49), and a rival tactic takes over
     only when it leads by a margin, so close scores do not flap.
+  - What a tactic costs to get into range for is part of its score, so the best one can change on
+    the way: the bow at 10 m, the knife at 2 m. Distance changes every frame, so formulas read it in
+    coarse bands with hysteresis, and a new tactic's route takes over from the old one's without
+    stopping the actor.
   - Henchmen differ: the choice is weighted at random among the options near the best, the roll made
     natively as the actor chooses, from the seeded generator, since a reactive formula may not roll
     ([saga.md](saga.md), Formulas and effects). Temperament (prefers the bow, reckless) is config
