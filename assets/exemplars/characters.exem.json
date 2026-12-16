@@ -67,7 +67,13 @@
       "Armature": {},
       "Skin": "characters/dabori.glb#Dabori",
       "PortraitFraming": {
-        "distance": 3
+        "aim": [0.07, -0.2, 0],
+        "distance": 3,
+        "rise": 0.16
+      },
+      "CollisionSize": {
+        "height": 1.4696485,
+        "radius": 0.5
       }
     },
     "extends": "#Proto.NPC"
@@ -82,6 +88,10 @@
       "PortraitFraming": {
         "aim": [0, -0.06, 0],
         "distance": 2.4
+      },
+      "CollisionSize": {
+        "height": 1.5741016,
+        "radius": 0.5
       }
     },
     "extends": "#Proto.NPC"
@@ -229,13 +239,9 @@
     "kind": "Actor",
     "abstract": true,
     "aspects": {
-      "Armature": {},
-      "Skin": "characters/dabori.glb#DaboriApron",
-      "PortraitFraming": {
-        "distance": 3
-      }
+      "Skin": "characters/dabori.glb#DaboriApron"
     },
-    "extends": "#Proto.NPC"
+    "extends": "#Proto.Dabori"
   },
   "Proto.DaboriFemaleArmored": {
     "kind": "Actor",
@@ -833,7 +839,7 @@
       "Skin": "characters/canine.glb#Canine",
       "Colors": {},
       "PortraitFraming": {
-        "aim": [0.15, 0.04, 0],
+        "aim": [-0.15, 0.04, 0],
         "distance": 3,
         "rise": 1.65,
         "turn": 28.805077
@@ -864,7 +870,7 @@
       "Skin": "characters/wasp.glb#Wasp",
       "Colors": {},
       "PortraitFraming": {
-        "aim": [0.05, -0.06, 0],
+        "aim": [-0.05, -0.06, 0],
         "rise": 1.88,
         "turn": 29.943632
       }
@@ -885,7 +891,11 @@
         "aim": [0, -0.16, 0],
         "distance": 3.5
       },
-      "scripts::combatant::Combatant": {}
+      "scripts::combatant::Combatant": {},
+      "CollisionSize": {
+        "height": 1.6482031,
+        "radius": 0.5
+      }
     },
     "extends": "#Proto.Monster"
   },

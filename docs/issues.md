@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I152.**
+**Next: I153.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -183,3 +183,10 @@ confirmed by running something or only by reading. Numbers are never reused.
   Switching scenery tools respawns the list too, so likely loses it the same way. Candidate: keep
   each list's filter text in a resource, as `choices` keeps each tool's selection, and spawn the box
   with it. Seen by the author; the cause read, not run.
+- **I152** A click on a human's head misses: the capsule, which picking shares with movement (D95),
+  is 1.4 m tall so that actors fit under low doorways. This is the fiddliness D95 waited for.
+  Candidate: build the collider in the `ACTOR` group (`place_actor_colliders`) taller than the
+  capsule, to the top of the head. Movement would not change, since it sweeps its own shape and its
+  casts leave `ACTOR` out; the probe and selection mode, which meet that collider, would see the
+  taller one. faery's picking capsule was 0.15 m larger in radius, so also that much taller. Seen by
+  the author; the cause read, not run.

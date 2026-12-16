@@ -105,7 +105,8 @@ pub struct PortraitStyle {
     /// degrees.
     #[reflect(@Unit("°"))]
     pub turn: f32,
-    /// What the camera looks at, from the head bone, in the actor's space and meters.
+    /// What the camera looks at, from the head bone, in the actor's space and meters, for a portrait
+    /// on the left; the right's is mirrored across the actor's x.
     #[reflect(@Step(0.01))]
     pub aim: Vec3,
     pub key: PortraitLight,
@@ -218,7 +219,7 @@ impl Default for PortraitStyle {
             rise: 0.2,
             turn: 60.0,
             // The head bone is at the base of the skull.
-            aim: Vec3::new(0.0, -0.00489, 0.0),
+            aim: Vec3::new(0.04, -0.00489, 0.0),
             key: PortraitLight {
                 color: Srgba::hex("fff0d8").unwrap().into(),
                 illuminance: 1400.0,
@@ -333,13 +334,13 @@ impl Framing {
     /// The camera's place, for a copy at `origin` whose head bone is at `head`. A camera to the
     /// actor's right (-x, as it faces +z) sees it turned to the screen's right.
     fn camera_transform(&self, origin: Vec3, head: Vec3, side: PortraitSide) -> Transform {
-        let turn = match side {
-            PortraitSide::Left => -self.turn,
-            PortraitSide::Right => self.turn,
-        }
-        .to_radians();
-        let target = head + self.aim;
-        let eye = target + Quat::from_rotation_y(turn) * Vec3::new(0.0, self.rise, self.distance);
+        let (turn, aim) = match side {
+            PortraitSide::Left => (-self.turn, self.aim),
+            PortraitSide::Right => (self.turn, self.aim * Vec3::new(-1.0, 1.0, 1.0)),
+        };
+        let target = head + aim;
+        let eye = target
+            + Quat::from_rotation_y(turn.to_radians()) * Vec3::new(0.0, self.rise, self.distance);
         Transform::from_translation(origin + eye).looking_at(origin + target, Vec3::Y)
     }
 }
