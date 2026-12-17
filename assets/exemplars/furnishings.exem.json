@@ -1641,7 +1641,7 @@
       },
       "MarkerArea": {
         "shape": "circle",
-        "radius": 2
+        "radius": 12
       },
       "WaterCurrent": {},
       "SceneryColliders": [
