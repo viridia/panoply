@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I159.**
+**Next: I160.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -222,3 +222,13 @@ confirmed by running something or only by reading. Numbers are never reused.
   Alt or Command held (`PlaceTerrainFxTool.ts`, `beginStroke`), to carry on a road without knowing
   its name. Panoply's tool (PAN98) does not, nor do its floor and wall tools, which could share the
   key. Read, not run.
+- **I159** Narrow rivers and small lakes have the ocean's large waves and sea foam: `water.wesl`
+  moves every water vertex by the same four waves, up to 0.2 m together, and draws foam along every
+  shore. Candidate: both fade with distance from the nearest parcel of contour 0, the open water
+  faery's `OceanSounds` went by: full within a parcel of it, so on the sea's shores, and calm two
+  parcels away. Small lakes are shorelines back to back, with no contour 0, so they come out calm; a
+  large lake counts as a small sea, as the author wants. The strength goes in the water mesh per
+  vertex, as the current does, and going by distance leaves no seam between parcels. It depends on
+  parcels two away, where a parcel now knows only its neighbors (`Parcel::contours`). Rivers beside
+  land not yet filled in, which is contour 0 too, stay rough until it is filled. PAN212 changes the
+  foam too. Raised by the author; the cause read, not run.
