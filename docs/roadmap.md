@@ -670,7 +670,18 @@ D111.
   lens at a fixed distance: scaling by pixels per meter at the model's origin, which takes in the
   lens and the viewport, rather than by depth alone, would cover them too, and they could drop their
   own width; scaling by depth thins them, and their width is retuned once.
-
+- **PAN163a Portrait look.** Spans several sessions, each landing its values in its own commit and
+  weighing each change against the choices already made. The author tunes `PortraitStyle` (lights,
+  ambient, band, rim, hair shine, grading) in the inspector, on play's portraits and the Show
+  menu's, using the portrait trial (`portrait_trial.rs`) only to compare four actors side by side;
+  the values chosen become its defaults, and the halo's palette may give `shade` and `rim`. The look
+  is weighed between four poles: Mucha's posters, cel animation, early Pixar's CGI, and today's
+  hybrids of the last two, smooth shading with line art. Mucha's suits humans, his subject, but
+  leaves fur and chitin a flat shape of one color in outline, and the back light stands out on dark
+  characters; the dark kreekin's washed-out values were mostly mended by PAN163c's lights. Easier
+  once the inspector leaves the portrait in view (I140) and number inputs drag. At the end, on
+  Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`, `every_frame` and
+  `shared`, whose means join the portrait cost note in [notes.md](notes.md). Then the trial goes.
 - **PAN121 Game clock and day/night.** A game clock and the hour scripts read, a `GameHour` resource
   changing once per game hour, with saga.md's hour predicate (`isHourBetween(a, b)`, Memos) as a
   native memo over it, coupled with the day/night lighting X12 describes: the sun moving with the
@@ -817,26 +828,80 @@ their design.
   `StartingContents` (D121), as `Container` does, so every body has contents, filled from its
   `StartingContents`, which hold only what is worth collecting, apart from what it wielded (D152). A
   body has no lid, so nothing reads its `showing`.
+- **PAN182 Equipment.** What the player and followers have equipped from their inventories, shown on
+  their slots' bones (R14) in place of the `WieldedItems` aspect, which other NPCs keep (D152),
+  equipped from the character menu's inventory by Equip and Unequip. Equipping marks an entry
+  `Equipped(slot)` (D175), and respects the slot an item `excludes`, as a bow takes both hands.
+  Likely split in lettered parts, such as the player's equipment, then a follower's.
 
-## A Free Lunch
+## Quests
 
-PAN120, the first quest, in lettered parts: "A Free Lunch", whose steps are in [goals.md](goals.md).
-It needs no combat, so the quest path (dialogue, quest stages, inventory) is proved before "Up in
-Arms". faery's `Guardsman.Remarks`, `Guardsman.Dialogue` and `Guardsman.Lunch`
-(`los-data/meta/regional/tambry.json`) and its `Freelunch` quest (`regional/playground.json`) are
-converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
+PAN120, Quests, in lettered parts: what quests are built from, proved by the first, "A Free Lunch",
+whose steps are in [goals.md](goals.md). It needs no combat, so the quest path (dialogue, quest
+stages, inventory) is proved before "Up in Arms". The parts that grew from it but belong to no quest
+are the Dialogue thread's.
 
-- **PAN120b Quest and inventory.** The `Quest` catalog kind and quest state: stages whose conditions
-  are reactive formulas (`has_item(player, GuardLunch)`), set from dialogue by `gostage`, and a
-  stage's entry taking the lunch from the player. `has_item` and host commands to give and remove
-  items, wrapping `add_items` and `remove_items`; `add_items` needs its definition resolved, so a
-  gift of an item still loading waits for it. The lunch in a stone sarcophagus near the guardsman,
-  its `StartingContents`. The character menu's Quests mode, listing the player's quests and their
-  stages. `Guardsman.Lunch` is the guardsman's second set, so `Dialogues` gains `inherit` and the
-  walk up the exemplar chain ([Exemplars.md](Exemplars.md), Dialogue and remarks); its "Goodbye."
-  takes `id: @exit`. Settled in the chunk: whether a quest is JSON with embedded formulas, as
-  faery's were and as json-schema completion serves, or a SAGA module; whether taking the lunch uses
-  PAN106a's container screen or a plain Take; and X123, whose gate this quest meets.
+- **PAN120b Quest language.** A quest as a SAGA module, after [saga.md](saga.md)'s sketch: the
+  `quest` declaration, its title, an optional description and its stages, each with an optional
+  hint, the effect run on entering it, and the stages it leads to, each with its condition; final
+  stages marked as completing or failing. A stage with no hint shows the quest's description, and
+  having neither is an error. Its state is its stage's index ([instances.md](instances.md), Quest
+  state).
+  - A condition is any reactive formula, so an item held, a place reached or an enemy dead needs a
+    host function, never a kind of transition. `set_stage`, a host command, moves a quest from any
+    effect, a conversation's or a note's `read`.
+  - Not yet: roles (X123), map markers (PAN120r), subquests, restarting.
+  - Proved by `cargo test`: a quest advances by a formula and by `set_stage`, runs each entry effect
+    once, and completes.
+- **PAN120k Items in scripts.** `has_item`, a reactive host function, and host commands to give and
+  take items, wrapping `add_items` and `remove_items`. `add_items` needs its definition resolved, so
+  a gift of an item still loading waits for it. Proved by `cargo test`, each called from a dialogue
+  option.
+- **PAN120l Quests in dialogue.** *Needs:* PAN120b. A dialogue set reads and sets a quest's stage
+  (`when: FreeLunch.stage == Accepted`, `effect: set_stage(FreeLunch, Accepted)`), a misspelt stage
+  an error as the set loads. Settled in the chunk: how a set names a quest, by import or as a
+  global, and X123, how a quest's lines reach their actor: from the quest, as a role, or by the
+  actor's own `Dialogues`, which then gains `inherit` and the walk up the exemplar chain
+  ([Exemplars.md](Exemplars.md), Dialogue and remarks). Proved by `cargo test`.
+- **PAN120m A Free Lunch.** *Needs:* PAN120k, PAN120l. The quest itself, converted from faery's
+  `Guardsman.Lunch` (`los-data/meta/regional/tambry.json`) and `Freelunch`
+  (`regional/playground.json`): accepted in conversation, advanced by the lunch in the player's
+  inventory, completed by handing it over, which takes it. The lunch is in a stone sarcophagus near
+  the guardsman, its `StartingContents`, taken on the container screen; the quest's "Goodbye." takes
+  `id: @exit`. Proved in `plans/actors.py`, from the offer to the end.
+- **PAN120n Quests in the character menu.** *Needs:* PAN120m. A Quests tab with a key of its own:
+  the active quests by title, the chosen one's current hint, or else its description, and the
+  finished ones after them, completed or failed. faery's `QuestPanel.tsx` filtered by status
+  instead.
+- **PAN120o Notices.** *Needs:* PAN120n. A quiet line telling the player a quest was accepted,
+  advanced, completed or failed: an icon, the quest's title and a soft sound, in a place of its own
+  away from the bottom stack, with no panel and nothing to dismiss, fading after a few seconds.
+  - Notices queue, and wait while a conversation or a screen is open, so none competes with a line
+    being read.
+  - While one shows, the Quests key opens the menu on its quest. The quest is marked new there until
+    seen, so a missed notice costs nothing.
+  - Accepting shows the title, finishing the title and how it ended; a new stage shows only that the
+    quest changed, its hint left to the menu.
+  - Where it sits and how loud it is are judged by the author, in play.
+- **PAN120p Rewards.** *Needs:* PAN120k, PAN120o. What a quest or a conversation gives the player is
+  shown as a notice, the item's icon, name and count; so is a quest item handed over. Money is an
+  item ([items.md](items.md), Categories), so it needs nothing more. A skill learned is a notice of
+  the same kind, added with the first skill a quest teaches (X231). `reward`, shared by every quest
+  in `quests/common.saga`, gives by tier. "A Free Lunch" gains a small reward to prove it.
+- **PAN120q Reaching a place.** *Needs:* PAN120b. A quest names a fixture by its label, as a
+  `setting`, and a stage advances as the player nears it (`arrived`, over `proximity`), false while
+  its precinct is not loaded. The player may already be there as the stage begins, which counts.
+  Proved by `cargo test`; its first customer is "Up in Arms" (PAN6).
+- **PAN120r Map hints.** *Needs:* PAN165, PAN120q. A stage's `marker`, the setting or actor it
+  points to, shown on the map for each active quest. The place must be known while its precinct is
+  not loaded, so the instance index carries it. Settled in the chunk: whether a stage may mark an
+  area rather than a point, where finding the place is the play.
+
+## Dialogue
+
+What dialogue still lacks, needed by no quest yet. The ids are PAN120's, from when these were parts
+of the first quest.
+
 - **PAN120h Variants.** [dialogue.md](dialogue.md)'s Variants: control lines and their checks (a
   group left open, a reply that could speak no line), and the guardsman greeting the player by
   gender, a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale` read as
@@ -851,23 +916,6 @@ converted; Panoply has the `Guardsman` exemplar and `GuardLunch`.
   `Exchange` goal, the speech floor held by an exchange for its cast rather than by one actor, the
   cast's Voice lanes taken and their bodies left alone, earshot, and the early end. Proved on two
   guards at Tambry's gate; the party's scheduler is X193.
-- **PAN163a Portrait look.** Spans several sessions, each landing its values in its own commit and
-  weighing each change against the choices already made. The author tunes `PortraitStyle` (lights,
-  ambient, band, rim, hair shine, grading) in the inspector, on play's portraits and the Show
-  menu's, using the portrait trial (`portrait_trial.rs`) only to compare four actors side by side;
-  the values chosen become its defaults, and the halo's palette may give `shade` and `rim`. The look
-  is weighed between four poles: Mucha's posters, cel animation, early Pixar's CGI, and today's
-  hybrids of the last two, smooth shading with line art. Mucha's suits humans, his subject, but
-  leaves fur and chitin a flat shape of one color in outline, and the back light stands out on dark
-  characters; the dark kreekin's washed-out values were mostly mended by PAN163c's lights. Easier
-  once the inspector leaves the portrait in view (I140) and number inputs drag. At the end, on
-  Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`, `every_frame` and
-  `shared`, whose means join the portrait cost note in [notes.md](notes.md). Then the trial goes.
-- **PAN182 Equipment.** What the player and followers have equipped from their inventories, shown on
-  their slots' bones (R14) in place of the `WieldedItems` aspect, which other NPCs keep (D152),
-  equipped from the character menu's inventory by Equip and Unequip. Equipping marks an entry
-  `Equipped(slot)` (D175), and respects the slot an item `excludes`, as a bow takes both hands.
-  Likely split in lettered parts, such as the player's equipment, then a follower's.
 
 ## Combat
 
@@ -990,12 +1038,12 @@ gave it.
   faery's `start` (`los-data/meta/scenes.json`), converted: Ivy walks to the player and wakes them,
   then hands them to her conversation. faery's other scenes are not cutscenes: `start-dev` and
   `debug` are starting contents (PAN196), and `player-death` waits for death.
-- **PAN6 Up in Arms.** *Needs:* PAN79, PAN111, PAN120, PAN125b, PAN143, PAN198. The first playable:
-  the "Up in Arms" quest, end to end. Its steps and what each needs are in [goals.md](goals.md). Its
-  quest phases Sergeant Stone and the Crimson Watch, so it builds on presence (D123), with both
-  latches: an actor appears and disappears only out of view, whether its presence changes or its
-  precinct is evicted ([instances.md](instances.md), Actors far from home). Revises R10, which
-  latches only disappearing.
+- **PAN6 Up in Arms.** *Needs:* PAN79, PAN111, PAN120p, PAN120q, PAN125b, PAN143, PAN198. The first
+  playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
+  [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
+  presence (D123), with both latches: an actor appears and disappears only out of view, whether its
+  presence changes or its precinct is evicted ([instances.md](instances.md), Actors far from home).
+  Revises R10, which latches only disappearing.
 
 ## Performance
 

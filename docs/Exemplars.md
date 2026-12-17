@@ -230,7 +230,7 @@ Whatever the mechanism, these hold:
 
 Dialogue composes apart from goals: a goal puts an actor into conversation, and what it can say
 comes from one native aspect, `Dialogues { inherit, sets }`, a list of dialogue set assets. Until
-PAN120b it is `Dialogues { sets }`, without the chain walk below: the nearest `Dialogues` is used.
+PAN120l it is `Dialogues { sets }`, without the chain walk below: the nearest `Dialogues` is used.
 Resolving it walks from the instance up the chain to the first `Dialogues` whose `inherit` is false,
 and takes the sets farthest first, the order behavior.md's union needs. `inherit` is true by
 default, so a guard given a quest's lines lists only the quest's set; `inherit: false` starts over,

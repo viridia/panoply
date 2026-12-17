@@ -93,7 +93,7 @@ A fetch quest in the playground's lair, built before "Up in Arms" because it nee
 1. A guardsman walks a patrol path, and makes a remark as he passes the player: patrol paths, goals,
    remarks.
 2. Talking to him stops him and starts a conversation: an interaction on an actor, dialogue.
-3. He answers questions: dialogue, and topics learned from his remarks.
+3. He answers questions: dialogue. Topics learned from his remarks come later (PAN120j).
 4. A second, quest-specific set of lines replaces his goodbye: asked to leave, he says "Actually,
    before you go...", and asks the player to fetch the lunch he left in the other room: dialogue
    sets combined, quest stages.

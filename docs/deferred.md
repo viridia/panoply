@@ -108,7 +108,7 @@ dropped, not deferred. Numbers are never reused.
 - **X46** The player's start: a new game offers four avatars (a limited customization), then an
   opening cut scene places the chosen one at the start and fills their inventory, as faery's story
   and debug scenes did. Until then `spawn_player` drops a fixed avatar into the playground carrying
-  `PLAYER_CARRIES`. Not a precinct actor (D47). *Gate:* PAN199 has landed, and PAN120b's commands
+  `PLAYER_CARRIES`. Not a precinct actor (D47). *Gate:* PAN199 has landed, and PAN120k's commands
   that give items.
 - **X48** One property editor for Panoply and arbor_day, in a crate both use. PAN28 forks
   arbor_day's instead, so each grows without satisfying the other. *Gate:* both have settled, or the
@@ -399,9 +399,9 @@ dropped, not deferred. Numbers are never reused.
   keys, no way needs global actors or names a precinct. Or split by kind
   ([Exemplars.md](Exemplars.md), Quest-side composition, Worked example: three quests, Leaning).
   Settled by reading one quest written each of the three ways, as example code side by side. *Gate:*
-  the first quest that gives an actor goals or lines, or changes scenery: PAN120b, whose quest gives
-  the guardsman lines. For presence the author leans quest-side: the quest supplies the bound
-  actor's `Presence` (D123).
+  the first quest that gives an actor goals or lines, or changes scenery: PAN120l, for the lines "A
+  Free Lunch" gives the guardsman. For presence the author leans quest-side: the quest supplies the
+  bound actor's `Presence` (D123).
 - **X124** Area costs by haste, faery's `hurry`: an actor rushing an enemy cuts across a lawn rather
   than keeping to the footpaths, but not through a bog. Whether some enemies are stupid enough to be
   lured across one is a tactic to weigh. Costs are per query (`NavCosts`), so it is a table the
@@ -842,7 +842,7 @@ dropped, not deferred. Numbers are never reused.
   mechanism serves more than one story. The first is the academy's library: leaving past her desk
   while one of its shelves is short of its authored contents, the librarian remarks "Please return
   those books when you are finished with them", a check on the shelf, not a crime; in conversation
-  she takes the books back and returns them to the shelf, through PAN120b's commands to give and
+  she takes the books back and returns them to the shelf, through PAN120k's commands to give and
   take items. Pressure without prohibition, so the shelf stays takeable. The same giving makes a
   quest: the keeper also takes items the player found elsewhere, and a stage's condition, a reactive
   formula as PAN120b's are, is true once the container holds enough that are not among its authored
@@ -930,7 +930,7 @@ dropped, not deferred. Numbers are never reused.
   lost or strayed can challenge her again, through dialogue. Needs PAN111d, PAN111e, the first
   status with the bar of icons that shows the player's statuses, and clips: a leg sweep, a fall into
   a sprawl, getting up. Open: how pride's gauge looks, so that it is not taken for health. *Gate:*
-  PAN120b and PAN170a have both landed.
+  PAN120m and PAN170a have both landed.
 - **X232** Walkable corner ramps. Navigation takes the top of a walkable collider that blocks the
   ground from its largest upward face (`top_face` in `clipping.rs`), and a corner ramp has two, so
   the ground at the foot of the other would be blocked. It needs a mark under both planes. *Gate:*

@@ -373,7 +373,7 @@ which a headless balance simulator needs ([combat.md](combat.md)).
 
 ## Sketch: a quest as a module
 
-PAN120b decides whether a quest is JSON with embedded formulas, as faery's were, or a SAGA module.
+PAN120b builds quests as SAGA modules, rather than JSON with embedded formulas, as faery's were.
 This is faery's "Up in Arms" (`los-data/meta/regional/heroncreek.json`) written as a module, its
 state the stage index of [instances.md](instances.md) (Quest state), its roles those of
 [Exemplars.md](Exemplars.md) (Quest-side composition).
@@ -489,6 +489,9 @@ Against:
 - **The middle way:** a JSON quest whose formulas can import keeps editor authoring and gains the
   helpers, and leaves the roles in SAGA and the stages in JSON. It needs X139's accessor index
   extended to functions.
+- **Markdown,** as dialogue is written ([dialogue.md](dialogue.md)): it suits dialogue because a set
+  is mostly prose. A quest is mostly structure (conditions, effects, settings, roles) around a line
+  or two of hint per stage, so nearly all of it would be special syntax.
 
 ## Editor support
 
