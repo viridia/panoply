@@ -165,6 +165,7 @@ impl Plugin for SceneryPanelPlugin {
             BevyImmediateAttachPlugin::<CapsUiFeathers, SceneryExemplars>::new(),
             BevyImmediateAttachPlugin::<CapsUiFeathers, FloorToolbar>::new(),
             BevyImmediateAttachPlugin::<CapsUiFeathers, WallToolbar>::new(),
+            BevyImmediateAttachPlugin::<CapsUiFeathers, RectToolbar>::new(),
         ))
         .add_systems(Update, (show_cut, enable_new_exemplar));
     }
@@ -379,7 +380,8 @@ impl ImmediateAttach<CapsUiFeathers> for SceneryExemplars {
     type Params = SceneryExemplarsParams<'static, 'static>;
 
     /// The chosen tool's panel, keyed by the tool, so choosing another replaces it; none for a tool
-    /// that has no list. In selection mode, the instance list, named by its precinct's place.
+    /// that has no list, but the rect tool, whose panel is its options. In selection mode, the
+    /// instance list, named by its precinct's place.
     fn construct(ui: &mut Imm<CapsUiFeathers>, params: &mut SceneryExemplarsParams) {
         let tool = params.settings.scenery_tool;
         if tool == SceneryTool::SelectInstance {
@@ -406,6 +408,11 @@ impl ImmediateAttach<CapsUiFeathers> for SceneryExemplars {
                 .on_spawn_insert(|| Name::new("InstancePrecinct"))
                 .on_hash_change_text_fn(&place, || place.clone());
             ui.ch_id(tool).on_spawn_apply_scene(instance_chooser);
+            return;
+        }
+        if tool == SceneryTool::RectSelect {
+            ui.ch_id(tool)
+                .on_spawn_apply_scene(|| bsn! { @options_row() RectToolbar });
             return;
         }
         if !has_list(tool) {
@@ -533,15 +540,7 @@ impl ImmediateAttach<CapsUiFeathers> for WallToolbar {
         let mut settings = *params.settings;
         let changed = *params.shown != Some(settings);
         *params.shown = Some(settings);
-        ui.ch_id("snap").on_spawn_insert(segmented).add(|ui| {
-            for (index, &(name, image, snap)) in SNAPS.iter().enumerate() {
-                let corners = segment_corners(index, SNAPS.len());
-                let selected = settings.snap == snap;
-                if option_button(ui, name, image, corners, selected, changed, false) {
-                    settings.snap = snap;
-                }
-            }
-        });
+        snap_buttons(ui, &mut settings.snap, changed);
         let replace = settings.replace;
         if option_button(
             ui,
@@ -583,6 +582,36 @@ impl ImmediateAttach<CapsUiFeathers> for WallToolbar {
             params.commands.queue(SaveSettingsDeferred(SAVE_DELAY));
         }
     }
+}
+
+/// The rect tool's options: the wall tool's snap.
+#[derive(Component, Default, Clone)]
+struct RectToolbar;
+
+impl ImmediateAttach<CapsUiFeathers> for RectToolbar {
+    type Params = WallToolbarParams<'static, 'static>;
+
+    fn construct(ui: &mut Imm<CapsUiFeathers>, params: &mut WallToolbarParams) {
+        let mut settings = *params.settings;
+        let changed = *params.shown != Some(settings);
+        *params.shown = Some(settings);
+        snap_buttons(ui, &mut settings.snap, changed);
+        if params.settings.set_if_neq(settings) {
+            params.commands.queue(SaveSettingsDeferred(SAVE_DELAY));
+        }
+    }
+}
+
+/// A button per snap, segmented, the chosen one highlighted, updated when `changed`.
+fn snap_buttons(ui: &mut Imm<CapsUiFeathers>, chosen: &mut WallSnap, changed: bool) {
+    ui.ch_id("snap").on_spawn_insert(segmented).add(|ui| {
+        for (index, &(name, image, snap)) in SNAPS.iter().enumerate() {
+            let corners = segment_corners(index, SNAPS.len());
+            if option_button(ui, name, image, corners, *chosen == snap, changed, false) {
+                *chosen = snap;
+            }
+        }
+    });
 }
 
 /// A row of buttons joined by 1-pixel seams.

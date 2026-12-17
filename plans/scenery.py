@@ -10,6 +10,8 @@
   returning to a tool keeps its choice.
 - Floors: a drag places one, undoably, and Escape cancels an outline begun by a click. Checked by
   eye in `floor_drag.png`: the outline covers whole tiles; and in `floor_placed.png`: the floor.
+- Rects: a drag selects a rect of whole cells, and Escape cancels a drag, keeping the rect selected.
+  Checked by eye in `rect_selected.png`: the rect's outline on the tile grid's lines.
 - Walls: a click places a wall and a drag a row, undoably, rebuilding the navigation mesh; the
   wall a release would replace is hidden; `(erase)` erases one; Escape cancels a drag. Save writes
   the precinct (restored afterwards) and a new one (deleted afterwards), whose ground is navigated
@@ -119,6 +121,8 @@ def run(driver):
     palette(driver)
     driver.caption("floors")
     floor_tool(driver)
+    driver.caption("rects")
+    rect_tool(driver)
     driver.caption("walls")
     wall_tool(driver)
     driver.caption("fixtures")
@@ -254,6 +258,43 @@ def floor_tool(driver):
     driver.frames(2)
     # With no outline to drop, Escape would quit the game, and the click after it fail.
     driver.key("Escape")
+    driver.click("PlaceWall")
+    wait_mode(driver, scenery_tool, "PlaceWall")
+
+
+def rect_tool(driver):
+    """The rect tool, over the playground at `SPOT`: a drag selects a rect of whole cells, its size
+    in the readout; Escape cancels a drag, without quitting, and the rect stays selected. Ends on
+    the wall tool."""
+    driver.click("RectSelect")
+    wait_mode(driver, scenery_tool, "RectSelect")
+    expect_highlight(driver, "SnapNormal", SNAP_BUTTONS)
+    window, scale, middle, _ = view_points(driver)
+
+    def press_and_drag(to):
+        move_pointer(driver, window, scale, middle)
+        button(driver, window, "Pressed")
+        move_pointer(driver, window, scale, to)
+        driver.frames(2)
+
+    press_and_drag((middle[0] + 150, middle[1] + 100))
+    readout = driver.get("ToolReadout", TEXT)
+    button(driver, window, "Released")
+    driver.frames(2)
+    selected = driver.get_resource(SCENERY_SELECTION)
+    rect = selected["rect"]
+    assert rect and selected["precinct"] is not None, f"the drag selected {selected}"
+    size = [high - low for low, high in zip(rect["min"], rect["max"])]
+    assert min(size) >= 2 and all(n % 1 == 0 for n in rect["min"] + size), f"selected {rect}"
+    assert readout.endswith(f"  {size[0]:g} × {size[1]:g} m"), f"{rect}, the readout {readout!r}"
+    driver.screenshot("rect_selected")
+
+    press_and_drag((middle[0] - 150, middle[1]))
+    driver.key("Escape")
+    button(driver, window, "Released")
+    driver.frames(2)
+    kept = driver.get_resource(SCENERY_SELECTION)["rect"]
+    assert kept == rect, f"a cancelled drag selected {kept}"
     driver.click("PlaceWall")
     wait_mode(driver, scenery_tool, "PlaceWall")
 

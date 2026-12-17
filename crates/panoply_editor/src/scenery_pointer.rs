@@ -1,11 +1,20 @@
 //! Scenery mode's current tier, the floor level its tools work on, and where the pointer meets the
 //! tier's level plane, as faery's tools picked: never the ground, so a wall drawn on an upper floor
 //! lands where the pointer is over that floor. Scenery mode's keys are here too.
+//!
+//! A tool takes presses on that plane through picking (D94): the plane is an entity of the tool's,
+//! a [`TierPlane`], which a backend reports wherever the pointer's ray meets it, and whose
+//! observers note presses and releases.
 
 use std::ops::RangeInclusive;
 
 use bevy::{
-    picking::{backend::ray::RayMap, pointer::PointerId},
+    picking::{
+        backend::{ray::RayMap, HitData, PointerHits},
+        events::{PointerDragEnd, PointerPress, PointerRelease},
+        pointer::{PointerButton, PointerId},
+        PickingSystems,
+    },
     prelude::*,
 };
 use bevy_action_map::prelude::*;
@@ -17,6 +26,7 @@ use panoply_scenery::{
 };
 
 use crate::{
+    instance_gizmo::GIZMO_ORDER,
     mode_selector::{EditorMode, SceneryTool},
     terrain_cursor::level_point,
     wall_tool::WallTarget,
@@ -80,6 +90,83 @@ pub(crate) fn precinct_at(
     Some((cache.peek(&key)?, coords))
 }
 
+/// The current tier's level plane, as picking reports it to the tool that spawned it, and what it
+/// has had from the primary button since the tool last took it.
+#[derive(Component, Clone, Copy, Default)]
+pub(crate) struct TierPlane {
+    pub pressed: bool,
+    pub released: bool,
+}
+
+/// Spawns the [`TierPlane`] of `tool`, which lasts until the tool is left.
+pub(crate) fn spawn_tier_plane(commands: &mut Commands, tool: SceneryTool) {
+    // A release over the plane, or the end of a drag that left it.
+    commands
+        .spawn((
+            Name::new("TierPlane"),
+            TierPlane::default(),
+            DespawnOnExit(tool),
+        ))
+        .observe(
+            |mut press: On<PointerPress>, mut planes: Query<&mut TierPlane>| {
+                if press.button == PointerButton::Primary {
+                    press.propagate(false);
+                    for mut plane in &mut planes {
+                        plane.pressed = true;
+                    }
+                }
+            },
+        )
+        .observe(
+            |mut release: On<PointerRelease>, mut planes: Query<&mut TierPlane>| {
+                if release.button == PointerButton::Primary {
+                    release.propagate(false);
+                    for mut plane in &mut planes {
+                        plane.released = true;
+                    }
+                }
+            },
+        )
+        .observe(
+            |mut end: On<PointerDragEnd>, mut planes: Query<&mut TierPlane>| {
+                if end.button == PointerButton::Primary {
+                    end.propagate(false);
+                    for mut plane in &mut planes {
+                        plane.released = true;
+                    }
+                }
+            },
+        );
+}
+
+/// A picking backend: reports the tier's plane wherever a pointer's ray meets it, ahead of the
+/// ground and scenery, which a tool with a plane works through, and behind the view's widgets.
+fn pick_tier_plane(
+    rays: Res<RayMap>,
+    cameras: Query<&Camera, With<PrimaryCamera>>,
+    tier: Res<SceneryTier>,
+    planes: Query<Entity, With<TierPlane>>,
+    mut hits: MessageWriter<PointerHits>,
+) {
+    let Ok(plane) = planes.single() else {
+        return;
+    };
+    for (&id, &ray) in rays.iter() {
+        let Ok(camera) = cameras.get(id.camera) else {
+            continue;
+        };
+        let Some(point) = level_point(ray, tier.height()) else {
+            continue;
+        };
+        let hit = HitData::new(id.camera, ray.origin.distance(point), Some(point), None);
+        hits.write(PointerHits::new(
+            id.pointer,
+            vec![(plane, hit)],
+            camera.order as f32 + GIZMO_ORDER,
+        ));
+    }
+}
+
 /// Scenery mode's keys. A focused text field or a dialog holds the keys (`widget_keys`), so these
 /// do not reach the tools from there.
 #[derive(InputContext)]
@@ -138,6 +225,12 @@ impl Plugin for SceneryPointerPlugin {
             .add_systems(Startup, |mut commands: Commands| {
                 commands.spawn((Name::new("SceneryKeys"), SceneryKeys));
             })
+            .add_systems(
+                PreUpdate,
+                pick_tier_plane
+                    .in_set(PickingSystems::Backend)
+                    .run_if(any_with_component::<TierPlane>),
+            )
             .add_systems(
                 Update,
                 (tier_keys, update_scenery_pointer)

@@ -62,6 +62,7 @@ pub mod precinct_index;
 pub mod properties;
 pub mod quit_dialog;
 pub mod realm_panel;
+pub mod rect_tool;
 pub mod saved_view;
 pub mod scenery_panel;
 pub mod scenery_pointer;
@@ -117,6 +118,7 @@ impl PluginGroup for EditorPlugins {
             .add(precinct_edit::PrecinctEditPlugin)
             .add(wall_tool::WallToolPlugin)
             .add(floor_tool::FloorToolPlugin)
+            .add(rect_tool::RectToolPlugin)
             .add(placement::PlacementPlugin)
             .add(tool_readout::ToolReadoutPlugin)
             .add(portal_gizmos::PortalGizmosPlugin)

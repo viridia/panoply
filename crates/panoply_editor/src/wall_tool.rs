@@ -75,6 +75,22 @@ impl WallSnap {
             Vec2::splat(PRECINCT_SIZE_F - spacing + offset),
         )
     }
+
+    /// The cell at `point`, in a precinct's coordinates, cut to the precinct: as wide as the
+    /// spacing of the points, between the lines that the edges of the walls' tiles lie on.
+    pub(crate) fn cell(self, point: Vec2) -> Rect {
+        let (spacing, offset) = self.lattice();
+        let edge = offset - 0.5;
+        // Just inside the far edge, where a point would be in the next precinct's cell.
+        let point = point.clamp(Vec2::ZERO, Vec2::splat(PRECINCT_SIZE_F - 0.001));
+        let min = ((point - edge) / spacing).floor() * spacing + edge;
+        Rect::from_corners(min, min + spacing).intersect(Rect::new(
+            0.,
+            0.,
+            PRECINCT_SIZE_F,
+            PRECINCT_SIZE_F,
+        ))
+    }
 }
 
 /// The wall tool's options, saved between runs.
@@ -590,6 +606,26 @@ mod tests {
         assert_eq!(
             WallSnap::Normal.snap(Vec2::new(-1.0, 70.0)),
             Vec2::new(0.5, 63.5)
+        );
+    }
+
+    #[test]
+    fn each_snap_has_cells_between_its_tiles_edges() {
+        let point = Vec2::new(3.2, 7.9);
+        let cases = [
+            (WallSnap::Normal, Rect::new(3., 7., 4., 8.)),
+            (WallSnap::Offset, Rect::new(2.5, 7.5, 3.5, 8.5)),
+            (WallSnap::Quarter, Rect::new(3., 7.75, 3.25, 8.)),
+        ];
+        for (snap, cell) in cases {
+            assert_eq!(snap.cell(point), cell, "{snap:?}");
+        }
+        // Cut to the precinct, and kept within it.
+        let outside = Vec2::new(-1., 70.);
+        assert_eq!(WallSnap::Normal.cell(outside), Rect::new(0., 63., 1., 64.));
+        assert_eq!(
+            WallSnap::Offset.cell(outside),
+            Rect::new(0., 63.5, 0.5, 64.)
         );
     }
 

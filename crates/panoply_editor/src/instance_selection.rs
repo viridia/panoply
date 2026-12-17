@@ -69,7 +69,8 @@ pub(crate) const HOVERED_TINT: Srgba = css::YELLOW;
 /// The selected instance's outline, and a chosen part's tint.
 pub(crate) const SELECTED_TINT: Srgba = Srgba::rgb(1., 1., 0.8);
 
-/// The instance selected in scenery mode, its precinct, and the part of it chosen.
+/// What is selected in scenery mode: an instance and the part of it chosen, or a rect, and the
+/// precinct it is in; or the precinct alone.
 #[derive(Resource, Reflect, Clone, PartialEq, Debug, Default)]
 #[reflect(Resource)]
 pub struct ScenerySelection {
@@ -82,6 +83,9 @@ pub struct ScenerySelection {
     pub iid: SceneryInstanceId,
     /// The part of the instance chosen, which the gizmo moves in its place.
     pub part: Option<InstancePart>,
+    /// The rect the rect tool dragged out (`rect_tool`), in the precinct's x and z, never with an
+    /// instance. It is on no tier: what acts on it acts on the current one.
+    pub rect: Option<Rect>,
 }
 
 /// A part of an instance, chosen within it.
@@ -98,7 +102,16 @@ impl ScenerySelection {
             precinct: Some(precinct),
             instance: Some(entity),
             iid,
-            part: None,
+            ..default()
+        }
+    }
+
+    /// `rect`, in the coordinates of `precinct`.
+    pub fn rect(precinct: Entity, rect: Rect) -> Self {
+        Self {
+            precinct: Some(precinct),
+            rect: Some(rect),
+            ..default()
         }
     }
 

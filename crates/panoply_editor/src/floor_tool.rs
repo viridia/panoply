@@ -10,25 +10,16 @@
 //!
 //! The list's `(erase)` row cuts the shape out of every floor instead. Escape drops a drag or an
 //! unfinished outline. A floor is one precinct's, the one the press was in, and stops at its edge.
-//!
-//! The pointer comes through picking (D94): the tier's level plane is one entity, which a backend
-//! reports wherever the pointer's ray meets it, and whose observers note presses and releases.
 
 use bevy::{
     app::Propagate,
     camera::visibility::RenderLayers,
     color::palettes::css,
-    picking::{
-        backend::{ray::RayMap, HitData, PointerHits},
-        events::{PointerDragEnd, PointerPress, PointerRelease},
-        pointer::PointerButton,
-        PickingSystems,
-    },
     prelude::*,
     settings::{ReflectSettingsGroup, SettingsGroup},
 };
 use bevy_action_map::prelude::*;
-use panoply_core::{PrimaryCamera, Realm, Viewpoint};
+use panoply_core::{Realm, Viewpoint};
 use panoply_exemplar::EntryCatalog;
 use panoply_overlays::{
     AddOverlay, DrawPlane, OverlayColor, OverlayShape, PolygonOptions, ShapeBuilder,
@@ -39,11 +30,11 @@ use crate::{
     catalog_entries::named_entries,
     exemplar_list::{SceneryChoices, ERASE},
     floor_stamp::{clip_to_precinct, stamp_floor},
-    instance_gizmo::GIZMO_ORDER,
     mode_selector::SceneryTool,
     precinct_edit::PrecinctEdits,
-    scenery_pointer::{SceneryPointer, SceneryPointerSystems, SceneryTier},
-    terrain_cursor::level_point,
+    scenery_pointer::{
+        spawn_tier_plane, SceneryPointer, SceneryPointerSystems, SceneryTier, TierPlane,
+    },
     toast::ShowToast,
     tool_readout::{clear_tool_place, ToolPlace, ToolPoint},
 };
@@ -145,13 +136,6 @@ fn closes(corners: &[Vec2], corner: Vec2) -> bool {
 #[derive(Resource, Default)]
 struct FloorDraftState(Option<FloorDraft>);
 
-/// What the tier's plane has had from the primary button since the tool last looked.
-#[derive(Resource, Default)]
-struct FloorPresses {
-    pressed: bool,
-    released: bool,
-}
-
 /// Escape drops the floor being made. Above `AppControl`, whose Escape quits, and consumed, as the
 /// wall drag's is.
 #[derive(InputContext)]
@@ -205,16 +189,11 @@ const CORNER_HALF: f32 = 0.1;
 /// How far above the tier the cursor is drawn, so its depth does not tie with a floor's.
 const CURSOR_LIFT: f32 = 0.01;
 
-/// The current tier's level plane, as picking reports it.
-#[derive(Component)]
-struct FloorPlane;
-
 pub struct FloorToolPlugin;
 
 impl Plugin for FloorToolPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FloorDraftState>()
-            .init_resource::<FloorPresses>()
             .register_type::<FloorToolSettings>()
             .add_overlay::<FloorCursor>()
             .add_context::<FloorDraftKeys>(|context| {
@@ -228,12 +207,6 @@ impl Plugin for FloorToolPlugin {
             .add_systems(
                 OnExit(SceneryTool::PlaceFloor),
                 (clear_draft, clear_tool_place),
-            )
-            .add_systems(
-                PreUpdate,
-                pick_floor_plane
-                    .in_set(PickingSystems::Backend)
-                    .run_if(in_state(SceneryTool::PlaceFloor)),
             )
             .add_systems(
                 Update,
@@ -258,71 +231,11 @@ fn spawn_floor_tool(mut commands: Commands) {
         Visibility::default(),
         DespawnOnExit(SceneryTool::PlaceFloor),
     ));
-    // A release over the plane, or the end of a drag that left it.
-    commands
-        .spawn((
-            Name::new("FloorPlane"),
-            FloorPlane,
-            DespawnOnExit(SceneryTool::PlaceFloor),
-        ))
-        .observe(
-            |mut press: On<PointerPress>, mut presses: ResMut<FloorPresses>| {
-                if press.button == PointerButton::Primary {
-                    press.propagate(false);
-                    presses.pressed = true;
-                }
-            },
-        )
-        .observe(
-            |mut release: On<PointerRelease>, mut presses: ResMut<FloorPresses>| {
-                if release.button == PointerButton::Primary {
-                    release.propagate(false);
-                    presses.released = true;
-                }
-            },
-        )
-        .observe(
-            |mut end: On<PointerDragEnd>, mut presses: ResMut<FloorPresses>| {
-                if end.button == PointerButton::Primary {
-                    end.propagate(false);
-                    presses.released = true;
-                }
-            },
-        );
+    spawn_tier_plane(&mut commands, SceneryTool::PlaceFloor);
 }
 
-fn clear_draft(mut draft: ResMut<FloorDraftState>, mut presses: ResMut<FloorPresses>) {
+fn clear_draft(mut draft: ResMut<FloorDraftState>) {
     draft.0 = None;
-    *presses = default();
-}
-
-/// A picking backend for the floor tool: reports the tier's plane wherever a pointer's ray meets
-/// it, ahead of the ground and scenery, which the tool works through, and behind the view's
-/// widgets.
-fn pick_floor_plane(
-    rays: Res<RayMap>,
-    cameras: Query<&Camera, With<PrimaryCamera>>,
-    tier: Res<SceneryTier>,
-    planes: Query<Entity, With<FloorPlane>>,
-    mut hits: MessageWriter<PointerHits>,
-) {
-    let Ok(plane) = planes.single() else {
-        return;
-    };
-    for (&id, &ray) in rays.iter() {
-        let Ok(camera) = cameras.get(id.camera) else {
-            continue;
-        };
-        let Some(point) = level_point(ray, tier.height()) else {
-            continue;
-        };
-        let hit = HitData::new(id.camera, ray.origin.distance(point), Some(point), None);
-        hits.write(PointerHits::new(
-            id.pointer,
-            vec![(plane, hit)],
-            camera.order as f32 + GIZMO_ORDER,
-        ));
-    }
 }
 
 /// The floor chosen in the list: its name, and its `file#Label` path, or `None` for `(erase)`.
@@ -353,12 +266,12 @@ fn update_floor_tool(
     catalogs: Res<Assets<EntryCatalog<FloorSurface>>>,
     keys: ContextActions<FloorDraftKeys>,
     precincts: Query<&Precinct>,
-    mut presses: ResMut<FloorPresses>,
+    mut plane: Single<&mut TierPlane>,
     mut state: ResMut<FloorDraftState>,
     mut edits: PrecinctEdits,
     mut commands: Commands,
 ) {
-    let FloorPresses { pressed, released } = std::mem::take(&mut *presses);
+    let TierPlane { pressed, released } = std::mem::take(&mut **plane);
     let drawing = settings.shape == FloorShape::Draw;
     // A change of shape between drawing and tiles drops what the other began.
     let dropped = keys.fired::<CancelFloorDraft>()
