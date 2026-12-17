@@ -2707,9 +2707,9 @@
       "SceneryColliders": [
         {
           "facing": 3,
-          "shape": "ramp",
-          "offset": [-0.25, 0.1, 1],
-          "half_extents": [0.5, 0.55, 1.25]
+          "shape": "corner_ramp",
+          "offset": [-0.25, 0.1, 0.25],
+          "half_extents": [1.25, 0.55, 1.25]
         }
       ]
     }

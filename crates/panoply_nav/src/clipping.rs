@@ -570,7 +570,9 @@ fn footprint(collider: &NavCollider, grow: f32) -> Option<Vec<Vec2>> {
     // Faery's octagon (`makeCircleClip`) bevels each corner by half the half-width.
     let octagon = |x: f32, z: f32| beveled(x, z, x / 2., z / 2.);
     let local = match collider.collider.shape {
-        ColliderShape::Box { half_extents } | ColliderShape::Ramp { half_extents, .. } => {
+        ColliderShape::Box { half_extents }
+        | ColliderShape::Ramp { half_extents, .. }
+        | ColliderShape::CornerRamp { half_extents, .. } => {
             rectangle(half_extents.x + grow, half_extents.z + grow)
         }
         ColliderShape::Rbox { half_extents } => beveled(

@@ -81,11 +81,6 @@ reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes t
 
 - **PAN95b Floor vertices**, on PAN95a's floor tool. The floor tool's one mode that is not a boolean
   operation, faery's `EditFloorTool`: a floor's vertices dragged.
-- **PAN157 Corner roof colliders.** The cottage's corner roof tiles (`CottageRoofShinglesConvex`,
-  `...Concave`) each collide as one straight tile's ramp, shifted 0.5 m along the ridge, as in
-  faery, while their models span 2.5 m both ways. A valley is the union of two ramps, so two
-  descriptors fit it; a hip is their intersection, which no descriptor shape makes, so it needs a
-  shape of its own or a hull. PAN3j fixed the same copied ramp on the 2- and 3-wide tiles.
 - **PAN162 Marble palace doors.** `MarbleWallDoor`, `MarbleWallUpperDoor` and
   `MarbleWallDoubleDoors` get a door collider per leaf, following its node, `ManualDoor`, and
   `SceneryAnimations` from `marble-palace.glb`'s `DoorCmpAction`, `DoorCmpUpperAction` and

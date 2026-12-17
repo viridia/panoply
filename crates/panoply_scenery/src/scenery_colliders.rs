@@ -59,6 +59,17 @@ pub enum ColliderShape {
         #[reflect(@DisplayName("Facing"))]
         facing: f32,
     },
+    /// The convex corner where two ramps meet, as at a roof's hip: a pyramid in a box of these half
+    /// extents, the floor of the box rising to one point, its top corner at +x +z. A concave corner,
+    /// as at a roof's valley, is two overlapping ramps.
+    CornerRamp {
+        #[reflect(@Step(0.05), @DisplayName("Half extents"))]
+        half_extents: Vec3,
+        /// Quarter turns about y, relative to the element.
+        #[serde(default)]
+        #[reflect(@DisplayName("Facing"))]
+        facing: f32,
+    },
     Cylinder {
         #[reflect(@Step(0.05), @DisplayName("Radius"))]
         radius: f32,
@@ -133,6 +144,9 @@ impl PropertySummary for ColliderDesc {
             ColliderShape::Box { half_extents } => format!("Box {}", size(half_extents)),
             ColliderShape::Rbox { half_extents } => format!("Rbox {}", size(half_extents)),
             ColliderShape::Ramp { half_extents, .. } => format!("Ramp {}", size(half_extents)),
+            ColliderShape::CornerRamp { half_extents, .. } => {
+                format!("Corner ramp {}", size(half_extents))
+            }
             ColliderShape::Ellipsoid { radii } => format!("Ellipsoid {}", size(radii)),
             ColliderShape::Sphere { radius } => format!("Sphere r {radius}"),
             ColliderShape::Cylinder {
@@ -220,6 +234,10 @@ impl ColliderDesc {
             ColliderShape::Ramp {
                 half_extents,
                 facing,
+            }
+            | ColliderShape::CornerRamp {
+                half_extents,
+                facing,
             } => rect(half_extents.xz(), facing),
             ColliderShape::Sphere { radius } => ellipse(Vec2::splat(radius)),
             ColliderShape::Cylinder { radius, .. } => ellipse(Vec2::splat(radius)),
@@ -259,6 +277,16 @@ impl ColliderDesc {
                 rotation = Quat::from_rotation_y(facing * FRAC_PI_2);
                 (convex_hull(ramp_points(half_extents))?, half_extents.y)
             }
+            ColliderShape::CornerRamp {
+                half_extents,
+                facing,
+            } => {
+                rotation = Quat::from_rotation_y(facing * FRAC_PI_2);
+                (
+                    convex_hull(corner_ramp_points(half_extents))?,
+                    half_extents.y,
+                )
+            }
         };
         Some((
             shape,
@@ -284,6 +312,19 @@ fn ramp_points(size: Vec3) -> [Vec3; 6] {
         Vec3::new(-x, -y, z),
         Vec3::new(x, -y, z),
         Vec3::new(-x, y, z),
+        Vec3::new(x, y, z),
+    ]
+}
+
+/// A pyramid in a box of half-extents `size`: the floor of the box, rising to its top corner at
+/// +x +z. It is what [`ramp_points`]'s wedge and the same wedge turned to rise at +x both hold.
+fn corner_ramp_points(size: Vec3) -> [Vec3; 5] {
+    let Vec3 { x, y, z } = size;
+    [
+        Vec3::new(-x, -y, -z),
+        Vec3::new(x, -y, -z),
+        Vec3::new(-x, -y, z),
+        Vec3::new(x, -y, z),
         Vec3::new(x, y, z),
     ]
 }
@@ -550,6 +591,36 @@ mod tests {
             serde_json::from_str(r#"{"shape":"box","type":"hint","half_extents":[1,1,1]}"#)
                 .unwrap();
         assert!(hint.footprint().is_none());
+    }
+
+    /// A corner ramp is the intersection of two ramps a quarter turn apart, its own facing and the
+    /// next, so a roof's hip meets the straight tiles on both sides.
+    #[test]
+    fn a_corner_ramp_is_where_two_ramps_overlap() {
+        let solid = |shape: &str, facing: u32| {
+            let text = format!(
+                r#"{{"shape":"{shape}","half_extents":[1.25,0.55,1.25],"facing":{facing},
+                "offset":[-0.25,0.1,0.25]}}"#
+            );
+            let desc: ColliderDesc = serde_json::from_str(&text).unwrap();
+            desc.shape().unwrap()
+        };
+        let holds = |(shape, pose): &(SharedShape, Pose), point: Vec3| {
+            shape.contains_point(pose, point.to_rapier())
+        };
+        let corner = solid("corner_ramp", 3);
+        let ramps = [solid("ramp", 3), solid("ramp", 0)];
+        let mut inside = 0;
+        // Steps that put no point on a face, where rounding would decide.
+        for (x, y, z) in (0..10).flat_map(|x| {
+            (0..10).flat_map(move |y| (0..10).map(move |z| (x as f32, y as f32, z as f32)))
+        }) {
+            let point = Vec3::new(-1.45 + x * 0.27, 0.13 + y * 0.11, -0.97 + z * 0.26);
+            let expected = ramps.iter().all(|ramp| holds(ramp, point));
+            assert_eq!(holds(&corner, point), expected, "{point}");
+            inside += expected as u32;
+        }
+        assert!(inside > 0);
     }
 
     /// A door is animated, so physics builds no shape for it here, but navigation reads its closed

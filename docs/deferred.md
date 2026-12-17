@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X232.**
+**Next: X233.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -931,3 +931,7 @@ dropped, not deferred. Numbers are never reused.
   status with the bar of icons that shows the player's statuses, and clips: a leg sweep, a fall into
   a sprawl, getting up. Open: how pride's gauge looks, so that it is not taken for health. *Gate:*
   PAN120b and PAN170a have both landed.
+- **X232** Walkable corner ramps. Navigation takes the top of a walkable collider that blocks the
+  ground from its largest upward face (`top_face` in `clipping.rs`), and a corner ramp has two, so
+  the ground at the foot of the other would be blocked. It needs a mark under both planes. *Gate:*
+  the first walkable `corner_ramp`.
