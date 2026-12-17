@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X230.**
+**Next: X232.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -912,3 +912,21 @@ dropped, not deferred. Numbers are never reused.
   restarts when a precinct it touched gets a new mesh; then, if that falls short, searches in tasks
   off the main thread. *Gate:* one search measured well over `ROUTE_BUDGET`, or a crowd seen walking
   on the wrong way while it waits its turn.
+- **X230** Non-lethal fights: bouts and brawls ([combat.md](combat.md), Lethality). They need a
+  fight as state of its own (its members and sides, level and outcome), where R62 has only a combat
+  mode set by distance; the bar's swap to bare hands (PAN111e); interceptors (X149) that stop a
+  brawl's damage at its line and turn a bout's on pride, a pool (PAN170a); and a yielded state.
+  Open: whether a player may turn a brawl into a battle, which the virtues might judge; at first
+  they cannot. *Gate:* X231 becomes a chunk, for the bout alone; for the brawl, the first NPC the
+  player can fight and must not kill.
+- **X231** "Have a Nice Trip", the quest with the first bout (X230), parallel to "Up in Arms"
+  (PAN6), neither waiting on the other. Fiona Cooper, in Tambry, challenges the player to spar, and
+  explains pride in her own words, since no gauge on screen is labeled. Accepted, she stands on open
+  grass, her combat stance alternating with a taunting dance, which is only for show, and fights as
+  the player does (tempo, PAN111b). She keeps trying to trip the player (Sprawling,
+  [combat.md](combat.md)), and calls one who strays a coward. Winning teaches Trip
+  ([learned-skills.md](learned-skills.md)), the first combat skill earned; until then, a player who
+  lost or strayed can challenge her again, through dialogue. Needs PAN111d, PAN111e, the first
+  status with the bar of icons that shows the player's statuses, and clips: a leg sweep, a fall into
+  a sprawl, getting up. Open: how pride's gauge looks, so that it is not taken for health. *Gate:*
+  PAN120b and PAN170a have both landed.

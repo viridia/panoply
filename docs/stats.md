@@ -46,17 +46,18 @@ Which stats exist is content, not Rust ([goals.md](goals.md), Data over code).
 
 ## Statuses
 
-A status's definition is a catalog entry (D90): its modifiers, duration, stacking, and its tint or
-particles. An applied status is an entity related to its actor (Bevy's relationships, `StatusOf` and
-`Statuses`, with `linked_spawn`), so two casters' poisons stack apart, each with its source, expiry
-deadline and stack count, and components of its own carry what only some statuses need (damage over
-time on X147's tick, a tint), which systems query; a status that guards or weakens is an interceptor
-(X149). It is not an aspect attached for a while: aspects are authored makeup, one of each kind, and
-attaching one changes the archetype. A status that changes behavior does it through the stats and
-flags goals read (fear raises the flee threshold, a stun suspends goals), as adjectives do (X148).
-Given up: a list component on the actor, which saves as one value but changes whole with any status;
-PAN82 saves an actor's statuses with it, adjectives included. Statuses come with the first of
-PAN170's talents to apply one.
+A status's definition is a catalog entry (D90): its name and icon, for the bar that shows the
+player's statuses; its modifiers, duration (or none, where an action ends it, as Get Up ends
+Sprawling), stacking, and its tint or particles. An applied status is an entity related to its actor
+(Bevy's relationships, `StatusOf` and `Statuses`, with `linked_spawn`), so two casters' poisons
+stack apart, each with its source, expiry deadline and stack count, and components of its own carry
+what only some statuses need (damage over time on X147's tick, a tint), which systems query; a
+status that guards or weakens is an interceptor (X149). It is not an aspect attached for a while:
+aspects are authored makeup, one of each kind, and attaching one changes the archetype. A status
+that changes behavior does it through the stats and flags goals read (fear raises the flee
+threshold, a stun suspends goals), as adjectives do (X148). Given up: a list component on the actor,
+which saves as one value but changes whole with any status; PAN82 saves an actor's statuses with it,
+adjectives included. Statuses come with the first of PAN170's talents to apply one.
 
 ## Open
 

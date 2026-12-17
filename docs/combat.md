@@ -150,6 +150,50 @@ in its numbers, with less reach and more damage.
   thrust that slows), a choice rather than a pure gain. A talent modifies whichever is there: after
   a parry, the next Commit has no wind-up.
 
+## Sprawling
+
+Whoever is tripped is Sprawling, a status ([stats.md](stats.md), Statuses), the same for the hero
+and everyone else (D151):
+
+- It lasts until its bearer gets up, not for a time. The hero's bar goes dark but for Get Up, whose
+  tempo price hands the enemies points; an enemy spends its own points to rise.
+- Someone just risen cannot be tripped again until they have acted, or the points from one trip
+  would buy the next.
+- A trip winds up first, so it can be read, and slipped or stepped away from.
+
+## Lethality
+
+A fight has a level, the same for both sides, which never changes while it lasts:
+
+| Level  | What it is                                         | Lost when                      |
+| ------ | -------------------------------------------------- | ------------------------------ |
+| Bout   | A structured contest of two, which nobody may join | pride runs out                 |
+| Brawl  | A non-lethal fight                                 | health falls to a marked line  |
+| Battle | Anything goes, each side out to kill the other     | health runs out                |
+
+- **The level comes from the NPCs**, whoever struck first. `Combatant` holds an actor's default,
+  brawl (a guard, a townsman) or battle (a bandit, a monster), which a quest may override; in a
+  mixed group the most lethal wins. A bout is never a default: both agree to it, by dialogue, a
+  quest or a challenge.
+- **No blood in a bout or a brawl.** Skills and weapons that would spill it are barred, and the bar
+  swaps by itself: a staff in hand stays, and any other weapon gives way to bare hands. So the
+  player cannot kill someone who only brawls.
+- **Pride** stands in for health in a bout ("the only thing injured was his pride"), and health is
+  untouched. It needs wounds of its own, or it is health renamed: a taunt, a Commit that misses or
+  being thrown or tripped may cost more than a punch.
+- **The line** in a brawl is about a quarter of max health, marked on the bar. Damage stops there,
+  from bleeding and poison too. Whoever reaches it withdraws, and whoever starts below it yields at
+  once.
+- **The beaten yield**: they cannot be attacked or looted, and their threat clears. A quest reads
+  the outcome: won, lost, forfeited or called off.
+- **A bout's ground is open or closed.** In the open, straying too far from where it began forfeits
+  it, after a warning short of the limit. A closed space has no exit until the bout ends.
+- **Newcomers start a new fight.** When bandits attack two people sparring, the bout is called off
+  with no winner and a battle begins, its sides drawn by disposition (X146). Both sparrers are the
+  bandits' enemies, so they fight side by side, with no state for a temporary alliance. The old
+  fight does not resume. Newcomers who are friends of one side join it: a brawl stays one if they
+  too are brawlers, and otherwise gives way to a battle.
+
 ## Signals
 
 What the player must read (an enemy's bank, who is in the circle, which opportunity actions are

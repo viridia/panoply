@@ -28,7 +28,7 @@ This is a brainstorm, to be winnowed by the idea and by what it costs to build.
 | Back to Back      | Beside an ally, neither can be struck from behind             | facing, followers   |
 | **The brawler**   |                                                               |                     |
 | Kick              | Little damage; drives the foe back a step, with any weapon    | displacement        |
-| Trip              | The foe falls, and spends points getting up                   | status              |
+| Trip              | The foe is left Sprawling, and spends points getting up       | status              |
 | Sand in the Eyes  | The foe's next attack misses                                  | status              |
 | Headlock          | Hold a foe: neither of you acts, and your allies hit freely   | grapple, followers  |
 | **The hunter**    |                                                               |                     |
