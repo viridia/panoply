@@ -74,6 +74,11 @@ pub struct CollisionSize {
     pub height: f32,
     #[reflect(@Step(0.05), @DisplayName("Radius"))]
     pub radius: f32,
+    /// How tall the actor is to the pointer, and where its nameplate stands; `height` if not
+    /// given. For an actor whose `height` is cut short of its head to pass under low arches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[reflect(@Step(0.05), @DisplayName("Pick height"))]
+    pub pick_height: Option<f32>,
 }
 
 impl Default for CollisionSize {
@@ -81,6 +86,7 @@ impl Default for CollisionSize {
         Self {
             height: 1.0,
             radius: 0.5,
+            pick_height: None,
         }
     }
 }
@@ -92,6 +98,7 @@ impl CollisionSize {
         Self {
             height: self.height * scale,
             radius: self.radius * scale,
+            pick_height: self.pick_height.map(|height| height * scale),
         }
     }
 }

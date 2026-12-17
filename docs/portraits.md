@@ -123,4 +123,6 @@ Stone"), an optional field written where the display name is.
   intensity, where a lighter blue would need less. They need followers that choose targets.
 - **The health gauge:** a vessel set into the halo behind the head, its liquid's level the health,
   in two layers of sine waves sliding at different rates: the front layer's level drops at once on a
-  hit, the back layer's after a pause, so the band between them shows what was lost.
+  hit, the back layer's after a pause, so the band between them shows what was lost. It reads the
+  actor's `HealthMeter`, so it moves in time with the bar over the actor, and shares the bar's
+  liquid and loss colors (`HealthBarStyle`). Built by PAN217.

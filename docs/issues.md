@@ -183,13 +183,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   Switching scenery tools respawns the list too, so likely loses it the same way. Candidate: keep
   each list's filter text in a resource, as `choices` keeps each tool's selection, and spawn the box
   with it. Seen by the author; the cause read, not run.
-- **I152** A click on a human's head misses: the capsule, which picking shares with movement (D95),
-  is 1.4 m tall so that actors fit under low doorways. This is the fiddliness D95 waited for.
-  Candidate: build the collider in the `ACTOR` group (`place_actor_colliders`) taller than the
-  capsule, to the top of the head. Movement would not change, since it sweeps its own shape and its
-  casts leave `ACTOR` out; the probe and selection mode, which meet that collider, would see the
-  taller one. faery's picking capsule was 0.15 m larger in radius, so also that much taller. Seen by
-  the author; the cause read, not run.
 - **I153** The sun's glint on water shows fine stripes inside its larger patches, at distance 20 and
   closer. Seen in PAN81's screenshots and in October's. Likely the normal map's 8 bits: one step of
   it changes the sharp highlight visibly. Not checked. If so, a larger `glint_size` hides it, and a

@@ -1,0 +1,502 @@
+//! Nameplates over actors in play ([combat.md](../../../docs/combat.md), Signals): a health bar
+//! over each that is wounded and near the player, and the name of the one under the pointer. Never
+//! the player's, whose portrait stands for them.
+
+use bevy::{
+    annotations::{Step, ValueRange},
+    picking::hover::Hovered,
+    platform::collections::HashMap,
+    prelude::*,
+};
+use panoply_core::{GameMode, WorldAnchor, GAME_UI_FONT};
+use panoply_exemplar::Exemplar;
+use panoply_render::HealthBarMaterial;
+
+use crate::{
+    actor_physics::pick_capsule,
+    health_meter::{follow_health, tick_health_meters},
+    Actor, ActorScale, CollisionSize, HealthBarStyle, HealthMeter, PlayerActor, TARGET_RANGE,
+};
+
+/// How a nameplate's name looks, tuned live in the inspector. Lengths are logical pixels.
+#[derive(Resource, Reflect, Debug, Clone)]
+#[reflect(Resource)]
+pub struct NameplateStyle {
+    #[reflect(@Step(0.5))]
+    pub name_size: f32,
+    pub name_color: Color,
+    /// A name wider than this wraps between its words, its lines centered.
+    #[reflect(@Step(5.0))]
+    pub name_width: f32,
+    /// From the name to the bar, or to where the bar would be.
+    #[reflect(@Step(1.0))]
+    pub name_gap: f32,
+    #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
+    pub shadow_opacity: f32,
+    /// Down and to the right.
+    #[reflect(@Step(0.25))]
+    pub shadow_offset: f32,
+    #[reflect(@Step(0.25))]
+    pub outline_width: f32,
+    /// Of each of the outline's copies of the name, which overlap.
+    #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
+    pub outline_opacity: f32,
+    /// Of the soft dark pool behind the name.
+    #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
+    pub pool_opacity: f32,
+    #[reflect(@Step(1.0))]
+    pub pool_blur: f32,
+}
+
+impl Default for NameplateStyle {
+    fn default() -> Self {
+        Self {
+            name_size: 16.0,
+            name_color: Color::srgb_u8(0xf6, 0xef, 0xdc),
+            name_width: 130.0,
+            name_gap: 7.0,
+            shadow_opacity: 0.8,
+            shadow_offset: 1.0,
+            outline_width: 1.0,
+            outline_opacity: 0.5,
+            pool_opacity: 0.35,
+            pool_blur: 12.0,
+        }
+    }
+}
+
+/// Behind all other UI.
+const NAMEPLATE_Z: i32 = -1;
+
+/// How long the pointer takes to brighten a bar, or to let it dim, in seconds.
+const HOVER_EASE: f32 = 0.15;
+
+/// How far the liquid's surface leans, as a share of its surge.
+const SURGE_LEAN: f32 = 0.4;
+
+/// The bar's contour, nearly black.
+const INK: Srgba = Srgba::rgb(0.047, 0.035, 0.024);
+
+/// What a blow turns the liquid toward, and what the loss is paled with.
+const FLASH_CREAM: Srgba = Srgba::rgb(1.0, 0.941, 0.843);
+const LOSS_CREAM: Srgba = Srgba::rgb(1.0, 0.925, 0.804);
+
+/// The UI root over an actor, a [`WorldAnchor`]: a column of the name over the bar, whichever of
+/// the two are shown.
+#[derive(Component, Default)]
+struct Nameplate {
+    name: Option<Entity>,
+    bar: Option<Entity>,
+}
+
+/// A nameplate's bar, which shows `actor`'s [`HealthMeter`].
+#[derive(Component)]
+struct HealthBar {
+    actor: Entity,
+    /// How far the pointer has brightened the bar, from 0 to 1.
+    hover: f32,
+}
+
+pub(crate) struct NameplatePlugin;
+
+impl Plugin for NameplatePlugin {
+    fn build(&self, app: &mut App) {
+        app.register_type::<HealthMeter>()
+            .register_type::<HealthBarStyle>()
+            .register_type::<NameplateStyle>()
+            .init_resource::<HealthBarStyle>()
+            .init_resource::<NameplateStyle>()
+            .add_systems(
+                Update,
+                (
+                    follow_health,
+                    tick_health_meters,
+                    show_nameplates,
+                    draw_health_bars,
+                )
+                    .chain(),
+            );
+    }
+}
+
+/// What an actor's nameplate shows.
+struct Shown {
+    name: Option<String>,
+    bar: bool,
+    /// The actor's, in meters.
+    height: f32,
+}
+
+/// Keeps a nameplate over each actor that needs one in play, with the parts it needs. A change of
+/// style makes them all again.
+fn show_nameplates(
+    mut commands: Commands,
+    mode: Option<Res<State<GameMode>>>,
+    bar_style: Res<HealthBarStyle>,
+    style: Res<NameplateStyle>,
+    exemplars: Res<Assets<Exemplar>>,
+    mut materials: ResMut<Assets<HealthBarMaterial>>,
+    player: Query<(&Actor, &GlobalTransform), With<PlayerActor>>,
+    actors: Query<
+        (
+            Entity,
+            &Actor,
+            &GlobalTransform,
+            &Hovered,
+            Option<&HealthMeter>,
+            Option<&CollisionSize>,
+            Option<&ActorScale>,
+        ),
+        Without<PlayerActor>,
+    >,
+    mut plates: Query<(Entity, &WorldAnchor, &mut Nameplate)>,
+) {
+    let playing = mode.is_some_and(|mode| *mode.get() == GameMode::Play);
+    let near_player = |actor: &Actor, at: &GlobalTransform| {
+        player.single().is_ok_and(|(player, player_at)| {
+            actor.realm == player.realm
+                && at.translation().distance(player_at.translation()) <= TARGET_RANGE
+        })
+    };
+    let mut wanted: HashMap<Entity, Shown> = actors
+        .iter()
+        .filter(|_| playing)
+        .filter_map(|(entity, actor, at, hovered, meter, size, scale)| {
+            let name = hovered
+                .get()
+                .then(|| Exemplar::display_name_of(&exemplars, &actor.exemplar))
+                .flatten();
+            let bar = meter.is_some_and(|meter| meter.shows(&bar_style)) && near_player(actor, at);
+            let capsule = pick_capsule(size, scale);
+            let height = 2.0 * (capsule.half_height() + capsule.radius);
+            (name.is_some() || bar).then_some((entity, Shown { name, bar, height }))
+        })
+        .collect();
+
+    let restyled = bar_style.is_changed() || style.is_changed();
+    for (entity, anchor, mut plate) in &mut plates {
+        if restyled || !wanted.contains_key(&anchor.target) {
+            commands.entity(entity).try_despawn();
+            continue;
+        }
+        let Some(shown) = wanted.remove(&anchor.target) else {
+            continue;
+        };
+        if plate.name.is_some() != shown.name.is_some() {
+            plate.name = match (plate.name, shown.name) {
+                (None, Some(name)) => {
+                    let name = spawn_name(&mut commands, name, &style);
+                    commands.entity(entity).insert_children(0, &[name]);
+                    Some(name)
+                }
+                (name, _) => {
+                    name.inspect(|name| commands.entity(*name).try_despawn());
+                    None
+                }
+            };
+        }
+        if plate.bar.is_some() != shown.bar {
+            plate.bar = match plate.bar {
+                None => {
+                    let bar = spawn_bar(&mut commands, &mut materials, anchor.target, &bar_style);
+                    commands.entity(entity).add_child(bar);
+                    Some(bar)
+                }
+                Some(bar) => {
+                    commands.entity(bar).try_despawn();
+                    None
+                }
+            };
+        }
+    }
+
+    for (actor, shown) in wanted {
+        let name = shown
+            .name
+            .map(|name| spawn_name(&mut commands, name, &style));
+        let bar = shown
+            .bar
+            .then(|| spawn_bar(&mut commands, &mut materials, actor, &bar_style));
+        let parts: Vec<Entity> = name.into_iter().chain(bar).collect();
+        commands
+            .spawn((
+                Name::new("Nameplate"),
+                Nameplate { name, bar },
+                WorldAnchor::over(actor, shown.height),
+                Node {
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::Center,
+                    padding: UiRect::bottom(px(bar_style.lift)),
+                    ..default()
+                },
+                GlobalZIndex(NAMEPLATE_Z),
+            ))
+            .add_children(&parts);
+    }
+}
+
+/// The name, dark behind and around so that it reads over any ground: eight copies of it make the
+/// outline, as Bevy's text has none of its own.
+fn spawn_name(commands: &mut Commands, name: String, style: &NameplateStyle) -> Entity {
+    let text = |color: Color| {
+        (
+            Text::new(name.clone()),
+            TextFont {
+                font: FontSource::Family(GAME_UI_FONT.into()),
+                font_size: FontSize::Px(style.name_size),
+                ..default()
+            },
+            TextColor(color),
+            TextLayout::new(Justify::Center, LineBreak::WordBoundary),
+            Pickable::IGNORE,
+        )
+    };
+    let black = |opacity: f32| Color::BLACK.with_alpha(opacity);
+    commands
+        .spawn((
+            Name::new("NameplateName"),
+            Node {
+                max_width: px(style.name_width),
+                margin: UiRect::bottom(px(style.name_gap)),
+                border_radius: BorderRadius::all(px(style.name_size * 0.4)),
+                ..default()
+            },
+            BoxShadow::new(
+                black(style.pool_opacity),
+                px(0),
+                px(0),
+                px(0),
+                // Bevy takes the blur's standard deviation, which is half of a CSS blur's radius.
+                px(style.pool_blur * 0.5),
+            ),
+            Pickable::IGNORE,
+        ))
+        .with_children(|parts| {
+            if style.outline_width > 0.0 {
+                for eighth in 0..8 {
+                    let offset = Vec2::from_angle(eighth as f32 * std::f32::consts::FRAC_PI_4)
+                        * style.outline_width;
+                    parts.spawn((
+                        text(black(style.outline_opacity)),
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: px(offset.x),
+                            top: px(offset.y),
+                            // As wide as the name itself, so that it wraps where the name does.
+                            width: percent(100),
+                            ..default()
+                        },
+                    ));
+                }
+            }
+            parts.spawn((
+                Name::new("NameplateText"),
+                text(style.name_color),
+                TextShadow {
+                    offset: Vec2::splat(style.shadow_offset),
+                    color: black(style.shadow_opacity),
+                },
+            ));
+        })
+        .id()
+}
+
+/// A bar's node: the tube's bounds, with room around them for the contour and its soft edge, which
+/// the layout does not see.
+struct BarBounds {
+    /// From the line between the tube's ends to the tube's top and to its foot.
+    above: f32,
+    below: f32,
+    /// The room on every side.
+    margin: f32,
+}
+
+impl BarBounds {
+    fn new(style: &HealthBarStyle) -> Self {
+        let middle = style.thickness * 0.5;
+        let ends = middle * (1.0 + style.swell);
+        Self {
+            above: ends.max(style.bow + middle),
+            below: ends.max(middle - style.bow),
+            margin: style.contour + 1.0,
+        }
+    }
+
+    fn size(&self, style: &HealthBarStyle) -> Vec2 {
+        Vec2::new(style.width, self.above + self.below) + 2.0 * self.margin
+    }
+
+    fn origin(&self, style: &HealthBarStyle) -> Vec2 {
+        Vec2::new(style.width * 0.5, self.above) + self.margin
+    }
+}
+
+fn spawn_bar(
+    commands: &mut Commands,
+    materials: &mut Assets<HealthBarMaterial>,
+    actor: Entity,
+    style: &HealthBarStyle,
+) -> Entity {
+    let bounds = BarBounds::new(style);
+    let size = bounds.size(style);
+    // Drawn from the meter by `draw_health_bars` in the same frame.
+    let material = materials.add(bar_material(style, &HealthMeter::resting(1.0), 0.0));
+    commands
+        .spawn((
+            Name::new("HealthBar"),
+            HealthBar { actor, hover: 0.0 },
+            MaterialNode(material),
+            Node {
+                width: px(size.x),
+                height: px(size.y),
+                flex_shrink: 0.0,
+                margin: UiRect::all(px(-bounds.margin)),
+                ..default()
+            },
+            Pickable::IGNORE,
+        ))
+        .id()
+}
+
+/// The bar as `meter` has it, brightened by the pointer as far as `hover`.
+fn bar_material(style: &HealthBarStyle, meter: &HealthMeter, hover: f32) -> HealthBarMaterial {
+    let bounds = BarBounds::new(style);
+    let liquid = style.liquid.to_srgba();
+    let surge = meter.surge(style);
+    let level = if meter.level() <= 0.0 || meter.level() >= 1.0 {
+        meter.level()
+    } else {
+        // Short of full, which has no surface.
+        (meter.level() - surge / style.width).clamp(0.0, 0.999)
+    };
+    HealthBarMaterial {
+        // Mixed as the screen's colors are, not as light, for an even paling.
+        liquid: liquid.mix(&FLASH_CREAM, meter.flash(style)).into(),
+        loss: liquid.mix(&LOSS_CREAM, style.loss_paleness).into(),
+        glass: style.glass.into(),
+        ink: INK.into(),
+        size: bounds.size(style),
+        origin: bounds.origin(style),
+        width: style.width,
+        thickness: style.thickness,
+        bow: style.bow,
+        swell: style.swell,
+        contour: style.contour,
+        level,
+        loss_level: meter.loss_level(),
+        lean: surge * SURGE_LEAN,
+        shading: style.shading,
+        highlight: style.highlight,
+        highlight_length: style.highlight_length,
+        opacity: meter.opacity(style, hover),
+    }
+}
+
+/// Draws each bar from its actor's meter, writing its material only while something in it moves.
+fn draw_health_bars(
+    time: Res<Time>,
+    style: Res<HealthBarStyle>,
+    actors: Query<(&HealthMeter, &Hovered)>,
+    mut materials: ResMut<Assets<HealthBarMaterial>>,
+    mut bars: Query<(&mut HealthBar, &MaterialNode<HealthBarMaterial>)>,
+) {
+    let step = time.delta_secs() / HOVER_EASE;
+    for (mut bar, node) in &mut bars {
+        let Ok((meter, hovered)) = actors.get(bar.actor) else {
+            continue;
+        };
+        let hover = if hovered.get() {
+            (bar.hover + step).min(1.0)
+        } else {
+            (bar.hover - step).max(0.0)
+        };
+        if bar.hover != hover {
+            bar.hover = hover;
+        }
+        let drawn = bar_material(&style, meter, hover);
+        if materials.get(&node.0) != Some(&drawn) {
+            if let Some(mut material) = materials.get_mut(&node.0) {
+                *material = drawn;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A world in play, with a player at the origin of a realm.
+    fn world() -> (World, Entity) {
+        let mut world = World::new();
+        world.insert_resource(State::new(GameMode::Play));
+        world.init_resource::<HealthBarStyle>();
+        world.init_resource::<NameplateStyle>();
+        world.init_resource::<Assets<Exemplar>>();
+        world.init_resource::<Assets<HealthBarMaterial>>();
+        let realm = world.spawn_empty().id();
+        world.spawn((actor(realm), PlayerActor, GlobalTransform::IDENTITY));
+        (world, realm)
+    }
+
+    fn actor(realm: Entity) -> Actor {
+        Actor {
+            exemplar: Handle::default(),
+            realm,
+        }
+    }
+
+    /// The actors with bars, after `show_nameplates` runs.
+    fn barred(world: &mut World) -> Vec<Entity> {
+        world.run_system_cached(show_nameplates).unwrap();
+        world
+            .query::<&HealthBar>()
+            .iter(world)
+            .map(|bar| bar.actor)
+            .collect()
+    }
+
+    #[test]
+    fn only_the_wounded_near_the_player_in_the_realm_have_bars() {
+        let (mut world, realm) = world();
+        let other_realm = world.spawn_empty().id();
+        let near = GlobalTransform::from_xyz(TARGET_RANGE - 0.5, 0.0, 0.0);
+        let far = GlobalTransform::from_xyz(TARGET_RANGE + 0.5, 0.0, 0.0);
+        let mut spawn = |realm, at, level| {
+            world
+                .spawn((actor(realm), at, HealthMeter::resting(level)))
+                .id()
+        };
+        let wounded = spawn(realm, near, 0.5);
+        // Unhurt, dead, out of range, and in another realm.
+        spawn(realm, near, 1.0);
+        spawn(realm, near, 0.0);
+        spawn(realm, far, 0.5);
+        spawn(other_realm, near, 0.5);
+        let player = world
+            .query_filtered::<Entity, With<PlayerActor>>()
+            .single(&world)
+            .unwrap();
+        world.entity_mut(player).insert(HealthMeter::resting(0.5));
+        assert_eq!(barred(&mut world), [wounded]);
+
+        // Kept as it is, then gone once healed.
+        assert_eq!(barred(&mut world), [wounded]);
+        world.entity_mut(wounded).insert(HealthMeter::resting(1.0));
+        assert_eq!(barred(&mut world), []);
+        assert_eq!(world.query::<&Nameplate>().iter(&world).count(), 0);
+    }
+
+    #[test]
+    fn no_bars_out_of_play() {
+        let (mut world, realm) = world();
+        world.spawn((
+            actor(realm),
+            GlobalTransform::IDENTITY,
+            HealthMeter::resting(0.5),
+        ));
+        assert_eq!(barred(&mut world).len(), 1);
+        world.insert_resource(State::new(GameMode::Edit));
+        assert_eq!(barred(&mut world), []);
+    }
+}

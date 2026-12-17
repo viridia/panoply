@@ -680,13 +680,19 @@ def pick_point(driver, window, scale, entity, point):
     raise AssertionError(f"{entity} not picked about ({x:.0f}, {y:.0f}); over {seen}")
 
 
-def click_actor(driver, actor):
-    """Clicks `actor`, at its middle, a metre above its feet."""
+def point_at(driver, actor):
+    """Moves the pointer onto `actor`, at its middle, a metre above its feet. Returns the window."""
     window, scale, _, _ = view_points(driver)
     feet = driver.call("world.get_components", {"entity": actor, "components": [MOTION]})[
         "components"
     ][MOTION]["position"]
     pick_point(driver, window, scale, actor, [feet[0], feet[1] + 1.0, feet[2]])
+    return window
+
+
+def click_actor(driver, actor):
+    """Clicks `actor`, at its middle."""
+    window = point_at(driver, actor)
     button(driver, window, "Pressed")
     button(driver, window, "Released")
 
@@ -980,10 +986,12 @@ def check_combatant(driver):
     """Facing the Crimson Watch skirmisher, whose `Combatant` requires `Health`, attached at its
     defaults (20), a click on it targets it without attacking, the ring under it shown and its
     portrait beside the player's; the prompt offers Attack, and each E deals 5. At zero it is dead:
-    no prompt, no target, no ring or portrait, and it plays dying, then dead, held. Leaving play
-    takes the player's portrait away. Checked by eye in `target_portrait.png`: the player in a tan
-    halo top left, turned right, the skirmisher in a slate halo top right, turned left, each named;
-    and in `dead.png`: the skirmisher lies where it stood."""
+    no prompt, no target, no ring or portrait, and it plays dying, then dead, held. Under the pointer
+    its name stands over it, and from the first blow until it is dead, a health bar. Leaving play
+    takes the player's portrait and the bar away. Checked by eye in `target_portrait.png`: the player
+    in a tan halo top left, turned right, the skirmisher in a slate halo top right, turned left, each
+    named; in `health_bar.png`: over the skirmisher its name, and under that a bowed bar half full of
+    red; and in `dead.png`: the skirmisher lies where it stood."""
     # East of it, in front, facing west (-x) toward it; seen from the south, so the player's own
     # capsule, which stops the pick, does not hide it.
     stand = [SKIRMISHER[0] + 1.3, SKIRMISHER[1] + 0.5, SKIRMISHER[2]]
@@ -1022,6 +1030,9 @@ def check_combatant(driver):
     driver.frames(5)
     assert target(driver) is None, f"targeting {target(driver)} before any click"
     expect_play_portraits(driver, 1)
+    point_at(driver, skirmisher)
+    driver.present("Nameplate/NameplateName")
+    driver.absent("Nameplate/HealthBar")
     click_actor(driver, skirmisher)
     assert target(driver) == skirmisher, f"targeting {target(driver)}, not the skirmisher"
     assert driver.get("TargetRingInner", VISIBILITY) == "Inherited", "no ring under the skirmisher"
@@ -1039,6 +1050,10 @@ def check_combatant(driver):
         driver.key("KeyE")
         driver.frames(5)
         assert health() == left, f"health {health()}, not {left}"
+        driver.present("Nameplate/HealthBar")
+        if left == 10.0:
+            point_at(driver, skirmisher)
+            driver.screenshot("health_bar")
     driver.key("KeyE")
     driver.frames(5)
     assert health() == 0.0, f"health {health()} after the last blow"
@@ -1054,13 +1069,22 @@ def check_combatant(driver):
 
     driver.wait(dead, "the skirmisher to die", {"seconds": 10})
     driver.screenshot("dead")
-    # Healed, for the later steps' views of its group.
-    driver.call(
-        "world.insert_components",
-        {"entity": skirmisher, "components": {HEALTH_STATE: {"current": 20.0}}},
-    )
+    driver.absent("Nameplate/HealthBar")
+
+    def set_health(current):
+        driver.call(
+            "world.insert_components",
+            {"entity": skirmisher, "components": {HEALTH_STATE: {"current": current}}},
+        )
+
+    # Revived but wounded, so that there is a bar for leaving play to take away.
+    set_health(10.0)
+    driver.present("Nameplate/HealthBar")
     driver.mode("Edit")
     expect_play_portraits(driver, 0)
+    driver.absent("Nameplate")
+    # Healed, for the later steps' views of its group.
+    set_health(20.0)
 
 
 def expect_play_portraits(driver, n):

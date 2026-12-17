@@ -218,6 +218,9 @@ blows as for spells, so the vocabulary is one players know.
 - **Exact on demand.** The scene stays cinematic; numbers are the action bar's, when the player
   asks. Hovering an action flares the enemies' auras by the points it would hand them, previewing
   its tempo price with no number in the world.
+- **Health is the exception:** a bar of liquid over each of the wounded, with no number, bright at a
+  blow and quiet at rest (D192). How badly someone is hurt is read too often, and too exactly, for a
+  limp or a stagger to carry.
 - **Tested by a stranger.** The simulator cannot judge readability. A staged screenshot shown to
   someone who does not know the rules: who strikes next, and which of the hero's moves is cheap now?
   If the picture answers, the channels work.

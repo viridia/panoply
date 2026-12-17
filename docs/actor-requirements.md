@@ -17,8 +17,9 @@ in order.
 - **R3** An archetype sets display name, gender (male, female, object, plural), scale (0.6 to
   1.3), color slots and colors, feature slots and features, equip slots, skills, ally group,
   and portrait height and offset.
-- **R4** An archetype sets its collision size: height (default 1) and radius (default 0.5).
-  The largest actor fits through doors: height 1.4, radius 0.3.
+- **R4** An archetype sets its collision size: height (default 1) and radius (default 0.5). The
+  largest actor fits through doors: height 1.4, radius 0.3. A pick height, where given, is how tall
+  the actor is to the pointer.
 - **R5** An instance sets position, facing, archetype, and optionally realm (global actors),
   ally group (overrides the archetype's), group id, inventory, instance variables and aspects.
 - **R6** An instance can be transient (a random monster): created at run time, not authored.

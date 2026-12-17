@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X233.**
+**Next: X234.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -218,9 +218,8 @@ dropped, not deferred. Numbers are never reused.
   each key up and falls back to English. *Gate:* before captions and other player-facing text are
   authored in quantity.
 - **X78** The rest of faery's hover feedback (PAN60, `SceneView.tsx`): the disabled cursor over an
-  instance offering nothing, and an actor's nameplate on hover, placed as PAN133's labels are. Its
-  other cursors are in `../faery`, to copy as entries name them. *Gate:* content or play that misses
-  each.
+  instance offering nothing. Its other cursors are in `../faery`, to copy as entries name them.
+  *Gate:* content or play that misses each.
 - **X79** Deleting a realm from the editor. Today its files (`realms/<name>.realm.json`,
   `terrain/maps/<name>.terrain`) are removed by hand, which also undoes a realm made by mistake
   (D65). *Gate:* realms deleted often enough to miss it.
@@ -935,3 +934,7 @@ dropped, not deferred. Numbers are never reused.
   ground from its largest upward face (`top_face` in `clipping.rs`), and a corner ramp has two, so
   the ground at the foot of the other would be blocked. It needs a mark under both planes. *Gate:*
   the first walkable `corner_ramp`.
+- **X233** The health bar in a non-lethal fight (X230): in a bout it holds pride, its liquid honey
+  gold (`#dda032`) instead of red, and in a brawl a line across it marks where a fighter yields. The
+  liquid's color is already the material's (`HealthBarMaterial`); the line is new. *Gate:* a bout or
+  a brawl exists.

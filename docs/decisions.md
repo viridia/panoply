@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D192.**
+**Next: D193.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -741,10 +741,10 @@ never reused.
   the actor's tick pose, set only when that moved, because any mutable access marks a collider for
   the broad phase's update; and its insertions and moves do not count as changes to the world, which
   wake resting actors (PAN3p), since nothing stands on an actor. The F3 view still draws actors'
-  capsules itself, at their drawn pose, rather than rapier's at the tick's. One capsule serves
-  picking and movement, where faery inflated a second for picking ([faery.md](faery.md), Physics),
-  until picking an actor feels fiddly. Reversing it means filtering every pick by hand against a
-  list of actors. (PAN89)
+  capsules itself, at their drawn pose, rather than rapier's at the tick's. The collider may be
+  taller than the capsule that moves (`CollisionSize::pick_height`, PAN166): a human's stops at 1.4
+  m to pass under low arches, short of the head a player clicks on. Reversing it means filtering
+  every pick by hand against a list of actors. (PAN89)
 - **D96** Cutaways (R15) are chosen as the three.js version chose them ([faery.md](faery.md),
   Scenery), but by the triangle between the ray up from the player and the line to the camera, where
   faery tried a point on each: on each tier the triangle is a segment from under the player toward
@@ -1611,3 +1611,11 @@ never reused.
   the markers in Holm were placed by them. Blended on the CPU, since the markers move only while
   edited; a current that changes in play, as through a sluice, would want the sources in a buffer
   and the blend in the shader. (PAN85a)
+- **D192** In play, each wounded actor near the player has a health bar over it, and the actor under
+  the pointer its name. A blow brightens the bar, which then dims but never hides on a timer: tempo
+  stops the fight while the player thinks, which is when the bars are read. Not on hover alone,
+  which would show one enemy's health at a time, and not a ring at the feet, where the target's ring
+  is. Given up: a bar on a combatant not yet hurt. If area attacks make a crowd of bars, limit them
+  to the engaged, the target and the hovered. If names popping up under the hidden cursor while
+  walking bother players, let a name appear only while the cursor shows, and stay once it has.
+  (PAN166)

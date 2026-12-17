@@ -178,12 +178,21 @@ fn controller() -> KinematicCharacterController {
     }
 }
 
-/// The actor's capsule, centered on the origin; an actor's feet are at its bottom.
+/// The capsule an actor moves by, centered on the origin; an actor's feet are at its bottom.
 pub fn capsule(size: Option<&CollisionSize>, scale: Option<&ActorScale>) -> Capsule {
     let size = size.cloned().unwrap_or_default().scaled_by(scale);
-    let radius = size.radius;
-    let half_segment = (size.height * 0.5 - radius).max(0.0);
-    Capsule::new_y(half_segment, radius)
+    capsule_of(size.height, size.radius)
+}
+
+/// The capsule that rays and the probe meet an actor by: [`capsule`], but to the actor's
+/// `pick_height`.
+pub(crate) fn pick_capsule(size: Option<&CollisionSize>, scale: Option<&ActorScale>) -> Capsule {
+    let size = size.cloned().unwrap_or_default().scaled_by(scale);
+    capsule_of(size.pick_height.unwrap_or(size.height), size.radius)
+}
+
+fn capsule_of(height: f32, radius: f32) -> Capsule {
+    Capsule::new_y((height * 0.5 - radius).max(0.0), radius)
 }
 
 /// How far past its capsule an actor's footprint reaches, in meters: further than it moves in a
@@ -388,8 +397,8 @@ pub(crate) fn move_actors(
     }
 }
 
-/// Keeps each actor's collider on its capsule: inserted once the actor has physics, inserted again
-/// when its capsule's size or its realm changes, and otherwise moved to where the last tick left
+/// Keeps each actor's collider, its [`pick_capsule`], on it: inserted once the actor has physics,
+/// inserted again when the capsule's size or the actor's realm changes, and otherwise moved to where the last tick left
 /// the actor, which costs nothing for an actor that stayed put (`RealmPhysics::move_collider`). A
 /// held actor has none, since it is not yet in the world. Runs after `move_actors`, so the next
 /// step brings the broad phase up to date before anything casts at the actor.
@@ -412,7 +421,7 @@ pub(crate) fn place_actor_colliders(
         let Ok(mut physics) = realms.get_mut(actor.realm) else {
             continue;
         };
-        let shape = capsule(size, scale);
+        let shape = pick_capsule(size, scale);
         let center = motion.position + Vec3::Y * (shape.half_height() + shape.radius);
         let current = owned
             .filter(|owned| owned.realm == actor.realm)
@@ -669,6 +678,21 @@ mod tests {
             .expect("the ground under the actor");
         assert_ne!(blocker, handle);
         assert_eq!(physics.collider_changes(), changes);
+    }
+
+    #[test]
+    fn an_actor_is_picked_to_its_pick_height_and_moves_by_its_height() {
+        let top = |shape: Capsule| 2.0 * (shape.half_height() + shape.radius);
+        let mut size = CollisionSize {
+            height: 1.4,
+            radius: 0.3,
+            pick_height: None,
+        };
+        let scale = ActorScale(2.0);
+        assert!((top(pick_capsule(Some(&size), None)) - 1.4).abs() < 1e-5);
+        size.pick_height = Some(1.7);
+        assert!((top(pick_capsule(Some(&size), Some(&scale))) - 3.4).abs() < 1e-5);
+        assert!((top(capsule(Some(&size), Some(&scale))) - 2.8).abs() < 1e-5);
     }
 
     #[test]

@@ -1,5 +1,5 @@
-//! UI nodes kept beside a point of a world entity, as the editor's instance labels are, and as
-//! nameplates would be.
+//! UI nodes kept beside a point of a world entity, as the editor's instance labels and
+//! actors' nameplates are.
 //!
 //! A [`WorldAnchor`] is a popover (`bevy_ui_widgets`) anchored to the point where the primary
 //! camera sees its entity, so its placements are a popover's: a side of the point, an alignment

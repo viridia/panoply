@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN166** The wounded have health bars; pointing at someone, now even at the head, names them.
 - **PAN157** A cottage roof's outer corners are solid all over; colliders gain a corner ramp shape.
 - **PAN85a** Rivers flow: a water current marker turns the ripples its arrow's way, over its circle.
 - **PAN98** Scenery mode draws roads, holes and other terrain effects by a drag, and erases them.

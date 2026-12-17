@@ -1,4 +1,9 @@
-use bevy::{app::Propagate, picking::PickingSystems, prelude::*, transform::TransformSystems};
+use bevy::{
+    app::Propagate,
+    picking::{hover::Hovered, PickingSystems},
+    prelude::*,
+    transform::TransformSystems,
+};
 use bevy_action_map::prelude::*;
 use panoply_core::{
     no_screen, realm_physics::realm_physics_system, viewpoint::goto_location, GameMode, GameScreen,
@@ -32,6 +37,8 @@ mod clip_sounds;
 mod container_screen;
 mod entry_rows;
 mod health;
+mod health_meter;
+mod nameplate;
 mod portrait;
 mod portrait_frame;
 mod portrait_trial;
@@ -63,6 +70,8 @@ pub use character_menu::{
 pub use clip_sounds::{ClipSound, ClipSounds};
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
 pub use health::{Health, HealthMax, HealthState};
+pub use health_meter::{HealthBarStyle, HealthMeter};
+pub use nameplate::NameplateStyle;
 pub use portrait::{
     ActorPortrait, PortraitCopy, PortraitFraming, PortraitImage, PortraitLight, PortraitReady,
     PortraitSide, PortraitStyle, PortraitUpdates,
@@ -103,6 +112,7 @@ use self::actor_aspect::{Armature, ClipNames, Colors, Features, WieldedItems};
 
 /// A character: the player, an NPC or a monster.
 #[derive(Debug, Component)]
+#[require(Hovered)]
 pub struct Actor {
     /// The actor's archetype.
     pub exemplar: Handle<Exemplar>,
@@ -273,6 +283,7 @@ impl Plugin for ActorsPlugin {
             portrait_frame::PortraitFramePlugin,
             portrait_trial::PortraitTrialPlugin,
             target::TargetPlugin,
+            nameplate::NameplatePlugin,
             character_menu::CharacterMenuPlugin,
             container_screen::ContainerScreenPlugin,
         ));
