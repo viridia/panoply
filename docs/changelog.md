@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN76b** The rect tool draws, moves, resizes and deletes the cutaways that open a building.
 - **PAN77** Scenery mode's rect tool selects a rect by a drag, which Shift grows, on the wall snap.
 - **PAN95a** Scenery mode's floor tool draws floors and stamps them in four shapes, and erases them.
 - **PAN16h** Many actors setting out at once no longer stall a frame: their routes take turns.

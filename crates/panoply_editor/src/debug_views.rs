@@ -32,6 +32,8 @@ pub struct DebugViews {
     pub physics_groups: u32,
     /// In scenery mode, draw the tile grid over the precinct under the pointer.
     pub tile_grid: bool,
+    /// In scenery mode, outline the current tier's cutaways (`cutaway_tool`).
+    pub cutaways: bool,
     /// Draw each precinct's navigation mesh (`nav_view`).
     pub navigation: bool,
     /// Draw portals' apertures (`portal_gizmos`).
@@ -49,6 +51,7 @@ impl Default for DebugViews {
             physics: false,
             physics_groups: Group::ALL.bits(),
             tile_grid: true,
+            cutaways: false,
             navigation: false,
             portals: false,
             portraits: false,

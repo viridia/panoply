@@ -76,6 +76,18 @@ impl WallSnap {
         )
     }
 
+    /// The spacing of the cells' lines ([`cell`](Self::cell)), in meters.
+    pub(crate) fn spacing(self) -> f32 {
+        self.lattice().0
+    }
+
+    /// The cells' line nearest `value`, an x or a z in a precinct's coordinates.
+    pub(crate) fn line(self, value: f32) -> f32 {
+        let (spacing, offset) = self.lattice();
+        let edge = offset - 0.5;
+        ((value - edge) / spacing).round() * spacing + edge
+    }
+
     /// The cell at `point`, in a precinct's coordinates, cut to the precinct: as wide as the
     /// spacing of the points, between the lines that the edges of the walls' tiles lie on.
     pub(crate) fn cell(self, point: Vec2) -> Rect {

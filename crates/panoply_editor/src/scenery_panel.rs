@@ -35,6 +35,7 @@ use crate::{
     instance_list::{instance_chooser, place_of},
     instance_selection::ScenerySelection,
     mode_selector::{EditorModeSettings, SceneryTool},
+    rect_tool::{RectToolMode, RectToolSettings},
     scenery_pointer::{step_tier, SceneryCut, SceneryTier},
     scenery_properties::SceneryProperties,
     shell::SAVE_DELAY,
@@ -134,6 +135,20 @@ const FLOOR_SHAPES: [(&str, &str, FloorShape); 5] = [
         "FloorOctagon",
         "editor/icons/octagon.png",
         FloorShape::Octagon,
+    ),
+];
+
+/// The rect tool's mode buttons: a name, an icon, and the mode each chooses.
+const RECT_MODES: [(&str, &str, RectToolMode); 2] = [
+    (
+        "SelectRect",
+        "editor/icons/rect-select.png",
+        RectToolMode::Select,
+    ),
+    (
+        "EditCutaways",
+        "editor/icons/lucide/square-scissors.png",
+        RectToolMode::Cutaways,
     ),
 ];
 
@@ -584,19 +599,41 @@ impl ImmediateAttach<CapsUiFeathers> for WallToolbar {
     }
 }
 
-/// The rect tool's options: the wall tool's snap.
+/// The rect tool's options: what its drags make, and the wall tool's snap.
 #[derive(Component, Default, Clone)]
 struct RectToolbar;
 
-impl ImmediateAttach<CapsUiFeathers> for RectToolbar {
-    type Params = WallToolbarParams<'static, 'static>;
+#[derive(SystemParam)]
+struct RectToolbarParams<'w, 's> {
+    rect: ResMut<'w, RectToolSettings>,
+    wall: ResMut<'w, WallToolSettings>,
+    /// The options the buttons last showed: `is_changed` would miss the toolbar's own changes.
+    shown: Local<'s, Option<(RectToolMode, WallSnap)>>,
+    commands: Commands<'w, 's>,
+}
 
-    fn construct(ui: &mut Imm<CapsUiFeathers>, params: &mut WallToolbarParams) {
-        let mut settings = *params.settings;
-        let changed = *params.shown != Some(settings);
-        *params.shown = Some(settings);
-        snap_buttons(ui, &mut settings.snap, changed);
-        if params.settings.set_if_neq(settings) {
+impl ImmediateAttach<CapsUiFeathers> for RectToolbar {
+    type Params = RectToolbarParams<'static, 'static>;
+
+    /// The mode buttons, then the snap's, each segmented, the chosen one highlighted.
+    fn construct(ui: &mut Imm<CapsUiFeathers>, params: &mut RectToolbarParams) {
+        let (mut rect, mut wall) = (*params.rect, *params.wall);
+        let showing = Some((rect.mode, wall.snap));
+        let changed = *params.shown != showing;
+        *params.shown = showing;
+        ui.ch_id("mode").on_spawn_insert(segmented).add(|ui| {
+            for (index, &(name, image, mode)) in RECT_MODES.iter().enumerate() {
+                let corners = segment_corners(index, RECT_MODES.len());
+                let selected = rect.mode == mode;
+                if option_button(ui, name, image, corners, selected, changed, false) {
+                    rect.mode = mode;
+                }
+            }
+        });
+        snap_buttons(ui, &mut wall.snap, changed);
+        let rect_changed = params.rect.set_if_neq(rect);
+        let wall_changed = params.wall.set_if_neq(wall);
+        if rect_changed || wall_changed {
             params.commands.queue(SaveSettingsDeferred(SAVE_DELAY));
         }
     }

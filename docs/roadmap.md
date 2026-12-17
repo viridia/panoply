@@ -95,12 +95,6 @@ reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes t
   operation, faery's `EditFloorTool`: a floor's vertices dragged.
 - **PAN98 Paint terrain effects**, on PAN94's saving and PAN74b's entries: the terrain effect tool
   (`SceneryTool::DrawTerrainFx`) painting effects into the precinct.
-- **PAN76b Cutaway editing.** On the rect tool's selection (`ScenerySelection::rect`), adding,
-  removing and resizing the current tier's cutaway rects, each edit undoable and marking the
-  precinct unsaved, and a Show menu item drawing them, as faery's Cutaway Rects did
-  ([faery.md](faery.md), Editor). In faery, two buttons in the rect tool's panel
-  (`view/modes/SelectSceneryRectMode.tsx`): one added the selected rect as a cutaway, the other
-  removed every cutaway overlapping it by more than 0.1 m (`Tier.ts`).
 - **PAN157 Corner roof colliders.** The cottage's corner roof tiles (`CottageRoofShinglesConvex`,
   `...Concave`) each collide as one straight tile's ramp, shifted 0.5 m along the ridge, as in
   faery, while their models span 2.5 m both ways. A valley is the union of two ramps, so two

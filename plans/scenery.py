@@ -12,6 +12,8 @@
   eye in `floor_drag.png`: the outline covers whole tiles; and in `floor_placed.png`: the floor.
 - Rects: a drag selects a rect of whole cells, and Escape cancels a drag, keeping the rect selected.
   Checked by eye in `rect_selected.png`: the rect's outline on the tile grid's lines.
+- Cutaways: the rect tool draws, moves, chooses and deletes one, undoably. Checked by eye in
+  `cutaway_drawn.png`: a square on each of its corners and edges.
 - Walls: a click places a wall and a drag a row, undoably, rebuilding the navigation mesh; the
   wall a release would replace is hidden; `(erase)` erases one; Escape cancels a drag. Save writes
   the precinct (restored afterwards) and a new one (deleted afterwards), whose ground is navigated
@@ -81,6 +83,7 @@ FIXTURE_SETTINGS = "panoply_editor::fixture_tool::FixtureToolSettings"
 TIER = "panoply_editor::scenery_pointer::SceneryTier"
 SCENERY_SELECTION = "panoply_editor::instance_selection::ScenerySelection"
 OUTLINE = "panoply_editor::instance_selection::InstanceOutline"
+RECT_OUTLINE = "panoply_editor::rect_tool::RectOutline"
 GIZMO = "panoply_editor::instance_gizmo::GizmoActive"
 GIZMO_HANDLE = "panoply_editor::instance_gizmo::GizmoHandle"
 NAV_MESH = "panoply_nav::mesh::PrecinctNavMesh"
@@ -295,8 +298,52 @@ def rect_tool(driver):
     driver.frames(2)
     kept = driver.get_resource(SCENERY_SELECTION)["rect"]
     assert kept == rect, f"a cancelled drag selected {kept}"
+
+    cutaways(driver, window, scale, middle)
+    driver.click("SelectRect")
     driver.click("PlaceWall")
     wait_mode(driver, scenery_tool, "PlaceWall")
+
+
+def cutaways(driver, window, scale, middle):
+    """The rect tool's cutaways: a drag draws one, chosen; a drag inside it moves it; Escape chooses
+    none, without quitting, and a click chooses it again; Delete removes it. Undoes it all."""
+    driver.click("EditCutaways")
+    expect_highlight(driver, "EditCutaways", ["SelectRect", "EditCutaways"])
+
+    def drag(start, end):
+        move_pointer(driver, window, scale, start)
+        button(driver, window, "Pressed")
+        move_pointer(driver, window, scale, end)
+        driver.frames(2)
+        button(driver, window, "Released")
+        driver.frames(2)
+
+    def chosen():
+        shown = driver.get("RectOutline:Selected", RECT_OUTLINE)["rect"]
+        return shown and shown[0]
+
+    def size(rect):
+        return [high - low for low, high in zip(rect["min"], rect["max"])]
+
+    drag(middle, (middle[0] + 150, middle[1] + 100))
+    drawn = chosen()
+    assert drawn and min(size(drawn)) >= 2, f"drew {drawn}"
+    driver.screenshot("cutaway_drawn")
+    inside = (middle[0] + 75, middle[1] + 50)
+    beyond = (inside[0] + 150, inside[1])
+    drag(inside, beyond)
+    moved = chosen()
+    assert moved != drawn and size(moved) == size(drawn), f"moved {drawn} to {moved}"
+    driver.key("Escape")
+    driver.frames(2)
+    assert chosen() is None, f"Escape left {chosen()} chosen"
+    drag(beyond, beyond)
+    assert chosen() == moved, f"the click chose {chosen()}"
+    driver.key("Delete")
+    for edit in ["Delete", "Move", "Add"]:
+        undo(driver)
+        driver.expect("Toast/ToastText", TEXT, f"Undo: {edit} cutaway")
 
 
 def nav_vertices(driver, precinct=SPOT_PRECINCT_ENTITY):

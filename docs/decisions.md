@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D190.**
+**Next: D191.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1598,3 +1598,9 @@ never reused.
   stamps, and laid a drawn floor over what was there, two surfaces at one height. So a carpet cuts
   the floor under it, though it is raised. Reversing it means a floor surface saying that it lies on
   others, and the tool leaving those beneath it whole. (PAN95a)
+- **D190** Cutaways are edited by dragging them in the view, as a mode of the rect tool, not made
+  from the selected rect by buttons as faery's were, which could neither move nor resize one. Only
+  the chosen cutaway takes a drag; a drag begun in any other draws a new one over it, since authored
+  cutaways often overlap, and repeated clicks go through those that do. A cutaway has no id, so the
+  choice follows its rect or its place in the tier's list through an undo. Reversing it means
+  buttons acting on `ScenerySelection::rect`. (PAN76b)

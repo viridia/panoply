@@ -28,6 +28,7 @@ pub mod chooser;
 pub mod contents_dialog;
 pub mod contour_chooser;
 pub mod contour_thumbnails;
+pub mod cutaway_tool;
 pub mod debug_views;
 pub mod diagnostics;
 pub mod exemplar_edit;
@@ -119,6 +120,7 @@ impl PluginGroup for EditorPlugins {
             .add(wall_tool::WallToolPlugin)
             .add(floor_tool::FloorToolPlugin)
             .add(rect_tool::RectToolPlugin)
+            .add(cutaway_tool::CutawayToolPlugin)
             .add(placement::PlacementPlugin)
             .add(tool_readout::ToolReadoutPlugin)
             .add(portal_gizmos::PortalGizmosPlugin)

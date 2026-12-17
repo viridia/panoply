@@ -211,5 +211,5 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I156** faery's rect tool also acted on the scenery in the selected rect, on the current tier:
   Delete cleared it, and four arrows moved it a meter at a time, each undoable
   (`SelectSceneryRectMode.tsx`, `SceneryShiftControl.tsx`, `clearTierRect` and `shiftTier`).
-  Panoply's rect tool (PAN77) only selects, and PAN76b adds only cutaways. Candidate: a chunk after
-  PAN76b. Read, not run.
+  Panoply's rect tool only selects a rect (PAN77), which nothing uses yet, and edits cutaways apart
+  from it (PAN76b). Candidate: a chunk of its own. Read, not run.
