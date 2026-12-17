@@ -10,6 +10,9 @@
   returning to a tool keeps its choice.
 - Floors: a drag places one, undoably, and Escape cancels an outline begun by a click. Checked by
   eye in `floor_drag.png`: the outline covers whole tiles; and in `floor_placed.png`: the floor.
+- Terrain effects: a drag draws one, undoably, and Escape cancels a drag. Checked by eye in
+  `terrain_effect_drag.png`: the outline covers whole cells of the tile grid; and in
+  `terrain_effect_drawn.png`: a road there.
 - Rects: a drag selects a rect of whole cells, and Escape cancels a drag, keeping the rect selected.
   Checked by eye in `rect_selected.png`: the rect's outline on the tile grid's lines.
 - Cutaways: the rect tool draws, moves, chooses and deletes one, undoably. Checked by eye in
@@ -124,6 +127,8 @@ def run(driver):
     palette(driver)
     driver.caption("floors")
     floor_tool(driver)
+    driver.caption("terrain effects")
+    terrain_effect_tool(driver)
     driver.caption("rects")
     rect_tool(driver)
     driver.caption("walls")
@@ -261,6 +266,38 @@ def floor_tool(driver):
     driver.frames(2)
     # With no outline to drop, Escape would quit the game, and the click after it fail.
     driver.key("Escape")
+    driver.click("PlaceWall")
+    wait_mode(driver, scenery_tool, "PlaceWall")
+
+
+def terrain_effect_tool(driver):
+    """The terrain effect tool, over the playground at `SPOT`: a drag draws a road, which undo takes
+    off; Escape drops a drag, without quitting. Nothing is saved. Ends on the wall tool."""
+    driver.click("DrawTerrainFx")
+    wait_mode(driver, scenery_tool, "DrawTerrainFx")
+    driver.present("Exemplars/(erase)", timeout=WAIT)
+    choose(driver, "terrain_fx", "Road.Med")
+    window, scale, middle, _ = view_points(driver)
+
+    def press_and_drag():
+        move_pointer(driver, window, scale, middle)
+        button(driver, window, "Pressed")
+        move_pointer(driver, window, scale, (middle[0] + 150, middle[1] + 100))
+        driver.frames(2)
+
+    press_and_drag()
+    driver.screenshot("terrain_effect_drag")
+    button(driver, window, "Released")
+    # The ground is built again in a task.
+    driver.frames(20)
+    driver.screenshot("terrain_effect_drawn")
+    undo(driver)
+    driver.expect("Toast/ToastText", TEXT, "Undo: Draw Road.Med")
+
+    press_and_drag()
+    # With no drag to drop, Escape would quit the game, and the click after it fail.
+    driver.key("Escape")
+    button(driver, window, "Released")
     driver.click("PlaceWall")
     wait_mode(driver, scenery_tool, "PlaceWall")
 

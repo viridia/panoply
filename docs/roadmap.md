@@ -90,8 +90,6 @@ reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes t
 
 - **PAN95b Floor vertices**, on PAN95a's floor tool. The floor tool's one mode that is not a boolean
   operation, faery's `EditFloorTool`: a floor's vertices dragged.
-- **PAN98 Paint terrain effects**, on PAN94's saving and PAN74b's entries: the terrain effect tool
-  (`SceneryTool::DrawTerrainFx`) painting effects into the precinct.
 - **PAN157 Corner roof colliders.** The cottage's corner roof tiles (`CottageRoofShinglesConvex`,
   `...Concave`) each collide as one straight tile's ramp, shifted 0.5 m along the ridge, as in
   faery, while their models span 2.5 m both ways. A valley is the union of two ramps, so two

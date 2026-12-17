@@ -236,6 +236,25 @@ pub(crate) fn named_entries<T: CatalogEntry>(
         .collect()
 }
 
+/// The entry chosen in the list of `tool`, which places entries of kind `T`: its name, and its
+/// `file#Label` path, or `None` for `(erase)`.
+pub(crate) fn chosen_entry<T: CatalogEntry>(
+    tool: SceneryTool,
+    choices: &SceneryChoices,
+    server: &AssetServer,
+    catalogs: &Assets<EntryCatalog<T>>,
+) -> Option<(String, Option<String>)> {
+    let name = choices.choice(tool)?;
+    if name == ERASE {
+        return Some((name, None));
+    }
+    let (_, id) = named_entries(server, catalogs)
+        .into_iter()
+        .find(|(found, _)| *found == name)?;
+    let path = server.get_path(id)?.to_string();
+    Some((name, Some(path)))
+}
+
 /// Whether `tool` places entries of kind `T`.
 fn places<T: CatalogEntry>(tool: SceneryTool) -> bool {
     placed_entry(tool) == Some(TypeId::of::<T>())
@@ -284,7 +303,8 @@ fn list_entries<T: CatalogEntry>(
             .into_iter()
             .map(|(name, _)| name)
             .collect();
-        if tool.is_some_and(|list| list.tool == SceneryTool::PlaceFloor) {
+        // Every tool that places entries erases too.
+        if tool.is_some() {
             items.insert(0, ERASE.to_string());
         }
         if chooser.items != items {

@@ -73,6 +73,7 @@ pub mod scenery_properties;
 pub mod search_filter;
 pub mod shell;
 pub mod terrain_cursor;
+pub mod terrain_effect_tool;
 pub mod terrain_map_edit;
 pub mod terrain_panel;
 pub mod text_commit;
@@ -123,6 +124,7 @@ impl PluginGroup for EditorPlugins {
             .add(floor_tool::FloorToolPlugin)
             .add(rect_tool::RectToolPlugin)
             .add(cutaway_tool::CutawayToolPlugin)
+            .add(terrain_effect_tool::TerrainEffectToolPlugin)
             .add(placement::PlacementPlugin)
             .add(tool_readout::ToolReadoutPlugin)
             .add(portal_gizmos::PortalGizmosPlugin)

@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 use panoply_core::Realm;
+use panoply_precinct::PrecinctAsset;
 use panoply_terrain::{
     Parcel, ParcelCache, ParcelFloraChanged, ParcelTerrainFx, RebuildParcelGroundMesh,
     RebuildParcelTerrainFx, TerrainFxVertexAttr, PARCEL_SIZE, PARCEL_TERRAIN_FX_AREA,
@@ -9,6 +10,7 @@ use panoply_terrain::{
 use super::{
     precinct::{Precinct, PrecinctKey},
     precinct_cache::PrecinctCache,
+    rle::{rle_decode, rle_encode},
     terrain_effect::TerrainEffect,
     PRECINCT_SIZE,
 };
@@ -53,6 +55,58 @@ impl Default for TerrainFxMap {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Puts the effect at the catalog path `effect`, or none, on the 1 m cells `cells`, in the world's
+/// coordinates, `max` excluded, as far as the map of `asset`, the precinct at `coords`, holds them.
+/// The map's skirt repeats its neighbors' cells, so an edit is made to every precinct around it.
+/// Returns whether anything changed.
+pub fn fill_terrain_effect(
+    asset: &mut PrecinctAsset,
+    coords: IVec2,
+    cells: IRect,
+    effect: Option<&str>,
+) -> bool {
+    let mut map = [0; TERRAIN_FX_MAP_SIZE * TERRAIN_FX_MAP_SIZE];
+    if let Some(encoded) = &asset.terrain_fx {
+        if let Err(err) = rle_decode(encoded, &mut map) {
+            error!("Precinct {coords:?}: bad terrain effects, not edited: {err:?}");
+            return false;
+        }
+    }
+    let types = &mut asset.terrain_fx_types;
+    let index = effect.map(|effect| {
+        types
+            .iter()
+            .position(|found| found == effect)
+            .unwrap_or(types.len())
+    });
+    let value = index.map_or(0, |index| index as u16 + 1);
+
+    let first = coords * PRECINCT_SIZE - 1;
+    let min = (cells.min - first).max(IVec2::ZERO);
+    let max = (cells.max - first).min(IVec2::splat(TERRAIN_FX_MAP_SIZE as i32));
+    let mut changed = false;
+    for z in min.y..max.y {
+        for x in min.x..max.x {
+            let cell = &mut map[x as usize + z as usize * TERRAIN_FX_MAP_SIZE];
+            changed |= *cell != value;
+            *cell = value;
+        }
+    }
+    if !changed {
+        return false;
+    }
+    if map.iter().all(|&value| value == 0) {
+        types.clear();
+        asset.terrain_fx = None;
+        return true;
+    }
+    if let Some(effect) = effect.filter(|_| index == Some(types.len())) {
+        types.push(effect.to_string());
+    }
+    asset.terrain_fx = Some(rle_encode(&map));
+    true
 }
 
 #[derive(Component)]
@@ -211,5 +265,65 @@ pub fn rebuild_parcel_terrain_fx(
             .entity(entity)
             .insert((RebuildParcelGroundMesh, ParcelFloraChanged))
             .remove::<RebuildParcelTerrainFx>();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ROAD: &str = "effects#Road";
+    const HOLE: &str = "effects#Hole";
+
+    /// The effect on the cell `x`, `z` of the world in the map of `asset`, at `coords`.
+    fn effect_on(asset: &PrecinctAsset, coords: IVec2, x: i32, z: i32) -> Option<&str> {
+        let mut map = [0; TERRAIN_FX_MAP_SIZE * TERRAIN_FX_MAP_SIZE];
+        rle_decode(asset.terrain_fx.as_ref()?, &mut map).unwrap();
+        let cell = IVec2::new(x, z) - coords * PRECINCT_SIZE + 1;
+        let value = map[cell.x as usize + cell.y as usize * TERRAIN_FX_MAP_SIZE];
+        Some(asset.terrain_fx_types[(value as usize).checked_sub(1)?].as_str())
+    }
+
+    #[test]
+    fn an_effect_fills_its_cells_and_is_erased() {
+        let coords = IVec2::new(-1, 2);
+        let mut asset = PrecinctAsset::default();
+        let cells = IRect::new(-10, 130, -7, 132);
+        assert!(fill_terrain_effect(&mut asset, coords, cells, Some(ROAD)));
+        assert!(!fill_terrain_effect(&mut asset, coords, cells, Some(ROAD)));
+        assert_eq!(effect_on(&asset, coords, -10, 130), Some(ROAD));
+        assert_eq!(effect_on(&asset, coords, -8, 131), Some(ROAD));
+        assert_eq!(effect_on(&asset, coords, -7, 131), None);
+        assert_eq!(effect_on(&asset, coords, -8, 132), None);
+
+        let one = IRect::new(-9, 130, -8, 131);
+        assert!(fill_terrain_effect(&mut asset, coords, one, Some(HOLE)));
+        assert_eq!(effect_on(&asset, coords, -9, 130), Some(HOLE));
+        assert_eq!(effect_on(&asset, coords, -10, 130), Some(ROAD));
+
+        assert!(fill_terrain_effect(&mut asset, coords, cells, None));
+        assert_eq!(asset.terrain_fx, None);
+        assert!(asset.terrain_fx_types.is_empty());
+    }
+
+    /// A cell at a precinct's corner is in the maps of the three others that meet there.
+    #[test]
+    fn a_cell_at_the_edge_is_in_the_neighbors_skirts() {
+        let corner = IRect::new(63, 63, 64, 64);
+        for coords in [IVec2::ZERO, IVec2::X, IVec2::Y, IVec2::ONE] {
+            let mut asset = PrecinctAsset::default();
+            assert!(fill_terrain_effect(&mut asset, coords, corner, Some(ROAD)));
+            assert_eq!(effect_on(&asset, coords, 63, 63), Some(ROAD));
+            assert_eq!(effect_on(&asset, coords, 64, 64), None);
+        }
+        let mut beyond = PrecinctAsset::default();
+        let coords = IVec2::new(2, 0);
+        assert!(!fill_terrain_effect(
+            &mut beyond,
+            coords,
+            corner,
+            Some(ROAD)
+        ));
+        assert!(beyond.terrain_fx_types.is_empty());
     }
 }

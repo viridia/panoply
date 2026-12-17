@@ -196,22 +196,60 @@ impl PrecinctEdits<'_, '_> {
         let Some(label) = edit(&mut after) else {
             return;
         };
-        for (handle, asset) in handles.iter().zip(after) {
-            if let Err(error) = self.assets.insert(handle, asset) {
+        let changes = handles.iter().cloned().zip(before).zip(after);
+        let changes = changes.map(|((handle, before), after)| (handle, before, after));
+        self.commit(mode, label, changes.collect());
+    }
+
+    /// Changes each of `precincts`, an entity and its component, with `edit`, which returns whether
+    /// it changed the one given: together one entry in the history, named `label`, or none if it
+    /// changed none. One with no file is given an asset, as [`edit_precinct`](Self::edit_precinct)
+    /// gives it, only if it was changed.
+    pub(crate) fn edit_precincts(
+        &mut self,
+        precincts: &[(Entity, &Precinct)],
+        label: Cow<'static, str>,
+        mut edit: impl FnMut(&Precinct, &mut PrecinctAsset) -> bool,
+    ) {
+        let Some(mode) = self.mode.as_ref().map(|mode| *mode.get()) else {
+            return;
+        };
+        let mut changes = Vec::new();
+        for &(entity, precinct) in precincts {
+            let before = self.get(precinct).cloned().unwrap_or_default();
+            let mut after = before.clone();
+            if !edit(precinct, &mut after) {
+                continue;
+            }
+            let Some(handle) = self.asset_handle(entity, precinct) else {
+                return;
+            };
+            changes.push((handle, before, after));
+        }
+        if !changes.is_empty() {
+            self.commit(mode, label, changes);
+        }
+    }
+
+    /// Puts in each precinct's asset as it is after an edit, given with what it was before, and
+    /// records the edit.
+    fn commit(
+        &mut self,
+        mode: EditorMode,
+        label: Cow<'static, str>,
+        changes: Vec<(Handle<PrecinctAsset>, PrecinctAsset, PrecinctAsset)>,
+    ) {
+        let mut precincts = Vec::new();
+        for (handle, before, after) in changes {
+            if let Err(error) = self.assets.insert(&handle, after) {
                 warn!("{label} did nothing: {error}");
                 return;
             }
+            precincts.push((handle.id(), before));
+            self.unsaved.mark(&handle);
+            self.held.0.insert(handle);
         }
         info!("{label}");
-        for handle in handles {
-            self.held.0.insert(handle.clone());
-            self.unsaved.mark(handle);
-        }
-        let precincts = handles
-            .iter()
-            .map(|handle| handle.id())
-            .zip(before)
-            .collect();
         self.history.push(mode, PrecinctUndo { label, precincts });
     }
 }
@@ -246,5 +284,66 @@ impl UndoAction for PrecinctUndo {
 
     fn label(&self) -> Cow<'static, str> {
         self.label.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::{camera::visibility::RenderLayers, ecs::system::RunSystemOnce};
+    use panoply_scenery::fill_terrain_effect;
+    use rapier3d::prelude::RigidBodyHandle;
+
+    use super::*;
+    use crate::mode_selector::EditorModeSettings;
+
+    /// An effect drawn across the edge between two precincts undoes in both at once, and a precinct
+    /// it does not reach is not edited.
+    #[test]
+    fn an_edit_of_several_precincts_undoes_whole() {
+        let mut world = World::new();
+        world.init_resource::<Assets<PrecinctAsset>>();
+        world.init_resource::<UnsavedAssets>();
+        world.init_resource::<UndoStack>();
+        world.init_resource::<EditedPrecincts>();
+        world.init_resource::<EditorModeSettings>();
+        world.insert_resource(State::new(EditorMode::Scenery));
+        let handles = [0, 1, 2].map(|x| {
+            let handle = world
+                .resource_mut::<Assets<PrecinctAsset>>()
+                .add(PrecinctAsset::default());
+            world.spawn(Precinct {
+                realm: Entity::PLACEHOLDER,
+                render_layer: RenderLayers::none(),
+                coords: IVec2::new(x, 0),
+                visible: true,
+                asset: Some(handle.clone()),
+                physics: RigidBodyHandle::invalid(),
+            });
+            handle
+        });
+        let drawn = |world: &World| {
+            let assets = world.resource::<Assets<PrecinctAsset>>();
+            handles
+                .each_ref()
+                .map(|handle| assets.get(handle).unwrap().terrain_fx.is_some())
+        };
+
+        world
+            .run_system_once(
+                |precincts: Query<(Entity, &Precinct)>, mut edits: PrecinctEdits| {
+                    let precincts: Vec<_> = precincts.iter().collect();
+                    let cells = IRect::new(60, 5, 68, 7);
+                    edits.edit_precincts(&precincts, "Draw Road".into(), |precinct, asset| {
+                        fill_terrain_effect(asset, precinct.coords, cells, Some("effects#Road"))
+                    });
+                },
+            )
+            .unwrap();
+        assert_eq!(drawn(&world), [true, true, false]);
+        assert_eq!(world.resource::<EditedPrecincts>().0.len(), 2);
+        world.resource_scope(|world, mut stack: Mut<UndoStack>| stack.undo(world));
+        assert_eq!(drawn(&world), [false; 3]);
+        world.resource_scope(|world, mut stack: Mut<UndoStack>| stack.redo(world));
+        assert_eq!(drawn(&world), [true, true, false]);
     }
 }

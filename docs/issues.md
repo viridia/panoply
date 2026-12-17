@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I158.**
+**Next: I159.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -218,3 +218,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   or opened across a parcel edge keeps its old cover until the parcel reloads. Candidate:
   `spawn_parcels` marks the neighbors of a parcel whose flora changed `ParcelFloraChanged` too.
   Read, not run.
+- **I158** faery's terrain effect tool chose the effect under the pointer when clicked with Shift,
+  Alt or Command held (`PlaceTerrainFxTool.ts`, `beginStroke`), to carry on a road without knowing
+  its name. Panoply's tool (PAN98) does not, nor do its floor and wall tools, which could share the
+  key. Read, not run.

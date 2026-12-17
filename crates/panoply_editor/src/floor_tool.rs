@@ -27,8 +27,8 @@ use panoply_overlays::{
 use panoply_scenery::{precinct::Precinct, FloorSurface, PRECINCT_SIZE_F};
 
 use crate::{
-    catalog_entries::named_entries,
-    exemplar_list::{SceneryChoices, ERASE},
+    catalog_entries::chosen_entry,
+    exemplar_list::SceneryChoices,
     floor_stamp::{clip_to_precinct, stamp_floor},
     mode_selector::SceneryTool,
     precinct_edit::PrecinctEdits,
@@ -238,23 +238,6 @@ fn clear_draft(mut draft: ResMut<FloorDraftState>) {
     draft.0 = None;
 }
 
-/// The floor chosen in the list: its name, and its `file#Label` path, or `None` for `(erase)`.
-fn chosen_floor(
-    choices: &SceneryChoices,
-    server: &AssetServer,
-    catalogs: &Assets<EntryCatalog<FloorSurface>>,
-) -> Option<(String, Option<String>)> {
-    let name = choices.choice(SceneryTool::PlaceFloor)?;
-    if name == ERASE {
-        return Some((name, None));
-    }
-    let (_, id) = named_entries(server, catalogs)
-        .into_iter()
-        .find(|(found, _)| *found == name)?;
-    let path = server.get_path(id)?.to_string();
-    Some((name, Some(path)))
-}
-
 /// Follows the pointer and the tool's shape; starts, extends, drops and finishes a floor, editing
 /// the precinct as it is finished.
 fn update_floor_tool(
@@ -302,7 +285,7 @@ fn update_floor_tool(
             }
         }
         (None, Some(point)) if pressed => {
-            if chosen_floor(&choices, &server, &catalogs).is_none() {
+            if chosen_entry(SceneryTool::PlaceFloor, &choices, &server, &catalogs).is_none() {
                 commands.write_message(ShowToast("Choose a floor to place".into()));
             } else if let Some((precinct, coords)) = pointer.precinct {
                 let point = local(coords, point);
@@ -335,7 +318,7 @@ fn update_floor_tool(
     };
     let (Ok(precinct), Some((name, path))) = (
         precincts.get(done.precinct),
-        chosen_floor(&choices, &server, &catalogs),
+        chosen_entry(SceneryTool::PlaceFloor, &choices, &server, &catalogs),
     ) else {
         return;
     };

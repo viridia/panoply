@@ -1,6 +1,6 @@
-//! Where the floor, wall, fixture or actor tool would place something, the rect tool's pointer is,
-//! or a drag of the instance gizmo has its instance, as text in the view's bottom left corner, so
-//! that an instance can be put at coordinates decided beforehand.
+//! Where the floor, wall, fixture or actor tool would place something, the rect or terrain effect
+//! tool's pointer is, or a drag of the instance gizmo has its instance, as text in the view's
+//! bottom left corner, so that an instance can be put at coordinates decided beforehand.
 
 use bevy::{color::palettes, prelude::*};
 use panoply_core::ViewOverlay;

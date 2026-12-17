@@ -4,7 +4,8 @@
 //! the selection as it was.
 //!
 //! The panel's other choice is cutaways, whose rects are drawn and changed in the same way
-//! ([`cutaway_tool`](crate::cutaway_tool)). Both show their rects with the outlines here.
+//! ([`cutaway_tool`](crate::cutaway_tool)). Both show their rects with the outlines here, as the
+//! terrain effect tool does.
 
 use bevy::{
     app::Propagate,
@@ -242,6 +243,12 @@ impl Plugin for RectToolPlugin {
 }
 
 fn spawn_rect_tool(mut commands: Commands) {
+    spawn_rect_outlines(&mut commands, SceneryTool::RectSelect);
+    spawn_tier_plane(&mut commands, SceneryTool::RectSelect);
+}
+
+/// Spawns the two outlines that [`RectOutlines`] shows, which last until `tool` is left.
+pub(crate) fn spawn_rect_outlines(commands: &mut Commands, tool: SceneryTool) {
     let outlines = [
         (OutlineOf::Hovered, HOVERED_TINT.with_alpha(0.7)),
         (OutlineOf::Selected, SELECTED_TINT.with_alpha(0.9)),
@@ -257,10 +264,9 @@ fn spawn_rect_tool(mut commands: Commands) {
             Propagate(RenderLayers::none()),
             Transform::default(),
             Visibility::default(),
-            DespawnOnExit(SceneryTool::RectSelect),
+            DespawnOnExit(tool),
         ));
     }
-    spawn_tier_plane(&mut commands, SceneryTool::RectSelect);
 }
 
 fn clear_drag(mut drag: ResMut<RectDragState>) {
