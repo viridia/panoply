@@ -111,6 +111,8 @@ pub struct SelectedContour {
     parcel: IVec2,
     /// `CONTOUR_STRIDE` rows of heights, one a meter along z, each one a meter along x.
     heights: Vec<f32>,
+    /// Whether the contour has ground, which flora needs.
+    pub(crate) has_terrain: bool,
 }
 
 impl SelectedContour {
@@ -430,13 +432,18 @@ fn update_selected_contour(
             let parcel = selection.in_realm(realm)?;
             let shape = maps.get(&terrain.handle)?.shape_at(parcel);
             let table = tables.get(&contours.0)?.0.read().unwrap();
-            let height = &table.get(shape.shape as usize).height;
+            let contour = table.get(shape.shape as usize);
+            let height = &contour.height;
             let turned = RotatingSquareArray::new(height.size(), shape.rotation, height.elts());
             let heights = (0..CONTOUR_STRIDE)
                 .flat_map(|z| (0..CONTOUR_STRIDE).map(move |x| (x, z)))
                 .map(|(x, z)| turned.get(x, z) as f32 * PARCEL_HEIGHT_SCALE)
                 .collect();
-            Some(SelectedContour { parcel, heights })
+            Some(SelectedContour {
+                parcel,
+                heights,
+                has_terrain: contour.has_terrain,
+            })
         })
         .unwrap_or_default();
     for (mut overlay, mut propagate) in &mut overlays {

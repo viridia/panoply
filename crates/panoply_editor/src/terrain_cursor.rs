@@ -1,7 +1,9 @@
-//! The sculpting tools' cursor in terrain mode: over the selected parcel, a square around the
-//! vertex a brush would change, or, during a rectangle tool's drag, the rectangle from the vertex
-//! where the drag started to the one under the pointer. It is flat, at the vertex's height, or a
-//! rectangle's at its start's: the height a flatten would leave.
+//! The tools' cursor in terrain mode, over the selected parcel. A flora tool's is the outline of
+//! the cell under the pointer, following the ground; its drags are `flora_tool`'s. The rest of this
+//! is the sculpting tools': a square around the vertex a brush would change, or, during a rectangle
+//! tool's drag, the rectangle from the vertex where the drag started to the one under the pointer.
+//! It is flat, at the vertex's height, or a rectangle's at its start's: the height a flatten would
+//! leave.
 //!
 //! Hovering, the pointer is where the ground was hit, snapped to the nearest vertex; off the
 //! parcel, no cursor shows. A drag is the primary button held since a press on the selected
@@ -23,10 +25,13 @@ use bevy::{
     prelude::*,
 };
 use panoply_core::{PrimaryCamera, Realm, Viewpoint};
-use panoply_overlays::{AddOverlay, DrawPlane, OverlayColor, OverlayShape, ShapeBuilder};
+use panoply_overlays::{
+    AddOverlay, DrawPlane, OverlayColor, OverlayShape, PolygonOptions, ShapeBuilder,
+};
 use panoply_terrain::{Parcel, PARCEL_SIZE};
 
 use crate::{
+    flora_tool::{cell_in_parcel, FloraDrawing},
     mode_overlays::{SelectedContour, SelectedContourSystems},
     mode_selector::{EditorMode, TerrainTool},
 };
@@ -46,22 +51,39 @@ const PARCEL_VERTICES: IRect = IRect {
     max: IVec2::splat(PARCEL_SIZE),
 };
 
-/// The cursor: the vertices it surrounds, in the world's x and z, and its height. Hidden while
-/// `None`.
+/// The cursor, in the world's coordinates.
 #[derive(Component, Reflect, Clone, PartialEq, Default)]
 #[reflect(Component)]
-pub struct TerrainCursor(Option<(IRect, f32)>);
+pub enum TerrainCursor {
+    #[default]
+    Hidden,
+    /// Level, around vertices.
+    Vertices { rect: IRect, height: f32 },
+    /// Along the edges of a cell, given by its corners in order around it.
+    Cell([Vec3; 4]),
+}
 
 impl OverlayShape for TerrainCursor {
     fn draw(&self, builder: &mut ShapeBuilder) {
-        let Some((vertices, height)) = self.0 else {
-            return;
-        };
-        builder
-            .with_draw_plane(DrawPlane::XZ)
-            .with_offset(height + CURSOR_LIFT)
-            .with_stroke_width(CURSOR_STROKE)
-            .stroke_rect(vertices.as_rect().inflate(CURSOR_MARGIN));
+        builder.with_stroke_width(CURSOR_STROKE);
+        match self {
+            Self::Hidden => {}
+            Self::Vertices { rect, height } => {
+                builder
+                    .with_draw_plane(DrawPlane::XZ)
+                    .with_offset(height + CURSOR_LIFT)
+                    .stroke_rect(rect.as_rect().inflate(CURSOR_MARGIN));
+            }
+            Self::Cell(corners) => {
+                let around = PolygonOptions {
+                    closed: true,
+                    ..default()
+                };
+                builder
+                    .with_offset(CURSOR_LIFT)
+                    .stroke_polyline_3d(corners, around);
+            }
+        }
     }
 }
 
@@ -138,6 +160,7 @@ fn update_terrain_cursor(
     hovers: Res<HoverMap>,
     rays: Res<RayMap>,
     cameras: Query<(), With<PrimaryCamera>>,
+    flora: Res<FloraDrawing>,
     mut drag: Local<Option<TerrainDrag>>,
     mut cursors: Query<(
         &mut TerrainCursor,
@@ -180,11 +203,24 @@ fn update_terrain_cursor(
         TerrainTool::RaiseRect | TerrainTool::LowerRect | TerrainTool::FlattenRect => {
             Some(CursorShape::Rect)
         }
-        // TODO(PAN38e): the flora tools' cell cursor.
-        _ => None,
+        TerrainTool::DrawTrees
+        | TerrainTool::DrawShrubs
+        | TerrainTool::DrawHerbs
+        | TerrainTool::EraseFlora => contours
+            .iter()
+            .any(|contour| contour.has_terrain)
+            .then_some(CursorShape::Cell),
     };
     let cursor = selected.zip(shape).and_then(|((parcel, height), shape)| {
         let origin = parcel * PARCEL_SIZE;
+        if shape == CursorShape::Cell {
+            let cell = cell_in_parcel(parcel, pointer.hit?)?;
+            let corners = [IVec2::ZERO, IVec2::X, IVec2::ONE, IVec2::Y].map(|corner| {
+                let vertex = cell + corner;
+                (origin + vertex).as_vec2().extend(height(vertex)).xzy()
+            });
+            return Some(TerrainCursor::Cell(corners));
+        }
         let local = |point: Vec3| nearest_vertex(point.xz() - origin.as_vec2());
         let (vertices, height) = match (pointer.press, drag.as_mut()) {
             (None, _) => {
@@ -221,19 +257,23 @@ fn update_terrain_cursor(
                         IRect::from_corners(drag.anchor, drag.vertex),
                         height(drag.anchor),
                     ),
+                    CursorShape::Cell => return None,
                 }
             }
         };
-        let world = IRect::from_corners(vertices.min + origin, vertices.max + origin);
-        Some((world, height))
+        Some(TerrainCursor::Vertices {
+            rect: IRect::from_corners(vertices.min + origin, vertices.max + origin),
+            height,
+        })
     });
+    let cursor = cursor.unwrap_or_default();
 
     let layer = realm
         .and_then(|e| realms.get(e).ok())
         .map_or(RenderLayers::none(), |r| r.layer.clone());
     for (mut overlay, mut color, mut propagate) in &mut cursors {
-        overlay.set_if_neq(TerrainCursor(cursor));
-        color.set_if_neq(cursor_color(drag.is_some()));
+        overlay.set_if_neq(cursor.clone());
+        color.set_if_neq(cursor_color(drag.is_some() || flora.in_progress()));
         propagate.set_if_neq(Propagate(layer.clone()));
     }
 }
@@ -245,6 +285,8 @@ enum CursorShape {
     Brush,
     /// The vertices from the drag's start to the one under the pointer.
     Rect,
+    /// The cell under the pointer.
+    Cell,
 }
 
 /// The vertex nearest `point`, a point in a parcel's coordinates, in meters.

@@ -28,15 +28,12 @@ the rest of it. Ported from the Quill editor (`src/editor`, `ui/mode_terrain.rs`
 asset unsaved and goes on the undo stack.
 
 - **PAN38d Terrain sculpting.** Raise, lower and flatten, each by brush or by rectangle, through the
-  terrain cursor (`terrain_cursor.rs`). They edit the contour, so every parcel that uses it changes:
-  the contours table becomes saveable here (`terrain/terrain_contour_undo.rs`).
-- **PAN38e Flora drawing.** Draw trees, shrubs and herbs into the contour, and erase them, with a
-  cursor around the cell under the pointer (the Quill editor's `DecalRectCursor`,
-  `ui/overlays/terrain_cursor.rs`, and `terrain_pick_pos`), which the flora tools lack today.
+  terrain cursor (`terrain_cursor.rs`). They edit the contour, through `ContourEdits`
+  (`contour_edit.rs`), so every parcel that uses it changes, and its neighbors, whose ground blends
+  with it.
 - **PAN142 Contour catalog.** *Needs:* PAN38d. Create, delete, group and order contours in the
   contour list (`contour_chooser.rs`; faery's + − ▲ ▼, `terrain.png`), saved to
-  `terrain.groups.json` and the contours table. A new or edited contour's thumbnail re-renders
-  alone, where today any change to the table re-renders them all.
+  `terrain.groups.json` and the contours table.
 - **PAN40 Water and biome.** In terrain mode, buttons that toggle whether the selected plot is water
   or terrain, and a selector for the current parcel's biome (faery's `PlotEditPanel.tsx`,
   `terrain.png`).

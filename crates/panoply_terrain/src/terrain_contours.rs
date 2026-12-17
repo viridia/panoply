@@ -41,7 +41,9 @@ impl FloraType {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// The fields are named and ordered as `terrain.contours` has them, so that saving it changes only
+/// what was edited.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TerrainContour {
     pub id: usize,
 
@@ -57,10 +59,10 @@ pub struct TerrainContour {
     )]
     pub flora: SquareArray<FloraType>,
 
-    #[serde(alias = "hasTerrain")]
-    pub has_terrain: bool,
-    #[serde(alias = "hasWater")]
+    #[serde(rename = "hasWater")]
     pub has_water: bool,
+    #[serde(rename = "hasTerrain")]
+    pub has_terrain: bool,
 }
 
 fn deserialize_height_array<'de, D>(deserializer: D) -> Result<SquareArray<i8>, D::Error>
@@ -306,5 +308,41 @@ impl FromWorld for TerrainContoursHandle {
     fn from_world(world: &mut World) -> Self {
         let server = world.resource::<AssetServer>();
         TerrainContoursHandle(server.load("terrain/terrain.contours"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A cell set through a rotation is the cell a parcel turned that way shows there.
+    #[test]
+    fn flora_is_set_where_a_turned_parcel_shows_it() {
+        for rotation in 0..4 {
+            let mut contour = TerrainContour {
+                id: 0,
+                height: SquareArray::new(HEIGHT_STRIDE, 0),
+                flora: SquareArray::new(FLORA_STRIDE, FloraType::None),
+                has_water: false,
+                has_terrain: true,
+            };
+            contour.set_flora_at(3, 1, rotation, FloraType::RandomTree);
+            let shown = contour.into_flora_square(rotation);
+            assert_eq!(shown.get(3, 1), FloraType::RandomTree, "turned {rotation}");
+        }
+    }
+
+    #[test]
+    fn the_contours_file_saves_as_it_was() {
+        let file = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../assets/terrain/terrain.contours"
+        );
+        let bytes = std::fs::read(file).unwrap();
+        let shapes: Vec<TerrainContour> = rmps::from_slice(&bytes).unwrap();
+        let asset =
+            TerrainContoursTableAsset(Arc::new(RwLock::new(TerrainContoursTable::new(shapes))));
+        // Not `assert_eq`, which would print both files.
+        assert!(TerrainContoursTableSaver.encode(&asset).unwrap() == bytes);
     }
 }

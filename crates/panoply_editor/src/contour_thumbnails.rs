@@ -1,6 +1,7 @@
 //! Thumbnails of the terrain contours, for terrain mode's contour list (D134). Each is rendered
 //! once into an image, from a preview parcel in a hidden realm that lives only while it renders,
-//! and re-rendered only when the contours change. A few render at a time, in the order the list
+//! and re-rendered only when its contour changes, into a new image that replaces the old once
+//! drawn, so that an edit never blanks it. A few render at a time, in the order the list
 //! asks for them, rows in view first, so that building and drawing ninety-odd parcels never lands
 //! in one frame.
 //!
@@ -76,7 +77,7 @@ fn screen_up() -> Vec3 {
     Vec3::new(sin * FRAC_1_SQRT_2, cos, sin * FRAC_1_SQRT_2)
 }
 
-/// Every contour's thumbnail, rendered or waiting, and the jobs rendering them.
+/// Every contour's thumbnail, once rendered, and the jobs rendering them.
 #[derive(Resource, Default)]
 pub struct ContourThumbnails {
     /// The hidden realm the preview parcels stand in, once made.
@@ -92,12 +93,18 @@ pub struct ContourThumbnails {
 
 struct Thumbnail {
     image: Handle<Image>,
-    done: bool,
+    /// The contour as the image shows it.
+    drawn: TerrainContour,
+    /// Whether the contour has changed since, so that it must render again.
+    stale: bool,
 }
 
 /// One thumbnail rendering.
 struct Job {
     contour: usize,
+    /// The contour as it was when the job began.
+    drawn: TerrainContour,
+    image: Handle<Image>,
     /// Which of the [`JOBS`] places along x its parcel stands in.
     slot: usize,
     parcel: Entity,
@@ -185,12 +192,10 @@ fn image_extent(contour: &TerrainContour) -> (f32, f32) {
 }
 
 impl ContourThumbnails {
-    /// A contour's rendered thumbnail, and the frame's width over its height; `None` until it has
-    /// rendered.
+    /// A contour's latest rendered thumbnail; `None` until it has first rendered.
     pub fn image(&self, contour: usize) -> Option<Handle<Image>> {
         self.images
             .get(&contour)
-            .filter(|thumbnail| thumbnail.done)
             .map(|thumbnail| thumbnail.image.clone())
     }
 
@@ -210,7 +215,7 @@ impl ContourThumbnails {
     /// The next contour to render: the first wanted that has not rendered and is not rendering.
     fn next(&self) -> Option<usize> {
         self.wanted.iter().copied().find(|contour| {
-            !self.images.get(contour).is_some_and(|t| t.done)
+            self.images.get(contour).is_none_or(|t| t.stale)
                 && !self.jobs.iter().any(|job| job.contour == *contour)
         })
     }
@@ -226,9 +231,15 @@ impl Plugin for ContourThumbnailsPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ContourThumbnails>()
             .init_resource::<ThumbnailPipelinesReady>()
+            // On entry too, for a change made while in another mode.
+            .add_systems(OnEnter(EditorMode::Terrain), mark_stale_thumbnails)
             .add_systems(
                 Update,
-                (invalidate_thumbnails, render_thumbnails)
+                (
+                    mark_stale_thumbnails
+                        .run_if(on_message::<AssetEvent<TerrainContoursTableAsset>>),
+                    render_thumbnails,
+                )
                     .chain()
                     .run_if(in_state(EditorMode::Terrain)),
             )
@@ -257,19 +268,19 @@ fn cancel_thumbnails(mut thumbnails: ResMut<ContourThumbnails>, mut commands: Co
     }
 }
 
-/// A change to the contours marks every thumbnail to render again; each keeps its image until
+/// Marks the thumbnails whose contours have changed to render again; each keeps its image until
 /// then.
-fn invalidate_thumbnails(
-    mut events: MessageReader<AssetEvent<TerrainContoursTableAsset>>,
+fn mark_stale_thumbnails(
+    handle: Res<TerrainContoursHandle>,
+    tables: Res<Assets<TerrainContoursTableAsset>>,
     mut thumbnails: ResMut<ContourThumbnails>,
 ) {
-    let modified = events
-        .read()
-        .any(|event| matches!(event, AssetEvent::Modified { .. }));
-    if modified {
-        for thumbnail in thumbnails.images.values_mut() {
-            thumbnail.done = false;
-        }
+    let Some(table) = tables.get(&handle.0) else {
+        return;
+    };
+    let table = table.0.read().unwrap();
+    for (&contour, thumbnail) in &mut thumbnails.images {
+        thumbnail.stale = thumbnail.drawn != *table.get(contour);
     }
 }
 
@@ -323,9 +334,13 @@ fn render_thumbnails(
         let job = thumbnails.jobs.swap_remove(index);
         commands.entity(job.camera).despawn();
         commands.entity(job.parcel).despawn();
-        if let Some(thumbnail) = thumbnails.images.get_mut(&job.contour) {
-            thumbnail.done = true;
-        }
+        let thumbnail = Thumbnail {
+            image: job.image,
+            // Drawn from a contour edited since the job began, it is stale already.
+            stale: job.drawn != *table.get(job.contour),
+            drawn: job.drawn,
+        };
+        thumbnails.images.insert(job.contour, thumbnail);
     }
 
     // The realm spawned this frame is not there to hold a parcel's body until the next.
@@ -340,20 +355,12 @@ fn render_thumbnails(
             .find(|slot| !thumbnails.jobs.iter().any(|job| job.slot == *slot))
             .unwrap_or(0);
         let origin = Vec3::X * slot as f32 * SLOT_SPACING;
-        let image = thumbnails
-            .images
-            .entry(contour)
-            .or_insert_with(|| Thumbnail {
-                image: images.add(Image::new_target_texture(
-                    frame.pixels.x,
-                    frame.pixels.y,
-                    TextureFormat::Bgra8UnormSrgb,
-                    None,
-                )),
-                done: false,
-            })
-            .image
-            .clone();
+        let image = images.add(Image::new_target_texture(
+            frame.pixels.x,
+            frame.pixels.y,
+            TextureFormat::Bgra8UnormSrgb,
+            None,
+        ));
         let shape = table.get(contour);
         // The ground and the trees insert their colliders on the parcel's body; the parcel's
         // removal takes the body away (`cleanup_parcel_physics`).
@@ -376,7 +383,7 @@ fn render_thumbnails(
                     is_active: false,
                     ..default()
                 },
-                RenderTarget::Image(image.into()),
+                RenderTarget::Image(image.clone().into()),
                 Projection::Orthographic(OrthographicProjection {
                     scaling_mode: ScalingMode::Fixed {
                         width: frame.size.x,
@@ -395,6 +402,8 @@ fn render_thumbnails(
             .id();
         thumbnails.jobs.push(Job {
             contour,
+            drawn: shape.clone(),
+            image,
             slot,
             parcel,
             camera,

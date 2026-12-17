@@ -25,7 +25,7 @@ use bevy_action_map::prelude::*;
 use panoply_core::NavPointsAsset;
 use panoply_exemplar::{CatalogEntry, EntryCatalog, Exemplar, ExemplarCatalog};
 use panoply_precinct::PrecinctAsset;
-use panoply_terrain::TerrainMapAsset;
+use panoply_terrain::{TerrainContoursTableAsset, TerrainContoursTableSaver, TerrainMapAsset};
 
 use crate::{
     instance_index::{update_index, InstanceIndex, PrecinctPlace},
@@ -114,6 +114,12 @@ impl SaveableAsset for NavPointsAsset {
 impl SaveableAsset for TerrainMapAsset {
     fn to_bytes(&self, _file: &Path, _world: &World) -> Result<Vec<u8>, BevyError> {
         Ok(TerrainMapAsset::to_bytes(self)?)
+    }
+}
+
+impl SaveableAsset for TerrainContoursTableAsset {
+    fn to_bytes(&self, _file: &Path, _world: &World) -> Result<Vec<u8>, BevyError> {
+        Ok(TerrainContoursTableSaver.encode(self)?)
     }
 }
 
@@ -244,6 +250,7 @@ impl Plugin for UnsavedAssetsPlugin {
             })
             .register_saveable::<NavPointsAsset>()
             .register_saveable::<TerrainMapAsset>()
+            .register_saveable::<TerrainContoursTableAsset>()
             .register_saveable::<ExemplarCatalog>()
             .register_saveable::<PrecinctAsset>();
     }

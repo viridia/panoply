@@ -27,6 +27,7 @@ pub mod catalogs_panel;
 pub mod chooser;
 pub mod contents_dialog;
 pub mod contour_chooser;
+pub mod contour_edit;
 pub mod contour_thumbnails;
 pub mod cutaway_tool;
 pub mod debug_views;
@@ -36,6 +37,7 @@ pub mod exemplar_list;
 pub mod fixture_tool;
 pub mod floor_stamp;
 pub mod floor_tool;
+pub mod flora_tool;
 pub mod goto;
 pub mod image_icon;
 pub mod instance_gizmo;
@@ -135,6 +137,7 @@ impl PluginGroup for EditorPlugins {
             .add(instance_labels::InstanceLabelsPlugin)
             .add(instance_marks::InstanceMarksPlugin)
             .add(terrain_cursor::TerrainCursorPlugin)
+            .add(flora_tool::FloraToolPlugin)
             .add(saved_view::SavedViewPlugin)
             .add(text_commit::TextCommitPlugin)
             .add(text_entry::TextEntryPlugin)

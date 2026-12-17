@@ -19,7 +19,6 @@ mod events;
 mod exemplars;
 mod lib;
 mod scenery;
-mod terrain;
 mod ui;
 mod undo;
 pub mod unsaved;
@@ -44,9 +43,6 @@ pub enum DragShape {
 
     /// When cursor is shown as a flat rectangle.
     FlatRect,
-
-    /// When cursor is shown as a which conforms to the terrain.
-    DecalRect,
 }
 
 #[derive(Resource, Default, Clone, PartialEq)]

@@ -8,11 +8,14 @@
 - Contour list: the caption names the selected parcel's contour, its thumbnail is outlined, and
   every thumbnail renders (`contour_list.png` shows whether they read). Choosing a contour is in
   `realm.py`, as turning one is.
+- Flora: a drag over the selected parcel draws shrubs, which Save writes to the contours file, and
+  one undo takes back whole; Escape takes back a drag without quitting (`flora_drawn.png`).
 
 Settings start empty, so the panel starts hidden.
 """
 
 from _editor import (
+    ASSETS,
     SELECTION,
     SPOT,
     SPOT_PARCEL,
@@ -24,14 +27,19 @@ from _editor import (
     expect_highlight,
     game_mode,
     open_editor,
+    overlay_drawn,
+    restore,
+    save,
     terrain_tool,
+    undo,
     wait_mode,
 )
-from _panoply_driver import PanoplyDriver
+from _panoply_driver import PanoplyDriver, button, move_pointer, view_points
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
 TAGS = ["editor"]
+CONTOURS = ASSETS / "terrain/terrain.contours"
 ITEM = "panoply_editor::contour_chooser::ContourItem"
 THEME_BORDER = "bevy_feathers::theme::ThemeBorderColor"
 TOOL_BUTTONS = [
@@ -51,13 +59,13 @@ def run(driver):
     expect_highlight(driver, "DrawShrubs", TOOL_BUTTONS)
     driver.screenshot("terrain_panel")
 
-    # The rotate buttons wait for a selected parcel. The driver cannot click the ground, so the
-    # plan selects through the setting.
+    # The rotate buttons wait for a selected parcel, which the plan selects through the setting.
     expect_disabled(driver, "RotateCw", True)
     driver.expect("ContourCaption", TEXT, "No parcel selected")
     driver.set_resource(SELECTION, {"realm": "playground", "parcel": SPOT_PARCEL})
     expect_disabled(driver, "RotateCw", False)
     contour_list(driver)
+    draw_flora(driver)
 
     # Play and back keeps the mode and its tool.
     driver.click("PlayMode")
@@ -84,3 +92,37 @@ def contour_list(driver):
 
     driver.wait(check, "every thumbnail rendered", timeout=WAIT)
     driver.screenshot("contour_list")
+
+
+def draw_flora(driver):
+    """A drag from the middle of the view, which is on the selected parcel, with the shrub tool.
+    The contours file goes back however the checks end."""
+    window, scale, middle, _ = view_points(driver)
+    original = CONTOURS.read_bytes()
+
+    def press_and_drag():
+        move_pointer(driver, window, scale, middle)
+        assert overlay_drawn(driver, "TerrainCursor"), "no cursor over the selected parcel"
+        button(driver, window, "Pressed")
+        for step in range(1, 5):
+            move_pointer(driver, window, scale, (middle[0], middle[1] + 25 * step))
+
+    try:
+        # Escape takes back a drag, and does not quit.
+        press_and_drag()
+        driver.key("Escape")
+        driver.expect("Toast/ToastText", TEXT, "Undo: Draw shrubs")
+        button(driver, window, "Released")
+
+        press_and_drag()
+        button(driver, window, "Released")
+        driver.frames(10)
+        driver.screenshot("flora_drawn")
+        save(driver)
+        assert CONTOURS.read_bytes() != original, "Save did not write the contours"
+        undo(driver)
+        driver.expect("Toast/ToastText", TEXT, "Undo: Draw shrubs")
+        save(driver)
+        assert CONTOURS.read_bytes() == original, "one undo did not take back the drag"
+    finally:
+        restore(CONTOURS, original)

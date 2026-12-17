@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I157.**
+**Next: I158.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -213,3 +213,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   (`SelectSceneryRectMode.tsx`, `SceneryShiftControl.tsx`, `clearTierRect` and `shiftTier`).
   Panoply's rect tool only selects a rect (PAN77), which nothing uses yet, and edits cutaways apart
   from it (PAN76b). Candidate: a chunk of its own. Read, not run.
+- **I157** Flora drawn in the editor rebuilds the canopies (D39) of the parcels that use the
+  contour, but not their neighbors', whose flood fill looks 4 cells into them. So a clearing closed
+  or opened across a parcel edge keeps its old cover until the parcel reloads. Candidate:
+  `spawn_parcels` marks the neighbors of a parcel whose flora changed `ParcelFloraChanged` too.
+  Read, not run.

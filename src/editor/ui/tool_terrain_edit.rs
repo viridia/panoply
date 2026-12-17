@@ -7,7 +7,7 @@ use crate::{
         DragShape, EditorMode, SelectedParcel, TerrainDragState,
     },
     terrain::{
-        terrain_contours::{FloraType, TerrainContoursHandle, TerrainContoursTableAsset},
+        terrain_contours::{TerrainContoursHandle, TerrainContoursTableAsset},
         Parcel, ParcelFloraChanged, ParcelWaterChanged, RebuildParcelGroundMesh, ShapeRef,
         TerrainMap, TerrainMapAsset, PARCEL_SIZE, PARCEL_SIZE_U,
     },
@@ -191,37 +191,6 @@ pub fn hover(
                                     break;
                                 }
                             }
-                            TerrainTool::DrawTrees
-                            | TerrainTool::DrawShrubs
-                            | TerrainTool::DrawHerbs
-                            | TerrainTool::EraseFlora => {
-                                if let Some(pickpos) =
-                                    terrain_pick_pos(DragShape::DecalRect, rpos, true)
-                                {
-                                    drag_state.drag_shape = DragShape::DecalRect;
-                                    if drag_state.dragging {
-                                        if drag_state.cursor_pos != pickpos {
-                                            drag_state.cursor_pos = pickpos;
-                                            drag_state.anchor_pos = pickpos;
-                                            modify_terrain_contour(
-                                                *tool,
-                                                &drag_state,
-                                                parcel,
-                                                r_contours_handle,
-                                                r_contours_asset,
-                                            );
-                                            commands.entity(parcel_id).insert(ParcelFloraChanged);
-                                            commands.trigger(ChangeContourEvent(
-                                                parcel.center_shape().shape as usize,
-                                            ));
-                                        }
-                                    } else {
-                                        drag_state.cursor_pos = pickpos;
-                                        drag_state.anchor_pos = pickpos;
-                                    }
-                                    break;
-                                }
-                            }
                         }
                         break;
                     }
@@ -268,11 +237,7 @@ pub fn on_pick_event(
                         TerrainTool::RaiseDraw
                         | TerrainTool::LowerDraw
                         | TerrainTool::FlattenDraw
-                        | TerrainTool::FlattenRect
-                        | TerrainTool::DrawTrees
-                        | TerrainTool::DrawShrubs
-                        | TerrainTool::DrawHerbs
-                        | TerrainTool::EraseFlora => {
+                        | TerrainTool::FlattenRect => {
                             let parcel = q_parcels.get(parcel_id).unwrap().1;
                             let shape_ref = parcel.center_shape();
                             if let Some(contours) = r_contours_asset.get(&r_contours_handle.0) {
@@ -395,17 +360,6 @@ fn terrain_pick_pos(drag_shape: DragShape, pos: Vec2, clamp: bool) -> Option<IVe
                 None
             }
         }
-        DragShape::DecalRect => {
-            let mut pt = IVec2::new(pos.x.floor() as i32, pos.y.floor() as i32);
-            if clamp {
-                pt = pt.clamp(IVec2::ZERO, IVec2::splat(PARCEL_SIZE - 1));
-            }
-            if pt.x >= 0 && pt.x < PARCEL_SIZE && pt.y >= 0 && pt.y < PARCEL_SIZE {
-                Some(pt)
-            } else {
-                None
-            }
-        }
     }
 }
 
@@ -466,31 +420,6 @@ fn modify_terrain_contour(
                         );
                     }
                 }
-            }
-        }
-        TerrainTool::DrawTrees
-        | TerrainTool::DrawShrubs
-        | TerrainTool::DrawHerbs
-        | TerrainTool::EraseFlora => {
-            let shape_ref = parcel.center_shape();
-            if let Some(contours) = r_contours_asset.get_mut(&r_contours_handle.0) {
-                let mut lock = contours.0.write().unwrap();
-                let pos = drag_state
-                    .cursor_pos
-                    .clamp(IVec2::ZERO, IVec2::splat(PARCEL_SIZE - 1));
-                let contour = lock.get_mut(shape_ref.shape as usize);
-                contour.set_flora_at(
-                    pos.x as usize,
-                    pos.y as usize,
-                    shape_ref.rotation,
-                    match tool {
-                        TerrainTool::DrawTrees => FloraType::RandomTree,
-                        TerrainTool::DrawShrubs => FloraType::RandomShrub,
-                        TerrainTool::DrawHerbs => FloraType::RandomHerb,
-                        TerrainTool::EraseFlora => FloraType::None,
-                        _ => unreachable!(),
-                    },
-                );
             }
         }
     }
