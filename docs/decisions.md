@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D191.**
+**Next: D192.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1604,3 +1604,10 @@ never reused.
   cutaways often overlap, and repeated clicks go through those that do. A cutaway has no id, so the
   choice follows its rect or its place in the tier's list through an undo. Reversing it means
   buttons acting on `ScenerySelection::rect`. (PAN76b)
+- **D191** A river's current is scenery: marker fixtures (`WaterCurrent`), whose blend the water
+  mesh holds at each vertex. Stamping it with the contours would save placing them, but a contour is
+  turned to fit, and a straight piece fits either way round, so it cannot know which way is
+  downstream. It flows along the marker's x, not its z as actors face, since faery's arrows did and
+  the markers in Holm were placed by them. Blended on the CPU, since the markers move only while
+  edited; a current that changes in play, as through a sluice, would want the sources in a buffer
+  and the blend in the shader. (PAN85a)

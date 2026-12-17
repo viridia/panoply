@@ -554,7 +554,8 @@ dropped, not deferred. Numbers are never reused.
 - **X151** A direction marker: a marker aspect whose overlay draws the fixture's facing, for a
   marker whose facing is data, as `tambry.ivy.counter`'s is (which way Ivy faces behind her
   counter). faery drew an arrow on any marker with `showOrientation`; PAN102 drops it, since an area
-  and a path ignore their facing. *Gate:* something reads a marker's facing.
+  and a path ignore their facing. A water current draws its own, along x (D191). *Gate:* something
+  else reads a marker's facing.
 - **X152** Tooltips on the property editor's aspect panes: an inherited aspect's naming the exemplar
   it comes from, the × saying whether it reverts an override or removes an aspect, and a missing
   aspect's warning naming why it cannot attach at its defaults (D121), as the field with no default.

@@ -4,7 +4,7 @@ use rapier3d::prelude::{Collider, ColliderHandle, RigidBodyHandle};
 use crate::metrics::{PARCEL_TERRAIN_FX_SIZE, PARCEL_TERRAIN_FX_STRIDE};
 
 use crate::terrain_fx::TerrainFxVertexAttr;
-use crate::{FloraType, SquareArray, PARCEL_TERRAIN_FX_AREA};
+use crate::{FloraType, ParcelCurrents, SquareArray, PARCEL_TERRAIN_FX_AREA};
 
 #[derive(Eq, PartialEq, Hash, Clone)]
 pub struct ParcelKey {
@@ -47,6 +47,7 @@ impl ParcelTerrainFx {
 pub type ParcelBiomes = [u8; 4];
 
 #[derive(Component)]
+#[require(ParcelCurrents)]
 pub struct Parcel {
     pub realm: Entity,
     pub coords: IVec2,

@@ -30,6 +30,7 @@ use self::{
         mark_changed_terrain_effects, rebuild_parcel_terrain_fx, rebuild_terrain_fx_vertex_attrs,
     },
     wall_aspect::WallSize,
+    water_current::update_parcel_currents,
     world_sound::{start_world_sounds, SoundFalloff},
 };
 
@@ -66,6 +67,7 @@ mod terrain_fx_map;
 pub use terrain_effect::TerrainEffect;
 pub use terrain_fx_map::{fill_terrain_effect, RebuildTerrainFxVertexAttrs, TerrainFxMap};
 mod wall_aspect;
+mod water_current;
 mod world_sound;
 
 pub use ambient_sound::AmbientSound;
@@ -76,6 +78,7 @@ pub use precinct_cache::PrecinctCache;
 pub use scenery_aspect::{SceneryColliders, SceneryMarks, SceneryModel};
 pub use scenery_colliders::{ColliderDesc, ColliderShape, ColliderType};
 pub use simulation::SimulatedPrecinct;
+pub use water_current::WaterCurrent;
 pub use world_sound::WorldSound;
 
 pub const FLOOR_THICKNESS: f32 = 0.2; // Thickness of floors
@@ -134,6 +137,9 @@ impl Plugin for PanoplySceneryPlugin {
             // Once scenery spawned this frame has its place in the world, and not in `PostUpdate`,
             // where Bevy starts the sounds that have loaded, and panics on one despawned beside it.
             .add_systems(Last, play_ambient_sounds)
+            .register_type::<WaterCurrent>()
+            // Once scenery spawned this frame has its place in the world.
+            .add_systems(Last, update_parcel_currents)
             .register_type::<WallSize>()
             .register_type::<SceneryModel>()
             .register_type::<ModelComponent>()

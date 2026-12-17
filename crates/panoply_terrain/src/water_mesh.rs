@@ -10,9 +10,9 @@ use bevy::{
 use futures_lite::future;
 
 use crate::{
-    Parcel, ParcelThumbnail, ParcelWaterChanged, ShapeRef, SquareArray, TerrainContoursHandle,
-    TerrainContoursTable, TerrainContoursTableAsset, WaterMaterialResource, ADJACENT_COUNT,
-    ATTRIBUTE_DEPTH_MOTION, PARCEL_SIZE_F,
+    Parcel, ParcelCurrents, ParcelThumbnail, ParcelWaterChanged, ShapeRef, SquareArray,
+    TerrainContoursHandle, TerrainContoursTable, TerrainContoursTableAsset, WaterMaterialResource,
+    ADJACENT_COUNT, ATTRIBUTE_DEPTH_MOTION, PARCEL_SIZE_F,
 };
 use bevy::platform::collections::HashMap;
 use panoply_core::Realm;
@@ -26,7 +26,10 @@ use super::{
 /// Spawns a task for each parcel to compute the water mesh geometry.
 pub fn gen_water_meshes(
     mut commands: Commands,
-    mut query: Query<(Entity, &mut Parcel, Has<ParcelThumbnail>), With<ParcelWaterChanged>>,
+    mut query: Query<
+        (Entity, &mut Parcel, &ParcelCurrents, Has<ParcelThumbnail>),
+        With<ParcelWaterChanged>,
+    >,
     q_realms: Query<(&Realm, &TerrainMap)>,
     server: Res<AssetServer>,
     ts_handle: Res<TerrainContoursHandle>,
@@ -34,7 +37,7 @@ pub fn gen_water_meshes(
 ) {
     let pool = AsyncComputeTaskPool::get();
 
-    for (entity, parcel, isolated) in query.iter_mut() {
+    for (entity, parcel, currents, isolated) in query.iter_mut() {
         let realm = q_realms.get(parcel.realm);
         if realm.is_err() {
             return;
@@ -56,7 +59,11 @@ pub fn gen_water_meshes(
         //     parcel.coords
         // );
         let shape_refs = parcel.contours;
-        let task = pool.spawn(async move { compute_water_mesh(shape_refs, &shapes, isolated) });
+        let origin = parcel.coords.as_vec2() * PARCEL_SIZE_F;
+        let currents = currents.clone();
+        let task = pool.spawn(async move {
+            compute_water_mesh(shape_refs, &shapes, isolated, origin, &currents)
+        });
         commands
             .entity(entity)
             .insert(ComputeWaterMeshTask(task))
@@ -122,10 +129,14 @@ pub fn insert_water_meshes(
     }
 }
 
+/// The water mesh of the parcel whose least corner is at `origin`, in world x and z, where
+/// `currents` are too.
 fn compute_water_mesh(
     shape_refs: [ShapeRef; ADJACENT_COUNT],
     shapes: &Arc<RwLock<TerrainContoursTable>>,
     isolated: bool,
+    origin: Vec2,
+    currents: &ParcelCurrents,
 ) -> Option<Mesh> {
     let shapes_table = shapes.read().unwrap();
     let terrain_shape = shapes_table.get(shape_refs[4].shape as usize);
@@ -158,13 +169,12 @@ fn compute_water_mesh(
         None => {
             let depth = shm.get(x * 2, z * 2);
             let index = position.len() as u32;
-            position.push([
-                x as f32 * (PARCEL_SIZE_F / PARCEL_WATER_RESOLUTION as f32),
-                WATER_HEIGHT,
-                z as f32 * (PARCEL_SIZE_F / PARCEL_WATER_RESOLUTION as f32),
-            ]);
+            let place =
+                Vec2::new(x as f32, z as f32) * (PARCEL_SIZE_F / PARCEL_WATER_RESOLUTION as f32);
+            position.push([place.x, WATER_HEIGHT, place.y]);
             normal.push(n.to_array());
-            depth_motion.push([depth * -PARCEL_HEIGHT_SCALE, 0., 0.]);
+            let current = currents.at(origin + place);
+            depth_motion.push([depth * -PARCEL_HEIGHT_SCALE, current.x, current.y]);
             index
         }
     };

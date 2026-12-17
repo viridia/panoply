@@ -1,13 +1,13 @@
 //! Scenery mode's marker overlays, for every marker fixture of the shown precincts, as faery's: the
-//! fixture's map pin, tinted by its [`MarkerPin`]; a [`MarkerArea`]'s fill and outline; and a
-//! [`MarkerPath`]'s points as pins, each in a small square on the ground, joined by a dashed line.
-//! Faint, and bright while the fixture is
-//! selected; a selected path's chosen point and the point under the pointer are tinted as the
-//! selected and the hovered instance's outlines are, and a drag of a point shows it where it goes.
+//! fixture's map pin, tinted by its [`MarkerPin`]; a [`MarkerArea`]'s fill and outline; a
+//! [`WaterCurrent`]'s arrow downstream; and a [`MarkerPath`]'s points as pins, each in a small
+//! square on the ground, joined by a dashed line. Faint, and bright while the fixture is selected; a
+//! selected path's chosen point and the point under the pointer are tinted as the selected and the
+//! hovered instance's outlines are, and a drag of a point shows it where it goes.
 //!
 //! A marker's overlays hang from a root of their own, not from the fixture, whose children are its
 //! models and are despawned with them. The root follows the fixture's place but not its facing,
-//! which an area and a path ignore, and is despawned with it.
+//! which an area and a path ignore and only the arrow follows, and is despawned with it.
 
 use bevy::picking::{hover::HoverMap, pointer::PointerId};
 use bevy::{
@@ -19,9 +19,9 @@ use bevy::{
 };
 use panoply_core::PrimaryCamera;
 use panoply_overlays::{
-    AddOverlay, DrawPlane, OverlayColor, OverlayShape, PolygonOptions, ShapeBuilder,
+    AddOverlay, DrawPlane, OverlayColor, OverlayShape, PolygonOptions, ShapeBuilder, StrokeMarker,
 };
-use panoply_scenery::{MarkerArea, MarkerAreaShape, MarkerPath, MarkerPin};
+use panoply_scenery::{MarkerArea, MarkerAreaShape, MarkerPath, MarkerPin, WaterCurrent};
 
 use crate::{
     instance_selection::{ScenerySelection, HOVERED_TINT, SELECTED_TINT},
@@ -52,6 +52,12 @@ const FILL_ALPHA: [f32; 2] = [0.05, 0.25];
 
 /// A path's line's opacity, faint and bright.
 const ROUTE_ALPHA: [f32; 2] = [0.3, 0.7];
+
+/// A current's arrow's opacity, faint and bright.
+const ARROW_ALPHA: [f32; 2] = [0.4, 1.];
+
+/// A current's arrow's width, as a fraction of its length; its head is twice as wide and long.
+const ARROW_WIDTH: f32 = 0.06;
 
 /// How far above the fixture an area or a path is drawn, so flat ground there does not hide it.
 const LIFT: f32 = 0.02;
@@ -90,6 +96,10 @@ struct MarkerTint([Color; 2]);
 /// A pin, turned to face the camera.
 #[derive(Component)]
 struct MarkerPinQuad;
+
+/// A part of a marker's overlay that turns with the fixture.
+#[derive(Component)]
+struct TurnsWithMarker;
 
 /// A path's point's pin: the fixture whose path it is, and the point's index.
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
@@ -142,11 +152,14 @@ impl PathPreview {
     }
 }
 
-/// A marker's shapes, around its fixture, in the world's axes.
+/// A marker's shapes, around its fixture, in the world's axes, or the fixture's if it
+/// [`TurnsWithMarker`].
 #[derive(Component, Clone, PartialEq)]
 enum MarkerFigure {
     AreaFill(MarkerAreaShape),
     AreaOutline(MarkerAreaShape),
+    /// An arrow of this length along x, its middle at the fixture.
+    Arrow(f32),
     /// A path's points, joined by a dashed line.
     Route(Vec<Vec3>),
     /// A small square on the ground around each of a path's points, which shows where a point is
@@ -179,6 +192,18 @@ impl OverlayShape for MarkerFigure {
                     Vec2::new(*half_x, *half_z),
                 ));
             }
+            MarkerFigure::Arrow(length) => {
+                let half = Vec2::X * *length / 2.;
+                builder
+                    .with_stroke_width(length * ARROW_WIDTH)
+                    .stroke_polygon(
+                        &[-half, half],
+                        PolygonOptions {
+                            end_marker: StrokeMarker::Arrowhead,
+                            ..default()
+                        },
+                    );
+            }
             MarkerFigure::Route(points) => {
                 builder.with_stroke_width(ROUTE_WIDTH).stroke_polyline_3d(
                     points,
@@ -205,6 +230,16 @@ impl OverlayShape for MarkerFigure {
             }
         }
     }
+}
+
+/// A current's arrow: as long, at full strength, as the inner half of its area, where the current
+/// is whole, and shorter as it is weaker.
+fn current_arrow(current: &WaterCurrent, area: &MarkerArea) -> MarkerFigure {
+    let reach = match area.shape {
+        MarkerAreaShape::Circle { radius } => radius,
+        MarkerAreaShape::Rect { half_x, half_z } => half_x.min(half_z),
+    };
+    MarkerFigure::Arrow(reach * current.strength)
 }
 
 /// Segments around a circle of `radius`: about one every 20 cm, enough to look round.
@@ -272,6 +307,7 @@ fn sync_marker_overlays(
         Ref<MarkerPin>,
         Option<Ref<MarkerArea>>,
         Option<Ref<MarkerPath>>,
+        Option<Ref<WaterCurrent>>,
         &GlobalTransform,
         &RenderLayers,
         Has<MarkerOverlays>,
@@ -279,6 +315,7 @@ fn sync_marker_overlays(
     unmarked: Query<Entity, (With<MarkerOverlays>, Without<MarkerPin>)>,
     mut removed_areas: RemovedComponents<MarkerArea>,
     mut removed_paths: RemovedComponents<MarkerPath>,
+    mut removed_currents: RemovedComponents<WaterCurrent>,
     selection: Res<ScenerySelection>,
     pins: Res<PinAssets>,
     mut materials: ResMut<Assets<StandardMaterial>>,
@@ -287,11 +324,16 @@ fn sync_marker_overlays(
     for entity in &unmarked {
         commands.entity(entity).despawn_related::<MarkerOverlays>();
     }
-    let detached: Vec<Entity> = removed_areas.read().chain(removed_paths.read()).collect();
-    for (entity, pin, area, path, transform, layers, drawn) in &markers {
+    let detached: Vec<Entity> = removed_areas
+        .read()
+        .chain(removed_paths.read())
+        .chain(removed_currents.read())
+        .collect();
+    for (entity, pin, area, path, current, transform, layers, drawn) in &markers {
         let changed = pin.is_changed()
             || area.as_ref().is_some_and(Ref::is_changed)
             || path.as_ref().is_some_and(Ref::is_changed)
+            || current.as_ref().is_some_and(Ref::is_changed)
             || detached.contains(&entity);
         if drawn && !changed {
             continue;
@@ -357,6 +399,16 @@ fn sync_marker_overlays(
                 OUTLINE_ALPHA,
             ));
         }
+        if let (Some(current), Some(area)) = (&current, &area) {
+            root.with_child((
+                figure(
+                    "MarkerCurrentArrow",
+                    current_arrow(current, area),
+                    ARROW_ALPHA,
+                ),
+                TurnsWithMarker,
+            ));
+        }
         if let Some(path) = &path {
             let points = MarkerTint(POINT_COLORS.map(Color::from));
             for (index, &point) in path.points.iter().enumerate() {
@@ -393,7 +445,8 @@ fn shaded(color: Color, amount: f32) -> Color {
         .into()
 }
 
-/// Keeps each marker's overlays on its fixture, and bright while it is selected.
+/// Keeps each marker's overlays on its fixture, those that turn with it turned, and all of them
+/// bright while it is selected.
 fn follow_markers(
     selection: Res<ScenerySelection>,
     fixtures: Query<&GlobalTransform>,
@@ -408,6 +461,7 @@ fn follow_markers(
         Option<&mut OverlayColor>,
         Option<&MeshMaterial3d<StandardMaterial>>,
     )>,
+    mut turning: Query<&mut Transform, (With<TurnsWithMarker>, Without<MarkerOverlayOf>)>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     for (of, mut overlay, mut transform, children) in &mut roots {
@@ -416,6 +470,17 @@ fn follow_markers(
         };
         if transform.translation != fixture.translation() {
             transform.translation = fixture.translation();
+        }
+        let rotation = fixture.rotation();
+        let mut turning = turning.iter_many_mut(children);
+        while let Some(part) = turning.fetch_next() {
+            // Most of the overlay's parts do not turn.
+            let Ok(mut part) = part else {
+                continue;
+            };
+            if part.rotation != rotation {
+                part.rotation = rotation;
+            }
         }
         let bright = selection.instance == Some(of.0);
         if overlay.bright == bright {

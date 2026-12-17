@@ -13,6 +13,7 @@ use bevy::{
 
 use crate::{load_tiling_data_texture, load_tiling_texture, GroundMaterial};
 
+/// The water's depth in meters, then its current in world x and z, 0 to 1 long.
 pub const ATTRIBUTE_DEPTH_MOTION: MeshVertexAttribute =
     MeshVertexAttribute::new("depth_motion", 0x1000, VertexFormat::Float32x3);
 

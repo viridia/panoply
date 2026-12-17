@@ -58,6 +58,8 @@ struct VertexOutput {
     @location(0) world_position: vec4<f32>,
     @location(1) world_normal: vec3<f32>,
     @location(2) depth: f32,
+    // Which way the water flows along world x and z, 0 to 1 long.
+    @location(3) current: vec2<f32>,
 };
 
 struct WaveAccum {
@@ -119,6 +121,7 @@ fn vertex(vertex: Vertex, @builtin(instance_index) instance_index: u32) -> Verte
 
     out.world_normal = mfns::mesh_normal_local_to_world(normal, instance_index);
     out.depth = vertex.depth_motion.x;
+    out.current = vertex.depth_motion.yz;
     return out;
 }
 
@@ -131,6 +134,10 @@ struct FragmentWaveGenerator {
 }
 
 const LONGEST_WAVE_FREQ: f32 = 0.11;
+
+// How strong the layers that go across or against the strongest current stay, where in still water
+// every layer is 1. Without them the ripples would slide along as a sheet.
+const CHOP_IN_CURRENT: f32 = 0.15;
 
 // Each band of sizes travels four ways, a quarter turn apart, so that still water drifts nowhere;
 // the bands are turned from each other, so that no direction shows as a grid.
@@ -161,10 +168,14 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
     if ENABLE_FRAGMENT_WAVES {
         var slope = vec2<f32>(0.);
         var strength_squared = 0.0;
+        // A current strengthens the layers that travel its way and weakens the rest. Moving the
+        // layers along it instead would stretch them where it meets still water.
+        let chop_strength = max(1.0 - length(mesh.current), CHOP_IN_CURRENT);
         for (var i = 0u; i < 12u; i++) {
             let direction = FRAGMENT_WAVES[i].direction;
             let frequency = FRAGMENT_WAVES[i].freq;
-            let strength = FRAGMENT_WAVES[i].strength;
+            let strength = FRAGMENT_WAVES[i].strength
+                * (chop_strength + max(dot(direction, mesh.current), 0.0));
             // As on deep water, a wave's speed goes with the square root of its length. Layers at
             // one speed would slide along together as a sheet.
             let speed = surface.ripple_speed * sqrt(LONGEST_WAVE_FREQ / frequency);

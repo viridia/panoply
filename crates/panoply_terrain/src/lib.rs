@@ -1,4 +1,5 @@
 mod biome;
+mod currents;
 mod flora;
 mod flora_physics;
 mod ground_material;
@@ -20,6 +21,7 @@ mod water_material;
 mod water_mesh;
 
 pub use biome::*;
+pub use currents::{CurrentArea, CurrentSource, ParcelCurrents};
 pub use flora::ParcelFlora;
 pub use ground_material::{GroundMaterial, GroundMaterialCache};
 pub use ground_mesh::*;

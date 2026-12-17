@@ -1619,6 +1619,7 @@
         "shape": "circle",
         "radius": 2
       },
+      "WaterCurrent": {},
       "SceneryColliders": [
         {
           "shape": "cylinder",
@@ -2008,6 +2009,7 @@
         "shape": "circle",
         "radius": 2
       },
+      "WaterCurrent": {},
       "SceneryColliders": [
         {
           "shape": "cylinder",

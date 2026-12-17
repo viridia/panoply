@@ -63,22 +63,13 @@ would stretch or compress where a current meets still water. Instead the fragmen
 layers, each travelling in its own direction (`FRAGMENT_WAVES` in `water.wesl`: three bands of
 sizes, each with four directions a quarter turn apart), and the current vector varies each layer's
 strength: still water weights all directions equally (standing chop), and a current boosts the
-layers that agree with it, e.g. a base weight plus `max(0, dot(direction, current))`. Dividing by
-the root of the summed squares, as the loop does, keeps ripple strength even across the boundary.
-The current is the water mesh's `depth_motion.yz` (written as zero in `water_mesh.rs`; `.x` is
-depth). The ripples are the only carrier of flow, so water shading changes must keep them readable
-as moving bumps.
+layers that agree with it. The ripples are the only carrier of flow, so water shading changes must
+keep them readable as moving bumps.
 
-- **PAN85a Current shading.** The effect, on test data: `water_mesh.rs` writes currents from a test
-  function of position into `depth_motion.yz` (a straight channel, a bend, and a still edge), judged
-  by eye in motion at a plan spot. Each band has four directions, so a current between two of them
+- **PAN85b Current shading.** How a current looks, tuned by eye in motion on Holm's river, which has
+  straights, bends and still edges. Each band has four directions, so a current between two of them
   may read as crossing patterns; more would cover angles better, at more texture samples (now 12);
-  how many is settled here.
-- **PAN85b Currents mode.** *Needs:* PAN85a. An editor mode for drawing river currents, saved with
-  the terrain data. Where they live is decided here: a contour is shared by every parcel that uses
-  it, so a river crossing parcels likely needs data per parcel or per realm map, not per contour.
-- **PAN85c Currents in the water.** *Needs:* PAN85b. `water_mesh.rs` reads PAN85b's currents in
-  place of the test function, and a water mesh rebuilds when they are edited.
+  how many is settled here, with how much chop is left in a full current (`CHOP_IN_CURRENT`).
 
 ## Scenery
 

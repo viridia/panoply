@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN85a** Rivers flow: a water current marker turns the ripples its arrow's way, over its circle.
 - **PAN98** Scenery mode draws roads, holes and other terrain effects by a drag, and erases them.
 - **PAN38e** Terrain mode draws trees, shrubs and herbs into the selected contour, and erases them.
 - **PAN76b** The rect tool draws, moves, resizes and deletes the cutaways that open a building.
