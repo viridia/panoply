@@ -15,7 +15,7 @@ use bevy::prelude::*;
 use panoply_core::{GameMode, GameScreen, ScreenExempt};
 use panoply_saga::{SagaHost, SagaHostBuilder};
 
-pub use aspect::Dialogues;
+pub use aspect::{DialogueSetRef, Dialogues};
 pub use controller::{
     choose, choose_exit, end_conversation, next_line, open_conversation, ConversationChanged,
     ConversationEnded, DialogueMemory, OpenConversation, ShownOption,
@@ -52,6 +52,7 @@ impl Plugin for PanoplyDialoguePlugin {
         app.init_asset::<DialogueFile>()
             .init_asset::<DialogueSet>()
             .register_asset_loader(DialogueLoader { host })
+            .register_type::<DialogueSetRef>()
             .register_type::<Dialogues>()
             .register_type::<Conversation>()
             .register_type::<ConversationState>()

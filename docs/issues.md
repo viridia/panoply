@@ -229,7 +229,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   first passing: each time one of the arena actor's 98 or so speed samples was 0.0, where it had run
   at 3.0 to catch the trotting player and then walked at 1.5. Perhaps `Approach` is satisfied for a
   tick once in range, before it routes again. Not PAN111e's: of two runs on the commit before it,
-  the second failed the same way. Next, print the goal's state beside the sample that stops.
+  the second failed the same way. In PAN225's it failed, then passed. Next, print the goal's state
+  beside the sample that stops.
 - **I161** A name pops up over an actor that moves under the hidden cursor, as when the camera
   turns, which confuses. D192's remedy: a name appears only while the cursor shows, and stays once
   it has. Raised by the author in play.

@@ -15,6 +15,7 @@ each saved and restored.
   saved leaves the file as it was. Inherited aspects show dim, and an aspect's required aspects
   that the exemplar lacks follow it; + adds one, the pencil overrides an inherited one, and ×
   reverts it.
+- Dialogue sets: an actor's set is chosen from its button's picker of the files in `dialogue/`.
 - Entry fields: the campfire's effect shows its entry's label, and its button opens a chooser of
   the particle effects.
 - Starting contents: added to a chest, their button opens a dialog counting every item, and a
@@ -82,6 +83,8 @@ def run(driver):
     driver.click("PlaceActor")
     wait_mode(driver, scenery_tool, "PlaceActor")
     exemplar_properties(driver)
+    driver.caption("dialogue set")
+    dialogue_set(driver)
     driver.caption("entry field")
     driver.click("PlaceFixture")
     wait_mode(driver, scenery_tool, "PlaceFixture")
@@ -152,6 +155,28 @@ def terrain_effects(driver):
     )
     driver.click("Exemplars/ClearFilter")
     driver.goto(SPOT, 20.0)
+
+
+def dialogue_set(driver):
+    """An actor's dialogue set shows its file and label, and its button opens a picker of the files
+    in `dialogue/`, each holding its sets. One chosen from another file shows on the row; undone, so
+    nothing is saved."""
+    choose(driver, "actor", "TestChar2")
+    pick = "Properties/Dialogues/sets/#1/pick"
+    driver.expect(f"{pick}/name", TEXT, "playground#Guardsman", timeout=WAIT)
+    driver.click(pick)
+    driver.present("DialogueSetPicker/playground/Guardsman", timeout=WAIT)
+    driver.click("DialogueSetPicker/tambry")
+    driver.present("DialogueSetPicker/tambry/Guardsman", timeout=WAIT)
+    driver.screenshot("dialogue_set_picker")
+    driver.click("DialogueSetPicker/tambry/Guardsman")
+    driver.click("DialogueSetPicker/Save")
+    driver.absent("DialogueSetPicker")
+    driver.expect(f"{pick}/name", TEXT, "tambry#Guardsman", timeout=WAIT)
+    driver.click("Exemplars/TestChar2")
+    undo(driver)
+    driver.expect(f"{pick}/name", TEXT, "playground#Guardsman", timeout=WAIT)
+    driver.click("Exemplars/ClearFilter")
 
 
 def entry_field(driver):

@@ -5,7 +5,8 @@
 //! 0 through its type's largest, as feathers' input has no unsigned values), a `Vec3` three of
 //! them on one line, colors a swatch that opens a picker, strings a text input committed on Enter or on
 //! leaving it, a model (`Skin`, `SceneryModel`, `ClipsFile`) a button that opens a picker of models
-//! of its kind, an exemplar's `extends` a button that opens a chooser of the exemplars it may
+//! of its kind, a dialogue set (`DialogueSetRef`) one that opens a picker of the sets in
+//! `dialogue/`, an exemplar's `extends` a button that opens a chooser of the exemplars it may
 //! extend, `StartingContents` a button listing its items that opens a dialog counting every item
 //! (`contents_dialog`), an enum a select of its variants with the variant's fields below it. Nested structs and
 //! list items are a heading over their own rows, set in behind a stripe; a heading, and a pane's
@@ -101,6 +102,7 @@ use bevy_immediate::{
     CapSet, Imm, ImmCapAccessRequests, ImmCapability, ImmEntity,
 };
 use panoply_core::HexColor;
+use panoply_dialogue::DialogueSetRef;
 use panoply_exemplar::{
     annotations::{intern, AspectIcon, Multiline, ReflectPropertyMapKeys, ReflectPropertySummary},
     ReflectAssetFile, ScriptedAspect,
@@ -110,9 +112,13 @@ use panoply_items::StartingContents;
 use crate::{
     catalog_entries::{open_entry_chooser, ChosenEntry, ReflectEntryRef},
     contents_dialog::open_contents_dialog,
+    dialogue_sets::{set_caption, DialogueSets},
     image_icon::image_icon,
     instance_list::open_label_dialog,
-    model_picker::{model_field, open_file_picker, open_model_picker, ChosenModel, ModelKind},
+    model_picker::{
+        model_field, open_dialogue_set_picker, open_file_picker, open_model_picker, ChosenModel,
+        ModelKind,
+    },
     scenery_properties::{open_extends_chooser, ExemplarRef, InstanceLabel},
     text_commit::TextEdited,
     unsaved::asset_file,
@@ -154,7 +160,8 @@ impl_capability_set!(
 );
 
 /// Lets the panel take the model or file a picker last chose and the entry a catalog entry
-/// field's chooser last chose, and keep an asset file row's [`FileFound`].
+/// field's chooser last chose, keep an asset file row's [`FileFound`], and read which dialogue sets
+/// there are.
 pub struct CapabilityModelPicker;
 
 impl ImmCapability for CapabilityModelPicker {
@@ -162,6 +169,7 @@ impl ImmCapability for CapabilityModelPicker {
         cap_req.request_component_write::<ChosenModel>(app.world_mut());
         cap_req.request_component_write::<ChosenEntry>(app.world_mut());
         cap_req.request_component_write::<FileFound>(app.world_mut());
+        cap_req.request_resource_read::<DialogueSets>(app.world_mut());
     }
 }
 
@@ -1027,6 +1035,16 @@ impl Rows<'_> {
             if attrs.get::<ReadOnly>().is_none() {
                 let row = ui.ch_id(path.clone());
                 if let Some(chosen) = asset_file_row(row, head, kind, file, remove) {
+                    self.set(&path.with_tuple(0), chosen);
+                }
+                return;
+            }
+        }
+        // A dialogue set, chosen from the sets in `dialogue/`.
+        if let Some(set) = value.try_downcast_ref::<DialogueSetRef>() {
+            if attrs.get::<ReadOnly>().is_none() {
+                let row = ui.ch_id(path.clone());
+                if let Some(chosen) = dialogue_set_row(row, head, &set.0, remove) {
                     self.set(&path.with_tuple(0), chosen);
                 }
                 return;
@@ -2218,6 +2236,62 @@ fn model_row(
         remove_button(ui, remove);
     });
     chosen.filter(|model| model != value)
+}
+
+/// A caption with a button, named `pick`, whose text, named `name`, is the dialogue set `value`
+/// names, by its file and label, or "none", in [`ERROR_TEXT`] while it names no set. The button
+/// opens a picker of the sets (`open_dialogue_set_picker`). Returns the path of the set chosen in
+/// it. With `remove`, a × ends the row.
+fn dialogue_set_row(
+    row: ImmEntity<CapsPanel>,
+    head: RowHead,
+    value: &str,
+    remove: Option<&mut bool>,
+) -> Option<String> {
+    let mut chosen = None;
+    let shown = set_caption(value);
+    row.on_spawn_insert(move || head.node()).add(|ui| {
+        head.caption_cell(ui);
+        let mut button = ui.ch_id("pick").on_spawn_apply_scene(|| {
+            bsn! {
+                @FeathersButton
+                #pick
+                ChosenModel
+                Node {
+                    flex_grow: 1.0,
+                    min_width: px(0),
+                    justify_content: JustifyContent::Start,
+                    overflow: Overflow::clip_x(),
+                }
+            }
+        });
+        if let Ok(Some(mut set)) = button.cap_get_component_mut::<ChosenModel>() {
+            chosen = set.0.take();
+        }
+        if button.activated() {
+            let (entity, current) = (button.entity(), value.to_string());
+            button
+                .commands()
+                .run_system_cached_with(open_dialogue_set_picker, (entity, current));
+        }
+        let missing = button
+            .cap_get_resource::<DialogueSets>()
+            .is_ok_and(|sets| sets.is_missing(value));
+        button.add(|ui| {
+            // Two texts, so that one not in error keeps the color it inherits from the button.
+            let text = if missing {
+                ui.ch_id("missing").on_spawn_apply_scene(
+                    || bsn! { @button_text("name") ThemeTextColor(ERROR_TEXT) },
+                )
+            } else {
+                ui.ch_id("found")
+                    .on_spawn_apply_scene(|| button_text("name"))
+            };
+            text.on_hash_change_text_fn(&shown, || shown.clone());
+        });
+        remove_button(ui, remove);
+    });
+    chosen.filter(|set| set != value)
 }
 
 /// On an asset file's row: the path it last checked, and whether a file is there, so the disk is

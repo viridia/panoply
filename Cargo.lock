@@ -4941,6 +4941,7 @@ dependencies = [
  "i_overlay",
  "panoply_actors",
  "panoply_core",
+ "panoply_dialogue",
  "panoply_exemplar",
  "panoply_goals",
  "panoply_items",

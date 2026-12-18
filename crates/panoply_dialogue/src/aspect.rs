@@ -7,14 +7,20 @@ use serde::{Deserialize, Serialize};
 
 use crate::DialogueSet;
 
-/// The dialogue sets an actor draws on in conversation, by path (`dialogue/x.dialogue.md#Label`),
-/// in order: options pool in this order, and a later set's intro comes before an earlier's.
+/// A field naming a dialogue set, as `dialogue/x.dialogue.md#Label` (D45): written as that bare
+/// string, and chosen in the editor from the sets in `dialogue/`.
+#[derive(Debug, Reflect, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[reflect(Default, Serialize, Deserialize)]
+pub struct DialogueSetRef(pub String);
+
+/// The dialogue sets an actor draws on in conversation, in order: options pool in this order, and
+/// a later set's intro comes before an earlier's.
 #[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
 #[reflect(Aspect, Component, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/message-circle.png"))]
 #[serde(default)]
 pub struct Dialogues {
-    pub sets: Vec<String>,
+    pub sets: Vec<DialogueSetRef>,
     /// The sets, loaded with the catalog that names them.
     #[reflect(ignore)]
     #[serde(skip)]
@@ -42,7 +48,8 @@ impl NativeAspect for Dialogues {
         self.handles = self
             .sets
             .iter()
-            .map(|path| load_context.load(path))
+            .filter(|set| !set.0.is_empty())
+            .map(|set| load_context.load(&set.0))
             .collect();
     }
 }

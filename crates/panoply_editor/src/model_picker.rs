@@ -3,8 +3,9 @@
 //! with the field's model selected and its file open; for a clips field, a row per character file
 //! holding clips. An asset file field's button opens it too, listing its kind's files
 //! ([`AssetFile`](panoply_exemplar::AssetFile)), a disclosure row per folder, an image's row
-//! showing it. A click on a file's or folder's row opens or closes it; Save, or a double-click on
-//! a model, sets the field. Cancel, Esc or a click outside closes it.
+//! showing it; and a dialogue set field's, a row per dialogue file holding its sets
+//! (`dialogue_sets`). A click on a file's or folder's row opens or closes it; Save, or a
+//! double-click on a model, sets the field. Cancel, Esc or a click outside closes it.
 
 use bevy::{
     asset::LoadedFolder,
@@ -33,7 +34,7 @@ use panoply_actors::{ClipsFile, Skin};
 use panoply_exemplar::ReflectAssetFile;
 use panoply_scenery::SceneryModel;
 
-use crate::{toast::ShowToast, unsaved::asset_file};
+use crate::{dialogue_sets::DialogueSets, toast::ShowToast, unsaved::asset_file};
 
 /// The scene Blender's glTF export adds to every file, holding all of its objects: not a model.
 const DEFAULT_SCENE: &str = "Scene";
@@ -131,12 +132,13 @@ struct ScrollToModel;
 #[derive(Component, Default, Clone)]
 struct SaveModel;
 
-/// A glTF file, its path, and the field's value for each of its named scenes, sorted: none for a
-/// clips field, which names the file.
-struct ModelFile {
-    name: String,
-    path: String,
-    models: Vec<String>,
+/// A file as a picker lists it: its name, its path, and the field's value for each thing in it to
+/// choose, in order: a glTF file's named scenes, sorted, or none for a clips field, which names the
+/// file; a dialogue file's sets, as the file has them.
+pub(crate) struct ModelFile {
+    pub(crate) name: String,
+    pub(crate) path: String,
+    pub(crate) models: Vec<String>,
 }
 
 /// The glTF file `name`, at `path`, as `kind`'s picker lists it, given its named `scenes` and
@@ -227,6 +229,28 @@ pub(crate) fn open_model_picker(
         ModelPicker { button },
         SelectModel(current),
     ));
+}
+
+/// Opens a picker of the dialogue sets for the button `button`, whose field holds `current`. If
+/// they have not loaded yet, says so instead.
+pub(crate) fn open_dialogue_set_picker(
+    In((button, current)): In<(Entity, String)>,
+    sets: Res<DialogueSets>,
+    mut toasts: MessageWriter<ShowToast>,
+    mut commands: Commands,
+) {
+    let Some(files) = &sets.files else {
+        toasts.write(ShowToast("The dialogue sets are still loading".into()));
+        return;
+    };
+    let rows: Box<dyn SceneList> = Box::new(files.iter().map(file_row).collect::<Vec<_>>());
+    commands
+        .spawn_scene(picker_dialog("Choose dialogue set", rows))
+        .insert((
+            Name::new("DialogueSetPicker"),
+            ModelPicker { button },
+            SelectModel(current),
+        ));
 }
 
 /// Opens a picker of the files of `kind` for the button `button`, whose field holds `current`: the

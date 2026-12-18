@@ -55,7 +55,6 @@ pub use action_bar::{
     ActionBar, ActionBarStyle, BarAction, BarPeek, BarSlot, CombatControl, PeekActionBar,
     UseBarSlot1,
 };
-pub use threat::{CombatMode, PlayerThreat, THREAT_FAR, THREAT_NEAR};
 pub use actor_animation::{ActorAnimationState, ActorArmature, ActorIdle, PlayClip};
 pub use actor_aspect::{ActorScale, ClipsFile, CollisionSize, Skin};
 pub use actor_bump::{actor_weight, ActorFooting};
@@ -91,6 +90,7 @@ pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
 pub use talk::{add_talk, Talk};
 pub use target::{ClearTarget, PlayerTarget, TargetControl, ATTACK_INTERACTION, TARGET_RANGE};
+pub use threat::{CombatMode, PlayerThreat, THREAT_FAR, THREAT_NEAR};
 
 use self::actor_animation::{animate_actor_state, bind_actor_skeleton, build_actor_graph};
 use self::actor_bump::bump_actors;

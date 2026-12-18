@@ -15,8 +15,8 @@ use panoply_exemplar::{first_enabled, interactions_of, OwnedAspects};
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, SagaHost, VMError};
 
 use crate::{
-    action_bar::perform_interaction, actor_physics::capsule, heading_toward, Actor, ActorScale, CollisionSize, HealthState,
-    PlayerActor, TurnTo,
+    action_bar::perform_interaction, actor_physics::capsule, heading_toward, Actor, ActorScale,
+    CollisionSize, HealthState, PlayerActor, TurnTo,
 };
 
 /// How far from the player a target stays targeted, in meters, as faery's.
@@ -136,7 +136,10 @@ fn target_clicked(
 fn click_actor(world: &mut World, actor: Entity) {
     let host = world.resource::<SagaHost>().clone();
     let mut players = world.query_filtered::<(Entity, &GlobalTransform), With<PlayerActor>>();
-    let player = players.single(world).ok().map(|(p, at)| (p, at.translation()));
+    let player = players
+        .single(world)
+        .ok()
+        .map(|(p, at)| (p, at.translation()));
     let offered = player.and_then(|(player, from)| {
         let entity = world.get_entity(actor).ok()?;
         let to = entity.get::<GlobalTransform>()?.translation();

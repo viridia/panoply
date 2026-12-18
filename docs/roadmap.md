@@ -958,18 +958,12 @@ of the first quest.
   `Exchange` goal, the speech floor held by an exchange for its cast rather than by one actor, the
   cast's Voice lanes taken and their bodies left alone, earshot, and the early end. Proved on two
   guards at Tambry's gate; the party's scheduler is X193.
-- **PAN226 Dialogue authoring feedback.** A file's errors show only once something loads it, and
-  only `Dialogues` does. The editor loads `dialogue/` as it loads `exemplars/` (`exemplar_list.rs`),
-  so each save logs them. A set dropped for its errors is named in one more line, since Bevy's
-  missing-label error names only the label. HTML comments, block and inline, are skipped where
-  `format.rs` now rejects them as foreign Markdown, so a draft can hold placeholders, and
-  [dialogue.md](dialogue.md)'s format says so. A test compiles every file in `assets/dialogue/`, as
-  `the_behavior_modules_compile` does the behaviors. An option's icon may lead its caption,
+- **PAN226 Dialogue authoring feedback.** A set dropped for its errors is named in one more line,
+  since Bevy's missing-label error names only the label. HTML comments, block and inline, are
+  skipped where `format.rs` now rejects them as foreign Markdown, so a draft can hold placeholders,
+  and [dialogue.md](dialogue.md)'s format says so. A test compiles every file in `assets/dialogue/`,
+  as `the_behavior_modules_compile` does the behaviors. An option's icon may lead its caption,
   `> [!ask] Who is Sergeant Stone?`, as dialogue.md's Format has it.
-- **PAN225 Dialogue set chooser.** `Dialogues.sets` is a `Vec<String>`, each `file#Label` typed by
-  hand. A field type for a set, written as the bare path as `EntryRef` is, whose button opens a
-  picker of `dialogue/`'s files, each a row opening to its sets' labels, as the model picker lists a
-  file's scenes (`model_picker.rs`), and a path naming no set shown in red as a missing file is.
 - **PAN228 Dialogue linter.** A dialogue file's errors as it is edited, in VS Code. A command-line
   checker runs `panoply_dialogue`'s own parser and checks on one file and prints its problems as
   JSON, each at its line and column; `tools/vscode-saga` runs it on save and as typing pauses, and

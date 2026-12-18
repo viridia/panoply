@@ -27,8 +27,8 @@ use crate::{
 /// erase with it.
 pub const ERASE: &str = "(erase)";
 
-/// The folders of exemplar catalogs, of catalog entries, of scripts and of behaviors, loaded and
-/// held while editing.
+/// The folders of exemplar catalogs, of catalog entries, of scripts, of behaviors and of dialogue,
+/// loaded and held while editing.
 #[derive(Resource, Default)]
 pub(crate) struct CatalogFolders {
     exemplars: Option<Handle<LoadedFolder>>,
@@ -38,6 +38,8 @@ pub(crate) struct CatalogFolders {
     scripts: Option<Handle<LoadedFolder>>,
     /// The modules in `behaviors/`, whose packages the aspect chooser lists likewise.
     behaviors: Option<Handle<LoadedFolder>>,
+    /// The dialogue files in `dialogue/`, whose sets the dialogue set picker lists.
+    dialogue: Option<Handle<LoadedFolder>>,
 }
 
 impl CatalogFolders {
@@ -46,6 +48,11 @@ impl CatalogFolders {
         self.entries
             .as_ref()
             .is_some_and(|folder| server.is_loaded_with_dependencies(folder))
+    }
+
+    /// The folder of dialogue files, once it has been asked for.
+    pub(crate) fn dialogue(&self) -> Option<&Handle<LoadedFolder>> {
+        self.dialogue.as_ref()
     }
 }
 
@@ -133,7 +140,7 @@ pub fn tool_chooser(tool: SceneryTool, selected: Option<String>) -> impl Scene {
     }
 }
 
-/// Loads the folders of exemplar catalogs, catalog entries, scripts and behaviors, once.
+/// Loads the folders of exemplar catalogs, catalog entries, scripts, behaviors and dialogue, once.
 pub(crate) fn load_catalogs(mut folders: ResMut<CatalogFolders>, server: Res<AssetServer>) {
     if folders.exemplars.is_none() {
         folders.exemplars = Some(server.load_folder("exemplars"));
@@ -146,6 +153,9 @@ pub(crate) fn load_catalogs(mut folders: ResMut<CatalogFolders>, server: Res<Ass
     }
     if folders.behaviors.is_none() {
         folders.behaviors = Some(server.load_folder("behaviors"));
+    }
+    if folders.dialogue.is_none() {
+        folders.dialogue = Some(server.load_folder("dialogue"));
     }
 }
 

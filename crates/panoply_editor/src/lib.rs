@@ -32,6 +32,7 @@ pub mod contour_thumbnails;
 pub mod cutaway_tool;
 pub mod debug_views;
 pub mod diagnostics;
+pub mod dialogue_sets;
 pub mod exemplar_edit;
 pub mod exemplar_list;
 pub mod fixture_tool;
@@ -116,6 +117,7 @@ impl PluginGroup for EditorPlugins {
             .add(scenery_properties::SceneryPropertiesPlugin)
             .add(exemplar_list::ExemplarListPlugin)
             .add(catalog_entries::CatalogEntriesPlugin)
+            .add(dialogue_sets::DialogueSetsPlugin)
             .add(contents_dialog::ContentsDialogPlugin)
             .add(catalogs_panel::CatalogsPanelPlugin)
             .add(scenery_pointer::SceneryPointerPlugin)

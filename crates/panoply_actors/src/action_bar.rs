@@ -386,10 +386,7 @@ fn spawn_slot(
                 icon,
                 key,
             },
-            BarPiece {
-                lag,
-                progress: 0.0,
-            },
+            BarPiece { lag, progress: 0.0 },
             Hovered::default(),
             Node {
                 width: px(style.slot_size),
@@ -485,9 +482,11 @@ fn use_bar_actions(
         }
     }
     // Every click read, so that none is left for the next frame.
-    let struck = clicks.read().fold(input.fired::<UseBarSlot1>(), |struck, used| {
-        struck | (used.0 == BarAction::Strike)
-    });
+    let struck = clicks
+        .read()
+        .fold(input.fired::<UseBarSlot1>(), |struck, used| {
+            struck | (used.0 == BarAction::Strike)
+        });
     let (Some((entity, attack, from, to)), Some((player, _))) = (strike, player) else {
         return;
     };
@@ -540,7 +539,14 @@ fn bar_wanted(
 
 /// Where a piece is, from 0 to 1, once it has moved for `dt` more seconds toward `shown`, starting
 /// `lag` of `lag_secs` after the bar turned, `held` seconds ago.
-fn advance(progress: f32, shown: bool, held: f32, lag: f32, dt: f32, style: &ActionBarStyle) -> f32 {
+fn advance(
+    progress: f32,
+    shown: bool,
+    held: f32,
+    lag: f32,
+    dt: f32,
+    style: &ActionBarStyle,
+) -> f32 {
     if held < lag * style.lag_secs {
         return progress;
     }
@@ -645,7 +651,10 @@ fn draw_bar_slots(
         }
         let strength = pulse_strength(pulse);
         if let Ok((mut transform, mut gradient, mut rim, mut glow)) = faces.get_mut(slot.face) {
-            let rise = Val2::px(0.0, -EaseFunction::CubicOut.sample_clamped(hover) * style.lift);
+            let rise = Val2::px(
+                0.0,
+                -EaseFunction::CubicOut.sample_clamped(hover) * style.lift,
+            );
             let scale = Vec2::splat(1.0 + strength * style.pulse_swell);
             if transform.translation != rise || transform.scale != scale {
                 transform.translation = rise;

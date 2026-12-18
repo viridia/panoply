@@ -10,6 +10,7 @@ bevy_immediate = { workspace = true }
 i_overlay = { workspace = true }
 panoply_actors = { workspace = true }
 panoply_core = { workspace = true }
+panoply_dialogue = { workspace = true }
 panoply_exemplar = { workspace = true }
 panoply_goals = { workspace = true }
 panoply_items = { workspace = true }
