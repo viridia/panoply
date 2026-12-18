@@ -1,0 +1,259 @@
+# Tambry {#IvyFischer}
+
+## @intro
+
+Welcome back, what can I get you?
+
+## @start
+
+<!-- Rise and shine, sleepyhead. You drank a lot and passed out last night. -->
+
+> I'm looking for work.
+
+<!-- TODO: only if quest not started. -->
+
+You might want to check in with Sergeant Stone over there.
+
+```next: stone```
+
+> Goodbye.
+
+```
+id: @exit
+next: @end
+```
+
+## stone
+
+> Who is Sergeant Stone?
+
+```
+icon: ask
+```
+
+Matthias Stone is a member of the Marheim Royal Guard, I've known him since I was a girl.
+
+He mostly works in the city, but he comes out here from time to time.
+
+> All right, I'll talk to the sergeant.
+
+```
+id: @exit
+next: @end
+```
+
+# Tambry {#Alcaldesa}
+
+## @intro
+
+<!-- Only the first time -->
+Welcome, traveler! I am Phoebe Kallan, the Alcaldesa of our village of Tambry.
+What can I do for you today? Do you have any questions I can answer for you?
+
+## @intro
+
+Welcome back! What can I do for you today?
+
+## @start
+
+> Tell me more about Tambry.
+
+```
+icon: ask
+```
+
+As you can see, we're not a large village but we are fortunate to be sited along a number of important trade routes.
+
+> I heard something about a Festival?
+
+```
+icon: ask
+```
+
+Yes! I'm so glad you asked about that. We've been very busy preparing for the annual Bumbee festival.
+
+Unfortunately, we've had some trouble this year, and there's been some concern that the festival may have to be canceled. This would be tragic for us, as our village economy relies on the visitors coming to the festival.
+
+```next: festival```
+
+> Goodbye.
+
+```
+id: @exit
+next: @end
+```
+
+And a good day to you as well. Please don't hesitate to call on me if you have any other questions
+
+## festival
+
+> What's a Bumbee?
+
+```
+icon: ask
+```
+
+<!-- TODO: come up with a colorful description of bumbees that is different from the guardsman's. -->
+
+> Tell me more about the festival.
+
+```
+icon: ask
+```
+
+It's our annual grower's festival, which provides an opportunity for our farmers to show off their unique agricultural creations.
+
+> What kind of trouble have you been having?
+
+```
+icon: ask
+next: farmers
+```
+
+Really, it's been one thing after another. Each of our top farmers has been beset with problems.
+
+Listen, since you asked - why don't you go talk to the farmers and see what can be done?
+I hate to impose on your generosity, but I'm kind of at my wit's end.
+
+> Let's talk about something else.
+
+```
+next: @start
+```
+
+## farmers
+
+> Who are the farmers having trouble?
+
+```
+icon: ask
+```
+
+(List names of farmers)
+
+> Sure, I'll go talk to the farmers.
+
+```
+id: @exit
+next: @end
+```
+
+That would be lovely!
+
+> Sorry, I have other tasks that I must do.
+
+Not to worry, dear, I totally understand.
+
+# Tambry {#Poul}
+
+## @intro
+
+Greetings Traveller! Is there anything I can get for you today?
+
+## @intro
+
+Welcome back, what do you need?
+
+## @start
+
+> What do you have for sale?
+
+Take a look.
+
+> I'm looking for work.
+
+I'd check at the inn, sometimes there's folks there who need a helping hand.
+
+<!-- TODO: Open shop -->
+
+> Goodbye.
+
+```
+id: @exit
+next: @end
+```
+
+# Guardsman {#Guardsman}
+
+## @intro
+
+Something I can do for you?
+
+## @start
+
+> You mentioned a festival?
+
+```
+icon: ask
+next: bumbee
+```
+
+Indeed! The annual bumbee grower's faire is nearly upon us.
+
+It's the high point of the year around here.
+
+> Who is the Alcaldesa?
+
+```
+icon: ask
+```
+
+She's the elected leader of our town.
+
+> Where can I find the Alcaldesa?
+
+```
+icon: ask
+```
+
+Well, her house is the big one on the left -- you can't miss it.
+
+However, I think right now she might be at Ivy's, organizing the festival.
+
+## bumbee
+
+> What's a bumbee?
+
+```
+icon: ask
+next: @start
+```
+
+You've never heard of bumbees? You must really not be from around here.
+
+Anyway, a bumbee is a kind of vegetable that grows around here.
+
+You can do all kinds of things with them. Make bumbee stew, bumbee pie, bumbee wine, even bumbee
+candy!
+
+Anyway, you'll find out about it soon enough.
+
+# Tambry {#SgtStone}
+
+## @intro
+
+Hey, looking for work?
+
+## @start
+
+> What kind of work?
+
+```
+icon: ask
+```
+
+I need someone to go check out the old Heron Creek Armory.
+
+It's supposed to be abandoned, but I've been hearing rumors of some unusual activity
+coming from there.
+
+> I didn't catch your name.
+
+Sorry, my name is Matthias Stone. I'm a sergeant in the Marheim Royal Guard.
+
+> Goodbye.
+
+```
+id: @exit
+next: @end
+```

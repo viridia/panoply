@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN228.**
+**Next: PAN229.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -395,10 +395,6 @@ set an edit is one of (`EditKind`).
   when the input holds `InheritableThemeTextColor`, which `text_field` gives its container, for the
   error red. The container takes feathers' disabled text color while its input is disabled. Its
   selection is X237's.
-- **PAN225 Dialogue set chooser.** `Dialogues.sets` is a `Vec<String>`, each `file#Label` typed by
-  hand. A field type for a set, written as the bare path as `EntryRef` is, whose button opens a
-  picker of `dialogue/`'s files, each a row opening to its sets' labels, as the model picker lists a
-  file's scenes (`model_picker.rs`), and a path naming no set shown in red as a missing file is.
 
 ## Actors
 
@@ -957,7 +953,7 @@ of the first quest.
   known topics, kept with the dialogue memory (saved with PAN82). `knows("tambry.festival")`, a memo
   reading them, gates options and remarks, so the guardsman offers "You mentioned a festival?" only
   to a player who heard his festival remark. dialogue.md's `knows(Topic::Expeditioners)` becomes the
-  string form.
+  string form. An intro's `once:` names a topic (D196), and a bare `once` on an intro is an error.
 - **PAN120i Exchanges.** [dialogue.md](dialogue.md)'s Exchanges: the format and its checks, the
   `Exchange` goal, the speech floor held by an exchange for its cast rather than by one actor, the
   cast's Voice lanes taken and their bodies left alone, earshot, and the early end. Proved on two
@@ -968,7 +964,18 @@ of the first quest.
   missing-label error names only the label. HTML comments, block and inline, are skipped where
   `format.rs` now rejects them as foreign Markdown, so a draft can hold placeholders, and
   [dialogue.md](dialogue.md)'s format says so. A test compiles every file in `assets/dialogue/`, as
-  `the_behavior_modules_compile` does the behaviors.
+  `the_behavior_modules_compile` does the behaviors. An option's icon may lead its caption,
+  `> [!ask] Who is Sergeant Stone?`, as dialogue.md's Format has it.
+- **PAN225 Dialogue set chooser.** `Dialogues.sets` is a `Vec<String>`, each `file#Label` typed by
+  hand. A field type for a set, written as the bare path as `EntryRef` is, whose button opens a
+  picker of `dialogue/`'s files, each a row opening to its sets' labels, as the model picker lists a
+  file's scenes (`model_picker.rs`), and a path naming no set shown in red as a missing file is.
+- **PAN228 Dialogue linter.** A dialogue file's errors as it is edited, in VS Code. A command-line
+  checker runs `panoply_dialogue`'s own parser and checks on one file and prints its problems as
+  JSON, each at its line and column; `tools/vscode-saga` runs it on save and as typing pauses, and
+  shows them as diagnostics. It checks what the file settles alone: the format, reachability, names,
+  variants, icons, formulas that fail to parse. What needs other assets, such as a quest and its
+  stages, stays PAN226's test's.
 
 ## Combat
 

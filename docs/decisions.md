@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D196.**
+**Next: D197.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1641,3 +1641,11 @@ never reused.
   The bar shows by the target, combat, or the player's peek, each owned by one thing. Given up: the
   engine deciding that a first click targets and a second attacks, and a combat flag that actions
   and a key all wrote, which disagreed. Reversing it means engine rules per kind of actor. (PAN111e)
+- **D196** A `once` intro names a topic, `once: phoebe.met`: taken while the player does not know
+  it, teaching it when taken ([dialogue.md](dialogue.md), Format). It is a topic's inverse, and the
+  author names it as a topic is named. A save keeps one string per topic, however many lines read
+  it, and the key no longer shifts with the intros' order, so `id:` is not needed. Given up:
+  `met()`, one fact per actor, as compact but only about the actor, not a line; and a bare `once`
+  remembered by the intro's key, which costs an `id:` per intro, and which no other line could read.
+  A bare `once` on an option stays: chosen options' keys are kept anyway, to dim them. Reversing it
+  means `once` and `id:` on intros again. (PAN120j)

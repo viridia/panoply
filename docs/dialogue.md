@@ -33,7 +33,8 @@ quoted, and the actor answers in plain paragraphs.
 - A `##` heading is a state, named by its text. A heading may repeat: sections with the same name
   are one state, in order, as states with the same name pool across sets.
 - A blockquote is an option, its text the caption. The option's span runs to the next blockquote or
-  heading.
+  heading. A caption may open with its icon, `> [!ask] Who is Sergeant Stone?`, the word after `!`
+  being `icon:`'s value, in the form of GitHub's alerts, whose own five kinds previews draw.
 - The paragraphs in an option's span are its reply, shown a line at a time, a line to a paragraph. A
   paragraph holding only a code span is a variant's control line (Variants, below), not a line. An
   option with no reply leaves the actor's last line on screen while the options change.
@@ -45,7 +46,10 @@ quoted, and the actor answers in plain paragraphs.
 - A property is a key, a colon and a value, one to a line: `when:` and a formula, `effect:` and an
   effect calling host commands (D162), `next:` and a state, `icon:` (a file's name in
   `assets/dialogue/icons/`, such as `ask`; `say` if none; the engine knows no other), `topic:`,
-  `note:` (for the translator), `id:` (Translation, below). A flag is a bare word: `once`, `repeat`.
+  `note:` (for the translator), `id:` (Translation, below), and on an intro `once:` and a topic
+  (D196): the intro is taken only while the player does not know the topic, and teaches it, so a
+  first greeting is `once: phoebe.met`, which any line can read as `knows("phoebe.met")`. A flag is
+  a bare word: `once` on an option, not offered again once chosen, and `repeat`.
 - Properties declare facts about their option; they are not steps run in the order written, so where
   one stands in the span changes nothing. The format says when each takes effect: `when:` as the
   menu opens, `effect:` as the option is chosen, before its reply, and `next:` after the reply's
@@ -181,8 +185,7 @@ recovers what a shifted place loses by matching text, as gettext's `msgmerge` do
   reordered, the extractor matches entries by their English within the option and keys them again,
   renaming voice files with them.
 - **`id:`** pins an option's or intro's key where the derived one is not stable enough. A `once`
-  intro must have one: a shifted ordinal only clears the dimming of a chosen option, but would play
-  a `once` greeting again.
+  intro is remembered by its topic, not its key, so a shifted ordinal does not play it again.
 
 ## Screen
 
@@ -387,10 +390,10 @@ files, so a set adding options to a state only another file reaches is reported 
     among them, holds a line, is enough. A reply with no lines at all is not this; it keeps the last
     line on screen.
   - a group left open, or an `else`, `else if` or `endif` outside one
-  - a `once` intro without an `id:`
+  - a bare `once` on an intro, which names a topic instead
   - in an exchange, a line not opened by one of its cast's roles, or states beside its lines
   - two options in one state with the same key
-  - an `icon:` that names no file
+  - an icon that names no file, or one given both in the caption and as `icon:`
   - a formula or effect that fails to compile, reported at its line and column in the file
   - a property set twice, an unknown property or flag, a line outside an option, and Markdown the
     format has no place for, such as a list
@@ -399,7 +402,8 @@ files, so a set adding options to a state only another file reaches is reported 
 States from which no option reaches `@end` are not reported: with the screen's way out in every
 state, a set needs no `@end` of its own, and most have none.
 
-The graph comes after, read-only (X166).
+The checks also run as a file is edited, in VS Code (PAN228). The graph comes after, read-only
+(X166).
 
 ## Alternatives
 
@@ -431,7 +435,6 @@ Ruled out (D148):
 - **Order across sets.** faery's `order` sorted options merged from several sets. Within one file,
   the order written serves. Whether merged sets need `order` waits on a second set's options landing
   in the same state.
-- **Intros' `once`.**
 - **A moment as a situation.** `when:` reads state, so a follower exchange keyed to a moment (just
   entering a ruin, just winning a fight) needs a memo that expires, or a trigger property of its
   own.

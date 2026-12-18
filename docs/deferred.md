@@ -615,10 +615,11 @@ dropped, not deferred. Numbers are never reused.
 - **X165** A browser build, against D141: first only compiling the game for `wasm32` on WebGPU and
   measuring its frame time in a busy spot, before any design for assets, saves or threads. *Gate:* a
   browser demo wanted, such as one on itch.io.
-- **X166** A read-only graph of a dialogue set's states, drawn from its text, in the editor or a VS
-  Code extension beside `tools/vscode-saga/` ([dialogue.md](dialogue.md)). Its load checks catch the
-  mistakes; the graph is for following the flow. *Gate:* a dialogue set whose flow is hard to follow
-  from its text.
+- **X166** A read-only graph of a dialogue set's states, drawn from its text: a panel of PAN228's
+  extension, redrawn on save from the checker's states and `next:` links, by Mermaid, a box per
+  state and an arrow per option, unreachable states red, a click going to the heading
+  ([dialogue.md](dialogue.md)). The checks catch the mistakes; the graph is for following the flow.
+  *Gate:* PAN228 landed, and a dialogue set whose flow is still hard to follow from its text.
 - **X167** Durable scripted state: a scripted aspect's state field marked `#[durable]`
   (`#[durable] state disarmed: bool`) outlives its precinct's eviction and goes into a save, as a
   native aspect's state does through its `Aspect::save` ([save-games.md](save-games.md), Chunk

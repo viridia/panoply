@@ -5,16 +5,58 @@
   "patterns": [
     { "include": "#comments" },
     { "include": "#import" },
+    { "include": "#attribute" },
     { "include": "#function" },
     { "include": "#struct" },
+    { "include": "#aspect" },
+    { "include": "#task" },
+    { "include": "#interaction" },
     { "include": "#strings" },
     { "include": "#numbers" },
     { "include": "#keywords" },
+    { "include": "#fields" },
     { "include": "#types" },
     { "include": "#calls" },
     { "include": "#operators" }
   ],
   "repository": {
+    "attribute": {
+      "begin": "(#\\[)\\s*([A-Za-z_][A-Za-z0-9_]*)",
+      "beginCaptures": {
+        "1": { "name": "punctuation.definition.attribute.saga" },
+        "2": { "name": "entity.name.function.decorator.saga" }
+      },
+      "end": "\\]",
+      "endCaptures": { "0": { "name": "punctuation.definition.attribute.saga" } },
+      "name": "meta.attribute.saga",
+      "patterns": [{ "include": "$self" }]
+    },
+    "aspect": {
+      "match": "\\b(aspect)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(for)\\b",
+      "captures": {
+        "1": { "name": "keyword.other.aspect.saga" },
+        "2": { "name": "entity.name.type.aspect.saga" },
+        "3": { "name": "keyword.other.for.saga" }
+      }
+    },
+    "task": {
+      "match": "\\b(task)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.other.task.saga" },
+        "2": { "name": "entity.name.function.task.saga" }
+      }
+    },
+    "interaction": {
+      "match": "\\b(interaction)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.other.interaction.saga" },
+        "2": { "name": "entity.name.function.interaction.saga" }
+      }
+    },
+    "fields": {
+      "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(?=:(?!:))",
+      "captures": { "1": { "name": "variable.other.property.saga" } }
+    },
     "comments": {
       "patterns": [
         { "name": "comment.line.double-slash.saga", "match": "//.*$" }
@@ -68,6 +110,8 @@
       "patterns": [
         { "name": "keyword.control.saga", "match": "\\b(if|else)\\b" },
         { "name": "keyword.other.saga", "match": "\\b(let|const|pub|as)\\b" },
+        { "name": "keyword.other.goals.saga", "match": "\\bgoals\\b(?=\\s*\\{)" },
+        { "name": "storage.modifier.state.saga", "match": "\\bstate\\b(?=\\s+[A-Za-z_][A-Za-z0-9_]*\\s*:)" },
         { "name": "constant.language.boolean.saga", "match": "\\b(true|false)\\b" },
         { "name": "variable.language.self.saga", "match": "\\bself\\b" }
       ]
