@@ -929,18 +929,14 @@ to judge the decisions; whether players accept enemies waiting as a convention d
 presentation, and is judged here only roughly. Each part ends with the author playing the arena. The
 arena's plan is `plans/combat.py`, made by PAN111b.
 
-- **PAN217 The portrait's health gauge.** The vessel in the halo of [portraits.md](portraits.md)'s
-  Open, on the player's portrait and the target's: the player has no bar over them (D192), so until
-  it lands nothing shows their health. Proved in `plans/actors.py`: the gauge follows the player's
-  health down.
-- **PAN111b Tempo.** *Needs:* PAN217. Each player action hands tempo points to the enemies, who act
-  once they have banked enough ([combat.md](combat.md), Tempo). The plain actions are attack, guard
-  and step. Guard is the first interceptor, so this part chooses X149's mechanism. combat.md's open
-  questions on tempo are settings in the arena's asset, decided by playing: one pool for the enemies
-  or one each, a floor on an action's price, what the hero recovers by, and whether followers hand
-  over points. No turns are taken while a screen is open (D156). A blow that lands on the hero with
-  no target makes its attacker the target (`PlayerTarget`, [portraits.md](portraits.md), Targeting).
-  Proved in `plans/combat.py`: two henchmen act only after the hero does.
+- **PAN111b Tempo.** Each player action hands tempo points to the enemies, who act once they have
+  banked enough ([combat.md](combat.md), Tempo). The plain actions are attack, guard and step. Guard
+  is the first interceptor, so this part chooses X149's mechanism. combat.md's open questions on
+  tempo are settings in the arena's asset, decided by playing: one pool for the enemies or one each,
+  a floor on an action's price, what the hero recovers by, and whether followers hand over points.
+  No turns are taken while a screen is open (D156). A blow that lands on the hero with no target
+  makes its attacker the target (`PlayerTarget`, [portraits.md](portraits.md), Targeting). Proved in
+  `plans/combat.py`: two henchmen act only after the hero does.
 - **PAN111c The circle.** *Needs:* PAN111b. At most about two enemies engage one character; the rest
   hold back and idle, and the next steps in when an engaged one falls ([combat.md](combat.md), The
   circle). Where the waiting stand is R86's open question. Proved with four henchmen, two engaged at

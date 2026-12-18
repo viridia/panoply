@@ -37,6 +37,7 @@ mod clip_sounds;
 mod container_screen;
 mod entry_rows;
 mod health;
+mod health_gauge;
 mod health_meter;
 mod nameplate;
 mod portrait;
@@ -70,6 +71,7 @@ pub use character_menu::{
 pub use clip_sounds::{ClipSound, ClipSounds};
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
 pub use health::{Health, HealthMax, HealthState};
+pub use health_gauge::{GaugeWave, HealthGaugeStyle};
 pub use health_meter::{HealthBarStyle, HealthMeter};
 pub use nameplate::NameplateStyle;
 pub use portrait::{
@@ -284,6 +286,7 @@ impl Plugin for ActorsPlugin {
             portrait_trial::PortraitTrialPlugin,
             target::TargetPlugin,
             nameplate::NameplatePlugin,
+            health_gauge::HealthGaugePlugin,
             character_menu::CharacterMenuPlugin,
             container_screen::ContainerScreenPlugin,
         ));

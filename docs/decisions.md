@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D193.**
+**Next: D194.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1619,3 +1619,9 @@ never reused.
   to the engaged, the target and the hovered. If names popping up under the hidden cursor while
   walking bother players, let a name appear only while the cursor shows, and stay once it has.
   (PAN166)
+- **D193** The portrait's health gauge reads the bar's `HealthMeter` but has colors of its own
+  (`HealthGaugeStyle`): its layers' contrast is what shows a loss, which a bar's single paled loss
+  cannot match. Its loss holds as briefly as the bar's, both 0.1 s, since the movement draws the eye
+  more than the color does. The shader moves the waves by the global time, so the material is
+  written only while a blow moves something; and it recolors the border by its own blue, so one
+  image serves every metal. Reversing the shared timing means a meter of the gauge's own. (PAN217)

@@ -100,7 +100,7 @@ impl Default for HealthBarStyle {
             highlight: 0.4,
             highlight_length: 0.5,
             flash: 0.35,
-            loss_hold: 0.3,
+            loss_hold: 0.1,
             loss_drain: 0.7,
             surge: 1.5,
             surge_rate: 2.6,
@@ -173,6 +173,11 @@ impl HealthMeter {
 
     pub fn loss_level(&self) -> f32 {
         self.loss_level
+    }
+
+    /// Seconds since the last blow, held at [`SETTLED`] once nothing it set moving still moves.
+    pub fn since_blow(&self) -> f32 {
+        self.since_blow
     }
 
     /// Whether a bar over the actor has anything to show: not for the unhurt, nor for the dead

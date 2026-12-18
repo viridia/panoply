@@ -78,6 +78,7 @@ VIEW_READY = "panoply_editor::diagnostics::view_ready::ViewReady"
 LOCK_STATE = "panoply_scenery::lock_aspect::LockState"
 CONTENTS = "panoply_items::stack::Contents"
 HEALTH_STATE = "panoply_actors::health::HealthState"
+HEALTH_METER = "panoply_actors::health_meter::HealthMeter"
 TEXT = "bevy_ui::widget::text::Text"
 WINDOW = "bevy_window::window::Window"
 NAME = "bevy_ecs::name::Name"
@@ -985,13 +986,16 @@ def check_switch(driver):
 def check_combatant(driver):
     """Facing the Crimson Watch skirmisher, whose `Combatant` requires `Health`, attached at its
     defaults (20), a click on it targets it without attacking, the ring under it shown and its
-    portrait beside the player's; the prompt offers Attack, and each E deals 5. At zero it is dead:
+    portrait beside the player's, each with a health gauge, the player's following their health
+    down; the prompt offers Attack, and each E deals 5. At zero it is dead:
     no prompt, no target, no ring or portrait, and it plays dying, then dead, held. Under the pointer
     its name stands over it, and from the first blow until it is dead, a health bar. Leaving play
     takes the player's portrait and the bar away. Checked by eye in `target_portrait.png`: the player
     in a tan halo top left, turned right, the skirmisher in a slate halo top right, turned left, each
-    named; in `health_bar.png`: over the skirmisher its name, and under that a bowed bar half full of
-    red; and in `dead.png`: the skirmisher lies where it stood."""
+    named; in `health_gauge.png`: on each halo, behind the head, a round gauge of red liquid in
+    waves, the player's 0.4 full and the skirmisher's full; in `health_bar.png`: over the skirmisher
+    its name, and under that a bowed bar half full of red; and in `dead.png`: the skirmisher lies
+    where it stood."""
     # East of it, in front, facing west (-x) toward it; seen from the south, so the player's own
     # capsule, which stops the pick, does not hide it.
     stand = [SKIRMISHER[0] + 1.3, SKIRMISHER[1] + 0.5, SKIRMISHER[2]]
@@ -1038,6 +1042,23 @@ def check_combatant(driver):
     assert driver.get("TargetRingInner", VISIBILITY) == "Inherited", "no ring under the skirmisher"
     expect_play_portraits(driver, 2)
     driver.screenshot("target_portrait")
+    shown = [
+        driver.call("world.get_components", {"entity": gauge, "components": [VISIBILITY]})[
+            "components"
+        ][VISIBILITY]
+        for gauge in driver.select("PlayPortrait/PortraitHealthGauge")
+    ]
+    assert shown == ["Inherited"] * 2, f"the portraits' gauges {shown}"
+    # The player's gauge follows their health down, as the meter it reads does.
+    player = driver.select("Actor")[0]
+    driver.call(
+        "world.insert_components",
+        {"entity": player, "components": {HEALTH_STATE: {"current": 8.0}}},
+    )
+    driver.frames(5)
+    level = driver.get("Actor", HEALTH_METER)["level"]
+    assert abs(level - 0.4) < 1e-4, f"the player's meter at {level}, not 0.4"
+    driver.screenshot("health_gauge")
     # On the skirmisher's layer, its realm's, which the camera draws.
     ring_layers = driver.get("TargetRingInner", RENDER_LAYERS)
     layers = driver.call(
@@ -1083,8 +1104,12 @@ def check_combatant(driver):
     driver.mode("Edit")
     expect_play_portraits(driver, 0)
     driver.absent("Nameplate")
-    # Healed, for the later steps' views of its group.
+    # Healed, for the later steps' views of its group, and the player too.
     set_health(20.0)
+    driver.call(
+        "world.insert_components",
+        {"entity": player, "components": {HEALTH_STATE: {"current": 20.0}}},
+    )
 
 
 def expect_play_portraits(driver, n):

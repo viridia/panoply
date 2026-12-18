@@ -8,6 +8,7 @@ use panoply_exemplar::{interactions_of, Exemplar, OwnedAspects};
 use panoply_render::PortraitMaskMaterial;
 
 use crate::{
+    health_gauge::HealthGauge,
     portrait::{ActorPortrait, PortraitImage, PortraitReady, PortraitSide, PortraitUpdates},
     Actor, PlayerActor, PlayerTarget, PortraitStyle, ATTACK_INTERACTION,
 };
@@ -210,7 +211,7 @@ pub fn corner_node(side: PortraitSide) -> Node {
 }
 
 /// Gives a new frame its portrait and its parts, in drawing order: the halo, the figure, the
-/// nameplate over its foot.
+/// nameplate over its foot, and the health gauge on the halo behind the head.
 fn build_frame(add: On<Add<PortraitFrame>>, frames: Query<&PortraitFrame>, mut commands: Commands) {
     let Ok(frame) = frames.get(add.entity) else {
         return;
@@ -247,6 +248,13 @@ fn build_frame(add: On<Add<PortraitFrame>>, frames: Query<&PortraitFrame>, mut c
                     },
                     UiTransform::default(),
                 ));
+            parts.spawn((
+                Name::new("PortraitHealthGauge"),
+                HealthGauge {
+                    actor: frame.actor,
+                    side: frame.side,
+                },
+            ));
         });
 }
 
@@ -401,7 +409,8 @@ fn lay_out_frames(
             Has<FrameHalo>,
             Has<FrameNameplate>,
         ),
-        Without<PortraitFrame>,
+        // The gauge places itself.
+        (Without<PortraitFrame>, Without<HealthGauge>),
     >,
 ) {
     for (frame, mut node, mut visibility, ready, children) in &mut frames {

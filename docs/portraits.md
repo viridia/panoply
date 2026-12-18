@@ -65,11 +65,12 @@ tests. The ground poking through the quad then dims the ring rather than cutting
 
 ## Composition
 
-A portrait is three layers, back to front:
+A portrait is four layers, back to front:
 
 1. **The halo:** a plain outer rim, a band of dense scrollwork, and a disc behind the head.
 2. **The figure,** masked to the scrollwork band's outer edge, so that it never crosses the rim.
 3. **The nameplate,** a ribbon across the figure's foot, hiding where the figure is cut.
+4. **The health gauge,** on the rim behind the head.
 
 The figure is cut at the bottom and never at the top; the head may cross the scrollwork. The camera
 aims at the `head` bone and stands far enough back to leave the nameplate room below the face. Each
@@ -93,9 +94,29 @@ The frame's art is in `assets/widgets/`, drawn in Inkscape and exported as PNG:
   never mirrored.
 - `portrait-mask.png`, whose alpha is the figure's mask, centered on the halo as drawn.
 - `portrait-nameplate.png`.
+- `healthgauge-border.png`, the gauge's border, whose blue is its metal's lightness: the gauge
+  recolors it with the metal of its style.
 
 The figure is shown through `PortraitMaskMaterial` (`panoply_render`), which multiplies its alpha
 by the mask's.
+
+## Health gauge
+
+A round glass vessel set into the halo behind the head, its liquid's level the actor's health. It
+reads the actor's `HealthMeter`, so it moves in time with the bar over the actor (combat.md,
+Signals), but its colors are its own. The liquid is three layers of sine waves, each sliding at its
+own rate, over a background of deep dark red, almost black:
+
+- **Far:** a little lighter than the background, as if lost in haze.
+- **Middle:** bright salmon.
+- **Front:** pale arterial blood, between the other two in brightness.
+
+The front is the health and drops at once on a blow; the two behind it are the loss, which holds for
+a moment and drains, so a blow opens a band of bright salmon above the front. A blow also rocks the
+surfaces about the glass's middle and makes the waves taller for a moment. At full health the liquid
+stops short of the top, so its waves still show; empty, it lies flat. Its values are in
+`HealthGaugeStyle`, tuned on the [Health Gauge
+Bench](https://claude.ai/artifact/VkYuskztrp89731FK8rtWy), which draws it on portraits from play.
 
 ## Names
 
@@ -121,8 +142,3 @@ Stone"), an optional field written where the display name is.
 - **The followers' rings in the values:** Teliander's arcs fall inside Lydia's ring and his band
   between the player's arcs and band, and Javier's ring is inside Shekku's; Javier's blue is at full
   intensity, where a lighter blue would need less. They need followers that choose targets.
-- **The health gauge:** a vessel set into the halo behind the head, its liquid's level the health,
-  in two layers of sine waves sliding at different rates: the front layer's level drops at once on a
-  hit, the back layer's after a pause, so the band between them shows what was lost. It reads the
-  actor's `HealthMeter`, so it moves in time with the bar over the actor, and shares the bar's
-  liquid and loss colors (`HealthBarStyle`). Built by PAN217.

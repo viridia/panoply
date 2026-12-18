@@ -209,13 +209,13 @@ impl Default for PortraitStyle {
     fn default() -> Self {
         Self {
             // Covers the halo's mask, 109 by 110 in a halo 138 wide.
-            size: Vec2::new(110.0, 111.0),
+            size: Vec2::new(110.0, 120.0),
             pixels_per_point: 4.0,
             msaa: false,
             // faery's 10° over its 80 high, widened with the height, `tan(fov / 2)` in proportion,
             // so what is framed keeps its size: a taller portrait shows more around it.
             fov: 12.11,
-            distance: 2.3,
+            distance: 2.4,
             rise: 0.2,
             turn: 60.0,
             // The head bone is at the base of the skull.

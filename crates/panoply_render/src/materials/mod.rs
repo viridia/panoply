@@ -4,6 +4,7 @@ mod flame;
 mod floor_noisy;
 mod hair;
 mod health_bar;
+mod health_gauge;
 mod metal;
 mod outline;
 mod portal_glow;
@@ -14,6 +15,7 @@ pub use flame::FlameMaterial;
 pub use floor_noisy::{FloorNoisyMaterial, FloorNoisyMaterialExt};
 pub use hair::{HairExtension, HairMaterial};
 pub use health_bar::HealthBarMaterial;
+pub use health_gauge::HealthGaugeMaterial;
 pub use metal::{MetalExtension, MetalMaterial};
 pub use outline::OutlineMaterial;
 pub use portal_glow::PortalGlowMaterial;
@@ -44,6 +46,7 @@ impl Plugin for MaterialsPlugin {
         embedded_asset!(app, "flame_prepass.wesl");
         embedded_asset!(app, "hair.wesl");
         embedded_asset!(app, "health_bar.wesl");
+        embedded_asset!(app, "health_gauge.wesl");
         embedded_asset!(app, "metal.wesl");
         embedded_asset!(app, "outline.wesl");
         embedded_asset!(app, "portal_glow.wesl");
@@ -63,6 +66,7 @@ impl Plugin for MaterialsPlugin {
             .add_plugins(MaterialPlugin::<PortraitMaterial>::default())
             .add_plugins(UiMaterialPlugin::<PortraitMaskMaterial>::default())
             .add_plugins(UiMaterialPlugin::<HealthBarMaterial>::default())
+            .add_plugins(UiMaterialPlugin::<HealthGaugeMaterial>::default())
             .add_systems(
                 Startup,
                 (

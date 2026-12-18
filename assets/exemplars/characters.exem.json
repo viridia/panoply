@@ -270,6 +270,9 @@
       },
       "Features": {
         "HairMediumCut": true
+      },
+      "Health": {
+        "max": 20
       }
     },
     "extends": "#Proto.HumanMaleTunic"
