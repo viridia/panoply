@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN224.**
+**Next: PAN228.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -390,6 +390,15 @@ set an edit is one of (`EditKind`).
   `asset_xref.py` does, later. They become rows after the slots, marked as unused, each with a ×
   that removes it. To make some: color a follower's tunic, then extend another prototype whose skin
   has no `Tunic` slot. `cargo test` checks the rows; no plan.
+- **PAN224 Inherited inputs look disabled.** An inherited aspect's text inputs are read-only
+  (`disable_inherited_rows`) but drawn as editable ones: feathers dims a disabled input's text only
+  when the input holds `InheritableThemeTextColor`, which `text_field` gives its container, for the
+  error red. The container takes feathers' disabled text color while its input is disabled. Its
+  selection is X237's.
+- **PAN225 Dialogue set chooser.** `Dialogues.sets` is a `Vec<String>`, each `file#Label` typed by
+  hand. A field type for a set, written as the bare path as `EntryRef` is, whose button opens a
+  picker of `dialogue/`'s files, each a row opening to its sets' labels, as the model picker lists a
+  file's scenes (`model_picker.rs`), and a path naming no set shown in red as a missing file is.
 
 ## Actors
 
@@ -766,11 +775,10 @@ D111.
   `task Guard(post: SceneryLabel) { ... when: near(self, post) }` compiles, and a goal formula
   carries its module and its bound arguments, so a formula written in an imported task compiles,
   both refused now ([behavior.md](behavior.md), Format). Arguments are still checked as the user
-  compiles, and nothing is spawned at run time. `Converse` then moves from
-  `behaviors/playground.saga` to `standard.saga`, as behavior.md has it, since `FaceToward`'s target
-  is a formula; PAN138's station scores need it too, a station's score reading its fixture
-  parameter. Ivy's package then takes `Converse`, with lines of her own. Proved by a compiler test:
-  an imported task whose `when` reads its parameter.
+  compiles, and nothing is spawned at run time. `standard.saga`'s `Converse` then becomes `pub`, for
+  a package that talks its own way, since `FaceToward`'s target is a formula; PAN138's station
+  scores need it too, a station's score reading its fixture parameter. Proved by a compiler test: an
+  imported task whose `when` reads its parameter.
 - **PAN115 Equality, integer fields and literal types** in SAGA. `target == self`,
   `name == "chest"`, and `!=`: today `==` takes only numbers and booleans (`binary_op_accepts`,
   `check.rs`). Entities compare as values; strings by content, through the evaluation's `SlotStore`.
@@ -954,6 +962,13 @@ of the first quest.
   `Exchange` goal, the speech floor held by an exchange for its cast rather than by one actor, the
   cast's Voice lanes taken and their bodies left alone, earshot, and the early end. Proved on two
   guards at Tambry's gate; the party's scheduler is X193.
+- **PAN226 Dialogue authoring feedback.** A file's errors show only once something loads it, and
+  only `Dialogues` does. The editor loads `dialogue/` as it loads `exemplars/` (`exemplar_list.rs`),
+  so each save logs them. A set dropped for its errors is named in one more line, since Bevy's
+  missing-label error names only the label. HTML comments, block and inline, are skipped where
+  `format.rs` now rejects them as foreign Markdown, so a draft can hold placeholders, and
+  [dialogue.md](dialogue.md)'s format says so. A test compiles every file in `assets/dialogue/`, as
+  `the_behavior_modules_compile` does the behaviors.
 
 ## Combat
 

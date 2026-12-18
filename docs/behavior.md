@@ -146,24 +146,38 @@ values: the anvil takes two tools, and an alembic none and several poses. A fixt
 marks, so a table is a worktable because a package works at it. A worktable's `use` marks are where
 a worker stands, on the floor beyond its collider, and its `work` marks what it faces.
 
-Talking with the player, which every speaking character's package uses as
-`Converse { when: self.talk.asked, priority: Social }`, its lines from the actor's `Dialogues`
-(Behavior packages, above). The `Talker` aspect's Talk interaction (`scripts/talker.saga`) sets
-`self.talk.asked`, and the conversation's end clears it:
+Talking with the player, its lines from the actor's `Dialogues` (Behavior packages, above). A
+speaking character takes `Conversant`, or a package requires it, as the playground's guardsman does.
+Its Talk interaction sets `self.talk.asked`, its goal answers it with the conversation, and the
+conversation's end clears it:
 
 ```rust
 // behaviors/standard.saga
-pub task Converse {
+task Converse {
     Sequence [
         Unequip,
         FaceToward { target: player, brisk: true },
         Conversation [ Repeat [ Pose { clip: "StandGesture" } ] ],
     ]
 }
+
+#[require(Dialogues)]
+aspect Conversant for Actor {
+    interaction talk {
+        caption: "Talk",
+        cursor: "speak",
+        when: !self.talk.asked && !in_combat(),
+        perform: { self.talk.asked = true },
+    }
+    goals {
+        Converse { when: self.talk.asked, priority: Social },
+    }
+}
 ```
 
 `Unequip` puts away whatever the actor holds, so no blade passes through the player; a character who
-talks armed uses a task without it.
+talks armed uses a task without it. `Converse` becomes `pub` with PAN210, when an imported task may
+hold a formula.
 
 Tambry's sweeper and innkeeper by day (`behaviors/tambry.tsx`):
 

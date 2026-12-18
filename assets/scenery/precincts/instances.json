@@ -34,6 +34,7 @@
   ["80c841da-88b0-4b9c-9790-4067f3d6b23c","stephan","playground",[0,0],"actor"],
   ["82ff633c-298d-4964-873f-a42b8627fd0e","tambry.bsmith.gs.stool","holm-overland",[10,16],"scenery"],
   ["835e5784-f968-4dd3-a9a8-6ff4a0dcaec6","cave.kreekin.entrance","holm-overland",[8,16],"scenery"],
+  ["84c8be5f-4021-4c6c-8b15-bc69a38efad0","lab.talking.actor","playground",[0,3],"actor"],
   ["85dfb174-76d9-4973-9cd3-26c505d4c699","lab.wander.actor","playground",[0,3],"actor"],
   ["86f61b33-389a-401f-9a93-deab266cf9fb","ivy","holm-overland",[10,16],"actor"],
   ["8b565111-93ef-472e-8b74-fcc31e96ad57","lab.fixture.anvil","playground",[0,3],"scenery"],

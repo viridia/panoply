@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN227** One aspect, `Conversant`, makes an actor talk: it brings Talk and the conversation.
 - **PAN111e** A combat bar with Strike on 1; foes are targeted, then attacked, which starts combat.
 - **PAN217** The player's and the target's portraits show their health, in a gauge on the halo.
 - **PAN166** The wounded have health bars; pointing at someone, now even at the head, names them.

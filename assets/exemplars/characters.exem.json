@@ -297,7 +297,7 @@
         "HairMediumCut": true
       },
       "behaviors::playground::Grumbler": {},
-      "scripts::talker::Talker": {}
+      "behaviors::standard::Conversant": {}
     },
     "extends": "#Proto.HumanMaleTunic"
   },

@@ -10,7 +10,6 @@ Hey, looking for work?
 
 ```
 icon: ask
-next: armory
 ```
 
 I need someone to go check out the old Heron Creek Armory.
@@ -22,8 +21,9 @@ coming from there.
 
 Sorry, my name is Matthias Stone. I'm a sergeant in the Marheim Royal Guard.
 
-> Goodbye
+> Goodbye.
 
 ```
+id: @exit
 next: @end
 ```

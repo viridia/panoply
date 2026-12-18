@@ -1,4 +1,5 @@
 // The playground's test characters.
+import package::behaviors::standard::{Conversant};
 import package::behaviors::work::{Anvil, Chop};
 
 // One of four poses, never the same twice running.
@@ -11,23 +12,12 @@ task Flourish {
     ]
 }
 
-// Talks with the player who asked, hands empty and facing them, gesturing while the conversation
-// is open. Here until an imported task may hold a formula, as `FaceToward`'s target is (PAN210);
-// behavior.md, Format, has it in `standard.saga`.
-task Converse {
-    Sequence [
-        Unequip,
-        FaceToward { target: player, brisk: true },
-        Conversation [ Repeat [ Pose { clip: "StandGesture" } ] ],
-    ]
-}
-
 // The lair's test guardsman, `playground.guard.test`: patrols `playground.path.test`, and poses
-// at its end, a pose at random. Asked to talk, he stops for it, and walks on after. As the player
-// comes near, he makes a remark, walking on as he speaks.
+// at its end, a pose at random. Asked to talk, he stops for it (`Conversant`), and walks on after.
+// As the player comes near, he makes a remark, walking on as he speaks.
+#[require(Conversant)]
 aspect Guardsman for Actor {
     goals {
-        Converse { when: self.talk.asked, priority: Social },
         Sequence { looping: true } [
             Patrol { path: "playground.path.test" },
             Flourish,

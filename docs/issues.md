@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I163.**
+**Next: I164.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -233,3 +233,7 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I161** A name pops up over an actor that moves under the hidden cursor, as when the camera
   turns, which confuses. D192's remedy: a name appears only while the cursor shows, and stays once
   it has. Raised by the author in play.
+- **I163** The editor shows no asset's load errors: a dialogue file's, a SAGA module's or a
+  catalog's reach only the console, so an author working in the editor misses them. A place for
+  them, such as a list of the files that failed, each error clickable to its line, or a toast as one
+  arrives. Raised by the author while writing dialogue (PAN226).

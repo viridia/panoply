@@ -1,0 +1,28 @@
+// Behaviors any character may take.
+
+// Talks with the player who asked, hands empty and facing them, gesturing while the conversation
+// is open. Not `pub` until an imported task may hold a formula, as `FaceToward`'s target is
+// (PAN210): an actor talks through `Conversant`.
+task Converse {
+    Sequence [
+        Unequip,
+        FaceToward { target: player, brisk: true },
+        Conversation [ Repeat [ Pose { clip: "StandGesture" } ] ],
+    ]
+}
+
+// An actor the player can talk with, saying what its native `Dialogues` holds. Talk sets
+// `self.talk.asked`, which opens the conversation, whose end clears it. No one talks in combat,
+// whose bar the conversation would cover.
+#[require(Dialogues)]
+aspect Conversant for Actor {
+    interaction talk {
+        caption: "Talk",
+        cursor: "speak",
+        when: !self.talk.asked && !in_combat(),
+        perform: { self.talk.asked = true },
+    }
+    goals {
+        Converse { when: self.talk.asked, priority: Social },
+    }
+}

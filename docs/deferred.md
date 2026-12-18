@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X237.**
+**Next: X238.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -215,8 +215,10 @@ dropped, not deferred. Numbers are never reused.
   (`key|player=female`). The game looks for the suffixed key, then the bare one, and each variant is
   voiced on its own. A follower as a line's subject would be a second selector. Interface text
   avoids sentences ("Coins: 3"). The English game reads its assets directly; another language looks
-  each key up and falls back to English. *Gate:* before captions and other player-facing text are
-  authored in quantity.
+  each key up and falls back to English. Text written in Rust escapes the extractor, as the
+  conversation screen's "Goodbye." (`controller.rs`) does: it moves to an asset or gets a key of its
+  own; until then an author replaces it with an `id: @exit` option. *Gate:* before captions and
+  other player-facing text are authored in quantity.
 - **X78** The rest of faery's hover feedback (PAN60, `SceneView.tsx`): the disabled cursor over an
   instance offering nothing. Its other cursors are in `../faery`, to copy as entries name them.
   *Gate:* content or play that misses each.
@@ -737,7 +739,7 @@ dropped, not deferred. Numbers are never reused.
   painted-sky reflection (D132) is lost; a banded version, as PAN163c gives hair its shine. *Gate:*
   a character whose head or shoulders wear metal.
 - **X197** A load check warning of an actor exemplar, not abstract, that can be neither talked to
-  (`Talker`) nor attacked (`Combatant`), so no click on it leads anywhere
+  (`Conversant`) nor attacked (`Combatant`), so no click on it leads anywhere
   ([portraits.md](portraits.md), Targeting). Most actors have neither while the game's content is
   unwritten. *Gate:* the pre-ship stage, when incomplete content is sought out.
 - **X198** The exemplar's short name on a nameplate whose display name does not fit squeezed
@@ -937,3 +939,8 @@ dropped, not deferred. Numbers are never reused.
 - **X236** An empty chest's cursor: `Container` offering its open with another cursor while it holds
   nothing, as a body does (PAN198), through the same `is_empty`. *Gate:* PAN198, and the author
   wanting it for chests.
+- **X237** A read-only text input's selection, as an inherited aspect's, is made and copies but is
+  not drawn: Bevy draws a focused input's selection in the focused color only while it is editable,
+  and feathers' unfocused one is transparent
+  ([bevy#27086](https://github.com/bevyengine/bevy/issues/27086)). Panoply keeps no workaround.
+  *Gate:* a Bevy bump that includes the fix; then select in an inherited field.

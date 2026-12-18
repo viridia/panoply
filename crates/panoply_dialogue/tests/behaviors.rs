@@ -6,12 +6,17 @@ use std::sync::Arc;
 use bevy::{platform::collections::HashMap, prelude::*};
 use panoply_saga::{
     compile_module, format_error, natives::add_natives, CompilationError, ExprType, HostState,
-    ModuleResolver, ScriptModule, ScriptVm, StackValue, TokenLocation, VMError,
+    InvocationContext, ModuleResolver, ScriptModule, ScriptVm, StackValue, TokenLocation, VMError,
 };
 
 /// `player`, as the actors' plugin registers it, reading no world.
 fn read_player(_vm: &mut ScriptVm) -> Result<StackValue, VMError> {
     Ok(StackValue::Entity(Entity::PLACEHOLDER))
+}
+
+/// `in_combat()`, as the actors' plugin registers it: never, here.
+fn in_combat(ctx: &mut InvocationContext) -> Result<(), VMError> {
+    ctx.ret(false)
 }
 
 /// Resolves an import to a module the test has compiled already.
@@ -40,6 +45,9 @@ fn the_behavior_modules_compile() {
     host.add_goal::<panoply_dialogue::Speak>("Speak");
     panoply_actors::add_talk(&mut host);
     host.add_global_prop("player", read_player, ExprType::Entity);
+    // `Conversant`'s Talk interaction.
+    panoply_exemplar::add_interaction_fields(&mut host);
+    host.add_function("in_combat", in_combat, Vec::new(), ExprType::Boolean);
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/behaviors");
     let mut pending: Vec<(String, String)> = std::fs::read_dir(dir)
         .unwrap()

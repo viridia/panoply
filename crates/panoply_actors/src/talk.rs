@@ -3,8 +3,8 @@
 use bevy::prelude::*;
 use panoply_saga::HostState;
 
-/// Whether the player has asked the actor to talk, which its `Converse` tree waits for, as
-/// `self.talk.asked`. Set by the Talk interaction (`scripts/talker.saga`), cleared as the
+/// Whether the player has asked the actor to talk, which `Conversant`'s `Converse` goal waits for,
+/// as `self.talk.asked`. Set by its Talk interaction (`behaviors/standard.saga`), cleared as the
 /// conversation ends.
 #[derive(Component, Debug, Reflect, Clone, Default)]
 #[reflect(Component, Default)]
