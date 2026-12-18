@@ -205,8 +205,8 @@ impl PanelDialogStyle {
 }
 
 /// No frame: the contents take play's bottom stack above its prompt slot, which shows through
-/// (`ScreenPrompt`), laid out in a row across it: the conversation's. It fades in and out without scaling, as the stack's
-/// parts sit still. The empty action bar slot below the prompt adds a gap.
+/// (`ScreenPrompt`), laid out in a row across it: the conversation's, over the remark's and the
+/// action bar's slots. It fades in and out without scaling, as the stack's parts sit still.
 #[derive(SceneComponent, Default, Clone, Reflect)]
 #[scene(DialogStyleProps)]
 #[reflect(Component, Clone, Default)]
@@ -223,7 +223,7 @@ impl StackDialogStyle {
                 padding: UiRect {
                     left: px(STACK_SIDE),
                     right: px(STACK_SIDE),
-                    bottom: px(STACK_BOTTOM + SLOT_GAP + PROMPT_HEIGHT + SLOT_GAP),
+                    bottom: px(STACK_BOTTOM + PROMPT_HEIGHT + SLOT_GAP),
                     top: px(0),
                 },
             }

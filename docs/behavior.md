@@ -353,7 +353,7 @@ What faery's trees needed that this leaves out or changes:
   ends with `Unequip`, and one wanting empty hands (talking, minding a counter) begins with one, as
   `Converse` does. Nothing puts away the tool of a tree pre-empted: what pre-empts it clears the
   hands if it needs them, and the pre-empted tree, reset, takes its tool up again as it restarts.
-  Both are instant for now; a clip where the actor has one is X160's.
+  Both are instant for now; a clip where the actor has one is PAN223's.
 - **Counted loops.** faery's `Sequence { loop: 4 }` is a `Repeat` (R51).
 
 ## Formulas

@@ -4,7 +4,7 @@ Panoply's combat borrows its conventions from Bollywood and Hong Kong martial ar
 fight is staged for the audience, not for realism ([goals.md](goals.md)). Each convention below could
 also be a mechanic.
 
-This is a brainstorm, not requirements: an idea is adopted only where a decision says so (D150,
+This is a brainstorm, not requirements: an idea is adopted only where a decision says so (D194,
 D151) or a chunk builds it (PAN111, PAN170). Many are film camera work (slow motion, replays from
 several angles, entrance shots) and may not survive Panoply's overhead camera, which looks down on
 the action from a fixed distance as Ultima's did.
@@ -77,32 +77,38 @@ the action from a fixed distance as Ultima's did.
 
 ## The action bar
 
-A deck-building game's hand, without the cards (D150). The bar has two parts: on the left, constant
-actions from the weapon or stance (attack, guard, step); on the right, loadout slots.
+At most ten slots, on the keys 1 to 0, in four groups (D194):
 
-- **Available by situation, not by chance.** A random draw from a curated deck rewards thinning it
-  to the best few cards, until the deck is a fixed bar again. Opportunity actions instead appear
-  when their condition holds, as a riposte after a parried thrust: thinning gains nothing, and the
-  power lies in waiting for the moment.
-- **A loadout**, chosen before an encounter, at the stand-off, limits what can appear: slots, as
-  Guild Wars' eight-skill bar with one elite. A slot holds an active, always usable at its tempo
-  price, or an opportunity action, dark until its trigger holds.
+- **Basic**, three: the weapon's, or bare hands' (Basic skills, below).
+- **Prepared**, three, chosen before an encounter, at the stand-off, as part of the build. A slot
+  holds an active, always usable at its tempo price, or an opportunity action, dark until its
+  trigger holds.
+- **Fortune**, three: a hand dealt from a pool of about ten that the player curates. A pool not
+  filled deals empty slots, so a pool thinned to the strongest few cards deals worse hands, not
+  better: a deck-builder's thinning gains nothing.
+- **Fate**, one, the hourglass. For now it spends tempo for a new hand, a stand-in for something
+  stranger and rarer, once play shows what the bar can bear.
+
 - **Slots light up in place.** An opportunity action keeps its slot and hotkey, lit while its
   trigger holds or for a window of beats after it, and dims where it sits; a slot can show that its
   trigger is near. A talent's higher tiers widen its trigger or lengthen its window.
+- **A dealt reaction can be dead:** a riposte dealt when nothing was parried wastes a slot. Either
+  the pool holds only actives, opportunity actions staying in the prepared slots, or it deals only
+  from the cards whose triggers hold, by chance when more do than there are slots; the second makes
+  fortune the fight's situation as much as luck. Open.
 - **Nothing out of turn.** A reaction is a window after an event (a riposte), a window during an
   enemy's wind-up (an interrupt, spending the action before the bank fills), or automatic, a
   modifier with no button and no slot.
-- **Option escalation** grows the loadout from two or three slots to about eight, and no further.
-  Past that, complexity grows through wider triggers, enemies with more kinds of telegraph, and
-  stances, each a bar of its own, unlocked late.
+- **Option escalation** unlocks the groups in stages: the basic group first, then prepared slots,
+  then the fortune hand once the pool can fill it. Past ten slots, complexity grows through wider
+  triggers, enemies with more kinds of telegraph, and stances, each a bar of its own, unlocked late.
 - **Against a single best path:**
   - Encounters vary and can be read beforehand (at the stand-off), so no loadout suits every mix of
     enemies: archers want gap closers, a healer behind the line wants interrupts, a crowd wants area
     attacks.
   - Rivals who see the same move twice learn to read it.
   - Few actions modify other actions; most broken combos come from those.
-  - Six to eight right-hand actions prove the bar before it grows.
+  - Six to eight prepared and fortune actions prove the bar before it grows.
 - **A headless simulator** runs encounters thousands of times with simple bot policies, reporting
   win rates and how often each action is chosen and used; an action chosen almost always or almost
   never is a balance problem. Abilities are assets and formulas (PAN170, [saga.md](saga.md)), so
@@ -110,6 +116,21 @@ actions from the weapon or stance (attack, guard, step); on the right, loadout s
   bot that searches a few beats ahead beats a greedy one, which takes the best immediate payoff: if
   greedy play nearly matches search, there are no tactical choices to make, and a subtle action is
   one that search picks and greedy does not.
+
+The bar is a row of separate slots between two end caps, its groups parted by a small gold dingbat.
+Until there is artwork, a slot is a gold square with rounded corners, filled with a gradient in its
+group's color, holding the action's icon and, in a corner, its hotkey's digit. An action that cannot
+be used is grayed. A hovered slot lifts a little, and a used one pulses. Showing, the bar slides up
+from the bottom; hiding, down; the end slots lag behind the middle, so that in motion it is a
+shallow chevron. When a slot is added, the others part to open a gap, and it slides in.
+
+The bar shows while the target can be fought, while the player is in combat, and while the player
+peeks at it. Combat is threat toward the player (R62), which an attack gives the attacked
+(`provoke(self)`), so targeting a combatant brings up the bar without starting combat. Escape only
+lets go of the target: before combat the bar goes with it; in combat, combat keeps it. X peeks, to
+see what the bar holds out of combat, until X again, a change of target, combat starting or ending,
+or a conversation starting. The bar and a conversation never show together: the player cannot start
+one in combat (Talk's `when`, `in_combat()`), and one takes the bar's place.
 
 ## Basic skills
 

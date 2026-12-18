@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X234.**
+**Next: X236.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -586,14 +586,6 @@ dropped, not deferred. Numbers are never reused.
   tree that would otherwise copy a complex parent chain once for each alternative. It chooses by
   `when`, not as R51 has it by the first child that does not fail (D138). *Gate:* that tree, after
   PAN134b.
-- **X160** Drawing and putting away with a clip: `Equip` and `Unequip` play a draw or sheathe clip
-  where the actor's `ClipNames` has one, the item appearing or going with it, and stay instant where
-  it has none, as a `Pose` stands for a clip its species lacks. faery played a placeholder
-  (`StandPoint`, `Equip.ts`, its comment naming `WieldSide` and `WieldBack`) and attached the item
-  when the clip ended. Open: whether the clip is named by the item or by the slot it is carried in
-  (a sword at the hip, a staff on the back), and whether the item appears at the clip's end or at a
-  marked moment, when the hand reaches it, which needs clip moments (X225). *Gate:* the first draw
-  clips, made by the author.
 - **X161** `CompositeLayer` on any UI node, sending its subtree offscreen, as CSS's `will-change`
   hints at an animation without naming it, for effects (fade, scale, blur) on a layer below a root.
   Bevy honours `UiTargetCamera` only on a root and strips a nested one each frame
@@ -688,8 +680,8 @@ dropped, not deferred. Numbers are never reused.
   several switches only for an ability that needs the other, the switch's time counted against that
   ability in PAN171's choice. Putting it away is an act too: a goal that stands down after the
   fight, or `Converse`'s `Unequip`. The player's key toggles it, and opening a door or a chest
-  leaves it as it was. Instant until X160's clips, then played with them. Open: whether talking puts
-  the player's away, as NPCs' `Converse` does. *Gate:* PAN111a's Attack.
+  leaves it as it was. Instant until PAN223's clips, then played with them. Open: whether talking
+  puts the player's away, as NPCs' `Converse` does. *Gate:* PAN111a's Attack.
 - **X181** Support roles: henchmen outside the circle who act on the fight rather than on the hero
   (grappler, weapon passer, blocker, and the rest of [combat.md](combat.md)'s Support roles), each a
   chunk of its own, with the tactics that choose it (PAN171). *Gate:* the author judges basic combat
@@ -880,12 +872,9 @@ dropped, not deferred. Numbers are never reused.
 - **X225** Footsteps: a gait clip gives the moment each foot lands, sent as an event on the actor,
   and an observer picks the sound, one of several takes, by the actor (boots, bare feet, paws) and
   the ground under it, so a clip's entry cannot name the file as D185's do. Dust or footprints would
-  be observers of their own. The moments are named times in a clip, which X160 wants too. Open:
-  whether they live in the catalog beside the clip's sounds, or in the `.blend` as the clip's
-  extras, since they belong to the motion
-  ([bevy#27019](https://github.com/bevyengine/bevy/pull/27019) keeps extras on load; Blender exports
-  an action's custom properties, not its pose markers). *Gate:* the first footstep recordings
-  (I143).
+  be observers of their own. The moments are named times in a clip, as PAN221's pose markers are,
+  which PAN223 uses first. Open: whether they live there, with the motion, or in the catalog beside
+  the clip's sounds. *Gate:* the first footstep recordings (I143).
 - **X226** `Accompany`, the goal of a follower with nothing else to do (R86): on hand, not
   underfoot. It shares `Approach`'s range and PAN214's places but never finishes, in a low band that
   any interaction pre-empts. The range is wide, about 2 to 5 m, and the follower moves only once its
@@ -914,11 +903,11 @@ dropped, not deferred. Numbers are never reused.
   on the wrong way while it waits its turn.
 - **X230** Non-lethal fights: bouts and brawls ([combat.md](combat.md), Lethality). They need a
   fight as state of its own (its members and sides, level and outcome), where R62 has only a combat
-  mode set by distance; the bar's swap to bare hands (PAN111e); interceptors (X149) that stop a
-  brawl's damage at its line and turn a bout's on pride, a pool (PAN170a); and a yielded state.
-  Open: whether a player may turn a brawl into a battle, which the virtues might judge; at first
-  they cannot. *Gate:* X231 becomes a chunk, for the bout alone; for the brawl, the first NPC the
-  player can fight and must not kill.
+  mode set by distance; the bar's swap to bare hands; interceptors (X149) that stop a brawl's damage
+  at its line and turn a bout's on pride, a pool (PAN170a); and a yielded state. Open: whether a
+  player may turn a brawl into a battle, which the virtues might judge; at first they cannot.
+  *Gate:* X231 becomes a chunk, for the bout alone; for the brawl, the first NPC the player can
+  fight and must not kill.
 - **X231** "Have a Nice Trip", the quest with the first bout (X230), parallel to "Up in Arms"
   (PAN6), neither waiting on the other. Fiona Cooper, in Tambry, challenges the player to spar, and
   explains pride in her own words, since no gauge on screen is labeled. Accepted, she stands on open
@@ -926,10 +915,10 @@ dropped, not deferred. Numbers are never reused.
   the player does (tempo, PAN111b). She keeps trying to trip the player (Sprawling,
   [combat.md](combat.md)), and calls one who strays a coward. Winning teaches Trip
   ([learned-skills.md](learned-skills.md)), the first combat skill earned; until then, a player who
-  lost or strayed can challenge her again, through dialogue. Needs PAN111d, PAN111e, the first
-  status with the bar of icons that shows the player's statuses, and clips: a leg sweep, a fall into
-  a sprawl, getting up. Open: how pride's gauge looks, so that it is not taken for health. *Gate:*
-  PAN120m and PAN170a have both landed.
+  lost or strayed can challenge her again, through dialogue. Needs PAN111d, the first status with
+  the bar of icons that shows the player's statuses, and clips: a leg sweep, a fall into a sprawl,
+  getting up. Open: how pride's gauge looks, so that it is not taken for health. *Gate:* PAN120m and
+  PAN170a have both landed.
 - **X232** Walkable corner ramps. Navigation takes the top of a walkable collider that blocks the
   ground from its largest upward face (`top_face` in `clipping.rs`), and a corner ramp has two, so
   the ground at the foot of the other would be blocked. It needs a mark under both planes. *Gate:*
@@ -938,3 +927,10 @@ dropped, not deferred. Numbers are never reused.
   gold (`#dda032`) instead of red, and in a brawl a line across it marks where a fighter yields. The
   liquid's color is already the material's (`HealthBarMaterial`); the line is new. *Gate:* a bout or
   a brawl exists.
+- **X234** A bar slot's cooldown: how a slot shows that its action cannot be used again yet, and
+  when it can, in place of graying it. Several looks are open, to be chosen with the author. *Gate:*
+  the first action that cannot be used again at once.
+- **X235** Threat lost by a condition: an actor's script says when it gives up its threat toward the
+  player, as a brawler who yields (X230) or a guard who calms once the player leaves his post, where
+  now only death takes it (`PlayerThreat`). Perhaps a `when` on the aspect, read as threat is.
+  *Gate:* the first actor that stops fighting while still alive.

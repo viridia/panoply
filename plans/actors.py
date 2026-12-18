@@ -19,8 +19,10 @@ opens it on the container screen, whose rows the player takes, and shuts it. A s
 its swing, and an opened gate lets it through. Facing the wall switch shows Use, and E throws it, its lever following the
 state the interaction writes. Facing the goal lab's signpost shows Read, and E opens the reader
 on its two lines, which Escape closes. In play the player's portrait stands top left. A click on
-the skirmisher targets it, a ring under it and its portrait top right;
-facing it shows Attack, and four blows of E kill it, which lets go of it.
+the skirmisher targets it, a ring under it and its portrait top right, and the action bar below;
+facing it shows Target, then Attack, and four blows kill it, which lets go of it: by the bar's 1 key, a click
+on its Strike, a second click on it, and E. The first blow starts combat, which keeps the bar
+with no target until its death ends it; X peeks at the bar.
 The lair's test spear trap lowers its spears as the actor comes near, a reactive formula's
 `proximity`, and raises them as it leaves. The lair's test guardsman patrols his path in play,
 posing at its end, as his goals say, holds still while editing, and is back where he was placed
@@ -92,6 +94,8 @@ DEBUG_VIEWS = "panoply_editor::debug_views::DebugViews"
 PORTRAIT_TRIAL = "panoply_actors::portrait_trial::PortraitTrial"
 PORTRAIT_FRAMING = "panoply_actors::portrait::PortraitFraming"
 PLAYER_TARGET = "panoply_actors::target::PlayerTarget"
+BAR_SLOT = "panoply_actors::action_bar::BarSlot"
+COMBAT_MODE = "panoply_actors::threat::CombatMode"
 RENDER_LAYERS = "bevy_camera::visibility::render_layers::RenderLayers"
 # Under the player's spot, `PLAYER_POSITION` in `panoply_actors`.
 SPOT = [37.0, 0.0, 47.0]
@@ -642,6 +646,12 @@ def prompt(driver):
     return f"[{key}] {caption}" if key else caption
 
 
+def in_combat(driver):
+    """Whether combat has started (`CombatMode`)."""
+    value = driver.get_resource(COMBAT_MODE)
+    return value[0] if isinstance(value, list) else value
+
+
 def target(driver):
     """The player's target (`PlayerTarget`), an entity, or None."""
     value = driver.get_resource(PLAYER_TARGET)
@@ -985,17 +995,25 @@ def check_switch(driver):
 @stage
 def check_combatant(driver):
     """Facing the Crimson Watch skirmisher, whose `Combatant` requires `Health`, attached at its
-    defaults (20), a click on it targets it without attacking, the ring under it shown and its
-    portrait beside the player's, each with a health gauge, the player's following their health
-    down; the prompt offers Attack, and each E deals 5. At zero it is dead:
-    no prompt, no target, no ring or portrait, and it plays dying, then dead, held. Under the pointer
+    defaults (20), the prompt offers Target, and a click on it targets it without attacking, the
+    ring under it shown and its portrait beside the player's, each with a health gauge, the
+    player's following their health down; the prompt then offers Attack, and the action bar shows,
+    its Strike usable, but combat has not started, so Escape takes the bar away with the target, and
+    E targets it again. Each blow deals 5 and provokes it, so the first starts combat: the bar's 1
+    key, after which Escape lets go of the target but the bar stays, and a click targets it again;
+    a click on Strike; a second click on it; then E; each pulsing Strike. At zero it is dead, its threat gone with it, so
+    combat ends: no prompt, no target, no ring or portrait, no bar, and it plays dying, then dead,
+    held. X shows the bar with Strike grayed, and X again hides it. Under the pointer
     its name stands over it, and from the first blow until it is dead, a health bar. Leaving play
     takes the player's portrait and the bar away. Checked by eye in `target_portrait.png`: the player
     in a tan halo top left, turned right, the skirmisher in a slate halo top right, turned left, each
     named; in `health_gauge.png`: on each halo, behind the head, a round gauge of red liquid in
     waves, the player's 0.4 full and the skirmisher's full; in `health_bar.png`: over the skirmisher
-    its name, and under that a bowed bar half full of red; and in `dead.png`: the skirmisher lies
-    where it stood."""
+    its name, and under that a bowed bar half full of red; in `action_bar.png`: bottom center, over
+    the prompt, a gold-rimmed red square with a swinging sword and a 1 in its corner, raised a
+    little above the gold caps either side of it, swollen and glowing gold as it pulses; in
+    `action_bar_grayed.png`: the same square gray; and in
+    `dead.png`: the skirmisher lies where it stood."""
     # East of it, in front, facing west (-x) toward it; seen from the south, so the player's own
     # capsule, which stops the pick, does not hide it.
     stand = [SKIRMISHER[0] + 1.3, SKIRMISHER[1] + 0.5, SKIRMISHER[2]]
@@ -1037,6 +1055,7 @@ def check_combatant(driver):
     point_at(driver, skirmisher)
     driver.present("Nameplate/NameplateName")
     driver.absent("Nameplate/HealthBar")
+    assert prompt(driver) == "[E] Target", f"prompt {prompt(driver)!r} before any click"
     click_actor(driver, skirmisher)
     assert target(driver) == skirmisher, f"targeting {target(driver)}, not the skirmisher"
     assert driver.get("TargetRingInner", VISIBILITY) == "Inherited", "no ring under the skirmisher"
@@ -1066,18 +1085,54 @@ def check_combatant(driver):
     )["components"][RENDER_LAYERS]
     assert ring_layers == layers, f"the ring on layers {ring_layers}, the skirmisher on {layers}"
     assert health() == 20.0, "the click that targets attacked"
-    for left in [15.0, 10.0, 5.0]:
+    driver.expect("ActionBar", VISIBILITY, "Inherited")
+    driver.wait(
+        lambda: (driver.get("BarSlot", BAR_SLOT)["usable"], "Strike not usable"),
+        "Strike usable on the target",
+        WAIT,
+    )
+    assert not in_combat(driver), "targeting started combat"
+    # Before combat, Escape takes the bar away with the target.
+    driver.key("Escape")
+    driver.frames(2)
+    assert target(driver) is None, f"targeting {target(driver)} after Escape"
+    driver.expect("ActionBar", VISIBILITY, "Hidden")
+    # E targets it as the click did, its first use of the two.
+    assert prompt(driver) == "[E] Target", f"prompt {prompt(driver)!r} with no target"
+    driver.key("KeyE")
+    driver.frames(2)
+    assert target(driver) == skirmisher, f"targeting {target(driver)} again, not the skirmisher"
+    assert health() == 20.0, "the E that targets attacked"
+    for left, blow in [(15.0, "bar key"), (10.0, "bar click"), (5.0, "second click")]:
         assert prompt(driver) == "[E] Attack", f"prompt {prompt(driver)!r} at {health()} health"
-        driver.key("KeyE")
+        if blow == "bar key":
+            driver.key("Digit1")
+        elif blow == "bar click":
+            driver.click("BarSlot")
+        else:
+            click_actor(driver, skirmisher)
         driver.frames(5)
-        assert health() == left, f"health {health()}, not {left}"
+        assert health() == left, f"health {health()} after the {blow}, not {left}"
+        assert driver.get("BarSlot", BAR_SLOT)["pulse"] > 0, f"Strike not pulsing after the {blow}"
         driver.present("Nameplate/HealthBar")
-        if left == 10.0:
+        if blow == "bar key":
+            assert in_combat(driver), "a blow did not start combat"
+            # In combat, Escape lets go of the target, and the bar stays.
+            driver.key("Escape")
+            driver.frames(2)
+            assert target(driver) is None, f"targeting {target(driver)} after Escape"
+            assert driver.get("ActionBar", VISIBILITY) == "Inherited", "the bar went in combat"
+            click_actor(driver, skirmisher)
+            assert health() == left, "the click that targets again attacked"
+        if blow == "bar click":
+            # The pointer stays on Strike, risen and pulsing.
+            driver.screenshot("action_bar")
             point_at(driver, skirmisher)
             driver.screenshot("health_bar")
     driver.key("KeyE")
     driver.frames(5)
     assert health() == 0.0, f"health {health()} after the last blow"
+    assert driver.get("BarSlot", BAR_SLOT)["pulse"] > 0, "Strike not pulsing after E"
     assert prompt(driver) == "", f"prompt {prompt(driver)!r} on the dead"
     assert target(driver) is None, f"still targeting {target(driver)}, dead"
     assert driver.get("TargetRingInner", VISIBILITY) == "Hidden", "a ring with no target"
@@ -1091,6 +1146,16 @@ def check_combatant(driver):
     driver.wait(dead, "the skirmisher to die", {"seconds": 10})
     driver.screenshot("dead")
     driver.absent("Nameplate/HealthBar")
+    # Its threat dies with it, which ends combat, and the bar goes; X peeks at it, nothing to strike.
+    assert not in_combat(driver), "still in combat with the threat dead"
+    driver.expect("ActionBar", VISIBILITY, "Hidden")
+    driver.key("KeyX")
+    driver.expect("ActionBar", VISIBILITY, "Inherited")
+    assert not driver.get("BarSlot", BAR_SLOT)["usable"], "Strike usable with no target"
+    driver.seconds(0.5)
+    driver.screenshot("action_bar_grayed")
+    driver.key("KeyX")
+    driver.expect("ActionBar", VISIBILITY, "Hidden")
 
     def set_health(current):
         driver.call(

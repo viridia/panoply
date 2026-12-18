@@ -139,6 +139,8 @@ mod tests {
         host.add_component::<HealthState>("health");
         host.add_component::<HealthMax>("health_max");
         add_damage_command(&mut host);
+        crate::target::add_target_commands(&mut host);
+        crate::threat::add_threat_commands(&mut host);
         crate::container_screen::add_show_contents(&mut host);
         crate::add_talk(&mut host);
         panoply_scenery::add_read_command(&mut host);
@@ -171,10 +173,11 @@ mod tests {
         assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
-    /// `combatant.saga`'s Attack is offered while the actor is alive, and each blow lowers its
-    /// health, to zero and no further.
+    /// `combatant.saga` first offers Target, which makes the actor the player's target and offers
+    /// nothing more; then Attack, while it is the target and alive, each blow lowering its health,
+    /// to zero and no further.
     #[test]
-    fn attacks_lower_health_until_dead() {
+    fn a_combatant_is_targeted_then_attacked_until_dead() {
         let host = host();
         let src = std::fs::read_to_string(scripts().join("combatant.saga")).unwrap();
         let module = block_on(compile_module(
@@ -184,21 +187,32 @@ mod tests {
             &mut NoImports,
         ))
         .unwrap();
-        let attack = &module.aspects()[0].interactions[0];
-        let (when, perform) = (
-            attack.field("when").unwrap(),
-            attack.field("perform").unwrap(),
-        );
+        let fields = |index: usize| {
+            let interaction = &module.aspects()[0].interactions[index];
+            (
+                interaction.field("when").unwrap(),
+                interaction.field("perform").unwrap(),
+            )
+        };
+        let ((target_when, target), (attack_when, attack)) = (fields(0), fields(1));
 
         let mut world = World::new();
+        world.init_resource::<crate::PlayerTarget>();
         let actor = world.spawn(HealthState { current: 12.0 }).id();
-        let mut healths = Vec::new();
-        while module
-            .run_formula::<bool>(&world, &host, actor, when)
+        let offered = |world: &World, when| module.run_formula::<bool>(world, &host, actor, when);
+        assert!(offered(&world, target_when).unwrap());
+        assert!(!offered(&world, attack_when).unwrap());
+        module
+            .run_effect(&world, &host, actor, target)
             .unwrap()
-        {
+            .apply(&mut world);
+        assert_eq!(world.resource::<crate::PlayerTarget>().0, Some(actor));
+        assert!(!offered(&world, target_when).unwrap());
+
+        let mut healths = Vec::new();
+        while offered(&world, attack_when).unwrap() {
             module
-                .run_effect(&world, &host, actor, perform)
+                .run_effect(&world, &host, actor, attack)
                 .unwrap()
                 .apply(&mut world);
             healths.push(world.get::<HealthState>(actor).unwrap().current);

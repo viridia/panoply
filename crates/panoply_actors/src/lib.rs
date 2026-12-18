@@ -17,6 +17,7 @@ use panoply_items::StartingContents;
 use panoply_saga::SagaHostBuilder;
 use panoply_scenery::CutawaySystems;
 
+mod action_bar;
 mod actor_animation;
 mod actor_aspect;
 mod actor_bump;
@@ -47,8 +48,14 @@ mod precinct_actors;
 mod script_player;
 mod talk;
 mod target;
+mod threat;
 mod world_pick;
 
+pub use action_bar::{
+    ActionBar, ActionBarStyle, BarAction, BarPeek, BarSlot, CombatControl, PeekActionBar,
+    UseBarSlot1,
+};
+pub use threat::{CombatMode, PlayerThreat, THREAT_FAR, THREAT_NEAR};
 pub use actor_animation::{ActorAnimationState, ActorArmature, ActorIdle, PlayClip};
 pub use actor_aspect::{ActorScale, ClipsFile, CollisionSize, Skin};
 pub use actor_bump::{actor_weight, ActorFooting};
@@ -285,6 +292,8 @@ impl Plugin for ActorsPlugin {
             portrait_frame::PortraitFramePlugin,
             portrait_trial::PortraitTrialPlugin,
             target::TargetPlugin,
+            action_bar::ActionBarPlugin,
+            threat::ThreatPlugin,
             nameplate::NameplatePlugin,
             health_gauge::HealthGaugePlugin,
             character_menu::CharacterMenuPlugin,
@@ -298,6 +307,8 @@ impl Plugin for ActorsPlugin {
             .expect("ActorsPlugin builds after SagaPlugin")
             .0;
         health::add_damage_command(host);
+        target::add_target_commands(host);
+        threat::add_threat_commands(host);
         container_screen::add_show_contents(host);
         talk::add_talk(host);
     }

@@ -8,7 +8,9 @@ use core::cell::Cell;
 use std::sync::Arc;
 
 use bevy::{
-    ecs::{component::Component, entity::Entity, system::Command, world::World},
+    ecs::{
+        component::Component, entity::Entity, resource::Resource, system::Command, world::World,
+    },
     reflect::{PartialReflect, TypeInfo},
 };
 use thiserror::Error;
@@ -162,6 +164,12 @@ impl<'w> InvocationContext<'_, 'w> {
         self.tracking
             .track_component::<C>(entity, self.world, comp.is_some());
         comp
+    }
+
+    /// Resource `R`, recorded as a read of the evaluation.
+    pub fn resource<R: Resource>(&mut self) -> Option<&'w R> {
+        self.tracking.track_resource::<R>(self.world);
+        self.world.get_resource::<R>()
     }
 }
 

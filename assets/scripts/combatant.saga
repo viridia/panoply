@@ -1,11 +1,22 @@
-// An actor that can be fought.
+// An actor that can be fought. Harm takes two steps, so that no stray press starts a fight: the
+// first targets it, and only once it is the target does an attack land, provoking it, which gives
+// it threat toward the player.
 #[require(Health)]
 #[icon("editor/icons/lucide/swords.png")]
 aspect Combatant for Actor {
+    interaction target {
+        caption: "Target",
+        cursor: "attack",
+        when: self.health.current > 0.0 && !targeted(self),
+        perform: { target(self) },
+    }
     interaction attack {
         caption: "Attack",
         cursor: "attack",
-        when: self.health.current > 0.0,
-        perform: { damage(self, 5.0) },
+        when: self.health.current > 0.0 && targeted(self),
+        perform: {
+            damage(self, 5.0);
+            provoke(self)
+        },
     }
 }

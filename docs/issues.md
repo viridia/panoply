@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I160.**
+**Next: I163.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -225,3 +225,14 @@ confirmed by running something or only by reading. Numbers are never reused.
   parcels two away, where a parcel now knows only its neighbors (`Parcel::contours`). Rivers beside
   land not yet filled in, which is contour 0 too, stay rough until it is filled. PAN212 changes the
   foam too. Raised by the author; the cause read, not run.
+- **I160** `plans/actors.py`'s `lab_arena` failed in two of PAN111e's three runs of the plan, the
+  first passing: each time one of the arena actor's 98 or so speed samples was 0.0, where it had run
+  at 3.0 to catch the trotting player and then walked at 1.5. Perhaps `Approach` is satisfied for a
+  tick once in range, before it routes again. Not PAN111e's: of two runs on the commit before it,
+  the second failed the same way. Next, print the goal's state beside the sample that stops.
+- **I161** A name pops up over an actor that moves under the hidden cursor, as when the camera
+  turns, which confuses. D192's remedy: a name appears only while the cursor shows, and stays once
+  it has. Raised by the author in play.
+- **I162** A dead actor can be shoved: its body keeps its collider, so the bump (D102) pushes it as
+  it would the living. Dead, its collider should stop blocking and bumping, while the body stays
+  pickable (`pick_capsule`), for a click on it to name it. Raised by the author in play.

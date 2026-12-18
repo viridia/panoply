@@ -11,9 +11,13 @@ use bevy::{
 };
 use bevy_action_map::prelude::*;
 use panoply_core::{GameMode, Realm};
-use panoply_exemplar::{interactions_of, OwnedAspects};
+use panoply_exemplar::{first_enabled, interactions_of, OwnedAspects};
+use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, SagaHost, VMError};
 
-use crate::{Actor, HealthState, PlayerActor};
+use crate::{
+    action_bar::perform_interaction, actor_physics::capsule, heading_toward, Actor, ActorScale, CollisionSize, HealthState,
+    PlayerActor, TurnTo,
+};
 
 /// How far from the player a target stays targeted, in meters, as faery's.
 pub const TARGET_RANGE: f32 = 12.0;
@@ -67,6 +71,38 @@ impl Plugin for TargetPlugin {
     }
 }
 
+/// Adds `target(actor)`, which makes the actor the player's target, and `targeted(actor)`, whether
+/// it is, to the host: interactions decide what targets, as an attack's first use does.
+pub(crate) fn add_target_commands(host: &mut HostState) {
+    let actor = || {
+        vec![HostParam {
+            name: "actor".into(),
+            ty: ExprType::Entity,
+        }]
+    };
+    host.add_command("target", target_command, actor());
+    host.add_function("targeted", targeted, actor(), ExprType::Boolean);
+}
+
+/// `target(actor)`, an effect's host command.
+fn target_command(ctx: &mut InvocationContext) -> Result<(), VMError> {
+    let actor: Entity = ctx.arg()?;
+    ctx.queue(move |world: &mut World| {
+        world
+            .resource_mut::<PlayerTarget>()
+            .set_if_neq(PlayerTarget(Some(actor)));
+    })
+}
+
+/// `targeted(actor)`, a host function.
+fn targeted(ctx: &mut InvocationContext) -> Result<(), VMError> {
+    let actor: Entity = ctx.arg()?;
+    let targeted = ctx
+        .resource::<PlayerTarget>()
+        .is_some_and(|target| target.0 == Some(actor));
+    ctx.ret(targeted)
+}
+
 /// In play, with a target.
 fn targeting(mode: Option<Res<State<GameMode>>>, target: Res<PlayerTarget>) -> bool {
     mode.is_some_and(|mode| *mode.get() == GameMode::Play) && target.0.is_some()
@@ -76,13 +112,15 @@ fn spawn_target_control(mut commands: Commands) {
     commands.spawn((Name::new("TargetControl"), TargetControl));
 }
 
-/// A click on an actor in play targets it, whatever it offers. The player's own actor is never
-/// reported by the pick, so it is never targeted.
+/// A click on an actor in play performs the first interaction it offers within reach of the
+/// player's body, as E does at the probe, so that its interactions decide whether the click targets
+/// it, harms it or talks to it; out of reach, or offering nothing, it only targets the actor. The
+/// player's own actor is never reported by the pick, so it is never clicked.
 fn target_clicked(
     mut click: On<PointerClick>,
     mode: Res<State<GameMode>>,
     actors: Query<(), (With<Actor>, Without<PlayerActor>)>,
-    mut target: ResMut<PlayerTarget>,
+    mut commands: Commands,
 ) {
     if click.button != PointerButton::Primary
         || *mode.get() != GameMode::Play
@@ -91,7 +129,34 @@ fn target_clicked(
         return;
     }
     click.propagate(false);
-    target.set_if_neq(PlayerTarget(Some(click.entity)));
+    let actor = click.entity;
+    commands.queue(move |world: &mut World| click_actor(world, actor));
+}
+
+fn click_actor(world: &mut World, actor: Entity) {
+    let host = world.resource::<SagaHost>().clone();
+    let mut players = world.query_filtered::<(Entity, &GlobalTransform), With<PlayerActor>>();
+    let player = players.single(world).ok().map(|(p, at)| (p, at.translation()));
+    let offered = player.and_then(|(player, from)| {
+        let entity = world.get_entity(actor).ok()?;
+        let to = entity.get::<GlobalTransform>()?.translation();
+        let radius = capsule(entity.get::<CollisionSize>(), entity.get::<ActorScale>()).radius;
+        let gap = from.xz().distance(to.xz()) - radius;
+        let aspects = entity.get::<OwnedAspects>()?;
+        let interaction = first_enabled(aspects, gap, world, host.get(), actor)?;
+        Some((player, interaction, heading_toward(from, to)))
+    });
+    let Some((player, interaction, heading)) = offered else {
+        world
+            .resource_mut::<PlayerTarget>()
+            .set_if_neq(PlayerTarget(Some(actor)));
+        return;
+    };
+    world.entity_mut(player).insert(TurnTo {
+        heading,
+        brisk: true,
+    });
+    perform_interaction(world, &interaction, actor);
 }
 
 /// Whether a target at `at`, in `realm`, alive or not, stays targeted by a player at `player_at`

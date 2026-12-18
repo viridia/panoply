@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN218.**
+**Next: PAN224.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -151,9 +151,10 @@ carry over.
 
 Play's own UI is a stack at the bottom of the screen, below the action, each part in a slot of its
 own, kept whether or not it is showing, so a part never moves while it is open and the player learns
-where each is: from the bottom, the combat action bar (PAN111e), the interaction prompt, and the
-remark line. Out of combat the bar's slot stays empty. A remark's card is centered and wide. A
-conversation takes the whole stack, its actor's card narrower, left of the options.
+where each is: from the bottom, the interaction prompt, the remark line, and the combat action bar.
+Out of combat the bar is hidden, its slot keeping its height. A remark's card is centered and wide.
+A conversation takes the remark's and the bar's slots, its actor's card narrower, left of the
+options.
 
 - **PAN127b Dialog button.** faery's dialog button (`DialogControls.css.ts` in
   `../faery/packages/game-ui`) in dullgreen, its layers as parts
@@ -166,6 +167,10 @@ conversation takes the whole stack, its actor's card narrower, left of the optio
   PAN126's menu.
 - **PAN180 Widget style sheets.** *Needs:* PAN127b. The rest of [widget-styles.md](widget-styles.md)
   past PAN127b's slice: transitions, and style sheets for the game UI's other widgets.
+- **PAN218 Tooltips.** faery's tooltip (`Tooltip.tsx` in
+  `../faery/packages/game-ui/src/components`), its art nouveau frame, opened on hovering a bar slot,
+  a status or a health gauge, each giving its own content. Proved on a bar slot in
+  `plans/actors.py`.
 - **PAN167 Map generator.** A tool that draws a realm's map image offline from its precincts, as
   faery's `genmap-cli` drew `holm-overland.map.png` from faery's map data, which Panoply no longer
   has; the image's colours are then remapped for an antique look. Its language is proposed in the
@@ -690,6 +695,32 @@ D111.
 
 ## Outlines and clips
 
+- **PAN221 Clip markers.** A Blender 5.2 extension, kept in the repo, whose glTF export hook
+  (`gather_gltf_hook`) writes each clip's pose markers into its animation's extras, as
+  `{"markers": [{"name": …, "time": …}]}`: seconds on the clip's own timeline, mapped through its
+  NLA strip's start, scale and repeat. A hook is the only way out: the exporter gives a clip baked
+  from an NLA track (D55) no extras, not even its action's custom properties. Each machine adds the
+  extension's folder as a local extension repository once; `blend_export.py` enables it for its
+  session, since `--factory-startup` loads none. `glb_compare.py` reports a clip's markers gained or
+  lost, so an export from a Blender without the extension shows, and `Blender.md` gives the clicks
+  for adding a pose marker. Proved by a marker on `DrawWeapon` reaching `humanoid-armature.glb`.
+- **PAN222 Bevy main past 63abb41.** For
+  [bevy#27019](https://github.com/bevyengine/bevy/pull/27019): `Gltf::animations` holds
+  `GltfAnimation`s, each a clip and its extras, and `Gltf::named_animations` maps a name to an index
+  into it. The four readers that take a handle from `named_animations` (`actor_animation.rs`,
+  `clip_sounds.rs`, `animation_aspect.rs`) take `animations[i].clip`, and whatever else the bump
+  breaks is fixed with it.
+- **PAN223 Drawing and sheathing.** *Needs:* PAN221, PAN222. `Equip` plays the actor's draw clip
+  where its `ClipNames` has one (`DrawWeapon`, in `humanoid-armature.blend`), the item riding its
+  carry bone (`sheath`, `sheathback`) until the clip's `handoff` marker moves it to its slot's bone,
+  and is satisfied as the clip ends; `Unequip` plays a sheathe clip, the item moving the other way
+  at its marker. An actor without the clip stays instant, as a `Pose` stands for a clip its species
+  lacks. Markers load from `GltfAnimation::extras` beside the clips. faery played a placeholder and
+  attached the item at the clip's end (`Equip.ts`). Settled in the chunk: where an item names its
+  carry bone (beside `EquipSlot`'s, likely), whether the clip is named by the item or by that bone
+  (a sword at the hip, a staff on the back), whether a put-away item stays on it or goes, and
+  whether sheathing is a clip of its own or `DrawWeapon` played backward. Proved in
+  `plans/actors.py`: an actor draws, the sword at the hip before the marker and in hand after.
 - **PAN24 Clip repairs.** `Punch` keys `upper_arm.R` rolled about 140° from its roll in `Stand` (and
   70-90° from the mirrored left arm), wringing the shoulder; the keys hold no quaternion sign flips,
   so the poses themselves are wrong. A Blender Python script rolls the bone back about its own axis
@@ -930,13 +961,18 @@ presentation, and is judged here only roughly. Each part ends with the author pl
 arena's plan is `plans/combat.py`, made by PAN111b.
 
 - **PAN111b Tempo.** Each player action hands tempo points to the enemies, who act once they have
-  banked enough ([combat.md](combat.md), Tempo). The plain actions are attack, guard and step. Guard
-  is the first interceptor, so this part chooses X149's mechanism. combat.md's open questions on
-  tempo are settings in the arena's asset, decided by playing: one pool for the enemies or one each,
-  a floor on an action's price, what the hero recovers by, and whether followers hand over points.
-  No turns are taken while a screen is open (D156). A blow that lands on the hero with no target
-  makes its attacker the target (`PlayerTarget`, [portraits.md](portraits.md), Targeting). Proved in
-  `plans/combat.py`: two henchmen act only after the hero does.
+  banked enough ([combat.md](combat.md), Tempo). The plain actions are attack, guard and step, on
+  the bar, each hovered previewing its tempo price ([combat.md](combat.md), Signals). Guard is the
+  first interceptor, so this part chooses X149's mechanism. combat.md's open questions on tempo are
+  settings in the arena's asset, decided by playing: one pool for the enemies or one each, a floor
+  on an action's price, what the hero recovers by, and whether followers hand over points. No turns
+  are taken while a screen is open (D156). An enemy that attacks the hero has threat, and its blow,
+  landing with no target, makes it the target (`PlayerTarget`, [portraits.md](portraits.md),
+  Targeting). Proved in `plans/combat.py`: two henchmen act only after the hero does.
+- **PAN220 Tab targeting.** Tab targets the next living combatant in the player's realm within
+  `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
+  Shift-Tab goes counterclockwise. Proved in `plans/actors.py`, with a second combatant placed
+  beside the skirmisher: Tab goes from one to the other and back, Shift-Tab the other way.
 - **PAN111c The circle.** *Needs:* PAN111b. At most about two enemies engage one character; the rest
   hold back and idle, and the next steps in when an engaged one falls ([combat.md](combat.md), The
   circle). Where the waiting stand is R86's open question. Proved with four henchmen, two engaged at
@@ -948,21 +984,19 @@ arena's plan is `plans/combat.py`, made by PAN111b.
 - **PAN111d Wind-ups.** *Needs:* PAN111b. An enemy banking for a heavy blow shows it by posture and
   outline ([combat.md](combat.md), Signals), and guard or step answers it: basic combat's first
   decision, to strike now or deal with the threat. Proved by a wind-up, guarded.
-- **PAN111e The bar.** *Needs:* PAN111b. The action bar's constant actions on hotkeys, hovering one
-  previewing its tempo price ([combat.md](combat.md), Signals). Its look is plain until the author
-  redesigns it: faery's (`docs/faery-screenshots/combat.png`) falls short of its other UI, and
-  resized with its background pattern unstretched, which its SVG did; Bevy's nine-slice can tile its
-  edges and center (`SliceScaleMode::Tile`) rather than stretch them. It sits in the bottom stack's
-  lowest slot (Game UI), spawned with `StackSlot::ActionBar`; the slot is empty and has no height
-  until then.
 - **PAN168 Combat simulator.** *Needs:* PAN111d. Combat resolved headless, without presentation, an
   encounter run thousands of times by two bots, one greedy and one searching a few beats ahead,
   reporting win rates and how often each action is chosen and used ([combat.md](combat.md), The
   action bar). It comes before the opportunity mechanism, since tuning basic combat needs it, and
   its measure of depth holds with no talents.
-- **PAN169 Opportunity actions.** *Needs:* PAN111e, PAN168. D150's bar: triggers, windows, loadout
-  slots that light up in place, and a loadout chosen before the fight from a plain list. Proved by a
-  riposte that comes with the weapon, not a talent, lit after guarding a wind-up.
+- **PAN169 Opportunity actions.** *Needs:* PAN168. D194's prepared group: triggers, windows, slots
+  that light up in place, and the group chosen before the fight from a plain list. The bar grows as
+  combat.md's The action bar says: its slots part, and the new one slides in; and a dingbat parts
+  the second group from the first. Proved by a riposte that comes with the weapon, not a talent, lit
+  after guarding a wind-up.
+- **PAN219 Fortune and fate.** *Needs:* PAN169. D194's fortune hand, dealt from a curated pool with
+  empty slots for a pool not filled, and the hourglass, at first buying a new hand with tempo.
+  Settles combat.md's open question on a dealt reaction, measured in the simulator (PAN168).
 - **PAN171 Henchman tactics.** *Needs:* PAN111d, PAN138. Combat strategy in goals, faery's weakest
   area: rush the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band
   still wins over the bands below it; within a band a utility score decides, a formula computed from
@@ -991,7 +1025,8 @@ arena's plan is `plans/combat.py`, made by PAN111b.
   utility choice, as Dragon Age's party did: AI unless the player steps in. It commits to its next
   move a beat ahead and chooses again only when the move stops making sense (its target falls or
   leaves reach), as an enemy's wind-up commits. It is the first combatant not hostile, so
-  disposition (X146) comes with it. A follower who travels with the party is X131's.
+  disposition (X146) comes with it, and targeting it shows no action bar. A follower who travels
+  with the party is X131's.
 - **PAN173 Follower intent.** *Needs:* PAN172. A follower's committed move shows, so the player can
   plan around it ([combat.md](combat.md), Followers): a decal under its target with a symbol for the
   kind of move, an area move's whole footprint before it lands, and the follower turned to face its

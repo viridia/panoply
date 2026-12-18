@@ -18,6 +18,7 @@ use rapier3d::{
 };
 
 use crate::{
+    action_bar::perform_interaction,
     actor_animation::GESTURE_HOLD,
     actor_control::{PlayerControl, PlayerInteract},
     actor_physics::capsule,
@@ -169,8 +170,7 @@ pub(crate) fn probe_interaction(
                 }
             }
             commands.queue(move |world: &mut World| {
-                let host = world.resource::<SagaHost>().clone();
-                interaction.perform(world, host.get(), target);
+                perform_interaction(world, &interaction, target);
             });
         }
     }

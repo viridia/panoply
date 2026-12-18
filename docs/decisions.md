@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D194.**
+**Next: D196.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1276,11 +1276,11 @@ never reused.
   nothing of goals. Every application of an actor's aspects attaches its packages again, which
   respawns their trees at their starting state; saves (PAN82) carry state across. Reversing it means
   SAGA reading goal types through the registry, and the exemplar crate depending on goals. (PAN134d)
-- **D150** The action bar is never dealt at random. It holds constant actions, from the weapon or
-  stance, and loadout slots chosen before an encounter; an opportunity action in a slot lights up in
-  place while its trigger holds, or for a window after it, so its hotkey never moves
-  ([combat.md](combat.md), The action bar). No action is taken out of turn: a reaction is a window
-  after an event (a riposte), a window during a wind-up (an interrupt), or automatic, with no
+- **D150** Superseded by D194. The action bar is never dealt at random. It holds constant actions,
+  from the weapon or stance, and loadout slots chosen before an encounter; an opportunity action in
+  a slot lights up in place while its trigger holds, or for a window after it, so its hotkey never
+  moves ([combat.md](combat.md), The action bar). No action is taken out of turn: a reaction is a
+  window after an event (a riposte), a window during a wind-up (an interrupt), or automatic, with no
   button. Given up: a hand drawn from a deck, which rewards thinning the deck until it is a fixed
   bar again, and prompts during an enemy's action. Reversing it means a deck, a draw, and a bar
   whose slots move. (PAN111)
@@ -1625,3 +1625,19 @@ never reused.
   more than the color does. The shader moves the waves by the global time, so the material is
   written only while a blow moves something; and it recolors the border by its own blue, so one
   image serves every metal. Reversing the shared timing means a meter of the gauge's own. (PAN217)
+- **D194** The action bar holds at most ten slots in four groups (supersedes D150): three basic,
+  from the weapon; three prepared, chosen before the encounter; three fortune, a hand dealt from a
+  pool the player curates; and fate, the hourglass, its effect not settled ([combat.md](combat.md),
+  The action bar). D150 refused a dealt hand because thinning a deck to its best cards makes it a
+  fixed bar again; a pool not filled deals empty slots, so thinning loses. Prepared opportunity
+  actions still light up in place, and nothing is taken out of turn. Given up: hotkeys that never
+  move, since the fortune slots change with each hand. Reversing it means D150's bar: constant
+  actions and a loadout, nothing dealt. (PAN111)
+- **D195** Targeting, harm and threat are the interactions' to decide, in script, not the engine's,
+  as in faery: a click or E performs an actor's first interaction offered, and a combatant's script
+  offers Target (`target(self)`) until it is the target (`targeted(self)`), then Attack, which
+  provokes it (`provoke(self)`). A safe interaction acts in one step and a harmful one in two, so a
+  stray press starts no fight. Combat is derived, never set: threat toward the player near it (R62).
+  The bar shows by the target, combat, or the player's peek, each owned by one thing. Given up: the
+  engine deciding that a first click targets and a second attacks, and a combat flag that actions
+  and a key all wrote, which disagreed. Reversing it means engine rules per kind of actor. (PAN111e)

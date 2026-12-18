@@ -1,6 +1,6 @@
 //! Play's bottom stack: the UI below the action, each part in a slot of its own, kept whether or
-//! not it is showing, so a part never moves while it is open. From the top: the remark's speech
-//! card, the interaction prompt, the combat action bar. A part is spawned as a root carrying its
+//! not it is showing, so a part never moves while it is open. From the top: the combat action bar,
+//! the remark's speech card, the interaction prompt. A part is spawned as a root carrying its
 //! [`StackSlot`] and moved into its slot here, so the crates that own the parts need not know the
 //! stack.
 
@@ -70,9 +70,9 @@ fn spawn_stack(mut commands: Commands) {
             ..default()
         },
         children![
+            slot(StackSlot::ActionBar, "ActionBarSlot"),
             slot(StackSlot::Remark, "RemarkSlot"),
             slot(StackSlot::Prompt, "PromptSlot"),
-            slot(StackSlot::ActionBar, "ActionBarSlot"),
         ],
     ));
     commands
