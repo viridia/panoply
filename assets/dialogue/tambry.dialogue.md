@@ -14,7 +14,9 @@ Welcome back, what can I get you?
 
 You might want to check in with Sergeant Stone over there.
 
-```next: stone```
+```
+next: stone
+```
 
 > Goodbye.
 
@@ -25,11 +27,7 @@ next: @end
 
 ## stone
 
-> Who is Sergeant Stone?
-
-```
-icon: ask
-```
+> [!ask] Who is Sergeant Stone?
 
 Matthias Stone is a member of the Marheim Royal Guard, I've known him since I was a girl.
 
@@ -56,25 +54,19 @@ Welcome back! What can I do for you today?
 
 ## @start
 
-> Tell me more about Tambry.
-
-```
-icon: ask
-```
+> [!ask] Tell me more about Tambry.
 
 As you can see, we're not a large village but we are fortunate to be sited along a number of important trade routes.
 
-> I heard something about a Festival?
-
-```
-icon: ask
-```
+> [!ask] I heard something about a Festival?
 
 Yes! I'm so glad you asked about that. We've been very busy preparing for the annual Bumbee festival.
 
 Unfortunately, we've had some trouble this year, and there's been some concern that the festival may have to be canceled. This would be tragic for us, as our village economy relies on the visitors coming to the festival.
 
-```next: festival```
+```
+next: festival
+```
 
 > Goodbye.
 
@@ -87,33 +79,24 @@ And a good day to you as well. Please don't hesitate to call on me if you have a
 
 ## festival
 
-> What's a Bumbee?
-
-```
-icon: ask
-```
+> [!ask] What's a Bumbee?
 
 <!-- TODO: come up with a colorful description of bumbees that is different from the guardsman's. -->
 
-> Tell me more about the festival.
-
-```
-icon: ask
-```
+> [!ask] Tell me more about the festival.
 
 It's our annual grower's festival, which provides an opportunity for our farmers to show off their unique agricultural creations.
 
-> What kind of trouble have you been having?
-
-```
-icon: ask
-next: farmers
-```
+> [!ask] What kind of trouble have you been having?
 
 Really, it's been one thing after another. Each of our top farmers has been beset with problems.
 
 Listen, since you asked - why don't you go talk to the farmers and see what can be done?
 I hate to impose on your generosity, but I'm kind of at my wit's end.
+
+```
+next: farmers
+```
 
 > Let's talk about something else.
 
@@ -123,13 +106,9 @@ next: @start
 
 ## farmers
 
-> Who are the farmers having trouble?
+> [!ask] Who are the farmers having trouble?
 
-```
-icon: ask
-```
-
-(List names of farmers)
+(TODO: List names of farmers)
 
 > Sure, I'll go talk to the farmers.
 
@@ -156,7 +135,7 @@ Welcome back, what do you need?
 
 ## @start
 
-> What do you have for sale?
+> [!ask] What do you have for sale?
 
 Take a look.
 
@@ -181,30 +160,21 @@ Something I can do for you?
 
 ## @start
 
-> You mentioned a festival?
-
-```
-icon: ask
-next: bumbee
-```
+> [!ask] You mentioned a festival?
 
 Indeed! The annual bumbee grower's faire is nearly upon us.
 
 It's the high point of the year around here.
 
-> Who is the Alcaldesa?
+```
+next: bumbee
+```
 
-```
-icon: ask
-```
+> [!ask] Who is the Alcaldesa?
 
 She's the elected leader of our town.
 
-> Where can I find the Alcaldesa?
-
-```
-icon: ask
-```
+> [!ask] Where can I find the Alcaldesa?
 
 Well, her house is the big one on the left -- you can't miss it.
 
@@ -212,12 +182,7 @@ However, I think right now she might be at Ivy's, organizing the festival.
 
 ## bumbee
 
-> What's a bumbee?
-
-```
-icon: ask
-next: @start
-```
+> [!ask] What's a bumbee?
 
 You've never heard of bumbees? You must really not be from around here.
 
@@ -228,6 +193,10 @@ candy!
 
 Anyway, you'll find out about it soon enough.
 
+```
+next: @start
+```
+
 # Tambry {#SgtStone}
 
 ## @intro
@@ -236,11 +205,7 @@ Hey, looking for work?
 
 ## @start
 
-> What kind of work?
-
-```
-icon: ask
-```
+> [!ask] What kind of work?
 
 I need someone to go check out the old Heron Creek Armory.
 

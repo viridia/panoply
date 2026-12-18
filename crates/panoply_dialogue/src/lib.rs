@@ -25,8 +25,8 @@ pub use pacing::{reading_time, DialogueControl, DialogueSettings, SkipLine};
 pub use remark::{Speak, SpeakState, SpeechFloor, Unfinished, FLOOR_PAUSE, REMARK_COOLDOWN};
 pub use screen::{ConversationCard, ConversationContents, ConversationDialog, OptionButton};
 pub use set::{
-    read_sets, DialogueFile, DialogueLoader, DialogueLoaderError, DialogueOption, DialogueSet,
-    DialogueState, Remark,
+    compile_sets, read_sets, DialogueFile, DialogueLoader, DialogueLoaderError, DialogueOption,
+    DialogueSet, DialogueState, Remark,
 };
 
 /// Editing frees the floor, dropping a remark it was finishing: the voices' resets as play ends

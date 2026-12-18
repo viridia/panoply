@@ -54,6 +54,8 @@ quoted, and the actor answers in plain paragraphs.
   one stands in the span changes nothing. The format says when each takes effect: `when:` as the
   menu opens, `effect:` as the option is chosen, before its reply, and `next:` after the reply's
   last line. `next: @end` ends the conversation.
+- An HTML comment, `<!-- TODO: open the shop -->`, is skipped, whether on lines of its own or within
+  a paragraph. Text after a comment that opens a line goes on the next line.
 - A name beginning `@` is the engine's: `@intro`, `@start` and `@end`, and `@exit`, an `id:`. Any
   other such name is an error, and every bare name is the author's.
 - The way out is the screen's, not the set's: every state lists "Goodbye." last, going to `@end`. An
@@ -396,7 +398,8 @@ files, so a set adding options to a state only another file reaches is reported 
   - an icon that names no file, or one given both in the caption and as `icon:`
   - a formula or effect that fails to compile, reported at its line and column in the file
   - a property set twice, an unknown property or flag, a line outside an option, and Markdown the
-    format has no place for, such as a list
+    format has no place for, such as a list or HTML other than a comment
+  - a comment never closed, or text on the line that closes a comment's block
 - Warning: an intro after one with no `when:`, which is always taken first.
 
 States from which no option reaches `@end` are not reported: with the screen's way out in every

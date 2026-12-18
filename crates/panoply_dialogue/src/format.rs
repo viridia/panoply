@@ -102,6 +102,8 @@ pub struct Problem {
 #[derive(Debug, Default)]
 pub struct ParsedFile {
     pub sets: Vec<ParsedSet>,
+    /// The labels of the sets left out for their errors.
+    pub dropped: Vec<String>,
     pub problems: Vec<Problem>,
 }
 
@@ -141,6 +143,38 @@ struct Inline {
     code_spans: usize,
 }
 
+impl Inline {
+    /// Adds `chunk`, without a second space where a comment stood between two.
+    fn push(&mut self, chunk: &str) {
+        let chunk = if self.text.ends_with(' ') {
+            chunk.trim_start_matches(' ')
+        } else {
+            chunk
+        };
+        self.text.push_str(chunk);
+    }
+}
+
+/// `html` without its comments; none if one is not closed.
+fn without_comments(html: &str) -> Option<String> {
+    let mut kept = String::new();
+    let mut rest = html;
+    while let Some((before, comment)) = rest.split_once("<!--") {
+        kept.push_str(before);
+        rest = comment.split_once("-->")?.1;
+    }
+    kept.push_str(rest);
+    Some(kept)
+}
+
+/// The icon opening `caption`, as `[!ask]`, and the caption after it.
+fn leading_icon(caption: &str) -> (Option<&str>, &str) {
+    match caption.strip_prefix("[!").and_then(|c| c.split_once(']')) {
+        Some((icon, caption)) => (Some(icon), caption.trim_start()),
+        None => (None, caption),
+    }
+}
+
 struct Reader<'a> {
     stem: &'a str,
     sets: Vec<OpenSet>,
@@ -160,6 +194,7 @@ impl Reader<'_> {
         let mut heading: Option<(HeadingLevel, Option<String>, usize)> = None;
         let mut quote: Option<(usize, Vec<String>)> = None;
         let mut fence: Option<usize> = None;
+        let mut html = String::new();
         let mut paragraph_start = 0;
         // Nested blocks the format has no place for.
         let mut foreign = 0usize;
@@ -209,6 +244,7 @@ impl Reader<'_> {
                 Event::End(TagEnd::BlockQuote(_)) => {
                     let (at, captions) = quote.take().expect("a quote open");
                     let caption = captions.join(" ");
+                    let (icon, caption) = leading_icon(&caption);
                     match state.as_deref() {
                         _ if self.in_remarks() => {
                             self.error(at, "An entry of remarks has no options")
@@ -216,7 +252,19 @@ impl Reader<'_> {
                         None => self.error(at, "An option outside a state"),
                         Some(INTRO) => self.error(at, "An intro has no caption"),
                         Some(_) if caption.is_empty() => self.error(at, "An option has no caption"),
-                        Some(_) => option = Some(self.new_option(caption, at)),
+                        Some(_) => {
+                            let mut opened = self.new_option(caption.to_owned(), at);
+                            if let Some(icon) = icon {
+                                // So an `icon:` as well is one set twice.
+                                self.seen.insert("icon".into());
+                                if is_icon_name(icon) {
+                                    opened.icon = icon.to_owned();
+                                } else {
+                                    self.error(at, &format!("Not an icon's name: {icon}"));
+                                }
+                            }
+                            option = Some(opened);
+                        }
                     }
                 }
                 Event::Start(Tag::Paragraph) => {
@@ -229,10 +277,13 @@ impl Reader<'_> {
                     if let Some((_, captions)) = &mut quote {
                         captions.push(text);
                     } else if line.code_spans == 1 && !line.plain {
-                        self.error(
-                            paragraph_start,
-                            "A variant's control line; variants are not supported yet",
-                        );
+                        let word = text.split_whitespace().next().unwrap_or_default();
+                        let message = if matches!(word, "if" | "else" | "endif") {
+                            "A variant's control line; variants are not supported yet"
+                        } else {
+                            "Code on one line; properties go between two lines of ```"
+                        };
+                        self.error(paragraph_start, message);
                     } else if let Some(option) = &mut option {
                         option.reply.push(text);
                     } else if !text.is_empty() {
@@ -248,7 +299,7 @@ impl Reader<'_> {
                 },
                 Event::Text(chunk) => {
                     if let Some(inline) = &mut inline {
-                        inline.text.push_str(&chunk);
+                        inline.push(&chunk);
                         inline.plain |= !chunk.trim().is_empty();
                     }
                 }
@@ -260,9 +311,24 @@ impl Reader<'_> {
                 }
                 Event::SoftBreak | Event::HardBreak => {
                     if let Some(inline) = &mut inline {
-                        inline.text.push(' ');
+                        inline.push(" ");
                     }
                 }
+                // Comments are skipped, and any other HTML is an error. Markdown ends a comment's
+                // block with the line that closes it, so text after it there is no paragraph.
+                Event::Start(Tag::HtmlBlock) => html.clear(),
+                Event::Html(chunk) => html.push_str(&chunk),
+                Event::End(TagEnd::HtmlBlock) => match without_comments(&html) {
+                    None => self.error(range.start, "A comment with no `-->` to close it"),
+                    Some(rest) if rest.trim().is_empty() => {}
+                    Some(_) if html.trim_start().starts_with("<!--") => self.error(
+                        range.start,
+                        "Text on the line that closes a comment; it goes on the next",
+                    ),
+                    Some(_) => self.error(range.start, "Not part of the dialogue format"),
+                },
+                Event::InlineHtml(chunk) if chunk.starts_with("<!--") => {}
+                Event::InlineHtml(_) => self.error(range.start, "Not part of the dialogue format"),
                 Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(_))) => {
                     fence = Some(range.start);
                 }
@@ -552,15 +618,18 @@ impl Reader<'_> {
             self.problems.push(problem);
         }
         self.problems.sort_by_key(|problem| problem.offset);
-        ParsedFile {
-            sets: self
-                .sets
-                .into_iter()
-                .filter(|open| !open.errors)
-                .map(|open| open.set)
-                .collect(),
+        let mut file = ParsedFile {
             problems: self.problems,
+            ..Default::default()
+        };
+        for OpenSet { set, errors } in self.sets {
+            if !errors {
+                file.sets.push(set);
+            } else if !set.label.is_empty() {
+                file.dropped.push(set.label);
+            }
         }
+        file
     }
 }
 
@@ -869,6 +938,38 @@ next: lunch
                 "# A {#A}\n\n## @start\n\n> Hi.\n\n- a list\n",
                 "7:1 Not part of the dialogue format",
             ),
+            (
+                "# A {#A}\n\n## @start\n\n> Hi.\n\n```next: @end```\n",
+                "7:1 Code on one line; properties go between two lines of ```",
+            ),
+            (
+                "# A {#A}\n\n## @start\n\n> Hi.\n\n<!-- x --> Hello.\n",
+                "7:1 Text on the line that closes a comment; it goes on the next",
+            ),
+            (
+                "# A {#A}\n\n## @start\n\n> Hi.\n\n<!-- x\n\nHello.\n",
+                "7:1 A comment with no `-->` to close it",
+            ),
+            (
+                "# A {#A}\n\n## @start\n\n> Hi.\n\n<div>Hello.</div>\n",
+                "7:1 Not part of the dialogue format",
+            ),
+            (
+                "# A {#A}\n\n## @start\n\n> Hi.\n\nHello<br>there.\n",
+                "7:6 Not part of the dialogue format",
+            ),
+            (
+                "# A {#A}\n\n## @start\n\n> [!ask] Hi.\n\n```\nicon: say\n```\n",
+                "8:1 icon is set twice",
+            ),
+            (
+                "# A {#A}\n\n## @start\n\n> [!../ask] Hi.\n",
+                "5:1 Not an icon's name: ../ask",
+            ),
+            (
+                "# A {#A}\n\n## @start\n\n> [!ask]\n",
+                "5:1 An option has no caption",
+            ),
         ];
         for (text, message) in cases {
             let (problems, sets) = problems_of(text);
@@ -894,6 +995,33 @@ next: lunch
         let file = parse("t.dialogue", text);
         assert_eq!(file.sets.len(), 1);
         assert_eq!(file.sets[0].label, "A");
+        assert_eq!(file.dropped, ["B"]);
+    }
+
+    #[test]
+    fn comments_are_skipped() {
+        let text = "<!-- a draft -->\n\n# A {#A}\n\n## @start\n\n<!-- one\n\ntwo -->\n> Hi <!-- x --> there.\n\n<!-- TBW -->\nHello <!-- y -->\nyou.\n";
+        let file = parse("t.dialogue", text);
+        assert_eq!(errors(&file, text), Vec::<String>::new());
+        let option = &file.sets[0].states[0].options[0];
+        assert_eq!(option.caption.as_deref(), Some("Hi there."));
+        assert_eq!(option.reply, ["Hello you."]);
+    }
+
+    #[test]
+    fn an_icon_may_open_a_caption() {
+        // `note` is one of GitHub's own alerts, which read no differently.
+        let text = "# A {#A}\n\n## @start\n\n> [!ask] Who?\n\n> [!note]\n> What?\n";
+        let file = parse("t.dialogue", text);
+        assert_eq!(errors(&file, text), Vec::<String>::new());
+        let [who, what] = &file.sets[0].states[0].options[..] else {
+            panic!("two options: {:?}", file.sets);
+        };
+        assert_eq!(who.icon, "ask");
+        assert_eq!(who.caption.as_deref(), Some("Who?"));
+        assert_eq!(who.key, "t.dialogue#A/@start/Who?");
+        assert_eq!(what.icon, "note");
+        assert_eq!(what.caption.as_deref(), Some("What?"));
     }
 
     const REMARKS: &str = r#"# Guardsman's remarks {#GuardsmanRemarks}

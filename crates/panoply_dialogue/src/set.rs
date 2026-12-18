@@ -57,7 +57,7 @@ impl DialogueSet {
     }
 
     /// The names of the icons its options show, each once.
-    fn icons(&self) -> Vec<String> {
+    pub fn icons(&self) -> Vec<String> {
         let mut icons: Vec<String> = Vec::new();
         let options = self.states.iter().flat_map(|state| &state.options);
         for option in options.filter(|option| option.caption.is_some()) {
@@ -148,14 +148,11 @@ impl AssetLoader for DialogueLoader {
         let mut missing = Vec::new();
         'sets: for (label, set) in read_sets(&path, &text, self.host.get()).await {
             for icon in set.icons() {
-                if missing.contains(&icon) {
-                    continue 'sets;
-                }
                 let icon_file = AssetPath::from(icon_path(&icon));
-                if load_context.read_asset(icon_file).await.is_err() {
+                if missing.contains(&icon) || load_context.read_asset(icon_file).await.is_err() {
                     error!(
-                        "{path}#{label}: `icon: {icon}` names no file in assets/dialogue/icons/; \
-                        the set is not loaded"
+                        "{path}#{label} is not loaded: its icon `{icon}` names no file in \
+                        assets/dialogue/icons/"
                     );
                     missing.push(icon);
                     continue 'sets;
@@ -186,8 +183,8 @@ pub async fn read_sets(path: &str, text: &str, host: &HostState) -> Vec<(String,
 }
 
 /// The sets of `text`, and what is wrong with it, each located in the file and flagged if it is
-/// an error.
-async fn compile_sets(
+/// an error, then a line naming each set left out.
+pub async fn compile_sets(
     path: &str,
     text: &str,
     host: &HostState,
@@ -205,13 +202,21 @@ async fn compile_sets(
         })
         .collect();
     let mut sets = Vec::new();
+    let mut dropped = parsed.dropped;
     for set in parsed.sets {
         let label = set.label.clone();
         match compile_set(path, text, host, stem, set).await {
             Ok(set) => sets.push((label, set)),
-            Err(messages) => problems.extend(messages.into_iter().map(|message| (message, true))),
+            Err(messages) => {
+                problems.extend(messages.into_iter().map(|message| (message, true)));
+                dropped.push(label);
+            }
         }
     }
+    problems.extend(dropped.into_iter().map(|label| {
+        let message = format!("{path}#{label} is not loaded, for its errors above");
+        (message, true)
+    }));
     (sets, problems)
 }
 
@@ -326,18 +331,22 @@ mod tests {
 
     #[test]
     fn a_formula_that_fails_to_compile_drops_its_set_located_in_the_file() {
-        let text = "# A {#A}\n\n## @start\n\n> Hi.\n\n```\nwhen: 1 + true\n```\n\n# B {#B}\n\n## @start\n\n> Hi.\n";
+        let text = "# A {#A}\n\n## @start\n\n> Hi.\n\n```\nwhen: 1 + true\n```\n\n# B {#B}\n\n## @start\n\n> Hi.\n\n# C {#C}\n\nHi.\n";
         let host = HostState::new();
         let (sets, problems) = block_on(compile_sets("dialogue/t.dialogue.md", text, &host));
         let labels: Vec<_> = sets.iter().map(|(label, _)| label.as_str()).collect();
         assert_eq!(labels, ["B"]);
-        let [(message, true)] = &problems[..] else {
-            panic!("one error: {problems:?}");
-        };
-        assert!(
-            message.starts_with("dialogue/t.dialogue.md:8:"),
-            "located in the file: {message}"
-        );
+        // The parser's errors, then the compiler's, then the sets they dropped.
+        let starts = [
+            "dialogue/t.dialogue.md:19:1 A line outside an option",
+            "dialogue/t.dialogue.md:8:",
+            "dialogue/t.dialogue.md#C is not loaded",
+            "dialogue/t.dialogue.md#A is not loaded",
+        ];
+        assert_eq!(problems.len(), starts.len(), "{problems:?}");
+        for ((message, error), start) in problems.iter().zip(starts) {
+            assert!(*error && message.starts_with(start), "{start}: {message}");
+        }
         assert_eq!(sets[0].1.key, "t.dialogue#B");
     }
 }

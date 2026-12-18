@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN226** Dialogue files take comments, and icons in captions; a set left out is named.
 - **PAN225** The editor picks an actor's dialogue sets from a list, and shows a broken one in red.
 - **PAN227** One aspect, `Conversant`, makes an actor talk: it brings Talk and the conversation.
 - **PAN111e** A combat bar with Strike on 1; foes are targeted, then attacked, which starts combat.

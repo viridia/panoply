@@ -958,18 +958,12 @@ of the first quest.
   `Exchange` goal, the speech floor held by an exchange for its cast rather than by one actor, the
   cast's Voice lanes taken and their bodies left alone, earshot, and the early end. Proved on two
   guards at Tambry's gate; the party's scheduler is X193.
-- **PAN226 Dialogue authoring feedback.** A set dropped for its errors is named in one more line,
-  since Bevy's missing-label error names only the label. HTML comments, block and inline, are
-  skipped where `format.rs` now rejects them as foreign Markdown, so a draft can hold placeholders,
-  and [dialogue.md](dialogue.md)'s format says so. A test compiles every file in `assets/dialogue/`,
-  as `the_behavior_modules_compile` does the behaviors. An option's icon may lead its caption,
-  `> [!ask] Who is Sergeant Stone?`, as dialogue.md's Format has it.
 - **PAN228 Dialogue linter.** A dialogue file's errors as it is edited, in VS Code. A command-line
   checker runs `panoply_dialogue`'s own parser and checks on one file and prints its problems as
   JSON, each at its line and column; `tools/vscode-saga` runs it on save and as typing pauses, and
   shows them as diagnostics. It checks what the file settles alone: the format, reachability, names,
   variants, icons, formulas that fail to parse. What needs other assets, such as a quest and its
-  stages, stays PAN226's test's.
+  stages, stays with the test `the_dialogue_files_load`.
 
 ## Combat
 

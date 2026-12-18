@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I164.**
+**Next: I167.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -229,8 +229,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   first passing: each time one of the arena actor's 98 or so speed samples was 0.0, where it had run
   at 3.0 to catch the trotting player and then walked at 1.5. Perhaps `Approach` is satisfied for a
   tick once in range, before it routes again. Not PAN111e's: of two runs on the commit before it,
-  the second failed the same way. In PAN225's it failed, then passed. Next, print the goal's state
-  beside the sample that stops.
+  the second failed the same way. In PAN225's and PAN226's it failed, then passed. Next, print the
+  goal's state beside the sample that stops.
 - **I161** A name pops up over an actor that moves under the hidden cursor, as when the camera
   turns, which confuses. D192's remedy: a name appears only while the cursor shows, and stays once
   it has. Raised by the author in play.
@@ -238,3 +238,14 @@ confirmed by running something or only by reading. Numbers are never reused.
   catalog's reach only the console, so an author working in the editor misses them. A place for
   them, such as a list of the files that failed, each error clickable to its line, or a toast as one
   arrives. Raised by the author while writing dialogue (PAN226).
+- **I164** A conversation's options show the plain cursor, not the hand. An option's row
+  (`show_options` in `screen.rs`) has no `EntityCursor`, and the game's cursors (`WorldCursors` in
+  `world_pick.rs`) are private to `panoply_actors`. Candidate: make the hand available to the game's
+  UI and put it on the rows once they take input. Seen by the author; the cause read.
+- **I165** The actor's line vanishes at once as a conversation ends, where the options fade out. The
+  cause is not found: the card and the options are in one dialog, which `DialogTransition` fades
+  whole through a `CompositeLayer`. Seen by the author; the code read, not run.
+- **I166** A reply on an option with `next: @end` is never spoken: `choose` (`controller.rs`) ends
+  the conversation before reading the reply, where [dialogue.md](dialogue.md) has `next:` take
+  effect after the reply's last line. The Alcaldesa's "And a good day to you as well" is one such.
+  Candidate: speak the reply, then end after the last line's reading time or a skip. Read, not run.

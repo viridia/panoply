@@ -1,9 +1,11 @@
 //! Every module in `assets/behaviors/` compiles against the goal types, disabling none of its
-//! packages. Here, not in `panoply_goals`, since `Conversation` is this crate's goal.
+//! packages, and every file in `assets/dialogue/` loads without an error. Here, not in
+//! `panoply_goals`, since `Conversation` is this crate's goal.
 
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use bevy::{platform::collections::HashMap, prelude::*};
+use panoply_dialogue::{compile_sets, format::icon_path};
 use panoply_saga::{
     compile_module, format_error, natives::add_natives, CompilationError, ExprType, HostState,
     InvocationContext, ModuleResolver, ScriptModule, ScriptVm, StackValue, TokenLocation, VMError,
@@ -36,8 +38,8 @@ impl ModuleResolver for Compiled {
     }
 }
 
-#[test]
-fn the_behavior_modules_compile() {
+/// What the game registers that the assets use.
+fn game_host() -> HostState {
     let mut host = HostState::new();
     add_natives(&mut host);
     panoply_goals::add_goals(&mut host);
@@ -48,15 +50,56 @@ fn the_behavior_modules_compile() {
     // `Conversant`'s Talk interaction.
     panoply_exemplar::add_interaction_fields(&mut host);
     host.add_function("in_combat", in_combat, Vec::new(), ExprType::Boolean);
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/behaviors");
-    let mut pending: Vec<(String, String)> = std::fs::read_dir(dir)
+    host
+}
+
+fn assets() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets")
+}
+
+/// The files directly in `assets/<folder>/` whose names end `extension`, each its asset path and
+/// its text.
+fn files_in(folder: &str, extension: &str) -> Vec<(String, String)> {
+    std::fs::read_dir(assets().join(folder))
         .unwrap()
-        .map(|entry| {
-            let path = entry.unwrap().path();
-            let name = format!("behaviors/{}", path.file_name().unwrap().to_string_lossy());
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.to_string_lossy().ends_with(extension))
+        .map(|path| {
+            let name = format!("{folder}/{}", path.file_name().unwrap().to_string_lossy());
             (name, std::fs::read_to_string(&path).unwrap())
         })
-        .collect();
+        .collect()
+}
+
+/// Warnings pass, since a draft may have them.
+#[test]
+fn the_dialogue_files_load() {
+    let host = game_host();
+    let files = files_in("dialogue", ".dialogue.md");
+    assert!(!files.is_empty());
+    let mut errors = Vec::new();
+    for (path, text) in files {
+        let (sets, problems) = futures_lite::future::block_on(compile_sets(&path, &text, &host));
+        errors.extend(
+            problems
+                .into_iter()
+                .filter_map(|(message, error)| error.then_some(message)),
+        );
+        for (label, set) in sets {
+            for icon in set.icons() {
+                if !assets().join(icon_path(&icon)).exists() {
+                    errors.push(format!("{path}#{label}: no icon is named {icon}"));
+                }
+            }
+        }
+    }
+    assert!(errors.is_empty(), "\n{}", errors.join("\n"));
+}
+
+#[test]
+fn the_behavior_modules_compile() {
+    let host = game_host();
+    let mut pending = files_in("behaviors", ".saga");
     // In passes, each compiling the modules whose imports have compiled. A pass that compiles
     // nothing reports its first failure.
     let mut compiled = Compiled(HashMap::default());
