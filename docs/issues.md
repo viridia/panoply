@@ -233,6 +233,3 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I161** A name pops up over an actor that moves under the hidden cursor, as when the camera
   turns, which confuses. D192's remedy: a name appears only while the cursor shows, and stays once
   it has. Raised by the author in play.
-- **I162** A dead actor can be shoved: its body keeps its collider, so the bump (D102) pushes it as
-  it would the living. Dead, its collider should stop blocking and bumping, while the body stays
-  pickable (`pick_capsule`), for a click on it to name it. Raised by the author in play.

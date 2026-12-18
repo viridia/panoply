@@ -134,42 +134,101 @@ one in combat (Talk's `when`, `in_combat()`), and one takes the bar's place.
 
 ## Basic skills
 
-The bar's constant actions come from the weapon in hand, or from bare hands. Each answers a question
-rather than being a size of attack, since a third size between "regular" and "special" is only
-"medium":
+The basic group comes from the weapon in hand, or from bare hands: a regular attack, cheap, handing
+the enemies few points, and two specials. Between them the three meet two of a fight's three needs:
 
-- **Strike**: "I have a moment." Cheap, handing the enemies few points.
-- **Commit**: "I have an opening." Hits hard and hands over many. It winds up first, and the enemies
-  spend their points before it lands, so it can be interrupted as theirs can.
-- **Fend**: "Something is coming at me." Guard, made the weapon's own: how it deals with a wind-up.
-  Hitting back is the riposte's, an opportunity action.
+- **A hard hit.** It hands over many points, and winds up first, the enemies spending their points
+  before it lands, so it can be interrupted as theirs can.
+- **A crowd.** Every foe within reach at once, each hit for less than one alone. It is a hit, not an
+  area state (Areas, below), which lasts.
+- **A defense**: how the weapon deals with a wind-up. Hitting back is the riposte's, an opportunity
+  action.
 
-Step is the same with every weapon, so it is movement, not one of the three.
+The need a weapon leaves is its gap, which the bar's other groups fill: a second weapon, a prepared
+skill, a dealt card. Step answers a wind-up with any weapon, by leaving reach, so a weapon without a
+defense still has one.
 
-| Weapon         | Strike     | Commit                         | Fend                                         |
-| -------------- | ---------- | ------------------------------ | -------------------------------------------- |
-| Rapier         | Thrust     | Lunge: extra reach             | Parry: opens the riposte                     |
-| Sabre, cutlass | Cut        | Running cut: passes the target | Beat aside: the foe loses some points        |
-| Axe            | Chop       | Hew: the wound keeps bleeding  | Hook: drags the weapon down, the foe open    |
-| Mace, hammer   | Swing      | Overhead: breaks a guard       | Brace: takes the blow, reduced               |
-| Staff          | Rap        | Sweep: hits all adjacent       | Shove: pushes the foe back                   |
-| Bow            | Fire arrow | Full draw: hits far harder     | Snap shot: spoils the wind-up, little damage |
-| Unarmed        | Punch      | Throw: moves the foe           | Slip: the foe overbalances                   |
+| Weapon                 | Regular | Special      | Special    | Gap      |
+| ---------------------- | ------- | ------------ | ---------- | -------- |
+| Broadsword, shortsword | Cut     | Lunge        | Parry      | crowd    |
+| Sabre, cutlass         | Slash   | Crescent Cut | Beat Aside | hard hit |
+| Dagger                 | Stab    | Backstab     | Bind       | crowd    |
+| Battleaxe              | Chop    | Cleave       | Hook       | hard hit |
+| Mace, warhammer        | Bash    | Slam         | Brace      | crowd    |
+| Staff                  | Rap     | Sweep        | Shove      | hard hit |
+| Bow                    | Shoot   | Aimed Shot   | Snap Shot  | crowd    |
+| Unarmed                | Punch   | Throw        | Slip       | crowd    |
 
-The axe is the small one-handed kind, whose beard does the hooking. A cutlass differs from a sabre
-in its numbers, with less reach and more damage.
+| Special      | Meets    | Does                                                   |
+| ------------ | -------- | ------------------------------------------------------ |
+| Lunge        | hard hit | Extra reach                                            |
+| Aimed Shot   | hard hit | Hits far harder                                        |
+| Backstab     | hard hit | Hits hard from behind                                  |
+| Slam         | hard hit | Breaks a guard                                         |
+| Throw        | hard hit | Moves the foe                                          |
+| Crescent Cut | crowd    | Each foe in front, in an arc                           |
+| Cleave       | crowd    | Each foe in reach                                      |
+| Sweep        | crowd    | Each foe in reach                                      |
+| Parry        | defense  | Opens the riposte                                      |
+| Beat Aside   | defense  | The foe loses some points                              |
+| Bind         | defense  | Catches the blade on the dagger's guard                |
+| Hook         | defense  | Drags the weapon down, leaving the foe open            |
+| Brace        | defense  | Takes the blow, reduced                                |
+| Shove        | defense  | Pushes the foe back                                    |
+| Snap Shot    | defense  | Spoils the wind-up, for little damage                  |
+| Slip         | defense  | The foe overbalances                                   |
 
-- **Rapier and bow first.** They are the furthest apart, so if the three questions suit both, the
-  rest should fit.
+- **A pair shares its skills.** The second of each pair differs in its numbers: a shortsword has
+  less reach, a cutlass less reach and more damage.
+- **The axe and the sabre** both meet crowds and lack a hard hit; their defenses part them. Hook
+  leaves the foe open, for a fighter who presses; Beat Aside takes his points, for one who sets the
+  pace.
+- **The dagger** may not read at the camera's 20 m, as a rapier's thin blade did not, which is why
+  there is none. If its motion does not carry it, Backstab's step behind the foe, it is a sidearm
+  that Quick Change brings out ([learned-skills.md](learned-skills.md)). Backstab needs facing.
+
+### Tools and weapons
+
+A weapon improves in two ways, which do different things:
+
+- **Its class changes the skills.** A tool fought with has the regular attack and one special, and
+  lacks the defense, so only Step answers a wind-up. A weapon made for fighting adds it.
+- **Its quality changes the numbers.** A pot-metal sword, a rusty one and a good broadsword have the
+  same three skills, at different damage, speed and reach.
+
+| Tool                     | Skills         | Becomes         | Adds  |
+| ------------------------ | -------------- | --------------- | ----- |
+| Axe                      | Chop, Cleave   | Battleaxe       | Hook  |
+| Smithing hammer, pickaxe | Bash, Slam     | Mace, warhammer | Brace |
+| Kitchen knife            | Stab, Backstab | Dagger          | Bind  |
+
+The first weapon fills the basic group's third slot, so the bar grows from gear before talents: the
+farmhand becomes a fighter. A tool still serves against a wolf, and is what villagers and bandits
+carry, which tells the player whom they face. Bare hands keep all three, Slip included, so dropping
+a pickaxe to fight unarmed trades the hard hit for a defense. Open: the staff is both a tool and a
+weapon; the plain staff could be the tool, and the orbed one is a mage's.
+
+### Stunts
+
+A heroic stunt, such as a volley of arrows, which no archer can loose, belongs in the fortune pool
+rather than the basic group or a trainer's teaching: dealt, it comes when the moment is right, where
+a skill always at hand would make it routine.
+
+### Notes
+
+- **Broadsword and bow first.** They are the furthest apart, so if the rules suit both, the rest
+  should fit.
 - **Cost to build.** The humanoid skeleton has `Punch`, `Lunge`, `SlashHorizontal` and
-  `SlashVertical`; the bow has no clips, and no weapon has one for its Fend. Sweep needs area hits;
-  Shove and Throw need displacement (PAN170e); Hew needs a bleeding status.
-- **The full draw's close-up**, down the arrow's shaft to the archer's eye in bullet time, is kept
-  for a shot that kills or turns the fight, as time scale follows significance, if it survives the
+  `SlashVertical`; the bow has no clips, and no weapon has one for its defense. Shove and Throw need
+  displacement (PAN170e).
+- **Aimed Shot's close-up**, down the arrow's shaft to the archer's eye in bullet time, is kept for
+  a shot that kills or turns the fight, as time scale follows significance, if it survives the
   overhead camera at all.
 - **Upgrades.** A trainer swaps a basic skill for a variant in the same slot (a lunge for a low
   thrust that slows), a choice rather than a pure gain. A talent modifies whichever is there: after
-  a parry, the next Commit has no wind-up.
+  a parry, the next hard hit has no wind-up.
+- **Names.** WoW's plain verbs suit (Slam, Rend, Sap, Overpower); its coined names (Kidney Shot,
+  Slice and Dice) read as borrowed.
 
 ## Sprawling
 
@@ -200,8 +259,8 @@ A fight has a level, the same for both sides, which never changes while it lasts
   swaps by itself: a staff in hand stays, and any other weapon gives way to bare hands. So the
   player cannot kill someone who only brawls.
 - **Pride** stands in for health in a bout ("the only thing injured was his pride"), and health is
-  untouched. It needs wounds of its own, or it is health renamed: a taunt, a Commit that misses or
-  being thrown or tripped may cost more than a punch.
+  untouched. It needs wounds of its own, or it is health renamed: a taunt, a heavy blow that misses
+  or being thrown or tripped may cost more than a punch.
 - **The line** in a brawl is about a quarter of max health, marked on the bar. Damage stops there,
   from bleeding and poison too. Whoever reaches it withdraws, and whoever starts below it yields at
   once.

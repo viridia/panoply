@@ -859,6 +859,13 @@ their design.
   `StartingContents` (D121), as `Container` does, so every body has contents, filled from its
   `StartingContents`, which hold only what is worth collecting, apart from what it wielded (D152). A
   body has no lid, so nothing reads its `showing`.
+  - Two interactions once the fall has played, both opening the screen: Search while it holds
+    something, and one with an empty body's cursor while it holds nothing, through a host function,
+    `is_empty(self)`, which `when` must re-read as the contents change.
+  - No nameplate on hover.
+  - It picks by a box from its posed bounds (`DynamicSkinnedMeshBounds`) taken once the fall has
+    played, in place of the standing capsule.
+  - It is walked through: the bump (D102) leaves the dead out, where it now shoves them.
 - **PAN182 Equipment.** What the player and followers have equipped from their inventories, shown on
   their slots' bones (R14) in place of the `WieldedItems` aspect, which other NPCs keep (D152),
   equipped from the character menu's inventory by Equip and Unequip. Equipping marks an entry

@@ -34,7 +34,6 @@ This is a brainstorm, to be winnowed by the idea and by what it costs to build.
 | **The hunter**    |                                                               |                     |
 | Thrown Knife      | A weak ranged attack, whatever is in hand                     | missiles            |
 | Take Aim          | Spend an action now; the next shot has no wind-up             | basic               |
-| Split Shot        | Two arrows at two foes side by side, each at half damage      | missiles            |
 | Snare             | Set on the ground; the first foe to step in it is held        | status, placed trap |
 | **The sailor**    |                                                               |                     |
 | Cast Net          | Holds a foe and whoever stands beside him                     | status, area        |
@@ -49,22 +48,24 @@ This is a brainstorm, to be winnowed by the idea and by what it costs to build.
 | Quick Change      | Swap to a second weapon at no tempo price                     | equipment           |
 | Tumble            | Roll past a foe and come up behind him                        | facing              |
 
-Quick Change is worth more than it looks: a second weapon is a second set of basic skills.
+Quick Change is worth more than it looks: a second weapon is a second set of basic skills, and fills
+the first one's gap ([combat.md](combat.md), Basic skills). Two arrows loosed at once is a stunt,
+not a skill taught (Stunts, there).
 
 ## Variants of basic skills
 
 Each takes the place of one basic skill ([combat.md](combat.md), Basic skills), and gives something
 up to do so.
 
-| Weapon         | Replaces    | With         | Gains and gives up                                |
-| -------------- | ----------- | ------------ | ------------------------------------------------- |
-| Rapier         | Lunge       | Low Line     | A leg wound that slows, for less damage           |
-| Sabre, cutlass | Running cut | Hilt Punch   | Staggers at close quarters, but does not move you |
-| Axe            | Hew         | Thrown Axe   | Reach, but you are unarmed until you fetch it     |
-| Mace, hammer   | Overhead    | Kneecapper   | Slows the foe, but does not break a guard         |
-| Staff          | Sweep       | Long Thrust  | Extra reach, against one foe                      |
-| Bow            | Full draw   | Pinning Shot | Holds the foe in place, for less damage           |
-| Unarmed        | Slip        | Arm Catch    | Holds the foe's weapon arm, and your own hands    |
+| Weapon          | Replaces     | With         | Gains and gives up                              |
+| --------------- | ------------ | ------------ | ----------------------------------------------- |
+| Broadsword      | Lunge        | Low Line     | A leg wound that slows, for less damage         |
+| Sabre, cutlass  | Crescent Cut | Hilt Punch   | Staggers one foe at close quarters, not the arc |
+| Battleaxe       | Cleave       | Rend         | One foe, and the wound keeps bleeding           |
+| Mace, warhammer | Slam         | Kneecapper   | Slows the foe, but does not break a guard       |
+| Staff           | Sweep        | Long Thrust  | Extra reach, against one foe                    |
+| Bow             | Aimed Shot   | Pinning Shot | Holds the foe in place, for less damage         |
+| Unarmed         | Slip         | Arm Catch    | Holds the foe's weapon arm, and your own hands  |
 
 ## Out of combat
 

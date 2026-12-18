@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X236.**
+**Next: X237.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -818,7 +818,7 @@ dropped, not deferred. Numbers are never reused.
   skinned mesh in its bind pose, arms out where the standing clip has them relaxed, so the mesh
   would be skinned on the CPU for the test: each vertex by its joints' matrices, only for a mesh
   whose posed bounds (`DynamicSkinnedMeshBounds`) the ray crosses. *Gate:* a capsule missing or
-  stealing a click on an actor, as one lying dead or a raised arm.
+  stealing a click on a living actor, as on a raised arm; a body picks by its posed bounds (PAN198).
 - **X216** Paged text upstream (D182): `PagedText`, `TextPage` and their fragments as a proof of
   concept for a Bevy feature, text shaped once and shown across several nodes, with what Panoply
   found: a document wants a column of blocks, not one layout, for its alignments, gaps and indents.
@@ -934,3 +934,6 @@ dropped, not deferred. Numbers are never reused.
   player, as a brawler who yields (X230) or a guard who calms once the player leaves his post, where
   now only death takes it (`PlayerThreat`). Perhaps a `when` on the aspect, read as threat is.
   *Gate:* the first actor that stops fighting while still alive.
+- **X236** An empty chest's cursor: `Container` offering its open with another cursor while it holds
+  nothing, as a body does (PAN198), through the same `is_empty`. *Gate:* PAN198, and the author
+  wanting it for chests.
