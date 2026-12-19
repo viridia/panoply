@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I167.**
+**Next: I168.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -232,3 +232,9 @@ confirmed by running something or only by reading. Numbers are never reused.
   catalog's reach only the console, so an author working in the editor misses them. A place for
   them, such as a list of the files that failed, each error clickable to its line, or a toast as one
   arrives. Raised by the author while writing dialogue (PAN226).
+- **I167** There is one lying pose, face down with the head forward (`Dead`, where `Dying` ends),
+  while `Knockdown` ends on the back with the head behind, on the humanoid and the dabori alike. So
+  an actor killed while knocked down would flip end to end as `Dying` and `Dead` play. The author
+  had meant to have several lying poses. Candidate: a pose on the back, held from `Knockdown`'s last
+  frame, and an actor who dies lying down going straight to the dead pose of the way it lies. Seen
+  by the author on the lab's dabori; the humanoid's measured from its clips (PAN230).

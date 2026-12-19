@@ -82,6 +82,7 @@
   ["f2400a99-da67-423b-920e-65e8ca657ba9","philo.aynesworth","holm-overland",[10,16],"actor"],
   ["f55d4887-1205-4980-8069-43f36b37cbdf","tambry.inn.bench.5","holm-overland",[10,16],"scenery"],
   ["f5e1249c-03cf-4876-8217-998e01c9ad44","tambry.inn.worktable.1","holm-overland",[10,16],"scenery"],
+  ["f7b83345-d2c6-463c-86a2-5d82356368fa","lab.pose.dabori","playground",[0,3],"actor"],
   ["faa37eae-879a-49e1-b7a7-e04db31d63ba","lab.pose.leaner","playground",[0,3],"actor"],
   ["ff2b38ee-3b80-40af-8462-e1cb292d8471","tambry.alc.couch","holm-overland",[10,16],"scenery"]
 ]

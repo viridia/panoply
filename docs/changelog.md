@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN230** Dabori can be knocked down, as humanoids can; one in the goal lab shows it.
 - **PAN229** Clips from Quaternius's CC0 packs: a rail lean, a knockdown, a kip-up, a second dance.
 - **PAN226** Dialogue files take comments, and icons in captions; a set left out is named.
 - **PAN225** The editor picks an actor's dialogue sets from a list, and shows a broken one in red.

@@ -1,17 +1,18 @@
-"""Retarget clips from Quaternius's Universal Animation Library onto the humanoid armature.
+"""Retarget clips from Quaternius's Universal Animation Library onto the humanoid or the dabori.
 
-Runs in a live Blender session with `artwork/characters/humanoid-armature.blend` open, through the
-Blender MCP's `execute_blender_code`:
+Runs in Blender with the species' file in `artwork/characters/` open (`humanoid-armature.blend`,
+`dabori.blend`), through the Blender MCP's `execute_blender_code` or a headless `--python` script:
 
     exec(open("/Users/talin/Projects/games/panoply/scripts/retarget_quaternius.py").read())
     load_pack("/path/to/UAL2_RM.glb")
-    result = retarget("Idle_Rail_Loop", "LeanRail")
+    result = retarget("Hit_Knockback", "Knockdown", rig="dabori")
     discard_pack()
 
-`load_pack` imports a pack beside the humanoid, to compare. `retarget` bakes one of its clips onto
-every bone of `HumanoidArmature`, as a new action `<name>Action` on a new NLA track `<name>`, which
-is how a clip is exported; run again, it replaces a clip it made. `discard_pack` removes everything the import made, and nothing else.
-None of them saves the file.
+`load_pack` imports a pack beside the character, to compare. `retarget` bakes one of its clips onto
+every bone of the armature `rig` names (`RIGS`; the humanoid by default), as a new action
+`<name>Action` on a new NLA track `<name>`, which is how a clip is exported; run again, it replaces
+a clip it made. `discard_pack` removes everything the import made, and nothing else. None of them
+saves the file.
 
 `forward`, in metres, moves the whole clip ahead of the actor's origin, where its collider stands. A
 clip that leans on something has its origin under that thing, where the collider cannot go:
@@ -20,57 +21,109 @@ clip that leans on something has its origin under that thing, where the collider
 The packs are the `_RM` files, whose root bone carries the clip's travel over the ground. It is
 taken out, since the engine moves an actor; `travel` in the result says how far it went.
 
-A clip is turned 180 degrees about Z: the pack faces -Y, the humanoid +Y. The torso, head and feet
-take the source's turn away from its rest pose; the limbs and hands also take its direction, since
-the pack rests in a T-pose and the humanoid does not. Arms and legs are two-bone IK chains, whose
-targets go where the source's wrists and ankles go, scaled by limb length. The hips' height is
-scaled by the two rigs' hip heights, so a body lying on the floor stays on it. The humanoid's hand
-has two controls, the thumb's curl and that of the other fingers together, which takes the average
-of the source's four, each scaled so that a fist is the humanoid's fist. `retarget_smpl.py` does
-the same for another source rig.
+A clip is turned 180 degrees about Z: the pack faces -Y, our rigs +Y. The torso, head and feet take
+the source's turn away from its rest pose; the limbs and hands also take its direction, since the
+pack rests in a T-pose and ours do not. Legs, and the humanoid's arms, are two-bone IK chains, whose
+targets go where the source's ankles and wrists go, scaled by limb length; the dabori's arms, which
+have no IK, take the source's directions alone. The hips' height is scaled by the two rigs' hip
+heights, so a body lying on the floor stays on it, but for a thicker one (`lying_lift`). Each rig's
+hand has two controls, the thumb's curl and that of the other fingers together, which takes the
+average of the source's four, each scaled so that a fist is the rig's fist. `retarget_smpl.py` does
+the same for another source rig, onto the humanoid.
 """
 
 import math
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
-TARGET = "HumanoidArmature"
 PACK = "QuaterniusPack"
 SPACING = 1.5
 # The packs are keyed at 30 fps.
 SOURCE_FPS = 30
 KINDS = ("objects", "actions", "armatures", "meshes", "materials", "images", "collections")
 
-# A fist: the source's curl over all a finger's joints, and the X rotation of the humanoid's control,
-# in radians. The fingers' is `Punch`'s; the thumb folds over the palm the other way.
-FINGER_FIST = (4.08, 0.71)
-THUMB_FIST = (2.16, -0.5)
+# The source's curl over all a finger's joints in a fist, in radians.
+FINGER_FIST = 4.08
+THUMB_FIST = 2.16
 
-# (humanoid bone, source bone whose rotation drives it, source bone it points at, or None to take
-# only the turn away from rest)
-FK = [
-    ("hips", "pelvis", None),
-    ("spine", "spine_01", None),
-    ("ribs", "spine_03", None),
-    ("neck", "neck_01", None),
-    ("head", "Head", None),
-]
-for _s, _q in ("L", "l"), ("R", "r"):
-    FK += [
-        (f"shoulder.{_s}", f"clavicle_{_q}", None),
-        (f"upper_arm.{_s}", f"upperarm_{_q}", f"lowerarm_{_q}"),
-        (f"thigh.{_s}", f"thigh_{_q}", f"calf_{_q}"),
-        (f"heelIK.{_s}", f"foot_{_q}", None),
-        (f"hand.{_s}", f"hand_{_q}", f"middle_01_{_q}"),
+# The rigs, whose torso bones share their names. `{}` in a name is the side, `sides` left then
+# right. `arm_ik` is the arms' IK target and pole, or None where the forearm is posed directly.
+# `fist` is each hand control's rotation in a fist, left then right. `lying_lift`, in metres, is how
+# far a body thicker than the pack's is raised as its hips near the floor, none above half their
+# standing height.
+RIGS = {
+    "humanoid": {
+        "armature": "HumanoidArmature",
+        "lying_lift": 0.0,
+        "sides": "LR",
+        "upper_arm": "upper_arm.{}",
+        "forearm": "forearm.{}",
+        "hand": "hand.{}",
+        "shin": "shin.{}",
+        "leg_ik": ("heelIK.{}", "kneeIK.{}"),
+        "arm_ik": ("handIK.{}", "elbowIK.{}"),
+        # The fingers' is `Punch`'s; the thumb folds over the palm the other way.
+        "finger": "finger.01.{}",
+        "finger_fist": [Euler((0.71, 0, 0)).to_quaternion()] * 2,
+        "thumb": "thumb.01.{}",
+        "thumb_fist": [Euler((-0.5, 0, 0)).to_quaternion()] * 2,
+    },
+    "dabori": {
+        "armature": "Armature",
+        # Its limbs then lie on the floor, and its hunched back about 10 cm into it.
+        "lying_lift": 0.13,
+        "sides": "lr",
+        "upper_arm": "upper-arm.{}",
+        "forearm": "forearm.{}",
+        "hand": "wrist.{}",
+        "shin": "calf.{}",
+        "leg_ik": ("ik.foot.{}", "ik.knee.{}"),
+        "arm_ik": None,
+        # The grip that all its hand-keyed clips hold.
+        "finger": "finger-middle.1.{}",
+        "finger_fist": [Euler((0, 0, 0.93)).to_quaternion(), Euler((0, 0, -0.87)).to_quaternion()],
+        "thumb": "thumb.1.{}",
+        "thumb_fist": [
+            Quaternion((0.87, 0.09, 0.08, 0.47)).normalized(),
+            Quaternion((0.87, -0.2, -0.1, -0.43)).normalized(),
+        ],
+    },
+}
+
+
+def fk_bones(rig):
+    """(our bone, source bone whose rotation drives it, source bone it points at, or None to take
+    only the turn away from rest)"""
+    fk = [
+        ("hips", "pelvis", None),
+        ("spine", "spine_01", None),
+        ("ribs", "spine_03", None),
+        ("neck", "neck_01", None),
+        ("head", "Head", None),
     ]
-# Bones posed from their parent's pose, parents first.
-CHAIN = [
-    ("spine", "hips"), ("ribs", "spine"), ("neck", "ribs"), ("head", "neck"),
-    ("shoulder.L", "ribs"), ("shoulder.R", "ribs"),
-    ("upper_arm.L", "shoulder.L"), ("upper_arm.R", "shoulder.R"),
-    ("thigh.L", "hips"), ("thigh.R", "hips"),
-]
+    for s, q in zip(rig["sides"], "lr"):
+        fk += [
+            (f"shoulder.{s}", f"clavicle_{q}", None),
+            (rig["upper_arm"].format(s), f"upperarm_{q}", f"lowerarm_{q}"),
+            (f"thigh.{s}", f"thigh_{q}", f"calf_{q}"),
+            (rig["leg_ik"][0].format(s), f"foot_{q}", None),
+            (rig["hand"].format(s), f"hand_{q}", f"middle_01_{q}"),
+        ]
+        if rig["arm_ik"] is None:
+            fk.append((rig["forearm"].format(s), f"lowerarm_{q}", f"hand_{q}"))
+    return fk
+
+
+def posed_chain(rig):
+    """(bone, parent) for the bones posed from their parent's pose, parents first."""
+    chain = [("spine", "hips"), ("ribs", "spine"), ("neck", "ribs"), ("head", "neck")]
+    for s in rig["sides"]:
+        upper = rig["upper_arm"].format(s)
+        chain += [(f"shoulder.{s}", "ribs"), (upper, f"shoulder.{s}"), (f"thigh.{s}", "hips")]
+        if rig["arm_ik"] is None:
+            chain.append((rig["forearm"].format(s), upper))
+    return chain
 
 
 def load_pack(path):
@@ -115,11 +168,13 @@ def _source_action(coll, clip):
     return bpy.data.actions[names[0]]
 
 
-def retarget(clip, name, forward=0.0):
+def retarget(clip, name, forward=0.0, rig="humanoid"):
+    rig = RIGS[rig]
+    fk = fk_bones(rig)
     scene = bpy.context.scene
     coll = bpy.data.collections[PACK]
     src = bpy.data.objects[coll["armature"]]
-    ours = bpy.data.objects[TARGET]
+    ours = bpy.data.objects[rig["armature"]]
     source = _source_action(coll, clip)
     tracks = ours.animation_data.nla_tracks
     made = bpy.data.actions.get(f"{name}Action")
@@ -139,6 +194,7 @@ def retarget(clip, name, forward=0.0):
     frames = list(range(first, last + 1, step))
 
     ad = ours.animation_data
+    active, active_slot = ad.action, ad.action_slot
     ad.action = None
     use_nla, ad.use_nla = ad.use_nla, False
     OB, PB = ours.data.bones, ours.pose.bones
@@ -163,7 +219,7 @@ def retarget(clip, name, forward=0.0):
 
     # Per bone: ours = source @ C.
     C = {}
-    for o, s, toward in FK:
+    for o, s, toward in fk:
         align = Matrix.Identity(3)
         if toward:
             d = (spot(toward, at_rest) - spot(s, at_rest)).normalized()
@@ -175,8 +231,10 @@ def retarget(clip, name, forward=0.0):
         theirs += (spot(b, at_rest) - spot(c, at_rest)).length
         return (OB[upper].length + OB[lower].length) / theirs
 
-    s_leg = limb_ratio("thigh.L", "shin.L", "thigh_l", "calf_l", "foot_l")
-    s_arm = limb_ratio("upper_arm.L", "forearm.L", "upperarm_l", "lowerarm_l", "hand_l")
+    left = rig["sides"][0]
+    upper_arm, forearm, shin = (rig[b].format(left) for b in ("upper_arm", "forearm", "shin"))
+    s_leg = limb_ratio(f"thigh.{left}", shin, "thigh_l", "calf_l", "foot_l")
+    s_arm = limb_ratio(upper_arm, forearm, "upperarm_l", "lowerarm_l", "hand_l")
     s_hips = OB["hips"].head_local.z / spot("pelvis", at_rest).z
 
     def curl(hand, chain, matrix):
@@ -214,24 +272,26 @@ def retarget(clip, name, forward=0.0):
         travel = max(travel, moved, key=lambda v: v.length)
         for pb in PB:
             pb.matrix_basis = Matrix.Identity(4)
-        R = {o: posed(s).to_3x3() @ C[o] for o, s, _ in FK}
+        R = {o: posed(s).to_3x3() @ C[o] for o, s, _ in fk}
         # Ours keeps its own place over its feet at rest; the source's motion is added to it.
         shift = spot("pelvis", posed) - spot("pelvis", at_rest)
         place = OB["hips"].head_local + s_hips * shift + Vector((0, forward, 0))
+        place.z += rig["lying_lift"] * max(0, 1 - place.z / (OB["hips"].head_local.z / 2))
         pose = {"hips": at(place, R["hips"])}
         check["hips_z_min"] = min(check["hips_z_min"], pose["hips"].translation.z)
         out = {"hips": basis("hips", pose["hips"])}
-        for b, p in CHAIN:
+        for b, p in posed_chain(rig):
             pose[b] = at((pose[p] @ rest_rel(b)).translation, R[b])
             out[b] = basis(b, pose[b], pose[p])
         mids = {}
-        for s, q in ("L", "l"), ("R", "r"):
-            for upper, lower, ik, pole, a, b, c, scale, limb in [
-                (f"thigh.{s}", f"shin.{s}", f"heelIK.{s}", f"kneeIK.{s}",
-                 f"thigh_{q}", f"calf_{q}", f"foot_{q}", s_leg, "leg"),
-                (f"upper_arm.{s}", f"forearm.{s}", f"handIK.{s}", f"elbowIK.{s}",
-                 f"upperarm_{q}", f"lowerarm_{q}", f"hand_{q}", s_arm, "arm"),
-            ]:
+        for s, q in zip(rig["sides"], "lr"):
+            limbs = [("thigh.{}", rig["shin"], *rig["leg_ik"],
+                      f"thigh_{q}", f"calf_{q}", f"foot_{q}", s_leg, "leg")]
+            if rig["arm_ik"]:
+                limbs.append((rig["upper_arm"], rig["forearm"], *rig["arm_ik"],
+                              f"upperarm_{q}", f"lowerarm_{q}", f"hand_{q}", s_arm, "arm"))
+            for *names, a, b, c, scale, limb in limbs:
+                upper, lower, ik, pole = (n.format(s) for n in names)
                 start = pose[upper].translation
                 end = start + scale * (spot(c, posed) - spot(a, posed))
                 mid = start + scale * (spot(b, posed) - spot(a, posed))
@@ -254,23 +314,26 @@ def retarget(clip, name, forward=0.0):
                     check["heel_z_min"] = min(check["heel_z_min"], end.z)
         for bone, m in out.items():
             PB[bone].matrix_basis = m
-        for s, q in ("L", "l"), ("R", "r"):
+        for i, (s, q) in enumerate(zip(rig["sides"], "lr")):
             four = [curl(f"hand_{q}", chain(f, q, (1, 2, 3)), posed)
                     for f in ("index", "middle", "ring", "pinky")]
             thumb = curl(f"hand_{q}", chain("thumb", q, (2, 3)), posed)
-            for bone, bent, (theirs, fist) in [
+            for control, bent, theirs in [
                 ("finger", sum(four) / 4, FINGER_FIST), ("thumb", thumb, THUMB_FIST)
             ]:
-                PB[f"{bone}.01.{s}"].rotation_euler.x = min(bent / theirs, 1) * fist
-        # The hands hang from the IK-solved forearms, so they wait for the solve.
+                fist = rig[f"{control}_fist"][i]
+                turned = Quaternion().slerp(fist, min(bent / theirs, 1))
+                PB[rig[control].format(s)].matrix_basis = turned.to_matrix().to_4x4()
+        # The hands hang from the forearms, which IK may solve, so they wait for the solve.
         bpy.context.view_layer.update()
         for lower, (mid, key) in mids.items():
             check[key] = max(check[key], (PB[lower].matrix.translation - mid).length)
-        for s in "LR":
-            forearm = PB[f"forearm.{s}"].matrix
-            hand = at(forearm.translation, R[f"hand.{s}"])
-            m = rest_rel(f"hand.{s}").inverted() @ forearm.inverted() @ hand
-            PB[f"hand.{s}"].matrix_basis = m.to_quaternion().to_matrix().to_4x4()
+        for s in rig["sides"]:
+            name_of_hand = rig["hand"].format(s)
+            lower = PB[rig["forearm"].format(s)].matrix
+            hand = at(lower.translation, R[name_of_hand])
+            m = rest_rel(name_of_hand).inverted() @ lower.inverted() @ hand
+            PB[name_of_hand].matrix_basis = m.to_quaternion().to_matrix().to_4x4()
         for pb in PB:
             q = pb.matrix_basis.to_quaternion()
             prev = baked[pb.name][-1][1] if baked[pb.name] else None
@@ -307,8 +370,9 @@ def retarget(clip, name, forward=0.0):
     # The arms' IK on throughout, since a clip that leaves a switch unkeyed takes whatever was
     # evaluated last (D55). The legs' is never keyed: keying it here would make every other clip one
     # that leaves it out.
-    for side in "LR":
-        key(f'pose.bones["forearm.{side}"].constraints["IK"].influence', 0, [1.0] * len(frames))
+    for side in rig["sides"] if rig["arm_ik"] else "":
+        bone = rig["forearm"].format(side)
+        key(f'pose.bones["{bone}"].constraints["IK"].influence', 0, [1.0] * len(frames))
 
     for pb in PB:
         pb.matrix_basis = Matrix.Identity(4)
@@ -318,6 +382,8 @@ def retarget(clip, name, forward=0.0):
     track.name = name
     strip = track.strips.new(f"{name}Action", 0, action)
     strip.action_slot = slot
+    if active:
+        ad.action, ad.action_slot = active, active_slot
     ad.use_nla = use_nla
     scene.frame_set(0)
     return {
@@ -327,6 +393,6 @@ def retarget(clip, name, forward=0.0):
         "strip": [strip.frame_start, strip.frame_end],
         "travel": [round(x, 2) for x in travel],
         "scales": [round(x, 3) for x in (s_hips, s_leg, s_arm)],
-        "rest_heel_z": round(OB["heelIK.L"].head_local.z, 3),
+        "rest_heel_z": round(OB[rig["leg_ik"][0].format(left)].head_local.z, 3),
         **{k: round(v, 3) for k, v in check.items()},
     }

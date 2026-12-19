@@ -450,8 +450,9 @@ components and every layer restartable from saved state (R104).
   through the door (a mirror of `StandPoint`, if the rig mirrors cleanly). First an inventory of the
   clips each file has against the humanoid set and the clips the engine names, then the gaps mapped
   through each species' `clip_names` where a clip of theirs serves, and the rest listed for the
-  author to make in Blender. Checked in `plans/actors.py`: an actor of each species reaching, as the
-  player does at the chest.
+  author to make in Blender, or retargeted onto the dabori's rig (`retarget_quaternius.py`). The
+  dabori do not lean on counters, which are too high for them. Checked in `plans/actors.py`: an
+  actor of each species reaching, as the player does at the chest.
 - **PAN16k Portals in routes.** *Needs:* PAN4c. The portal area is set per query, open to the
   player's click-to-move routes and closed to NPCs' (R31), as faery's portal areas were.
 - **PAN214 Places around a target.** Each actor approaching a target claims a place of its own
@@ -733,23 +734,19 @@ D111.
   and hand stay where they are. A clip audit in `scripts/`, as `outlines.py`, lists clips whose
   bones' roll strays far from their mirror or from `Stand`. The broken female clips are I6. A
   Quaternius punch (PAN186) may replace `Punch` instead.
-- **PAN230 Dabori clips.** `LeanRail` and `Knockdown` retargeted onto `dabori.blend`'s rig, toward
-  the basic clips PAN161 finds missing. The rig has the humanoid's body plan, with short legs, wide
-  shoulders and long arms, which the retarget's limb scaling should absorb, but names its limb bones
-  its own way and has three fingers and a thumb, and IK on the legs alone. So
-  `retarget_quaternius.py` takes a bone map per species, and poses arms without IK directly. Whether
-  a lean's forearms still meet is the test. Proved on a dabori in the lab's pose stage.
 - **PAN186 Quaternius clips.** More clips from Quaternius's CC0 packs (D197), as the author picks
   them in the packs' viewer, against [combat.md](combat.md)'s moves and the goals' poses, or with a
   skill built around a clip: sword and bow attacks, blocks, unarmed strikes, hits by body part,
   talking and leaning poses, farm work. Each is a line of `retarget_quaternius.py`, checked in style
   against the hand-keyed clips, and committed in batches, since each commit stores the `.blend`
   again. Layering in the animation graph (D44, R39) cuts how many are needed. The packs name nothing
-  for a dagger or a staff, nor a sweep, a trip, a throw, a hook or a shove. Then a trial on a
-  reshari, a `Lunge`: its upper body retargeted and its digitigrade legs kept in their own
-  `CombatStance`, taking only the hips' shift and the feet's placement from the clip. Deaths and
-  sleep on the reshari stay hand-keyed. The kreekin, insects that fight with teeth and claws, need
-  only a jump, taking damage and falling down; they have `TakeDamage` and `Dying`.
+  for a dagger or a staff, nor a sweep, a trip, a throw, a hook or a shove. Their zombie set (idle,
+  walks and runs, a bite, a scratch, a rise) would suit a rusalka, once the author models one. The
+  dabori need a clip to rise with after `Knockdown`, perhaps `LayToIdle`. Then a trial on a reshari,
+  a `Lunge`: its upper body retargeted and its digitigrade legs kept in their own `CombatStance`,
+  taking only the hips' shift and the feet's placement from the clip. Deaths and sleep on the
+  reshari stay hand-keyed. The kreekin, insects that fight with teeth and claws, need only a jump,
+  taking damage and falling down; they have `TakeDamage` and `Dying`.
 - **PAN46 Blender procedures.** In the same Blender session as PAN24, so that new clips and
   characters are looked up rather than relearned. A section in `artwork/characters/Blender.md`, for
   Blender 5.2, click by click with the traps at their steps: a new character on the shared armature
