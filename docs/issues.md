@@ -238,14 +238,3 @@ confirmed by running something or only by reading. Numbers are never reused.
   catalog's reach only the console, so an author working in the editor misses them. A place for
   them, such as a list of the files that failed, each error clickable to its line, or a toast as one
   arrives. Raised by the author while writing dialogue (PAN226).
-- **I164** A conversation's options show the plain cursor, not the hand. An option's row
-  (`show_options` in `screen.rs`) has no `EntityCursor`, and the game's cursors (`WorldCursors` in
-  `world_pick.rs`) are private to `panoply_actors`. Candidate: make the hand available to the game's
-  UI and put it on the rows once they take input. Seen by the author; the cause read.
-- **I165** The actor's line vanishes at once as a conversation ends, where the options fade out. The
-  cause is not found: the card and the options are in one dialog, which `DialogTransition` fades
-  whole through a `CompositeLayer`. Seen by the author; the code read, not run.
-- **I166** A reply on an option with `next: @end` is never spoken: `choose` (`controller.rs`) ends
-  the conversation before reading the reply, where [dialogue.md](dialogue.md) has `next:` take
-  effect after the reply's last line. The Alcaldesa's "And a good day to you as well" is one such.
-  Candidate: speak the reply, then end after the last line's reading time or a skip. Read, not run.

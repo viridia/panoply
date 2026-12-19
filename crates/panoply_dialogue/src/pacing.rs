@@ -38,7 +38,7 @@ pub fn reading_time(line: &str, speed: f32) -> f32 {
     secs / speed.max(MIN_READING_SPEED)
 }
 
-/// Skips the line spoken, if another follows it.
+/// Skips the line spoken, if another, or the conversation's end, follows it.
 #[derive(InputAction)]
 #[action(path = "dialogue.skip_line", output = bool, intent = Button)]
 pub struct SkipLine;
@@ -56,8 +56,9 @@ pub struct GuessSkip;
 #[context(path = "dialogue", tick = Render, priority = 1010)]
 pub struct DialogueControl;
 
-/// The keys a player might take for the skip key, active while a line has another after it, so
-/// that with the options shown Enter chooses one and Escape the last.
+/// The keys a player might take for the skip key, active while a line has another, or the
+/// conversation's end, after it, so that with the options shown Enter chooses one and Escape the
+/// last.
 #[derive(InputContext)]
 #[context(path = "dialogue.guesses", tick = Render, priority = 1010)]
 pub struct SkipGuesses;
@@ -114,9 +115,9 @@ impl Plugin for PacingPlugin {
     }
 }
 
-/// Whether the line spoken has another after it.
+/// Whether the line spoken has another, or the conversation's end, after it.
 fn line_follows(open: Option<Res<OpenConversation>>) -> bool {
-    open.is_some_and(|open| !open.at_last_line())
+    open.is_some_and(|open| open.goes_on())
 }
 
 /// Looks up the name of the control bound to [`SkipLine`]. Run when a binding changes.
@@ -152,7 +153,7 @@ fn hint_skip(
     mut hint: ResMut<SkipHint>,
     mut commands: Commands,
 ) {
-    let follows = open.is_some_and(|open| !open.at_last_line());
+    let follows = line_follows(open);
     hint.0 = hint_left(
         hint.0,
         follows,
@@ -172,8 +173,8 @@ fn hint_skip(
     }
 }
 
-/// Starts each line's clock as it is spoken, and goes on to the next line when it runs out or the
-/// player skips.
+/// Starts each line's clock as it is spoken, and goes on, to the next line or the conversation's
+/// end, when it runs out or the player skips.
 fn pace_lines(
     open: Option<Res<OpenConversation>>,
     settings: Res<DialogueSettings>,
@@ -189,7 +190,7 @@ fn pace_lines(
         clock.0 = reading_time(open.spoken().unwrap_or_default(), settings.reading_speed);
         return;
     }
-    if open.at_last_line() {
+    if !open.goes_on() {
         return;
     }
     clock.0 -= time.delta_secs();

@@ -68,13 +68,14 @@ pub(crate) fn cursor_image(name: &str) -> &'static str {
         .unwrap_or_default()
 }
 
-/// The cursors that interactions can name.
+/// The cursors that interactions can name, which the game's screens show too, over what a click
+/// activates. Filled at startup.
 #[derive(Resource, Default)]
-pub(crate) struct WorldCursors(HashMap<&'static str, EntityCursor>);
+pub struct WorldCursors(HashMap<&'static str, EntityCursor>);
 
 impl WorldCursors {
     /// The cursor called `name`. An unknown name is an error, and shows the default.
-    fn get(&self, name: &str) -> &EntityCursor {
+    pub fn get(&self, name: &str) -> &EntityCursor {
         self.0.get(name).unwrap_or_else(|| {
             error_once!("Unknown interaction cursor '{name}'");
             &self.0[DEFAULT_INTERACTION_CURSOR]

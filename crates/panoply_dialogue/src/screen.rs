@@ -14,9 +14,9 @@ use bevy::{
     ui::{auto_directional_navigation::AutoDirectionalNavigation, InteractionDisabled},
     ui_widgets::{Activate, Button, RequestClose},
 };
-use panoply_actors::Actor;
+use panoply_actors::{Actor, WorldCursors};
 use panoply_core::{GameScreen, GAME_UI_FONT};
-use panoply_exemplar::Exemplar;
+use panoply_exemplar::{Exemplar, DEFAULT_INTERACTION_CURSOR};
 use panoply_game_ui::{
     speech_card, styles::StackDialogStyle, CloseDialogExt, ScreenDialog, SpeechCard, SpokenLine,
 };
@@ -208,7 +208,7 @@ fn build_contents(
             continue;
         }
         built.built = true;
-        built.options_in = open.at_last_line().then_some(OPTIONS_DELAY);
+        built.options_in = (!open.goes_on()).then_some(OPTIONS_DELAY);
         built.fade = None;
         if let Ok(dialog) = dialogs.single() {
             focus.set(dialog, FocusCause::Navigated);
@@ -324,7 +324,7 @@ fn show_options(
     }
 }
 
-/// Fades the options in, then lets them take input, focus on the first.
+/// Fades the options in, then lets them take input, the hand over them and focus on the first.
 fn fade_options(
     mut contents: Query<(&mut ConversationContents, &Children)>,
     buttons: Query<(Entity, &OptionButton, &Children)>,
@@ -335,6 +335,7 @@ fn fade_options(
         Option<&mut TextShadow>,
     )>,
     time: Res<Time<Real>>,
+    cursors: Res<WorldCursors>,
     mut focus: ResMut<InputFocus>,
     mut commands: Commands,
 ) {
@@ -374,7 +375,10 @@ fn fade_options(
                 }
             }
             if alpha == 1. {
-                commands.entity(row).remove::<InteractionDisabled>();
+                commands
+                    .entity(row)
+                    .remove::<InteractionDisabled>()
+                    .insert(cursors.get(DEFAULT_INTERACTION_CURSOR).clone());
                 if button.index == 0 {
                     focus.set(row, FocusCause::Navigated);
                 }
@@ -473,7 +477,8 @@ fn option_chosen(
     });
 }
 
-/// A click on the card skips its line, if another follows, by running out its clock.
+/// A click on the card skips its line, if the conversation goes on from it, by running out its
+/// clock.
 fn card_clicked(mut click: On<PointerClick>, mut clock: ResMut<ReadingClock>) {
     click.propagate(false);
     if click.button == PointerButton::Primary {
@@ -482,8 +487,8 @@ fn card_clicked(mut click: On<PointerClick>, mut clock: ResMut<ReadingClock>) {
 }
 
 /// Escape or a click outside chooses the way out, the last option, which a set's option may have
-/// taken; only once the options take input, as choosing one does. While a line has another after
-/// it, Escape never gets here: it is a guess at the skip key (`SkipGuesses`).
+/// taken; only once the options take input, as choosing one does. While the conversation goes on
+/// from a line by itself, Escape never gets here: it is a guess at the skip key (`SkipGuesses`).
 fn close_requested(
     _close: On<RequestClose>,
     options: Query<(), (With<OptionButton>, Without<InteractionDisabled>)>,

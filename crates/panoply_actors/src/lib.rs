@@ -91,6 +91,7 @@ pub use script_player::ScriptPlayer;
 pub use talk::{add_talk, Talk};
 pub use target::{ClearTarget, PlayerTarget, TargetControl, ATTACK_INTERACTION, TARGET_RANGE};
 pub use threat::{CombatMode, PlayerThreat, THREAT_FAR, THREAT_NEAR};
+pub use world_pick::WorldCursors;
 
 use self::actor_animation::{animate_actor_state, bind_actor_skeleton, build_actor_graph};
 use self::actor_bump::bump_actors;
@@ -115,7 +116,7 @@ use self::clip_sounds::{load_clip_sounds, play_clip_sound, set_clip_sounds};
 use self::precinct_actors::{
     mark_precinct_actors, put_back_precinct_actors, spawn_precinct_actors,
 };
-use self::world_pick::{hide_idle_cursor, pick_world, spawn_world_backstop, WorldCursors};
+use self::world_pick::{hide_idle_cursor, pick_world, spawn_world_backstop};
 
 use self::actor_aspect::{Armature, ClipNames, Colors, Features, WieldedItems};
 

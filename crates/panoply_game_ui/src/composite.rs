@@ -13,7 +13,7 @@
 use bevy::{
     camera::{
         visibility::{RenderLayers, VisibilitySystems},
-        ImageRenderTarget, RenderTarget,
+        ImageRenderTarget, RenderTarget, RenderTargetInfo,
     },
     core_pipeline::tonemapping::{DebandDither, Tonemapping},
     prelude::*,
@@ -191,6 +191,12 @@ fn route_layers(
                 image_target.scale_factor = scale_factor;
             }
         }
+        // Bevy would read the image's new size a frame late, and until then cut off what lies past
+        // the old one.
+        camera.computed.target_info = Some(RenderTargetInfo {
+            physical_size: size,
+            scale_factor,
+        });
         camera.is_active = true;
         target.origin = bounds.min.as_vec2() * inverse_scale;
         if let Ok(mut node) = image_nodes.get_mut(target.image_node) {
@@ -285,4 +291,40 @@ fn contents_bounds(
 
 fn target_image(size: UVec2) -> Image {
     Image::new_target_texture(size.x, size.y, TextureFormat::Bgra8UnormSrgb, None)
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+
+    /// Sends the layer offscreen or back, and returns its camera's viewport size at once after.
+    fn route(world: &mut World, root: Entity, active: bool) -> Option<UVec2> {
+        world.get_mut::<CompositeLayer>(root).unwrap().active = active;
+        world.run_system_once(route_layers).unwrap();
+        let camera = world.get::<CompositeTarget>(root).unwrap().camera;
+        world
+            .get::<Camera>(camera)
+            .unwrap()
+            .physical_viewport_size()
+    }
+
+    #[test]
+    fn a_layer_whose_contents_grew_is_drawn_whole_from_its_first_frame() {
+        let mut world = World::new();
+        world.init_resource::<Assets<Image>>();
+        world.add_observer(on_add);
+        let root = world
+            .spawn((Node::default(), CompositeLayer::default()))
+            .id();
+        let contents = world.spawn((Node::default(), ChildOf(root))).id();
+        world.flush();
+        // Each a pixel wider all round, snapped outward.
+        for (size, drawn) in [((100., 40.), (102, 42)), ((100., 80.), (102, 82))] {
+            world.get_mut::<ComputedNode>(contents).unwrap().size = size.into();
+            assert_eq!(route(&mut world, root, true), Some(drawn.into()));
+            route(&mut world, root, false);
+        }
+    }
 }

@@ -53,7 +53,8 @@ quoted, and the actor answers in plain paragraphs.
 - Properties declare facts about their option; they are not steps run in the order written, so where
   one stands in the span changes nothing. The format says when each takes effect: `when:` as the
   menu opens, `effect:` as the option is chosen, before its reply, and `next:` after the reply's
-  last line. `next: @end` ends the conversation.
+  last line. `next: @end` ends the conversation, an intro's too, the last line first staying for its
+  reading time.
 - An HTML comment, `<!-- TODO: open the shop -->`, is skipped, whether on lines of its own or within
   a paragraph. Text after a comment that opens a line goes on the next line.
 - A name beginning `@` is the engine's: `@intro`, `@start` and `@end`, and `@exit`, an `id:`. Any
@@ -205,15 +206,16 @@ growing upward, so neither moves with the other's height.
   the last, the way out, as faery's Esc did. Space, the skip key, never chooses. The options take no
   input until their fade-in ends, and a key already down then is ignored, so a player skipping lines
   quickly cannot choose an option by accident. Before then Esc does not leave: while a line has
-  another after it, it is a guess at the skip key (below).
+  another, or the conversation's end, after it, it is a guess at the skip key (below).
 - **Waiting.** With the options shown, the screen waits for the player: faery's 60-second timeout is
   dropped. Anything that interrupts the actor ends the conversation, through its scoped goal.
 - **Teaching the keys** without a line of prompts. Nothing on screen names the skip key until the
   player presses a key they might take for it (Enter, Esc, or E, which opened the conversation)
-  while a line has another after it: then the prompt line, below the card, shows "[Space] Continue"
-  for 4 s, or until the reply's last line. The guess does nothing else. The options' focus highlight
-  likewise appears at the first navigation key (D170). Skipping and choosing are actions of PAN33's
-  mapper, so the prompt follows the player's binding, and the controls settings list them all.
+  while a line has another, or the end, after it: then the prompt line, below the card, shows
+  "[Space] Continue" for 4 s, or until the options are due. The guess does nothing else. The
+  options' focus highlight likewise appears at the first navigation key (D170). Skipping and
+  choosing are actions of PAN33's mapper, so the prompt follows the player's binding, and the
+  controls settings list them all.
 
 ## Remarks
 

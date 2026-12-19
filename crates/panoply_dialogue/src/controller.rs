@@ -42,6 +42,9 @@ pub struct OpenConversation {
     /// The line of `lines` being spoken; the options are offered with the last.
     pub line: usize,
     pub options: Vec<ShownOption>,
+    /// The reply being spoken is the conversation's last: it ends after the reply's last line,
+    /// offering no options.
+    pub ending: bool,
 }
 
 impl OpenConversation {
@@ -50,9 +53,15 @@ impl OpenConversation {
         self.lines.get(self.line).map(String::as_str)
     }
 
-    /// Whether the line spoken is the reply's last, or there is none, so the options are offered.
+    /// Whether the line spoken is the reply's last, or there is none.
     pub fn at_last_line(&self) -> bool {
         self.line + 1 >= self.lines.len()
+    }
+
+    /// Whether the conversation goes on by itself once the line spoken has been read, to the next
+    /// line or to its end. If not, the options are offered, and it waits for the player.
+    pub fn goes_on(&self) -> bool {
+        self.ending || !self.at_last_line()
     }
 }
 
@@ -119,22 +128,26 @@ pub fn open_conversation(world: &mut World, host: &HostState, speaker: Entity) -
             !(intro.once && memory.contains(&intro.key)) && intro.enabled(world, host, speaker)
         })
         .cloned();
-    let (lines, state) = match intro {
+    let (lines, state, ending) = match intro {
         Some(intro) => {
             world
                 .resource_mut::<DialogueMemory>()
                 .chosen
                 .insert(intro.key.clone());
+            let ending = matches!(intro.next, Next::End);
             let state = match intro.next {
                 Next::State(name) => name,
                 Next::End => END.into(),
                 Next::Stay => START.into(),
             };
-            (intro.reply, state)
+            (intro.reply, state, ending)
         }
-        None => (Vec::new(), START.into()),
+        None => (Vec::new(), START.into(), false),
     };
-    let options = list_options(world, host, speaker, &handles, &state);
+    let options = match ending {
+        true => Vec::new(),
+        false => list_options(world, host, speaker, &handles, &state),
+    };
     world.insert_resource(OpenConversation {
         speaker,
         sets: handles,
@@ -142,6 +155,7 @@ pub fn open_conversation(world: &mut World, host: &HostState, speaker: Entity) -
         lines,
         line: 0,
         options,
+        ending,
     });
     world.entity_mut(speaker).insert(ScreenExempt);
     SpeechFloor::take_for_conversation(world, speaker);
@@ -190,7 +204,8 @@ fn list_options(
 }
 
 /// Chooses the option listed at `index`: it is remembered, its effect runs, its reply is shown,
-/// keeping the last line if it has none, and the conversation goes where it says.
+/// keeping the last line if it has none, and the conversation goes where it says. One that ends it
+/// does so at once if it has no reply, or after the reply's last line.
 pub fn choose(world: &mut World, host: &HostState, index: usize) {
     let Some((speaker, option)) = world
         .get_resource::<OpenConversation>()
@@ -203,12 +218,21 @@ pub fn choose(world: &mut World, host: &HostState, index: usize) {
         .chosen
         .insert(option.key.clone());
     option.perform(world, host, speaker);
-    let Some(open) = world.get_resource::<OpenConversation>() else {
+    let Some(mut open) = world.get_resource_mut::<OpenConversation>() else {
         return;
     };
     let state = match option.next {
-        Next::End => {
+        Next::End if option.reply.is_empty() => {
             end_conversation(world);
+            return;
+        }
+        Next::End => {
+            open.lines = option.reply;
+            open.line = 0;
+            open.state = END.into();
+            open.options = Vec::new();
+            open.ending = true;
+            world.trigger(ConversationChanged);
             return;
         }
         Next::Stay => open.state.clone(),
@@ -226,12 +250,16 @@ pub fn choose(world: &mut World, host: &HostState, index: usize) {
     world.trigger(ConversationChanged);
 }
 
-/// Goes on to the reply's next line, if the one spoken is not its last.
+/// Goes on to the reply's next line, or after the last line of a reply that ends the conversation,
+/// ends it. Does nothing while the options are offered.
 pub fn next_line(world: &mut World) {
     let Some(mut open) = world.get_resource_mut::<OpenConversation>() else {
         return;
     };
     if open.at_last_line() {
+        if open.ending {
+            end_conversation(world);
+        }
         return;
     }
     open.line += 1;
@@ -543,6 +571,66 @@ The end.
         choose(&mut world, &host, 1);
         assert_eq!(spoken(&world).as_deref(), Some("The end."));
         assert!(world.resource::<OpenConversation>().at_last_line());
+    }
+
+    #[test]
+    fn a_reply_before_the_end_is_spoken() {
+        const LEAVER: &str = "# Leaver {#Leaver}
+
+## @intro
+
+Yes?
+
+## @start
+
+> Goodbye.
+
+```
+id: @exit
+next: @end
+```
+
+Good day to you.
+
+Come again.
+";
+        let host = host();
+        let mut world = World::new();
+        let leaver = speaker(&mut world, &host, &[LEAVER]);
+        assert!(open_conversation(&mut world, &host, leaver));
+        assert!(!world.resource::<OpenConversation>().goes_on());
+        choose_exit(&mut world, &host);
+        assert_eq!(spoken(&world).as_deref(), Some("Good day to you."));
+        assert!(captions(&world).is_empty());
+        next_line(&mut world);
+        assert_eq!(spoken(&world).as_deref(), Some("Come again."));
+        assert!(world.resource::<OpenConversation>().goes_on());
+        assert!(world.get::<Talk>(leaver).unwrap().asked);
+        next_line(&mut world);
+        assert!(!world.contains_resource::<OpenConversation>());
+        assert!(!world.get::<Talk>(leaver).unwrap().asked);
+    }
+
+    #[test]
+    fn an_intro_can_end_the_conversation() {
+        const BUSY: &str = "# Busy {#Busy}
+
+## @intro
+
+```
+next: @end
+```
+
+Not now.
+";
+        let host = host();
+        let mut world = World::new();
+        let busy = speaker(&mut world, &host, &[BUSY]);
+        assert!(open_conversation(&mut world, &host, busy));
+        assert_eq!(spoken(&world).as_deref(), Some("Not now."));
+        assert!(captions(&world).is_empty());
+        next_line(&mut world);
+        assert!(!world.contains_resource::<OpenConversation>());
     }
 
     #[test]
