@@ -81,6 +81,9 @@ And a good day to you as well. Please don't hesitate to call on me if you have a
 
 > [!ask] What's a Bumbee?
 
+Why, the bumbee is more than just a melon! It's our heritage, our economy, and the best
+dang pie filling this side of Tekmel.
+
 <!-- TODO: come up with a colorful description of bumbees that is different from the guardsman's. -->
 
 > [!ask] Tell me more about the festival.
