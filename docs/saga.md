@@ -138,6 +138,9 @@ and a bytecode interpreter on a stack VM. It came from `bevy_reactor`'s formulas
   order with the state writes; a command named in a formula is a compile error. It also writes the
   fields of native components the host registers writable (`add_writable_component`), through their
   accessor, as `self.door.open = true`; each write goes into the same buffer.
+- A module-level **`action`**, `pub action reward(tier: Tier) { ... }`, is a function that has
+  effects: only an effect may call it, and its writes go into the caller's buffer. It has no state
+  of its own. A `fn` stays read-only, so formulas may call any of them.
 - Which host functions a script may call depends on its kind, checked at compile time.
 - **Randomness** is for effects and on-demand formulas only: a roll in a reactive formula would
   change its value on every pass. Rolls draw from a seeded generator, so a fight replays.
@@ -451,6 +454,11 @@ pub fn arrived(place: Entity) -> bool {
 pub fn holds(item: ItemKey) -> bool {
     party_has_item(item)
 }
+
+/// Gives the player a quest's reward, by tier.
+pub action reward(tier: Tier) {
+    // ...
+}
 ```
 
 - **Stages are declared in order,** so `stage < Done` and ranges are the index comparisons
@@ -463,6 +471,8 @@ pub fn holds(item: ItemKey) -> bool {
   other scripts and dialogue call it. Underneath they are one kind of member: a name, optional
   parameters, and an effect that writes its owner's state by bare name. One keyword for both would
   take a misspelled hook for a new action that is never called.
+- **Only `stages` is the quest's own syntax** (D199). `derived`, `action` and `on` are members any
+  declaration with state could have, so a quest is close to an aspect with a `stages` block.
 - **What faery wrote by name and parameters is a call.** `{"pred": "hasItem", "params": {...}}` is
   `holds(...)`, checked as the module compiles. A rule for every quest, such as reading the party's
   packs rather than the player's, changes in one helper.

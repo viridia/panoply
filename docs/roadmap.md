@@ -893,11 +893,16 @@ are the Dialogue thread's.
   - Stages are private to the quest, which exports `derived` facts and `action`s (D198).
     `unstarted`, `active`, `completed` and `failed` are built in. A stage is tested against ranges
     in Rust's syntax, `stage in Accepted..=Investigating`.
-  - Actions and hooks are one kind of member underneath, which whichever of this and PAN104d lands
-    first builds.
-  - Not yet: roles (X123), map markers (PAN120r), subquests, restarting.
+  - `derived`, `action` and `on` are built as members of any declaration with state, not of quests
+    (D199), though only quests take the first two yet (X238). Actions and hooks are one kind of
+    member underneath, which whichever of this and PAN104d lands first builds. Settled in the chunk:
+    how much of an aspect's state and accessor code a quest shares.
+  - A module-level `pub action` is a function with effects, for helpers quests share, such as
+    `reward` ([saga.md](saga.md), Formulas and effects).
+  - Not yet: roles (X123), map markers (PAN120r), subquests, restarting, parameters (X239).
   - Proved by `cargo test`: a quest advances by a formula and by an action, its facts follow, it
-    runs each entry effect once, and completes.
+    runs each entry effect once, one of them calling an imported action, and completes; a formula
+    calling an action is a compile error.
 - **PAN120k Items in scripts.** `has_item`, a reactive host function, and host commands to give and
   take items, wrapping `add_items` and `remove_items`. `add_items` needs its definition resolved, so
   a gift of an item still loading waits for it. Proved by `cargo test`, each called from a dialogue

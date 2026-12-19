@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X239.**
+**Next: X240.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -949,3 +949,5 @@ dropped, not deferred. Numbers are never reused.
 - **X238** `action` and `derived` in aspects, as quests have them (D198):
   `action toggle { on = !on }` lets another script change a `ToggleSwitch` without writing its
   state. *Gate:* the first script that must change another scripted aspect's state.
+- **X239** Quests with parameters, one shape serving several, as "bring N pelts" would, much as a
+  `task` serves several goal trees. *Gate:* two quests that share a shape.

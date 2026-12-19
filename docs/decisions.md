@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D199.**
+**Next: D200.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1667,3 +1667,13 @@ never reused.
   Given up: `set_stage`, and a small quest's brevity, since it may export nearly a fact per stage.
   Reversing it means stages readable from outside, and the files that read them tied to their order.
   (PAN120b)
+- **D199** SAGA has syntax of its own for structure that must be read without running it, an
+  aspect's fields, a goal tree, a quest's stages, and general features for everything else:
+  `derived`, `action` and `on` belong to any declaration with state, not to quests. The editor, the
+  quest log and the translation extractor read such structure, and the compiler checks it, as an
+  unreachable stage. Built by general code, as a C# quest would build its stages, it is known only
+  by running that code, and its conditions are stored closures, which would need a garbage collector
+  ([saga.md](saga.md), Values). Syntax costs less: goals took about 1,100 lines and no change to the
+  VM. Given up: abstraction for free, since each construct needs its own, as goals needed `task`
+  (X239). *Revisit* when a fourth domain, such as abilities or statuses, wants syntax, against
+  D120's alternative of one general declaration checked by a host's schema. (PAN120b)
