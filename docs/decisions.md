@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D198.**
+**Next: D199.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1657,3 +1657,13 @@ never reused.
   play in place, their travel left to the engine. Given up: a clips file of its own, which would
   leave the `.blend` smaller but have an actor search several files. *Revisit* as
   `humanoid-armature.glb` nears D28's 10 MB; four clips added 0.15 MB. (PAN229)
+- **D198** A quest's stages are private to it. It exports facts, `derived` formulas over its stage,
+  and actions, which move it, and dialogue, exemplars and other quests use only those, through a
+  namespace with no import, as D117 has accessors: `quests.up_in_arms.can_report`,
+  `quests.up_in_arms.finish()` ([saga.md](saga.md), Sketch: a quest as a module). faery's dialogue
+  and precincts named stages, to read and to set, so reordering or splitting one meant finding every
+  range that spanned it; typed names would catch a renamed stage but not a range whose meaning had
+  changed. Quests load at startup, through an index, as their state applies before they are offered.
+  Given up: `set_stage`, and a small quest's brevity, since it may export nearly a fact per stage.
+  Reversing it means stages readable from outside, and the files that read them tied to their order.
+  (PAN120b)

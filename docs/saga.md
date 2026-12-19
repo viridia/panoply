@@ -381,8 +381,16 @@ state the stage index of [instances.md](instances.md) (Quest state), its roles t
 ```rust
 import package::quests::common::{arrived, holds, reward};
 
+#[accessor(up_in_arms)]
 quest UpInArms {
     title: "Up in Arms",
+
+    derived seeking = stage in Accepted..=Investigating;
+    derived can_report = stage == Found;
+
+    action accept { stage = Accepted }
+    action report { stage = Reported }
+    action finish { stage = Done }
 
     setting armory = fixture("heron-creek-armory");
     setting keep = fixture("armory-keep");
@@ -422,10 +430,10 @@ quest UpInArms {
         #[complete]
         Done {
             hint: "You discovered evidence of a conspiracy by members of the Crimson Watch.",
-            enter: {
+            on enter {
                 take(player(), orders);
                 reward(Tier::Starter);
-            },
+            }
         }
     }
 }
@@ -445,9 +453,16 @@ pub fn holds(item: ItemKey) -> bool {
 }
 ```
 
-- **Stages are declared in order,** so `stage < Done` and spans such as `Accepted..Found` are the
-  index comparisons [instances.md](instances.md) settles. Each `next` is a reactive formula, a cell
-  only while its stage is current. `enter` is an effect, run once as its stage is reached.
+- **Stages are declared in order,** so `stage < Done` and ranges are the index comparisons
+  [instances.md](instances.md) settles. Ranges are Rust's: `Accepted..Found` leaves out `Found`,
+  `Accepted..=Found` includes it, and `..Found` includes unstarted. faery's named ranges included
+  their end. Each `next` is a reactive formula, a cell only while its stage is current. `on enter`
+  is a hook, run once as its stage is reached.
+- **`on` is what the engine tells a script; `action` is what others may ask of it.** A hook's name
+  comes from the host's table, and the engine runs it (PAN104d); an action's is the author's, and
+  other scripts and dialogue call it. Underneath they are one kind of member: a name, optional
+  parameters, and an effect that writes its owner's state by bare name. One keyword for both would
+  take a misspelled hook for a new action that is never called.
 - **What faery wrote by name and parameters is a call.** `{"pred": "hasItem", "params": {...}}` is
   `holds(...)`, checked as the module compiles. A rule for every quest, such as reading the party's
   packs rather than the player's, changes in one helper.
@@ -458,12 +473,12 @@ pub fn holds(item: ItemKey) -> bool {
   which the editor's index of what quests name reads without compiling formulas. Moving the armory
   moves the marker, where faery wrote coordinates. A marker shown while its precinct is not loaded
   needs the fixture's position, which the label index would have to carry.
-- **The dialogue names the quest's stages, typed.** faery's `"gostage": "end"` and
-  `"ifstage": [["start", "investigate"]]` are strings resolved at runtime. A dialogue option that
-  imports the quest writes `UpInArms.stage in Accepted..Investigating` and
-  `set_stage(UpInArms, Done)`, a host command, since an effect writes only its own aspect's state
-  bare; a misspelt stage is a compile error. It needs formulas in dialogue assets to import, which
-  they cannot yet (X139), or dialogue written as text too ([dialogue.md](dialogue.md)).
+- **The world reads facts and runs actions, never stages** (D198). Where faery's dialogue had
+  `"ifstage": [["start", "investigate"]]` and `"gostage": "end"`, strings resolved at runtime, an
+  option has `when: quests.up_in_arms.seeking` and `effect: quests.up_in_arms.finish()`, with no
+  import, a misspelt name a compile error. A `derived` is any reactive formula over the stage and
+  global state. `unstarted`, `active`, `completed` and `failed` come with every quest; `Accepted..`
+  is rarely what is meant, since it holds after the quest ends.
 - **A static declaration can be checked.** faery's `confront` stage is unreachable, since no stage
   or line leads to it, and its `next` repeats `investigate`'s; a compiler warns of both. The quest
   log and the editor read stages, hints and markers without running anything.

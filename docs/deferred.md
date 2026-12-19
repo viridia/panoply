@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X238.**
+**Next: X239.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -392,12 +392,13 @@ dropped, not deferred. Numbers are never reused.
   binding for each thing, by key, which the thing takes as it spawns ([instances.md](instances.md),
   Instances take their bindings from quests): a quest stays in one place, and two mods can each give
   one character lines or a quest, both surviving, which D86 gave up, but inspecting a thing does not
-  show what quests do to it. Exported, the quest's `derived` booleans are D122's signals
-  (`#[signal]`, `sergeant_present`), and each thing binds to one, picked rather than typed: the
-  quest's stages stay private to it, the world reads a few named facts with the machinery mechanisms
-  use, and the reverse index shows what binds to each, so inspecting a thing shows what quests do to
-  it. A binding's source is then an instance or a global, a quest or later the game clock. With
-  keys, no way needs global actors or names a precinct. Or split by kind
+  show what quests do to it. Exported, the facts a quest offers (D198) are D122's signals too, and
+  each thing binds to one, picked rather than typed: the world reads them with the machinery
+  mechanisms use, and the reverse index shows what binds to each, so inspecting a thing shows what
+  quests do to it. A binding's source is then an instance or a global, a quest or later the game
+  clock. With keys, no way needs global actors or names a precinct. Settled for lines: they are
+  written in dialogue files, never in SAGA, which would repeat that format's syntax, and condition
+  themselves on the quest's facts; what attaches their set to the actor is open. Or split by kind
   ([Exemplars.md](Exemplars.md), Quest-side composition, Worked example: three quests, Leaning).
   Settled by reading one quest written each of the three ways, as example code side by side. *Gate:*
   the first quest that gives an actor goals or lines, or changes scenery: PAN120l, for the lines "A
@@ -945,3 +946,6 @@ dropped, not deferred. Numbers are never reused.
   and feathers' unfocused one is transparent
   ([bevy#27086](https://github.com/bevyengine/bevy/issues/27086)). Panoply keeps no workaround.
   *Gate:* a Bevy bump that includes the fix; then select in an inherited field.
+- **X238** `action` and `derived` in aspects, as quests have them (D198):
+  `action toggle { on = !on }` lets another script change a `ToggleSwitch` without writing its
+  state. *Gate:* the first script that must change another scripted aspect's state.

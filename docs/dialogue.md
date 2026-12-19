@@ -72,7 +72,7 @@ player's gender, with the lunch quest's greeting before it:
 ## @intro
 
 ```
-when: FreeLunch.stage == Accepted
+when: quests.free_lunch.seeking
 next: lunch
 ```
 
@@ -434,9 +434,6 @@ Ruled out (D148):
   entry with a suffixed key, but Poedit and Weblate edit only the entries a catalog already holds.
   Either the translator adds such entries in a text editor, or the extractor writes a suffixed
   entry, empty, for keys a language lists as needing one.
-- **Imports.** Typed stages (`UpInArms.stage in Accepted..Investigating`) need the set to import its
-  quest's module (saga.md, Sketch: a quest as a module; X139). An `imports` list in YAML frontmatter
-  is the likely form.
 - **Order across sets.** faery's `order` sorted options merged from several sets. Within one file,
   the order written serves. Whether merged sets need `order` waits on a second set's options landing
   in the same state.

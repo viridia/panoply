@@ -885,24 +885,28 @@ are the Dialogue thread's.
 
 - **PAN120b Quest language.** A quest as a SAGA module, after [saga.md](saga.md)'s sketch: the
   `quest` declaration, its title, an optional description and its stages, each with an optional
-  hint, the effect run on entering it, and the stages it leads to, each with its condition; final
-  stages marked as completing or failing. A stage with no hint shows the quest's description, and
-  having neither is an error. Its state is its stage's index ([instances.md](instances.md), Quest
-  state).
+  hint, an `on enter` hook, and the stages it leads to, each with its condition; final stages marked
+  as completing or failing. A stage with no hint shows the quest's description, and having neither
+  is an error. Its state is its stage's index ([instances.md](instances.md), Quest state).
   - A condition is any reactive formula, so an item held, a place reached or an enemy dead needs a
-    host function, never a kind of transition. `set_stage`, a host command, moves a quest from any
-    effect, a conversation's or a note's `read`.
+    host function, never a kind of transition.
+  - Stages are private to the quest, which exports `derived` facts and `action`s (D198).
+    `unstarted`, `active`, `completed` and `failed` are built in. A stage is tested against ranges
+    in Rust's syntax, `stage in Accepted..=Investigating`.
+  - Actions and hooks are one kind of member underneath, which whichever of this and PAN104d lands
+    first builds.
   - Not yet: roles (X123), map markers (PAN120r), subquests, restarting.
-  - Proved by `cargo test`: a quest advances by a formula and by `set_stage`, runs each entry effect
-    once, and completes.
+  - Proved by `cargo test`: a quest advances by a formula and by an action, its facts follow, it
+    runs each entry effect once, and completes.
 - **PAN120k Items in scripts.** `has_item`, a reactive host function, and host commands to give and
   take items, wrapping `add_items` and `remove_items`. `add_items` needs its definition resolved, so
   a gift of an item still loading waits for it. Proved by `cargo test`, each called from a dialogue
   option.
-- **PAN120l Quests in dialogue.** *Needs:* PAN120b. A dialogue set reads and sets a quest's stage
-  (`when: FreeLunch.stage == Accepted`, `effect: set_stage(FreeLunch, Accepted)`), a misspelt stage
-  an error as the set loads. Settled in the chunk: how a set names a quest, by import or as a
-  global, and X123, how a quest's lines reach their actor: from the quest, as a role, or by the
+- **PAN120l Quests in dialogue.** *Needs:* PAN120b. A dialogue set reads a quest's facts and runs
+  its actions through the `quests` namespace (D198): `when: quests.free_lunch.active`,
+  `effect: quests.free_lunch.accept()`, a misspelt name an error as the set loads. An index lists
+  the quests, which load before the formulas naming them compile. Settled in the chunk: X123's
+  question of what attaches a quest's dialogue set to its actor: the quest, as a role, or the
   actor's own `Dialogues`, which then gains `inherit` and the walk up the exemplar chain
   ([Exemplars.md](Exemplars.md), Dialogue and remarks). Proved by `cargo test`.
 - **PAN120m A Free Lunch.** *Needs:* PAN120k, PAN120l. The quest itself, converted from faery's
