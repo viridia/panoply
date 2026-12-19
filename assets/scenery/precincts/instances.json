@@ -26,6 +26,7 @@
   ["565c755c-8217-49cd-ada7-6a28f3dff510","tambry.adokka.bed.4","holm-overland",[10,16],"scenery"],
   ["59b5eb49-b17c-468f-bd41-355323e60799","tambry.philo.chair","holm-overland",[10,16],"scenery"],
   ["655a80b7-1a92-4fcf-b98c-baef806a4059","ryba.sigrid","holm-overland",[10,16],"actor"],
+  ["67b3ef26-554c-4a12-929f-8aea499c779f","lab.pose.tumbler","playground",[0,3],"actor"],
   ["6f9bfaba-f090-402d-b617-884d55cdacfd","alcaldesa","holm-overland",[10,16],"actor"],
   ["74d25442-b510-41d8-bc73-38259b5dac8c","playground.mine.1","playground",[1,2],"scenery"],
   ["7b5cda5a-d1f8-4e84-bb4a-36889cb15d94","lab.fixture.worktable","playground",[0,3],"scenery"],
@@ -39,6 +40,7 @@
   ["86f61b33-389a-401f-9a93-deab266cf9fb","ivy","holm-overland",[10,16],"actor"],
   ["8b565111-93ef-472e-8b74-fcc31e96ad57","lab.fixture.anvil","playground",[0,3],"scenery"],
   ["8b7a3492-3154-4b27-ac56-edce260222ea","tambry.inn.worktable.0","holm-overland",[10,16],"scenery"],
+  ["8c276ddc-7828-410e-9310-2c81c980caf3","lab.pose.counter","playground",[0,3],"scenery"],
   ["8c81d09d-bb66-413c-8dcc-0cae395bdcdf","tambry.philo.sweep","holm-overland",[10,16],"scenery"],
   ["8e1aafad-4a66-4348-b9fd-d5905b9ebfa2","tambry.ivy.counter","holm-overland",[10,16],"scenery"],
   ["96691094-02be-40ba-9b1c-2a3b49619c3e","tambry.inn.bench.4","holm-overland",[10,16],"scenery"],
@@ -80,5 +82,6 @@
   ["f2400a99-da67-423b-920e-65e8ca657ba9","philo.aynesworth","holm-overland",[10,16],"actor"],
   ["f55d4887-1205-4980-8069-43f36b37cbdf","tambry.inn.bench.5","holm-overland",[10,16],"scenery"],
   ["f5e1249c-03cf-4876-8217-998e01c9ad44","tambry.inn.worktable.1","holm-overland",[10,16],"scenery"],
+  ["faa37eae-879a-49e1-b7a7-e04db31d63ba","lab.pose.leaner","playground",[0,3],"actor"],
   ["ff2b38ee-3b80-40af-8462-e1cb292d8471","tambry.alc.couch","holm-overland",[10,16],"scenery"]
 ]

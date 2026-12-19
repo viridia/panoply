@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN229.**
+**Next: PAN231.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -731,22 +731,25 @@ D111.
   so the poses themselves are wrong. A Blender Python script rolls the bone back about its own axis
   on every key, by an angle judged in catwalk, and counter-rotates `forearm.R`'s keys so the forearm
   and hand stay where they are. A clip audit in `scripts/`, as `outlines.py`, lists clips whose
-  bones' roll strays far from their mirror or from `Stand`. The broken female clips are I6. A trial
-  for PAN186: retarget one CC0 combat clip onto `HumanoidArmature` and play it beside the hand-keyed
-  ones, to measure the cost per clip and whether the styles mix.
-- **PAN186 Quaternius clips.** *Needs:* PAN24. Clips from Quaternius's CC0 sets, so the author's
-  animation time stops limiting combat moves and poses. First its licence's current terms, then a
-  list, chosen with the author, of the clips worth taking against [combat.md](combat.md)'s moves and
-  the goals' poses, likely many; then each retargeted onto the humanoid skeleton (D28) at the cost
-  PAN24's trial measured, and checked in style against the hand-keyed clips. Layering in the
-  animation graph (D44, R39) cuts how many are needed. Mixamo stays out: its files may not be
-  redistributed, which a public repo or extractable assets may break. Then two trials on other rigs,
-  for the basic clips PAN161 finds missing (fighting, not walks and runs): PAN24's clip on a dabori,
-  whose short legs and long arms the retarget's limb scaling should absorb; and a `Lunge` on a
-  reshari, its upper body retargeted and its digitigrade legs kept in their own `CombatStance`,
-  taking only the hips' shift and the feet's placement from the clip. Each needs a bone map for
-  `retarget_smpl.py`, which knows only SMPL's bones and the humanoid's. Deaths and sleep on the
-  reshari stay hand-keyed.
+  bones' roll strays far from their mirror or from `Stand`. The broken female clips are I6. A
+  Quaternius punch (PAN186) may replace `Punch` instead.
+- **PAN230 Dabori clips.** `LeanRail` and `Knockdown` retargeted onto `dabori.blend`'s rig, toward
+  the basic clips PAN161 finds missing. The rig has the humanoid's body plan, with short legs, wide
+  shoulders and long arms, which the retarget's limb scaling should absorb, but names its limb bones
+  its own way and has three fingers and a thumb, and IK on the legs alone. So
+  `retarget_quaternius.py` takes a bone map per species, and poses arms without IK directly. Whether
+  a lean's forearms still meet is the test. Proved on a dabori in the lab's pose stage.
+- **PAN186 Quaternius clips.** More clips from Quaternius's CC0 packs (D197), as the author picks
+  them in the packs' viewer, against [combat.md](combat.md)'s moves and the goals' poses, or with a
+  skill built around a clip: sword and bow attacks, blocks, unarmed strikes, hits by body part,
+  talking and leaning poses, farm work. Each is a line of `retarget_quaternius.py`, checked in style
+  against the hand-keyed clips, and committed in batches, since each commit stores the `.blend`
+  again. Layering in the animation graph (D44, R39) cuts how many are needed. The packs name nothing
+  for a dagger or a staff, nor a sweep, a trip, a throw, a hook or a shove. Then a trial on a
+  reshari, a `Lunge`: its upper body retargeted and its digitigrade legs kept in their own
+  `CombatStance`, taking only the hips' shift and the feet's placement from the clip. Deaths and
+  sleep on the reshari stay hand-keyed. The kreekin, insects that fight with teeth and claws, need
+  only a jump, taking damage and falling down; they have `TakeDamage` and `Dying`.
 - **PAN46 Blender procedures.** In the same Blender session as PAN24, so that new clips and
   characters are looked up rather than relearned. A section in `artwork/characters/Blender.md`, for
   Blender 5.2, click by click with the traps at their steps: a new character on the shared armature
@@ -997,7 +1000,12 @@ arena's plan is `plans/combat.py`, made by PAN111b.
 - **PAN187 Taking damage.** *Needs:* PAN111b. R33's take damage: a one-shot clip on each hit that
   lands, and taking damage re-evaluating goals (R37), so a struck henchman reacts. Dying and dead
   came with health (PAN111a). Played from an event the damage fires once applied, which threat also
-  listens for (X149). Proved in `plans/combat.py`: a struck henchman plays the clip.
+  listens for (X149). No actor should react the same way to every hit, from few clips. The leaning:
+  a small pool per species, chosen by the side the blow came from and never the same twice running,
+  and over it a procedural flinch, the torso turned away from the blow by its weight, which repeats
+  nothing and needs no clip. The humanoid's pool is `TakeDamage` and the packs' `Hit_*` clips
+  (PAN186); `Knockdown` and the `LiftAir` clips are kept for special actions. Proved in
+  `plans/combat.py`: a henchman struck twice plays two different clips.
 - **PAN111d Wind-ups.** *Needs:* PAN111b. An enemy banking for a heavy blow shows it by posture and
   outline ([combat.md](combat.md), Signals), and guard or step answers it: basic combat's first
   decision, to strike now or deal with the threat. Proved by a wind-up, guarded.

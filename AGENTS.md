@@ -50,6 +50,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 - `blend_cleanup.py`: repairs what the inventory reports; a dry run unless `--apply`, which saves
   `.blend` files, so it has no allow rule.
 - `glb_compare.py`: what a re-export changed, clip by clip and pose by pose, against git `HEAD`.
+- `retarget_quaternius.py`: puts a clip from `artwork/quaternius/` on the humanoid (D197), in a live
+  Blender session; its docstring has the calls.
 - `local_sweep.py`: asks a local Ollama model the same questions about each of several files, one
   answer per file, citing lines, for bulk reading whose claims are then checked at the source.
 - The asset pipeline, `packages/build-assets/pipeline.ts`, reads `artwork/` and writes `assets/`:

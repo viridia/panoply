@@ -240,6 +240,12 @@ and everyone else (D151):
 - Someone just risen cannot be tripped again until they have acted, or the points from one trip
   would buy the next.
 - A trip winds up first, so it can be read, and slipped or stepped away from.
+- A fall needs room, or the body goes through a wall. The clips fall in place, reaching about 1 m
+  behind and 0.8 m ahead of where the actor stands (`Knockdown`), and 1.3 m behind to rise
+  (`KipUp`); a slide is the engine's, and stops short of what is behind. An actor with too little
+  room is moved clear as it falls, and one with none staggers instead. `Knockdown` reads a little
+  fast, so it is played slower than authored, by a rate set in the game.
+- How someone rises can differ by who they are: a kip-up for the nimble, a slower rise for the rest.
 
 ## Lethality
 

@@ -243,6 +243,23 @@ def flat_distance(a, b):
     return math.hypot(a[0] - b[0], a[2] - b[2])
 
 
+def longest_wait(track):
+    """The furthest the leader went, in m, while the follower stood within 0.05 m of one spot, over
+    `track`, a list of (leader, follower) positions. Measured against the leader's way, not a clock,
+    a hitch in the game does not count as a stop, nor does one sample that catches a stop too short
+    to see."""
+    longest = 0.0
+    for i, (leader, stood) in enumerate(track):
+        went = 0.0
+        for now, follower in track[i + 1 :]:
+            if flat_distance(stood, follower) > 0.05:
+                break
+            went += flat_distance(leader, now)
+            leader = now
+        longest = max(longest, went)
+    return longest
+
+
 def angle_between(a, b):
     """The signed angle from `a` to `b`, in (-π, π], as `actor_control::angle_between`."""
     return (b - a + math.pi) % math.tau - math.pi
@@ -1802,7 +1819,7 @@ def check_lab_fixture(driver):
 def check_lab_arena(driver):
     """The goal lab's arena actor, its package `Approacher` in `behaviors/playground.saga`: in play
     it comes up to the player, and as the player trots off round a pillar follows on one route after
-    another, never stopping between them (`Approach`). Once the player stops, it stands in range,
+    another, never standing half a second between them (`Approach`). Once the player stops, it stands in range,
     facing them, and once the player has gone, goes home. When it routes again, its pace, and what
     fails it are checked by `cargo test`. Checked by eye in `lab_arena.png`: the actor standing by
     the player, facing them, beyond the pillars from the waymark."""
@@ -1837,24 +1854,32 @@ def check_lab_arena(driver):
     driver.wait(with_player, "the arena actor to come up to the player", {"seconds": 10})
 
     goals = []
-    speeds = []
+    track = []
+    stood = component(driver, LAB_ARENA_ACTOR, MOTION)["position"]
 
     def followed():
         route = component(driver, LAB_ARENA_ACTOR, ROUTE_TO)
         if route is not None and route["goal"] not in goals:
             goals.append(route["goal"])
-        speed = component(driver, LAB_ARENA_ACTOR, INTENT)["speed"]
+        at = component(driver, LAB_ARENA_ACTOR, MOTION)["position"]
+        player = driver.get("Actor", MOTION)["position"]
         walking = component(driver, "Actor", TRAVEL) is not None
         # From when it sets off until the player stops.
-        if walking and (speeds or speed > 0):
-            speeds.append(speed)
+        if walking and (track or flat_distance(at, stood) > 0.05):
+            track.append((player, at))
         return not walking, lambda: f"routes to {goals}"
 
     driver.set("Actor", TRAVEL, {"waypoints": LAB_ARENA_WALK, "speed": TROT})
     driver.wait(followed, "the player to go round the pillar", {"seconds": 20})
-    print(f"the arena actor took {len(goals)} routes, {len(speeds)} samples")
+    waited = longest_wait(track)
+    print(
+        f"the arena actor took {len(goals)} routes, {len(track)} samples; the player went at most "
+        f"{waited:.2f} m while it stood"
+    )
     assert len(goals) >= 3, f"the arena actor took only {len(goals)} routes: {goals}"
-    assert min(speeds) > 0, f"the arena actor stopped on the way: speeds {speeds}"
+    assert len(track) >= 20, f"only {len(track)} samples of the arena actor on its way"
+    # Half a second at the player's trot.
+    assert waited < TROT / 2, f"the arena actor stood while the player went {waited:.2f} m"
     driver.wait(with_player, "the arena actor to catch up with the player", {"seconds": 10})
     driver.screenshot("lab_arena")
 

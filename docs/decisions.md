@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D197.**
+**Next: D198.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1649,3 +1649,11 @@ never reused.
   remembered by the intro's key, which costs an `id:` per intro, and which no other line could read.
   A bare `once` on an option stays: chosen options' keys are kept anyway, to dim them. Reversing it
   means `once` and `id:` on intros again. (PAN120j)
+- **D197** Outside clips come from Quaternius's two Universal Animation Library packs, CC0, so they
+  may sit in a public repo, where Mixamo's may not be redistributed. The packs are kept whole in
+  `artwork/quaternius/`, outside the folders the pipeline reads, so a retarget can be repeated. A
+  chosen clip is retargeted into `humanoid-armature.blend` as an action and track like the
+  hand-keyed ones, under a name in their style, its source in the action's `source` property. Clips
+  play in place, their travel left to the engine. Given up: a clips file of its own, which would
+  leave the `.blend` smaller but have an actor search several files. *Revisit* as
+  `humanoid-armature.glb` nears D28's 10 MB; four clips added 0.15 MB. (PAN229)

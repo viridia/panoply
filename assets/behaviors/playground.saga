@@ -107,6 +107,30 @@ aspect ShortReach for Actor {
     }
 }
 
+// The goal lab's leaner, `lab.pose.leaner`: stands at the `use` mark of `lab.pose.counter` and leans
+// on it.
+aspect Leaner for Actor {
+    goals {
+        Sequence { looping: true } [
+            Travel { to: Mark("lab.pose.counter", "use") },
+            LookAt { target: Mark("lab.pose.counter", "work") },
+            Pose { clip: "LeanRail", hold: 30 },
+        ],
+    }
+}
+
+// The goal lab's tumbler, `lab.pose.tumbler`: dances, is knocked down, and kips up again.
+aspect Tumbler for Actor {
+    goals {
+        Sequence { looping: true } [
+            Pose { clip: "Dance2", hold: 4 },
+            Pose { clip: "Knockdown" },
+            Pose { clip: "KipUp" },
+            Wait { delay: 1 },
+        ],
+    }
+}
+
 // The goal lab's arena actor, `lab.arena.actor`: comes up to whoever is within 12 m, round the
 // pillars, and stays with them, facing them, until they are 14 m off; then goes home.
 aspect Approacher for Actor {
