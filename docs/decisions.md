@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D200.**
+**Next: D201.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1677,3 +1677,12 @@ never reused.
   VM. Given up: abstraction for free, since each construct needs its own, as goals needed `task`
   (X239). *Revisit* when a fourth domain, such as abilities or statuses, wants syntax, against
   D120's alternative of one general declaration checked by a host's schema. (PAN120b)
+- **D200** Combat has one clock, in whole beats, moved only by the hero's actions and walking, and
+  an enemy counts a move's beats before it lands ([combat.md](combat.md), Tempo). faery's design
+  differed twice. Its clocks were fractional, an action costing its duration in seconds: finer to
+  tune, but no player counts to 2.35, and whole beats bring blows together, so that one guard can
+  meet several. And its actors acted first, then idled until the global clock caught up with their
+  own, which spends the wait as recovery, where here it is a warning that can be answered. Walking
+  is charged as faery's was, by the time it takes. Given up: speeds a little faster or slower, for
+  gear, stats or creatures. Reversing it means new numbers for every action, and a wind-up shown
+  some other way than by counting. (PAN111b)

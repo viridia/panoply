@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X240.**
+**Next: X241.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -951,3 +951,9 @@ dropped, not deferred. Numbers are never reused.
   state. *Gate:* the first script that must change another scripted aspect's state.
 - **X239** Quests with parameters, one shape serving several, as "bring N pelts" would, much as a
   `task` serves several goal trees. *Gate:* two quests that share a shape.
+- **X240** Remarks in a fight: a line from a foe or a follower about what has just happened in it (a
+  heavy blow stepped, a second riposte running, the hero still up at little health), where
+  [dialogue.md](dialogue.md)'s exchanges never run in combat. Each is said once, at surprises, first
+  times and turning points, and floats over the fight without waiting for a click. When the hero
+  tries again after a defeat, the foe remarks on that rather than repeating himself. A line may also
+  warn of a blow, beside another signal and never as the only one. *Gate:* the first named opponent.

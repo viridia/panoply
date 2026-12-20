@@ -19,31 +19,9 @@ the action from a fixed distance as Ultima's did.
   posture, circle, taunt, pick up weapons or reposition: busy, but not attacking. When an engaged
   enemy falls, the next steps in. The screen shows a crowd fight; the player thinks about a small
   exchange.
-- **Tempo.** Enemies act only as fast as the player does: each player action yields action points,
-  which the enemies spend. Every action then has two prices, what it does and the points it hands
-  over, so a heavy blow is stronger and also gives the enemies more to spend, and a weak action that
-  hands over almost nothing can be the right one. Precedents: Superhot, where time moves only when
-  the player does; roguelike energy systems (Angband, DCSS); Slay the Spire's intents. Skills that
-  work on the points:
-  - rate: a stance that hands over fewer points per action, at a cost in damage or reach;
-  - direction: a taunt that gives the points to one enemy, choosing who in the circle acts;
-  - denial: a stun or interrupt that destroys an enemy's banked points;
-  - banking: an enemy saving points for a big action, which is what a support role's telegraphed
-    beat is; the player drains it, dodges it or races it;
-  - conversion: points an enemy spends on a hit feed the hero's Resolve, putting the comeback on the
-    same economy.
-
-  Open:
-  - whether the enemies share one pool, acting as a group whose spenders the circle chooses, or each
-    has its own, which makes taunts and redirection matter more;
-  - a floor on every action's points, or a cooldown on the cheap ones, since an action that hands
-    over none is free turns without end;
-  - nothing of the player's recovers over real time, since waiting is safe and would refill it:
-    recovery follows actions, or the enemies' points;
-  - whether followers' actions hand over points, and to whom;
-  - how the points show: a bar over each enemy reads plainly but breaks the cinematic look; posture,
-    the wind-up that is the bank, fits "impact effects are information" but is harder to read in a
-    crowd.
+- **Tempo.** Enemies act only as fast as the player does (Tempo, below). Precedents: Superhot, where
+  time moves only when the player does; roguelike energy systems (Angband, DCSS); Slay the Spire's
+  intents.
 - **Support roles.** Henchmen who are not engaged act on the fight instead of on the hero:
   - grappler: holds the hero so an engaged enemy hits freely; breaking free is a choice;
   - weapon passer: feeds weapons or items to the attackers, and the throw can be intercepted;
@@ -75,6 +53,53 @@ the action from a fixed distance as Ultima's did.
 - **Impact effects are information.** Hit-stop, speed ramping, loud foley and repeated angles signal
   a critical, a broken guard or a stagger.
 
+## Tempo
+
+A fight has one clock, which counts whole beats, and only the hero moves it (D200).
+
+- **An action has a price in beats**, at least one, so that no turn is free, beside what it does. A
+  heavy blow hits harder and gives the enemies longer; a weak, quick one can be the right one.
+- **An enemy pays before he acts.** He commits to a move, counts beats toward its price, strikes
+  when the count is full, and commits again. The count is his wind-up: the player answers it, sets
+  it back or races it. Each enemy has a count of his own.
+- **Walking costs the time it takes.** A beat has a length in seconds, and each beat's worth of
+  walking is counted as it is walked; what is left over carries to the next walk, so short steps are
+  not free.
+- **Nothing of the hero's recovers in real time,** since waiting is safe. Recovery follows beats.
+- **Followers count beats as enemies do,** and their actions hand over none.
+- **Skills work on the clock in whole beats,** given or taken once: a blow set back to its start, a
+  foe kept from counting, an action that costs one less. Nothing is a tenth faster.
+- **The player must be able to count.** Guard and Step ask whether a blow lands on this beat or the
+  next. In the prototype, an outline that brightened as the blow neared lost the author fights that
+  a notch for each beat won back. A change of color, brightness or pose says that a blow is coming,
+  not when.
+
+Open: whether Step moves the hero, and how an enemy closes again; what an enemy does with his beats
+while the hero is out of his reach.
+
+### What the prototype found
+
+A web page, `../combat_prototype` beside this repo, plays these rules with no map, against bots that
+play hundreds of fights. Its numbers are starting points.
+
+- **Step answers a heavy blow, Guard a light one or several.** Step is needed whatever the weapon:
+  with only a cut and a guard, the searching bot won 2 of 100 fights with a brute and a henchman,
+  and with a cut and a step, 83.
+- **Guard holds until a blow lands,** then stops every blow of that beat, at 60%. It spares the
+  player timing and clicks and does not overpower: doing nothing but guarding and riposting wins
+  duels and little else. At 80% it begins to.
+- **A riposte keeps the guard up,** at the same 60%. Undefended, it was rarely worth using with a
+  second foe near.
+- **A heavy blow is the easier to answer,** being slow. A disarm that takes it away and leaves the
+  quick ones makes a foe more dangerous; it should weaken every blow.
+- **One foe fewer is worth far more than its share.** The bot kept 92% of its health against one
+  henchman and about 40% against two, so a follower who holds a foe for the whole fight would decide
+  it.
+- **A fight is hardest at its start,** and fades as foes fall, unless something answers their
+  falling.
+- **A mix of foes is the better puzzle:** which to kill first is the ratio of the damage a foe deals
+  to the time it takes to kill, and damage spread evenly is worst.
+
 ## The action bar
 
 At most ten slots, on the keys 1 to 0, in four groups (D194):
@@ -89,6 +114,10 @@ At most ten slots, on the keys 1 to 0, in four groups (D194):
 - **Fate**, one, the hourglass. For now it spends tempo for a new hand, a stand-in for something
   stranger and rarer, once play shows what the bar can bear.
 
+Open: Step takes a slot, the same with every weapon, and has none above, where all three basic slots
+are the weapon's. One answer gives the weapon two, its attack and one special, its defense becoming
+a prepared skill.
+
 - **Slots light up in place.** An opportunity action keeps its slot and hotkey, lit while its
   trigger holds or for a window of beats after it, and dims where it sits; a slot can show that its
   trigger is near. A talent's higher tiers widen its trigger or lengthen its window.
@@ -97,8 +126,8 @@ At most ten slots, on the keys 1 to 0, in four groups (D194):
   from the cards whose triggers hold, by chance when more do than there are slots; the second makes
   fortune the fight's situation as much as luck. Open.
 - **Nothing out of turn.** A reaction is a window after an event (a riposte), a window during an
-  enemy's wind-up (an interrupt, spending the action before the bank fills), or automatic, a
-  modifier with no button and no slot.
+  enemy's wind-up (an interrupt, taking the action before his count fills), or automatic, a modifier
+  with no button and no slot.
 - **Option escalation** unlocks the groups in stages: the basic group first, then prepared slots,
   then the fortune hand once the pool can fill it. Past ten slots, complexity grows through wider
   triggers, enemies with more kinds of telegraph, and stances, each a bar of its own, unlocked late.
@@ -134,11 +163,11 @@ one in combat (Talk's `when`, `in_combat()`), and one takes the bar's place.
 
 ## Basic skills
 
-The basic group comes from the weapon in hand, or from bare hands: a regular attack, cheap, handing
-the enemies few points, and two specials. Between them the three meet two of a fight's three needs:
+The basic group comes from the weapon in hand, or from bare hands: a regular attack, priced at a
+beat, and two specials. Between them the three meet two of a fight's three needs:
 
-- **A hard hit.** It hands over many points, and winds up first, the enemies spending their points
-  before it lands, so it can be interrupted as theirs can.
+- **A hard hit.** It costs more beats, some of them before it lands, when the enemies may strike, so
+  it can be interrupted as theirs can.
 - **A crowd.** Every foe within reach at once, each hit for less than one alone. It is a hit, not an
   area state (Areas, below), which lasts.
 - **A defense**: how the weapon deals with a wind-up. Hitting back is the riposte's, an opportunity
@@ -170,7 +199,7 @@ defense still has one.
 | Cleave       | crowd    | Each foe in reach                                      |
 | Sweep        | crowd    | Each foe in reach                                      |
 | Parry        | defense  | Opens the riposte                                      |
-| Beat Aside   | defense  | The foe loses some points                              |
+| Beat Aside   | defense  | The foe loses some beats                               |
 | Bind         | defense  | Catches the blade on the dagger's guard                |
 | Hook         | defense  | Drags the weapon down, leaving the foe open            |
 | Brace        | defense  | Takes the blow, reduced                                |
@@ -181,7 +210,7 @@ defense still has one.
 - **A pair shares its skills.** The second of each pair differs in its numbers: a shortsword has
   less reach, a cutlass less reach and more damage.
 - **The axe and the sabre** both meet crowds and lack a hard hit; their defenses part them. Hook
-  leaves the foe open, for a fighter who presses; Beat Aside takes his points, for one who sets the
+  leaves the foe open, for a fighter who presses; Beat Aside takes his beats, for one who sets the
   pace.
 - **The dagger** may not read at the camera's 20 m, as a rapier's thin blade did not, which is why
   there is none. If its motion does not carry it, Backstab's step behind the foe, it is a sidearm
@@ -236,9 +265,9 @@ Whoever is tripped is Sprawling, a status ([stats.md](stats.md), Statuses), the 
 and everyone else (D151):
 
 - It lasts until its bearer gets up, not for a time. The hero's bar goes dark but for Get Up, whose
-  tempo price hands the enemies points; an enemy spends its own points to rise.
-- Someone just risen cannot be tripped again until they have acted, or the points from one trip
-  would buy the next.
+  price is in beats; an enemy counts beats to rise.
+- Someone just risen cannot be tripped again until they have acted, or the beats from one trip would
+  buy the next.
 - A trip winds up first, so it can be read, and slipped or stepped away from.
 - A fall needs room, or the body goes through a wall. The clips fall in place, reaching about 1 m
   behind and 0.8 m ahead of where the actor stands (`Knockdown`), and 1.3 m behind to rise
@@ -282,13 +311,14 @@ A fight has a level, the same for both sides, which never changes while it lasts
 
 ## Signals
 
-What the player must read (an enemy's bank, who is in the circle, which opportunity actions are
+What the player must read (an enemy's count, who is in the circle, which opportunity actions are
 near) is carried by the presentation, never by numbers in the scene: particles, glows, emanations,
 outlines, sound, the camera and time. Anime and fighting games already use effects this way, for
 blows as for spells, so the vocabulary is one players know.
 
 - **A channel suits the fact's shape.** What builds up shows continuously: an aura thickening, dust
-  kicking up at an enemy's feet, a rising hum, as its bank grows. A threshold shows as an event: the
+  kicking up at an enemy's feet, a rising hum, as a heavy blow nears. It does not give the count,
+  which is told in steps the player can number (Tempo, above). A threshold shows as an event: the
   eye glint before a strike, a sound sting, a beat of hit-stop, at the moment a decision is due. A
   state shows steadily: rim light, outline weight or framing for the enemies in the circle, the
   others visible but quiet.
@@ -302,8 +332,8 @@ blows as for spells, so the vocabulary is one players know.
   strongest one. Only the engaged enemies and a telegraphing support role signal at all. A fact that
   can lose the fight shows on two channels, one of them sound, so a crowded screen cannot hide it.
 - **Exact on demand.** The scene stays cinematic; numbers are the action bar's, when the player
-  asks. Hovering an action flares the enemies' auras by the points it would hand them, previewing
-  its tempo price with no number in the world.
+  asks. Hovering an action marks the enemies who would strike during it, apart those whose blows it
+  would avoid.
 - **Health is the exception:** a bar of liquid over each of the wounded, with no number, bright at a
   blow and quiet at rest (D192). How badly someone is hurt is read too often, and too exactly, for a
   limp or a stagger to carry.

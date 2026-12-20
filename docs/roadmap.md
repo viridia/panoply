@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN231.**
+**Next: PAN232.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -681,6 +681,18 @@ D111.
   lens at a fixed distance: scaling by pixels per meter at the model's origin, which takes in the
   lens and the viewport, rather than by depth alone, would cover them too, and they could drop their
   own width; scaling by depth thins them, and their width is retuned once.
+- **PAN231 Highlight test.** An experiment: a colored highlight around an actor, outside its black
+  outline, for combat's signals ([combat.md](combat.md)); at most six actors have one at a time, and
+  nothing else does. A component on the actor, set from the entity inspector, gives each of its
+  outlined meshes a second, wider inverted hull, and removing it takes them away. The hull's vertex
+  shader pushes its depth back without moving it on screen, so that the body hides the color where a
+  limb crosses it, but not so far that the ground hides the color at the feet. Two looks, compared
+  in play: a solid band, then a glow, alpha-blended and fading as the normals turn edge-on. Color,
+  width, depth push and fade are tuned in the inspector. To check: split normals, which leave gaps
+  at this width, parts that overlap and blend twice, and the frame time on `Aerdra` with six actors
+  highlighted against none. If neither look will do, the next to try is a blurred mask of those
+  actors at reduced resolution, an even glow at the cost of extra passes. It ends with the look
+  chosen, for PAN111d to use, and recorded as a decision.
 - **PAN163a Portrait look.** Spans several sessions, each landing its values in its own commit and
   weighing each change against the choices already made. The author tunes `PortraitStyle` (lights,
   ambient, band, rim, hair shine, grading) in the inspector, on play's portraits and the Show
@@ -986,15 +998,28 @@ to judge the decisions; whether players accept enemies waiting as a convention d
 presentation, and is judged here only roughly. Each part ends with the author playing the arena. The
 arena's plan is `plans/combat.py`, made by PAN111b.
 
-- **PAN111b Tempo.** Each player action hands tempo points to the enemies, who act once they have
-  banked enough ([combat.md](combat.md), Tempo). The plain actions are attack, guard and step, on
-  the bar, each hovered previewing its tempo price ([combat.md](combat.md), Signals). Guard is the
-  first interceptor, so this part chooses X149's mechanism. combat.md's open questions on tempo are
-  settings in the arena's asset, decided by playing: one pool for the enemies or one each, a floor
-  on an action's price, what the hero recovers by, and whether followers hand over points. No turns
-  are taken while a screen is open (D156). An enemy that attacks the hero has threat, and its blow,
-  landing with no target, makes it the target (`PlayerTarget`, [portraits.md](portraits.md),
-  Targeting). Proved in `plans/combat.py`: two henchmen act only after the hero does.
+- **PAN111b Tempo.** The combat clock (D200; [combat.md](combat.md), Tempo), with two henchmen who
+  strike back and, for the hero, only the attack there is.
+  - The clock counts whole beats, and stands still until the hero acts or walks. Strike costs a
+    beat. Walking adds a beat for each beat's length walked, the remainder carried over.
+  - A henchman with the hero in reach commits to a move, drawn by weight from his exemplar's list
+    (its beats, its damage, its clip), counts beats, strikes when the count is full, and commits
+    again. He has two moves, one quick and one slow. Out of reach, he spends the beats closing.
+  - His count shows as a plain row of notches under his health bar, one for each beat of the move,
+    filling. It is to be counted, not to be pretty: PAN111d replaces it.
+  - Prices, damage, weights and the beat's length are in an asset that reloads, starting from the
+    prototype's numbers.
+  - No beats pass while a screen is open (D156). An enemy that attacks the hero has threat, and its
+    blow, landing with no target, makes it the target (`PlayerTarget`, [portraits.md](portraits.md),
+    Targeting).
+  - Proved in `plans/combat.py`: two henchmen stand still until the hero acts, and strike on the
+    beat their notches fill. The author judges the beat's length, and what walking costs.
+- **PAN111f Guard and step.** *Needs:* PAN111b. Basic combat's first decision, to strike now or deal
+  with the blow coming. Guard holds until a blow lands, and takes 60% off every blow of that beat;
+  Step costs two beats and avoids every blow of its first. Both are on the bar. Hovering an action
+  marks the henchmen who would strike during it ([combat.md](combat.md), Signals). Guard is the
+  first interceptor, so this part chooses X149's mechanism. It settles whether Step moves the hero,
+  and how a foe closes again. Proved in `plans/combat.py`: a blow guarded, and one stepped.
 - **PAN220 Tab targeting.** Tab targets the next living combatant in the player's realm within
   `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
   Shift-Tab goes counterclockwise. Proved in `plans/actors.py`, with a second combatant placed
@@ -1012,9 +1037,13 @@ arena's plan is `plans/combat.py`, made by PAN111b.
   nothing and needs no clip. The humanoid's pool is `TakeDamage` and the packs' `Hit_*` clips
   (PAN186); `Knockdown` and the `LiftAir` clips are kept for special actions. Proved in
   `plans/combat.py`: a henchman struck twice plays two different clips.
-- **PAN111d Wind-ups.** *Needs:* PAN111b. An enemy banking for a heavy blow shows it by posture and
-  outline ([combat.md](combat.md), Signals), and guard or step answers it: basic combat's first
-  decision, to strike now or deal with the threat. Proved by a wind-up, guarded.
+- **PAN111d Wind-ups.** *Needs:* PAN111f, PAN231. The look of a wind-up, in place of PAN111b's
+  notches: posture, the highlight PAN231 chose, outside the black outline, and a sound, a heavy blow
+  told from a light one ([combat.md](combat.md), Signals). The count becomes small glowing orbs in
+  an arc above the health bar, which the author is drawing, shown over an unhurt enemy too, who has
+  no bar (D192). No ring on the ground under an enemy, where targeting rings stack. No signal may
+  rest on telling small colored marks apart. Proved by the author, who wins as often as with the
+  notches.
 - **PAN168 Combat simulator.** *Needs:* PAN111d. Combat resolved headless, without presentation, an
   encounter run thousands of times by two bots, one greedy and one searching a few beats ahead,
   reporting win rates and how often each action is chosen and used ([combat.md](combat.md), The
@@ -1086,8 +1115,8 @@ gave it.
   attacking with an adjacent prop ([combat.md](combat.md), Props).
 - **PAN170f Wounds after combat.** *Needs:* PAN170a. A status that outlasts the fight: a blow
   dismissed now lands as an injury once combat ends, needing rest or a healer.
-- **PAN170g Rate.** *Needs:* PAN170a. An actor's own rate of earning and spending tempo, slowed or
-  hastened.
+- **PAN170g Beats given and taken.** *Needs:* PAN170a. An actor slowed or hastened by whole beats: a
+  wind-up lengthened, an action that costs one less (D200 rules out a steady rate).
 - **PAN170h Copied techniques.** *Needs:* PAN170a. A technique seen used becomes one the copier can
   use, for the rest of the fight.
 

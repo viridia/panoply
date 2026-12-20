@@ -15,20 +15,20 @@ This is a brainstorm, to be winnowed by the idea and by what it costs to build.
 
 ## Combat
 
-"Basic" needs only PAN111's attacks, guard, step and points. "Status" means the first statuses
+"Basic" needs only PAN111's attacks, guard, step and beats. "Status" means the first statuses
 ([stats.md](stats.md), Statuses).
 
 | Skill             | Effect                                                        | Needs               |
 | ----------------- | ------------------------------------------------------------- | ------------------- |
 | **The soldier**   |                                                               |                     |
-| Pommel Strike     | Little damage; knocks out some of the foe's banked points     | basic               |
+| Pommel Strike     | Little damage; the foe starts his wind-up over                | basic               |
 | Fighting Retreat  | Step back and fend in one action                              | basic               |
 | Half-Sword        | Grip the blade: less reach, ignores armor                     | armor               |
 | Shoulder Charge   | Close the distance and push the foe back                      | displacement        |
 | Back to Back      | Beside an ally, neither can be struck from behind             | facing, followers   |
 | **The brawler**   |                                                               |                     |
 | Kick              | Little damage; drives the foe back a step, with any weapon    | displacement        |
-| Trip              | The foe is left Sprawling, and spends points getting up       | status              |
+| Trip              | The foe is left Sprawling, and spends beats getting up        | status              |
 | Sand in the Eyes  | The foe's next attack misses                                  | status              |
 | Headlock          | Hold a foe: neither of you acts, and your allies hit freely   | grapple, followers  |
 | **The hunter**    |                                                               |                     |
@@ -105,4 +105,4 @@ specializations, First Aid, Apothecary, Herbalism / Gathering and Sense of Direc
 ## First to try
 
 Pommel Strike, Fighting Retreat and Take Aim need nothing beyond basic combat, and each works on
-tempo in its own way: taking the enemies' points, saving an action, and spending one ahead.
+tempo in its own way: taking a foe's beats, saving an action, and spending one ahead.
