@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X244.**
+**Next: X245.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -113,10 +113,16 @@ dropped, not deferred. Numbers are never reused.
 - **X48** One property editor for Panoply and arbor_day, in a crate both use. PAN28 forks
   arbor_day's instead, so each grows without satisfying the other. *Gate:* both have settled, or the
   same fix has to be made in both.
-- **X50** NPCs steering apart while they travel (R23, R86), on PAN90's repulsion: a small sideways
-  bias, so two actors meeting head-on do not stall, and allies' wider spacing (0.5 m). A wider berth
-  still for an actor on a collision course or seen as a threat, as people give one. *Gate:* NPCs
-  travel among each other (PAN111b, X17).
+- **X50** NPCs steering apart while they travel (R23, R86), on PAN90's repulsion, by time to
+  collision: each projects the other along its current velocity and facing (as people read gaze),
+  and the push grows as the time until they would touch shrinks, as Karamouzas, Skinner and Guy
+  measured in crowds (Physical Review Letters, 2014). Two meeting head-on swerve early, with no
+  stall and no special sideways bias; two standing or walking abreast never collide, so do not push,
+  and allies can stand close. Projection alone leaves two at rest overlapping, so PAN90's distance
+  push stays, for personal space only. Not the other's planned path, which would be superhuman. If
+  the force falls short, ORCA solves the same projection as a constraint. Later, an actor turning
+  its head toward its next turn lets the player read its path too. *Gate:* NPCs travel among each
+  other (PAN111b, X17).
 - **X51** Wake only the resting actors near a collider change. Today any insertion or removal of a
   collider actors stand on wakes every resting actor in the realm for a tick (PAN3p), so while
   precincts and parcels stream in, the count changes on most ticks and a crowd stays awake. Instead,
@@ -971,3 +977,6 @@ dropped, not deferred. Numbers are never reused.
 - **X243** The player sleeps: lying in a bed passes the night and restores all health
   ([combat.md](combat.md), Healing). Open: where else one may sleep (an inn's room for a price, a
   camp), and whether a bed's owner objects. *Gate:* PAN121's clock and PAN143a's beds.
+- **X244** A ranged foe's line of fire: his bearing keeps off those of the engaged melee foes
+  between him and the hero, one more gap along the ring ([combat.md](combat.md), The circle).
+  *Gate:* the first ranged foe.

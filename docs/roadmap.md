@@ -1032,9 +1032,10 @@ playing the arena. The arena's plan is `plans/combat.py`.
   beside the skirmisher: Tab goes from one to the other and back, Shift-Tab the other way.
 - **PAN111c The circle.** Two places around each character, and on each exemplar how many it takes
   up; whoever has none holds back, counting nothing, until one comes free ([combat.md](combat.md),
-  The circle). Where the waiting stand is R86's open question. A place is where its taker steers to:
-  two foes closing on the hero's own position now follow one another so closely they almost touch
-  (X50 for pursuit out of combat). Proved with four henchmen, two engaged at a time.
+  The circle). Each foe steers to a point on its own lagging bearing, kept apart along a ring, the
+  waiting on an outer one (combat.md, The circle): two foes closing on the hero's own position now
+  follow one another so closely they almost touch (X50 for pursuit out of combat). Proved with four
+  henchmen, two engaged at a time, and a kiting leg in the combat plan.
 - **PAN234a Arena.** Fights spawned rather than placed, the same each time. A host command spawns a
   foe at a spot, transient (R7) and allied with its group, and a scripted ring in the playground
   calls it: its bouts are a list in SAGA, each naming its foes and their spots and, once PAN111c's

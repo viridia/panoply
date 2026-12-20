@@ -153,12 +153,30 @@ Proposed: **the circle limits who may strike, not who may be struck.**
 - **Being hit brings nobody in.** A waiting foe who is struck reels, and stays waiting until a place
   is free, or one volley would break the circle.
 
+Proposed: **where a foe stands is staging, apart from which place he holds.** Two places need no
+positions: when one comes free, the nearest waiting foe takes it and closes from his own side.
+
+- **A foe aims along his bearing** from the hero: at his own reach when engaged, on an outer ring
+  beyond the longest reach when waiting. No foe picks a spot, so none walks to the far one or
+  crosses the middle.
+- **Bearings lag,** turning part of the way toward the foe's real direction each moment. The hero's
+  facing plays no part, so his pivoting moves nobody; kiting swings the bearings behind him, and his
+  pursuers run after him abreast, the waiting further back.
+- **Bearings keep apart along the ring,** by a gap in metres of arc: the engaged from each other,
+  the waiting from each other and from the engaged, so nobody stands behind a man in the circle.
+  From far off, foes fan out abreast; a narrow way funnels them into file.
+- **The waiting stand still** while the hero stays within a band, moving only when he leaves it. Lag
+  and the band keep them looking like men in a fight, not machines solving for the best spot.
+- **Flanking is by accident.** The gap is well under a half turn (60° to 90°, to try), since a foe
+  at the hero's back is a wind-up the camera hides. To try: a weak pull of bearings into the
+  camera's view, as films cheat attackers into frame.
+
 An idea for later: **extras,** foes who never take a place and fall to one blow, there to be swept
 away by a fire storm, as the films' cannon fodder are. They make a great blow look great without
 weighing on the fight's balance, and the player must be able to tell them from foes who count.
 
-Open: where the waiting stand (R86), which now decides how many of them one area catches; and
-whether area damage on them makes large fights too easy.
+Open: the outer ring's radius and gap, which decide how many waiting foes one area catches; and
+whether area damage on them makes large fights too easy. A ranged foe's line of fire is X244.
 
 ## The action bar
 
