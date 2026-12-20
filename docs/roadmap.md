@@ -990,52 +990,37 @@ of the first quest.
 
 PAN111, Combat arena, in lettered parts: the first test of combat's fun, the biggest fun risk
 ([goals.md](goals.md)), before PAN6 wraps it in a quest: the hero against a few henchmen in the
-playground (`p002-p001`). Basic combat comes first, with no talents, since it is what a player
-starts with and has to be fun alone; then the opportunity mechanism, then the primitives talents are
-built from (PAN170). Numbers and timings are assets that reload while the game runs; their formulas,
-evaluated per attack from a ruleset asset, come with PAN170's talents. Placeholder clips are enough
-to judge the decisions; whether players accept enemies waiting as a convention depends on
-presentation, and is judged here only roughly. Each part ends with the author playing the arena. The
-arena's plan is `plans/combat.py`, made by PAN111b.
+playground (`playground.arena`, in `p001-p003`). Basic combat comes first, with no talents, since it
+is what a player starts with and has to be fun alone; then the opportunity mechanism, then the
+primitives talents are built from (PAN170). Numbers and timings are assets that reload while the
+game runs; their formulas, evaluated per attack from a ruleset asset, come with PAN170's talents.
+Placeholder clips are enough to judge the decisions; whether players accept enemies waiting as a
+convention depends on presentation, and is judged here only roughly. Each part ends with the author
+playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN111b Tempo.** The combat clock (D200; [combat.md](combat.md), Tempo). The deliverable is the
-  first fight that can be lost: two henchmen who strike back by the beat, against a hero with only
-  the attack there is, who can time it and walk but not defend. It is the rules with stand-in looks:
-  blows take health with no reaction to being hit (PAN187), and wind-ups are counted but not acted
-  (PAN111d).
-  - The clock counts whole beats, and stands still until the hero acts or walks. Strike costs a
-    beat. Walking adds a beat for each beat's length walked, the remainder carried over.
-  - A henchman with the hero in reach commits to a move, drawn by weight from his exemplar's list
-    (its beats, its damage, its clip), counts beats, strikes when the count is full, and commits
-    again. He has two moves, one quick and one slow. Out of reach, he spends the beats closing.
-  - His count shows as a plain row of notches under his health bar, one for each beat of the move,
-    filling. It is to be counted, not to be pretty: PAN111d replaces it.
-  - Prices, damage, weights and the beat's length are in an asset that reloads, starting from the
-    prototype's numbers. The rules run without presentation, for the simulator (PAN168).
-  - Nothing revives the hero until PAN233, so a debug action starts the fight over, won or lost.
-  - No beats pass while a screen is open (D156). An enemy that attacks the hero has threat, and its
-    blow, landing with no target, makes it the target (`PlayerTarget`, [portraits.md](portraits.md),
-    Targeting).
-  - Proved in `plans/combat.py`: two henchmen stand still until the hero acts, and strike on the
-    beat their notches fill. The author judges the beat's length, and what walking costs.
-- **PAN111f Guard and step.** *Needs:* PAN111b. Basic combat's first decision, to strike now or deal
-  with the blow coming. Guard holds until a blow lands, and takes 60% off every blow of that beat;
-  Step costs two beats and avoids every blow of its first. Both are on the bar. Hovering an action
-  marks the henchmen who would strike during it ([combat.md](combat.md), Signals).
+- **PAN111f Guard and step.** Basic combat's first decision, to strike now or deal with the blow
+  coming. Guard holds until a blow lands, and takes 60% off every blow of that beat; Step costs two
+  beats and avoids every blow of its first. Both are on the bar. Hovering an action marks the
+  henchmen who would strike during it ([combat.md](combat.md), Signals).
   - Strike, Guard and Step become skill assets, with only the effects they need: damage, and a
     status that intercepts blows ([combat.md](combat.md), How a skill is built). Guard is the first
     interceptor, so this part chooses X149's mechanism.
+  - The henchman's moves, inline in his `CombatMoves`, become skill assets with them (D151), which
+    he lists by weight.
   - Step is the first action longer than a beat, so the bar learns to wait for one, and to take the
     next in its last beat ([combat.md](combat.md), During an action).
+  - Kiting is tuned with Guard and Step in hand: in PAN111b's arena, backing off forever was safe
+    but stopping meant a blow at once, and standing to hammer one foe won two fights of four. To
+    weaken kiting, faster foes; to strengthen it, a limit on how long a full count waits.
   - It settles whether Step moves the hero, and how a foe closes again. Proved in `plans/combat.py`:
     a blow guarded, and one stepped.
-- **PAN233 Player death.** *Needs:* PAN111b. A lost fight ends as R97 has it, for a player alone: a
-  short pause on the aftermath, a slow fade to black, and a fade in on the player getting up at the
-  nearest safe point visited. The black holds until the ground there has loaded, and is where the
-  first death's cutscene will go (X241). The fade is a host command, which PAN199 reuses. Safe is a
-  flag on a nav point, and visited is play state, set on coming near one and kept by a save (PAN82).
-  Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a
-  nearer one never seen. The rest of R97 is X241.
+- **PAN233 Player death.** A lost fight ends as R97 has it, for a player alone: a short pause on the
+  aftermath, a slow fade to black, and a fade in on the player getting up at the nearest safe point
+  visited. The black holds until the ground there has loaded, and is where the first death's
+  cutscene will go (X241). The fade is a host command, which PAN199 reuses. Safe is a flag on a nav
+  point, and visited is play state, set on coming near one and kept by a save (PAN82). Proved in
+  `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a nearer one
+  never seen. The rest of R97 is X241.
 - **PAN236 The weapon's skills.** *Needs:* PAN111f. The bar's basic group comes from the weapon in
   hand, or bare hands ([combat.md](combat.md), Basic skills), and changes with it. Proved with the
   broadsword's Lunge, the hero's first slow attack: it lands after its wind-up, and a heavy blow
@@ -1045,34 +1030,35 @@ arena's plan is `plans/combat.py`, made by PAN111b.
   `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
   Shift-Tab goes counterclockwise. Proved in `plans/actors.py`, with a second combatant placed
   beside the skirmisher: Tab goes from one to the other and back, Shift-Tab the other way.
-- **PAN111c The circle.** *Needs:* PAN111b. Two places around each character, and on each exemplar
-  how many it takes up; whoever has none holds back, counting nothing, until one comes free
-  ([combat.md](combat.md), The circle). Where the waiting stand is R86's open question. Proved with
-  four henchmen, two engaged at a time.
-- **PAN234a Arena.** *Needs:* PAN111b. Fights spawned rather than placed, the same each time. A host
-  command spawns a foe at a spot, transient (R7) and allied with its group, and a scripted ring in
-  the playground calls it: its bouts are a list in SAGA, each naming its foes and their spots and,
-  once PAN111c's circle is in, the order and the rests in which they step in, begun by name, and
-  cleared when the hero wins, falls or leaves. A bout also sets the seed that combat draws from
-  (D136 seeds goals by the clock), so the foes commit to the same moves in each run. It replaces
-  PAN111b's placed henchmen. Not a cutscene, which takes the player's control and pauses other
-  actors' goals, though one may call the command, to bring on a fight it ends with. Proved in
-  `plans/combat.py`: a bout fought twice with the same inputs goes the same way.
+- **PAN111c The circle.** Two places around each character, and on each exemplar how many it takes
+  up; whoever has none holds back, counting nothing, until one comes free ([combat.md](combat.md),
+  The circle). Where the waiting stand is R86's open question. A place is where its taker steers to:
+  two foes closing on the hero's own position now follow one another so closely they almost touch
+  (X50 for pursuit out of combat). Proved with four henchmen, two engaged at a time.
+- **PAN234a Arena.** Fights spawned rather than placed, the same each time. A host command spawns a
+  foe at a spot, transient (R7) and allied with its group, and a scripted ring in the playground
+  calls it: its bouts are a list in SAGA, each naming its foes and their spots and, once PAN111c's
+  circle is in, the order and the rests in which they step in, begun by name, and cleared when the
+  hero wins, falls or leaves. A bout also sets the seed that combat draws from (D136 seeds goals by
+  the clock), so the foes commit to the same moves in each run. It replaces PAN111b's placed
+  henchmen. Not a cutscene, which takes the player's control and pauses other actors' goals, though
+  one may call the command, to bring on a fight it ends with. Proved in `plans/combat.py`: a bout
+  fought twice with the same inputs goes the same way.
 - **PAN234b Encounters.** *Needs:* PAN234a. Random fights in the world, after faery's `encounter.ts`
   and `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
   fixture naming a table, how many, a radius and a cooldown. The player coming within the radius
   spawns a group drawn from the table, by PAN234a's command, at reachable spots out of view, where
   faery's appeared in sight; the cooldown runs once all are dead. Proved by `cargo test`, for the
   draw and the cooldown, and one walk into a radius in `plans/combat.py`.
-- **PAN187 Hit reactions.** *Needs:* PAN111b. R33's take damage: a one-shot clip on each hit that
-  lands, and taking damage re-evaluating goals (R37), so a struck henchman reacts. Dying and dead
-  came with health (PAN111a). Played from an event the damage fires once applied, which threat also
-  listens for (X149). No actor should react the same way to every hit, from few clips. The leaning:
-  a small pool per species, chosen by the side the blow came from and never the same twice running,
-  and over it a procedural flinch, the torso turned away from the blow by its weight, which repeats
-  nothing and needs no clip. The humanoid's pool is `TakeDamage` and the packs' `Hit_*` clips
-  (PAN186); `Knockdown` and the `LiftAir` clips are kept for special actions. Proved in
-  `plans/combat.py`: a henchman struck twice plays two different clips.
+- **PAN187 Hit reactions.** R33's take damage: a one-shot clip on each hit that lands, and taking
+  damage re-evaluating goals (R37), so a struck henchman reacts. Dying and dead came with health
+  (PAN111a). Played from an event the damage fires once applied, which threat also listens for
+  (X149). No actor should react the same way to every hit, from few clips. The leaning: a small pool
+  per species, chosen by the side the blow came from and never the same twice running, and over it a
+  procedural flinch, the torso turned away from the blow by its weight, which repeats nothing and
+  needs no clip. The humanoid's pool is `TakeDamage` and the packs' `Hit_*` clips (PAN186);
+  `Knockdown` and the `LiftAir` clips are kept for special actions. Proved in `plans/combat.py`: a
+  henchman struck twice plays two different clips.
 - **PAN111d The look of a wind-up.** *Needs:* PAN111f, PAN231. In place of PAN111b's notches, the
   gems, posture, the highlight PAN231 chose and a sound, a heavy blow told from a light one
   ([combat.md](combat.md), Wind-ups). Proved by the author, who wins as often as with the notches.

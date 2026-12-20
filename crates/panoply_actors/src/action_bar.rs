@@ -1,6 +1,7 @@
 //! The combat action bar ([combat.md](../../../docs/combat.md), The action bar), in the bottom
 //! stack's top slot: a row of slots between two end caps, shown while the target can be fought, in
-//! combat, or while the player peeks at it, but not in a conversation, which takes its place.
+//! combat, or while the player peeks at it, but not in a conversation, which takes its place, nor
+//! once the player is dead.
 //! Showing, it slides
 //! up from below the view, and hiding, down, its ends lagging behind its middle; a hovered slot
 //! lifts, and a used one pulses. Its one slot so far is Strike, the basic group's, which performs
@@ -17,8 +18,9 @@ use panoply_exemplar::{interactions_of, OwnedAspects, ScriptedInteraction};
 use panoply_saga::SagaHost;
 
 use crate::{
-    actor_physics::capsule, actor_wield::Wielding, heading_toward, ActorScale, CollisionSize,
-    CombatMode, PlayerActor, PlayerTarget, TurnTo, ATTACK_INTERACTION,
+    actor_physics::capsule, actor_wield::Wielding, combat_clock::player_can_use, heading_toward,
+    ActorScale, CollisionSize, CombatClock, CombatMode, HealthState, PlayerActor, PlayerTarget,
+    TurnTo, ATTACK_INTERACTION,
 };
 
 /// Whether the player is peeking at the bar out of combat, to see what it holds: from
@@ -449,11 +451,13 @@ fn strike_target(
 
 /// Marks each slot usable or not, and performs the actions asked for by their keys or by clicks,
 /// those that can be used, pulsing their slots: Strike turns the player to the target and performs
-/// its attack.
+/// its attack. None can while an action plays out.
+/// TODO(PAN111f): take a press in an action's last beat.
 fn use_bar_actions(
     input: ContextActions<CombatControl>,
     mut clicks: MessageReader<UseBarAction>,
     target: Res<PlayerTarget>,
+    clock: Res<CombatClock>,
     player: Query<(Entity, &GlobalTransform), With<PlayerActor>>,
     actors: Query<(
         &GlobalTransform,
@@ -468,7 +472,7 @@ fn use_bar_actions(
     mut commands: Commands,
 ) {
     let player = player.single().ok();
-    let strike = strike_target(&target, player, &actors, ecs, &host);
+    let strike = strike_target(&target, player, &actors, ecs, &host).filter(|_| !clock.acting());
     for (entity, slot) in &slots {
         let usable = match slot.action {
             BarAction::Strike => strike.is_some(),
@@ -501,12 +505,15 @@ fn use_bar_actions(
 
 /// Performs the player's `interaction` on `entity`, however the player asked for it (the bar, E at
 /// the probe, or a click), and pulses the slot whose action it is, so the player sees which one was
-/// used.
+/// used. Does nothing while the player cannot use it.
 pub(crate) fn perform_interaction(
     world: &mut World,
     interaction: &ScriptedInteraction,
     entity: Entity,
 ) {
+    if !player_can_use(world, interaction.name()) {
+        return;
+    }
     let host = world.resource::<SagaHost>().clone();
     interaction.perform(world, host.get(), entity);
     let mut slots = world.query::<&mut BarSlot>();
@@ -517,12 +524,13 @@ pub(crate) fn perform_interaction(
     }
 }
 
-/// Whether the bar should show: in play and out of a conversation, in combat, while peeked at, or
-/// while the target can be fought, declaring an attack, offered or not.
+/// Whether the bar should show: in play, alive and out of a conversation, in combat, while peeked
+/// at, or while the target can be fought, declaring an attack, offered or not.
 ///
 /// TODO(PAN172): but not for a follower targeted.
 fn bar_wanted(
     playing: bool,
+    alive: bool,
     talking: bool,
     held: bool,
     target: &PlayerTarget,
@@ -534,7 +542,7 @@ fn bar_wanted(
         .is_some_and(|aspects| {
             interactions_of(aspects).any(|interaction| interaction.name() == ATTACK_INTERACTION)
         });
-    playing && !talking && (held || fightable)
+    playing && alive && !talking && (held || fightable)
 }
 
 /// Where a piece is, from 0 to 1, once it has moved for `dt` more seconds toward `shown`, starting
@@ -567,13 +575,15 @@ fn slide_action_bar(
     peek: Res<BarPeek>,
     target: Res<PlayerTarget>,
     aspects: Query<&OwnedAspects>,
+    players: Query<&HealthState, With<PlayerActor>>,
     mut bars: Query<(&mut ActionBar, &mut Visibility, &Children)>,
     mut pieces: Query<(&mut BarPiece, &mut UiTransform)>,
 ) {
     let playing = mode.is_some_and(|mode| *mode.get() == GameMode::Play);
+    let alive = !players.single().is_ok_and(HealthState::dead);
     let talking = screen.is_some_and(|screen| *screen.get() == GameScreen::Conversation);
     let held = combat.0 || peek.0;
-    let wanted = bar_wanted(playing, talking, held, &target, &aspects);
+    let wanted = bar_wanted(playing, alive, talking, held, &target, &aspects);
     let dt = time.delta_secs();
     for (mut bar, mut visibility, children) in &mut bars {
         if bar.shown != wanted {

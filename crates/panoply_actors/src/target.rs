@@ -26,6 +26,10 @@ pub const TARGET_RANGE: f32 = 12.0;
 /// that is not friendly until combat gives actors sides.
 pub const ATTACK_INTERACTION: &str = "attack";
 
+/// The interaction that targets an actor (`combatant.saga`'s). It takes no time, so the player may
+/// target while an action of theirs plays out.
+pub(crate) const TARGET_INTERACTION: &str = "target";
+
 /// The player's target, if any.
 #[derive(Resource, Reflect, Debug, Default, Clone, PartialEq)]
 #[reflect(Resource)]

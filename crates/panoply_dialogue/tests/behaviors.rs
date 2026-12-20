@@ -21,6 +21,11 @@ fn in_combat(ctx: &mut InvocationContext) -> Result<(), VMError> {
     ctx.ret(false)
 }
 
+/// `actor.has_threat()`, as the actors' plugin registers it: never, here.
+fn has_threat(ctx: &mut InvocationContext) -> Result<(), VMError> {
+    ctx.ret(false)
+}
+
 /// Resolves an import to a module the test has compiled already.
 struct Compiled(HashMap<String, Arc<ScriptModule>>);
 
@@ -50,6 +55,12 @@ fn game_host() -> HostState {
     // `Conversant`'s Talk interaction.
     panoply_exemplar::add_interaction_fields(&mut host);
     host.add_function("in_combat", in_combat, Vec::new(), ExprType::Boolean);
+    host.get_host_type_mut::<Entity>().unwrap().add_method(
+        "has_threat",
+        has_threat,
+        Vec::new(),
+        ExprType::Boolean,
+    );
     host
 }
 

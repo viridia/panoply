@@ -9,10 +9,10 @@ use bevy::{
     settings::{ReflectSettingsGroup, SaveSettingsDeferred, SettingsGroup},
 };
 use bevy_action_map::prelude::*;
-use panoply_actors::{Actor, ActorMotion, ActorScale, CollisionSize};
+use panoply_actors::{start_fight_over, Actor, ActorMotion, ActorScale, CollisionSize};
 use panoply_core::{
     realm_physics::{collision_groups, group_filter},
-    RealmPhysics, ToBevy, ToRapier, Viewpoint,
+    GameMode, RealmPhysics, ToBevy, ToRapier, Viewpoint,
 };
 use panoply_goals::{dump_trees, Goals};
 use panoply_terrain::Parcel;
@@ -87,6 +87,11 @@ pub struct TogglePhysics;
 #[action(path = "debug_views.dump_goals", output = bool, intent = Button)]
 pub struct DumpGoals;
 
+/// Start the fight over, won or lost.
+#[derive(InputAction)]
+#[action(path = "debug_views.start_fight_over", output = bool, intent = Button)]
+pub struct StartFightOver;
+
 /// Debug view shortcuts.
 #[derive(InputContext)]
 #[context(path = "debug_views", tick = Render)]
@@ -118,11 +123,25 @@ impl Plugin for DebugViewsPlugin {
         .add_context::<DebugViewControl>(|context| {
             context.bind::<TogglePhysics>(KeyCode::F3);
             context.bind::<DumpGoals>(KeyCode::F4);
+            context.bind::<StartFightOver>(KeyCode::F5);
         })
         .add_systems(Startup, |mut commands: Commands| {
             commands.spawn((Name::new("DebugViewControl"), DebugViewControl));
         })
-        .add_systems(Update, ((toggle_physics, draw_physics).chain(), dump_goals));
+        .add_systems(
+            Update,
+            (
+                (toggle_physics, draw_physics).chain(),
+                dump_goals,
+                ask_fight_over.run_if(in_state(GameMode::Play)),
+            ),
+        );
+    }
+}
+
+fn ask_fight_over(input: ContextActions<DebugViewControl>, mut commands: Commands) {
+    if input.fired::<StartFightOver>() {
+        commands.run_system_cached(start_fight_over);
     }
 }
 

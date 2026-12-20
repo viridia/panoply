@@ -21,7 +21,7 @@ impl Default for Health {
     /// Enough for a few blows: an actor given health by a requirement, at its defaults, starts
     /// alive.
     fn default() -> Self {
-        Self { max: 20.0 }
+        Self { max: 40.0 }
     }
 }
 
@@ -139,6 +139,7 @@ mod tests {
         host.add_component::<HealthState>("health");
         host.add_component::<HealthMax>("health_max");
         add_damage_command(&mut host);
+        crate::combat_clock::add_strike_command(&mut host);
         crate::target::add_target_commands(&mut host);
         crate::threat::add_threat_commands(&mut host);
         crate::container_screen::add_show_contents(&mut host);
@@ -198,7 +199,9 @@ mod tests {
 
         let mut world = World::new();
         world.init_resource::<crate::PlayerTarget>();
-        let actor = world.spawn(HealthState { current: 12.0 }).id();
+        world.init_resource::<crate::CombatClock>();
+        world.init_resource::<crate::ActiveCombatRules>();
+        let actor = world.spawn(HealthState { current: 24.0 }).id();
         let offered = |world: &World, when| module.run_formula::<bool>(world, &host, actor, when);
         assert!(offered(&world, target_when).unwrap());
         assert!(!offered(&world, attack_when).unwrap());
@@ -216,8 +219,18 @@ mod tests {
                 .unwrap()
                 .apply(&mut world);
             healths.push(world.get::<HealthState>(actor).unwrap().current);
+            // The blow plays out, and one struck meanwhile does not land.
+            assert!(world.resource::<crate::CombatClock>().acting());
+            let effect = module.run_effect(&world, &host, actor, attack).unwrap();
+            effect.apply(&mut world);
+            assert_eq!(
+                world.get::<HealthState>(actor).unwrap().current,
+                *healths.last().unwrap()
+            );
+            world.insert_resource(crate::CombatClock::default());
         }
-        assert_eq!(healths, [7.0, 2.0, 0.0]);
+        assert_eq!(healths, [14.0, 4.0, 0.0]);
+        assert!(world.get::<crate::PlayerThreat>(actor).is_some());
         assert!(world.get::<HealthState>(actor).unwrap().dead());
     }
 

@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I168.**
+**Next: I170.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -238,3 +238,10 @@ confirmed by running something or only by reading. Numbers are never reused.
   had meant to have several lying poses. Candidate: a pose on the back, held from `Knockdown`'s last
   frame, and an actor who dies lying down going straight to the dead pose of the way it lies. Seen
   by the author on the lab's dabori; the humanoid's measured from its clips (PAN230).
+- **I168** A foe's aggro radius is a distance alone (`draw_aggro`), so a henchman notices the player
+  through a wall or a floor. The arena is open grass, where it cannot show. Candidates: a ray from
+  the foe's eyes, as R91's territorial monsters would want, or the nav mesh's distance. Only by
+  reading (PAN111b).
+- **I169** The first actor placed in a precinct that has no file yet is not placed: the click shows
+  nothing, and the next click places one as usual, so two clicks gave one actor in `p001-p003`. Seen
+  once, through the driver, placing the arena's henchmen; not looked into (PAN111b).

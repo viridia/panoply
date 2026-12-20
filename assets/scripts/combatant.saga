@@ -14,9 +14,6 @@ aspect Combatant for Actor {
         caption: "Attack",
         cursor: "attack",
         when: self.health.current > 0.0 && targeted(self),
-        perform: {
-            damage(self, 5.0);
-            provoke(self)
-        },
+        perform: { strike(self) },
     }
 }

@@ -15,7 +15,8 @@ use panoply_render::HealthBarMaterial;
 use crate::{
     actor_physics::pick_capsule,
     health_meter::{follow_health, tick_health_meters},
-    Actor, ActorScale, CollisionSize, HealthBarStyle, HealthMeter, PlayerActor, TARGET_RANGE,
+    Actor, ActorScale, CollisionSize, HealthBarStyle, HealthMeter, HealthState, LandedBlow,
+    PlayerActor, WindUp, TARGET_RANGE,
 };
 
 /// How a nameplate's name looks, tuned live in the inspector. Lengths are logical pixels.
@@ -87,6 +88,40 @@ const LOSS_CREAM: Srgba = Srgba::rgb(1.0, 0.925, 0.804);
 struct Nameplate {
     name: Option<Entity>,
     bar: Option<Entity>,
+    notches: Option<(Entity, Notches)>,
+}
+
+/// A foe's count toward its blow, as a row of notches, one a beat.
+///
+/// TODO(PAN111d): the gems, in place of these.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Notches {
+    beats: u32,
+    filled: u32,
+}
+
+/// How long the filled row of a blow that has landed stays, in seconds.
+const LANDED_ROW_SECS: f32 = 0.3;
+
+const NOTCH_SIZE: Vec2 = Vec2::new(9.0, 6.0);
+const NOTCH_GAP: f32 = 3.0;
+const NOTCH_FILLED: Srgba = Srgba::rgb(1.0, 0.82, 0.3);
+const NOTCH_EMPTY: Srgba = Srgba::new(0.1, 0.08, 0.06, 0.7);
+
+impl Notches {
+    /// The row to show at `now`: the blow that has just landed, filled, then the one committed to.
+    fn of(wind_up: Option<&WindUp>, landed: Option<&LandedBlow>, now: f32) -> Option<Self> {
+        if let Some(landed) = landed.filter(|landed| now - landed.at < LANDED_ROW_SECS) {
+            return Some(Self {
+                beats: landed.beats,
+                filled: landed.beats,
+            });
+        }
+        wind_up.map(|wind_up| Self {
+            beats: wind_up.blow.beats,
+            filled: wind_up.count,
+        })
+    }
 }
 
 /// A nameplate's bar, which shows `actor`'s [`HealthMeter`].
@@ -123,6 +158,7 @@ impl Plugin for NameplatePlugin {
 struct Shown {
     name: Option<String>,
     bar: bool,
+    notches: Option<Notches>,
     /// The actor's, in meters.
     height: f32,
 }
@@ -146,9 +182,11 @@ fn show_nameplates(
             Option<&HealthMeter>,
             Option<&CollisionSize>,
             Option<&ActorScale>,
+            (Option<&HealthState>, Option<&WindUp>, Option<&LandedBlow>),
         ),
         Without<PlayerActor>,
     >,
+    time: Res<Time>,
     mut plates: Query<(Entity, &WorldAnchor, &mut Nameplate)>,
 ) {
     let playing = mode.is_some_and(|mode| *mode.get() == GameMode::Play);
@@ -161,7 +199,7 @@ fn show_nameplates(
     let mut wanted: HashMap<Entity, Shown> = actors
         .iter()
         .filter(|_| playing)
-        .filter_map(|(entity, actor, at, hovered, meter, size, scale)| {
+        .filter_map(|(entity, actor, at, hovered, meter, size, scale, blows)| {
             let name = hovered
                 .get()
                 .then(|| Exemplar::display_name_of(&exemplars, &actor.exemplar))
@@ -169,7 +207,16 @@ fn show_nameplates(
             let bar = meter.is_some_and(|meter| meter.shows(&bar_style)) && near_player(actor, at);
             let capsule = pick_capsule(size, scale);
             let height = 2.0 * (capsule.half_height() + capsule.radius);
-            (name.is_some() || bar).then_some((entity, Shown { name, bar, height }))
+            let (health, wind_up, landed) = blows;
+            let notches = Notches::of(wind_up, landed, time.elapsed_secs())
+                .filter(|_| !health.is_some_and(HealthState::dead));
+            let shown = Shown {
+                name,
+                bar,
+                notches,
+                height,
+            };
+            (shown.name.is_some() || bar || notches.is_some()).then_some((entity, shown))
         })
         .collect();
 
@@ -199,7 +246,9 @@ fn show_nameplates(
             plate.bar = match plate.bar {
                 None => {
                     let bar = spawn_bar(&mut commands, &mut materials, anchor.target, &bar_style);
-                    commands.entity(entity).add_child(bar);
+                    // Under the name, over the notches.
+                    let index = usize::from(plate.name.is_some());
+                    commands.entity(entity).insert_children(index, &[bar]);
                     Some(bar)
                 }
                 Some(bar) => {
@@ -207,6 +256,16 @@ fn show_nameplates(
                     None
                 }
             };
+        }
+        if plate.notches.map(|(_, notches)| notches) != shown.notches {
+            if let Some((row, _)) = plate.notches {
+                commands.entity(row).try_despawn();
+            }
+            plate.notches = shown.notches.map(|notches| {
+                let row = spawn_notches(&mut commands, notches);
+                commands.entity(entity).add_child(row);
+                (row, notches)
+            });
         }
     }
 
@@ -217,11 +276,15 @@ fn show_nameplates(
         let bar = shown
             .bar
             .then(|| spawn_bar(&mut commands, &mut materials, actor, &bar_style));
-        let parts: Vec<Entity> = name.into_iter().chain(bar).collect();
+        let notches = shown
+            .notches
+            .map(|notches| (spawn_notches(&mut commands, notches), notches));
+        let row = notches.map(|(row, _)| row);
+        let parts: Vec<Entity> = name.into_iter().chain(bar).chain(row).collect();
         commands
             .spawn((
                 Name::new("Nameplate"),
-                Nameplate { name, bar },
+                Nameplate { name, bar, notches },
                 WorldAnchor::over(actor, shown.height),
                 Node {
                     flex_direction: FlexDirection::Column,
@@ -233,6 +296,41 @@ fn show_nameplates(
             ))
             .add_children(&parts);
     }
+}
+
+fn spawn_notches(commands: &mut Commands, notches: Notches) -> Entity {
+    commands
+        .spawn((
+            Name::new("Notches"),
+            Node {
+                column_gap: px(NOTCH_GAP),
+                margin: UiRect::top(px(NOTCH_GAP)),
+                ..default()
+            },
+            Pickable::IGNORE,
+        ))
+        .with_children(|row| {
+            for beat in 0..notches.beats {
+                let (name, color) = if beat < notches.filled {
+                    ("NotchFilled", NOTCH_FILLED)
+                } else {
+                    ("NotchEmpty", NOTCH_EMPTY)
+                };
+                row.spawn((
+                    Name::new(name),
+                    Node {
+                        width: px(NOTCH_SIZE.x),
+                        height: px(NOTCH_SIZE.y),
+                        border: UiRect::all(px(1.0)),
+                        ..default()
+                    },
+                    BackgroundColor(color.into()),
+                    BorderColor::all(INK),
+                    Pickable::IGNORE,
+                ));
+            }
+        })
+        .id()
 }
 
 /// The name, dark behind and around so that it reads over any ground: eight copies of it make the
@@ -438,6 +536,7 @@ mod tests {
     fn world() -> (World, Entity) {
         let mut world = World::new();
         world.insert_resource(State::new(GameMode::Play));
+        world.init_resource::<Time>();
         world.init_resource::<HealthBarStyle>();
         world.init_resource::<NameplateStyle>();
         world.init_resource::<Assets<Exemplar>>();
@@ -493,6 +592,22 @@ mod tests {
         world.entity_mut(wounded).insert(HealthMeter::resting(1.0));
         assert_eq!(barred(&mut world), []);
         assert_eq!(world.query::<&Nameplate>().iter(&world).count(), 0);
+    }
+
+    #[test]
+    fn a_landed_blows_row_stays_filled_a_moment() {
+        let wind_up = WindUp {
+            blow: crate::CombatMove {
+                beats: 5,
+                ..default()
+            },
+            count: 1,
+        };
+        let landed = LandedBlow { beats: 2, at: 10.0 };
+        let row = |beats, filled| Some(Notches { beats, filled });
+        assert_eq!(Notches::of(Some(&wind_up), Some(&landed), 10.1), row(2, 2));
+        assert_eq!(Notches::of(Some(&wind_up), Some(&landed), 11.0), row(5, 1));
+        assert_eq!(Notches::of(None, Some(&landed), 11.0), None);
     }
 
     #[test]

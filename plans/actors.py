@@ -96,6 +96,7 @@ PORTRAIT_FRAMING = "panoply_actors::portrait::PortraitFraming"
 PLAYER_TARGET = "panoply_actors::target::PlayerTarget"
 BAR_SLOT = "panoply_actors::action_bar::BarSlot"
 COMBAT_MODE = "panoply_actors::threat::CombatMode"
+COMBAT_CLOCK = "panoply_actors::combat_clock::CombatClock"
 RENDER_LAYERS = "bevy_camera::visibility::render_layers::RenderLayers"
 # Under the player's spot, `PLAYER_POSITION` in `panoply_actors`.
 SPOT = [37.0, 0.0, 47.0]
@@ -1012,11 +1013,11 @@ def check_switch(driver):
 @stage
 def check_combatant(driver):
     """Facing the Crimson Watch skirmisher, whose `Combatant` requires `Health`, attached at its
-    defaults (20), the prompt offers Target, and a click on it targets it without attacking, the
+    defaults (40), the prompt offers Target, and a click on it targets it without attacking, the
     ring under it shown and its portrait beside the player's, each with a health gauge, the
     player's following their health down; the prompt then offers Attack, and the action bar shows,
     its Strike usable, but combat has not started, so Escape takes the bar away with the target, and
-    E targets it again. Each blow deals 5 and provokes it, so the first starts combat: the bar's 1
+    E targets it again. Each blow deals 10, plays out for a beat and provokes it, so the first starts combat: the bar's 1
     key, after which Escape lets go of the target but the bar stays, and a click targets it again;
     a click on Strike; a second click on it; then E; each pulsing Strike. At zero it is dead, its threat gone with it, so
     combat ends: no prompt, no target, no ring or portrait, no bar, and it plays dying, then dead,
@@ -1059,7 +1060,7 @@ def check_combatant(driver):
             "world.get_components", {"entity": skirmisher, "components": [HEALTH_STATE]}
         )["components"][HEALTH_STATE]["current"]
 
-    assert health() == 20.0, f"health {health()}, not the default max"
+    assert health() == 40.0, f"health {health()}, not the default max"
     place(driver, stand)
     driver.expect("Actor", MOTION, {"grounded": True})
     motion = driver.get("Actor", MOTION)
@@ -1089,7 +1090,7 @@ def check_combatant(driver):
     player = driver.select("Actor")[0]
     driver.call(
         "world.insert_components",
-        {"entity": player, "components": {HEALTH_STATE: {"current": 8.0}}},
+        {"entity": player, "components": {HEALTH_STATE: {"current": 20.0}}},
     )
     driver.frames(5)
     level = driver.get("Actor", HEALTH_METER)["level"]
@@ -1101,7 +1102,7 @@ def check_combatant(driver):
         "world.get_components", {"entity": skirmisher, "components": [RENDER_LAYERS]}
     )["components"][RENDER_LAYERS]
     assert ring_layers == layers, f"the ring on layers {ring_layers}, the skirmisher on {layers}"
-    assert health() == 20.0, "the click that targets attacked"
+    assert health() == 40.0, "the click that targets attacked"
     driver.expect("ActionBar", VISIBILITY, "Inherited")
     driver.wait(
         lambda: (driver.get("BarSlot", BAR_SLOT)["usable"], "Strike not usable"),
@@ -1119,8 +1120,18 @@ def check_combatant(driver):
     driver.key("KeyE")
     driver.frames(2)
     assert target(driver) == skirmisher, f"targeting {target(driver)} again, not the skirmisher"
-    assert health() == 20.0, "the E that targets attacked"
-    for left, blow in [(15.0, "bar key"), (10.0, "bar click"), (5.0, "second click")]:
+    assert health() == 40.0, "the E that targets attacked"
+
+    def wait_played_out():
+        driver.wait(
+            lambda: (driver.get_resource(COMBAT_CLOCK, at="action_left") <= 0.0, "still acting"),
+            "the Strike to play out",
+            {"seconds": 5},
+        )
+        driver.frames(3)
+
+    for left, blow in [(30.0, "bar key"), (20.0, "bar click"), (10.0, "second click")]:
+        wait_played_out()
         assert prompt(driver) == "[E] Attack", f"prompt {prompt(driver)!r} at {health()} health"
         if blow == "bar key":
             driver.key("Digit1")
@@ -1146,6 +1157,7 @@ def check_combatant(driver):
             driver.screenshot("action_bar")
             point_at(driver, skirmisher)
             driver.screenshot("health_bar")
+    wait_played_out()
     driver.key("KeyE")
     driver.frames(5)
     assert health() == 0.0, f"health {health()} after the last blow"
@@ -1187,10 +1199,10 @@ def check_combatant(driver):
     expect_play_portraits(driver, 0)
     driver.absent("Nameplate")
     # Healed, for the later steps' views of its group, and the player too.
-    set_health(20.0)
+    set_health(40.0)
     driver.call(
         "world.insert_components",
-        {"entity": player, "components": {HEALTH_STATE: {"current": 20.0}}},
+        {"entity": player, "components": {HEALTH_STATE: {"current": 50.0}}},
     )
 
 

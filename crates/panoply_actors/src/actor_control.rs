@@ -8,7 +8,7 @@ use bevy_action_map::prelude::*;
 use panoply_core::{GotoLocation, Realm, Viewpoint};
 use std::f32::consts::PI;
 
-use crate::{Actor, ActorMotion, PlayClip, RouteTo, TravelTo, TurnTo};
+use crate::{Actor, ActorMotion, CombatClock, HealthState, PlayClip, RouteTo, TravelTo, TurnTo};
 
 /// Walk away from the camera (+) or back toward it (-).
 #[derive(InputAction)]
@@ -74,16 +74,19 @@ pub struct ActorIntent {
 
 /// Turns the player's keys into their actor's intent. Pressing W or S has the camera follow the
 /// actor again after the free camera left it, and pre-empts travel, a route's included, and a
-/// gesture and the turn toward what it acts on (R45).
+/// gesture and the turn toward what it acts on (R45). An action in combat is not pre-empted: it
+/// plays out first. The dead do nothing.
 pub(crate) fn drive_player(
     mut commands: Commands,
     input: ContextActions<PlayerControl>,
     mut viewpoint: ResMut<Viewpoint>,
+    clock: Res<CombatClock>,
     mut players: Query<
         (
             Entity,
             &ActorMotion,
             &mut ActorIntent,
+            Option<&HealthState>,
             Has<TravelTo>,
             Has<RouteTo>,
             Has<PlayClip>,
@@ -92,11 +95,26 @@ pub(crate) fn drive_player(
         With<PlayerActor>,
     >,
 ) {
-    let Ok((entity, motion, mut intent, travelling, routed, playing, turning)) =
+    let Ok((entity, motion, mut intent, health, travelling, routed, playing, turning)) =
         players.single_mut()
     else {
         return;
     };
+    if health.is_some_and(HealthState::dead) {
+        if travelling || routed || playing || turning {
+            commands
+                .entity(entity)
+                .remove::<(TravelTo, RouteTo, PlayClip, TurnTo)>();
+        }
+        *intent = ActorIntent {
+            heading: motion.facing,
+            speed: 0.0,
+        };
+        return;
+    }
+    if clock.acting() {
+        return;
+    }
     let walk = input.value::<PlayerWalk>();
     let forward = walk > 0.0;
     let back = walk < 0.0;

@@ -80,9 +80,14 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
   a notch for each beat won back. A change of color, brightness or pose says that a blow is coming,
   not when.
 
-Open: whether Step moves the hero, and how an enemy closes again; what an enemy does with his beats
-while the hero is out of his reach. Step may be renamed: Dodge suits a move made in place better
-than one that gives ground, and Evade suits either.
+- **A full count waits.** An enemy closes on the hero as he counts, and a blow whose count fills out
+  of his reach is held, ready, until the hero is in reach on a beat. Walking away only puts it off,
+  and coming back meets every blow held. He stands his ground only for the swing, so no blow is
+  thrown at air. In the arena, a blow that missed a hero out of reach let him kill both henchmen
+  untouched, backing off as each count began.
+
+Open: whether Step moves the hero, and how an enemy closes again. Step may be renamed: Dodge suits a
+move made in place better than one that gives ground, and Evade suits either.
 
 ### What the prototype found
 
@@ -135,8 +140,8 @@ play hundreds of fights. Its numbers are starting points.
   him; one frightened off frees it, and another steps in.
 - **A swarm gives one warning.** Four wind-ups at once are too many to read, so a swarm shares a
   signal, such as a rising chitter, for how bad the next beat will be.
-- **Each character has a circle,** so in a large fight a follower also brings the waiting foes in
-  sooner.
+- **Only the hero has a circle,** mostly. A follower is not the center of attention, or only
+  briefly, so it fights in a mode (Followers, below), one of which takes the circle for itself.
 
 Proposed: **the circle limits who may strike, not who may be struck.**
 
@@ -575,6 +580,25 @@ lands, and the follower turned to face its target. Its signals are quieter than 
 A follower should solve a problem rather than add damage: give time, take a foe's, reach one outside
 the circle. None holds a foe for a whole fight, which would decide it (What the prototype found). A
 fight alone stays possible, but harder.
+
+A follower fights in a **mode:**
+
+- **A side fight,** one on one with a foe outside the circle.
+- **Assisting** against a tough foe in the circle, or **guarding the hero's back.**
+- **An area attack** on many foes.
+- **Support:** buffing or shielding the hero or another follower.
+- **Utility:** crowd control, debuffs, disarms.
+- **Tanking:** the follower takes the circle for its own.
+
+Proposed: what a mode does is where it puts the follower in relation to the circle.
+
+- **Outside it,** a side fight takes a waiting foe, who counts no beats, so it shortens the fight
+  and does not ease the circle: the mode safest to balance. An area attack reaches the waiting too.
+- **At the hero's side,** guarding the back takes one of the hero's two places, so one foe engages.
+- **In the circle's place,** tanking is the one mode that takes the pressure off the hero, so it
+  lasts a few beats, or as long as the follower's health.
+- **The follower chooses its mode,** as it chooses its moves, and the player may call for one.
+- **Each follower is good at two or three modes,** which, with its pool, makes it part of the build.
 
 Each may have a pool of its own. What a pool rewards pulls the party's preferences apart, so which
 followers come is part of the build. First ideas, not settled:

@@ -96,18 +96,29 @@ pub(crate) fn put_back_precinct_actors(
     mut actors: Query<(Entity, &PlacedAs, &mut Transform, Option<&WieldedItems>)>,
 ) {
     for (entity, placed, mut transform, wielded) in &mut actors {
-        put_back_wielded_items(&mut commands, entity, wielded);
-        let facing = placed.facing.to_radians();
-        *transform = Transform::from_translation(placed.position)
-            .with_rotation(Quat::from_rotation_y(facing));
-        commands
-            .entity(entity)
-            .remove::<(ActorMotion, TravelTo, RouteTo)>()
-            .insert(ActorIntent {
-                heading: facing,
-                speed: 0.0,
-            });
+        put_back_actor(&mut commands, entity, placed, &mut transform, wielded);
     }
+}
+
+/// Puts one actor back where its precinct places it.
+pub(crate) fn put_back_actor(
+    commands: &mut Commands,
+    entity: Entity,
+    placed: &PlacedAs,
+    transform: &mut Transform,
+    wielded: Option<&WieldedItems>,
+) {
+    put_back_wielded_items(commands, entity, wielded);
+    let facing = placed.facing.to_radians();
+    *transform =
+        Transform::from_translation(placed.position).with_rotation(Quat::from_rotation_y(facing));
+    commands
+        .entity(entity)
+        .remove::<(ActorMotion, TravelTo, RouteTo)>()
+        .insert(ActorIntent {
+            heading: facing,
+            speed: 0.0,
+        });
 }
 
 /// Spawns a marked precinct's actors once their exemplar catalogs have loaded. When the asset

@@ -23,8 +23,10 @@ use crate::{
     actor_control::{PlayerControl, PlayerInteract},
     actor_physics::capsule,
     heading_toward,
+    target::TARGET_INTERACTION,
     world_pick::cursor_image,
-    Actor, ActorMotion, ActorScale, CollisionSize, PlayClip, PlayerActor, TurnTo,
+    Actor, ActorMotion, ActorScale, CollisionSize, CombatClock, HealthState, PlayClip, PlayerActor,
+    TurnTo,
 };
 
 /// How far the probe reaches from the actor's axis: the default interaction distance (R92).
@@ -93,21 +95,27 @@ pub(crate) fn probe_interaction(
             Option<&CollisionSize>,
             Option<&ActorScale>,
             Option<&OwnedColliders>,
+            Option<&HealthState>,
         ),
         With<PlayerActor>,
     >,
     realms: Query<&RealmPhysics>,
     aspects: Query<&OwnedAspects>,
     probed: Res<ProbedInteraction>,
+    clock: Res<CombatClock>,
     host: Res<SagaHost>,
     // Read for the interactions' `when`, so what is probed is written through commands.
     ecs: &World,
     mut commands: Commands,
 ) {
     let host = host.get();
-    let player = players.single().ok();
+    // The dead find nothing.
+    let player = players
+        .single()
+        .ok()
+        .filter(|(.., health)| !health.is_some_and(HealthState::dead));
     let found = player.and_then(|player| {
-        let (_, actor, motion, size, scale, own) = player;
+        let (_, actor, motion, size, scale, own, _) = player;
         let world = realms.get(actor.realm).ok()?.world();
         let shape = capsule(size, scale);
         let half_height = shape.half_height() + shape.radius;
@@ -151,7 +159,9 @@ pub(crate) fn probe_interaction(
         if let Some(Probed {
             target,
             interaction,
-        }) = found.clone()
+        }) = found
+            .clone()
+            .filter(|found| !clock.acting() || found.interaction.name() == TARGET_INTERACTION)
         {
             if let (Some(gesture), Some((entity, _, motion, ..))) = (interaction.gesture(), player)
             {

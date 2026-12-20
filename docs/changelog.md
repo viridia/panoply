@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN111b** Two henchmen fight back, by the beat, as you act or walk; F5 starts the fight over.
 - **PAN232** Health bars run from crimson to orange, with blunt ends and a broken highlight.
 - **PAN230** Dabori can be knocked down, as humanoids can; one in the goal lab shows it.
 - **PAN229** Clips from Quaternius's CC0 packs: a rail lean, a knockdown, a kip-up, a second dance.

@@ -35,6 +35,10 @@ mod actor_travel;
 mod actor_wield;
 mod character_menu;
 mod clip_sounds;
+mod combat_clock;
+mod combat_moves;
+mod combat_restart;
+mod combat_rules;
 mod container_screen;
 mod entry_rows;
 mod health;
@@ -75,8 +79,12 @@ pub use character_menu::{
     CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleInventory,
 };
 pub use clip_sounds::{ClipSound, ClipSounds};
+pub use combat_clock::{pass_beat, CombatClock};
+pub use combat_moves::{CombatMove, CombatMoves, CombatRng, LandedBlow, WindUp};
+pub use combat_restart::start_fight_over;
+pub use combat_rules::{ActiveCombatRules, CombatRules, StrikeRules};
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
-pub use health::{Health, HealthMax, HealthState};
+pub use health::{Damage, Health, HealthMax, HealthState};
 pub use health_gauge::{GaugeWave, HealthGaugeStyle};
 pub use health_meter::{HealthBarStyle, HealthMeter};
 pub use nameplate::NameplateStyle;
@@ -113,6 +121,8 @@ use self::actor_route::{
 use self::actor_travel::{travel_actors, turn_actors};
 use self::actor_wield::{attach_wielded_items, take_up_wielded_items};
 use self::clip_sounds::{load_clip_sounds, play_clip_sound, set_clip_sounds};
+use self::combat_clock::{hold_to_beats, run_combat_clock};
+use self::combat_rules::{follow_combat_rules, load_combat_rules};
 use self::precinct_actors::{
     mark_precinct_actors, put_back_precinct_actors, spawn_precinct_actors,
 };
@@ -148,6 +158,25 @@ impl Plugin for ActorsPlugin {
             .add_systems(Startup, load_clip_sounds)
             .add_systems(Update, set_clip_sounds)
             .add_observer(play_clip_sound)
+            .register_catalog_entry::<CombatRules>()
+            .register_type::<CombatMoves>()
+            .register_type::<WindUp>()
+            .register_type::<LandedBlow>()
+            .register_type::<CombatClock>()
+            .init_resource::<combat_restart::CombatBeganAt>()
+            .add_systems(Update, combat_restart::note_where_combat_begins)
+            .init_resource::<ActiveCombatRules>()
+            .init_resource::<CombatClock>()
+            .init_resource::<CombatRng>()
+            .add_systems(Startup, load_combat_rules)
+            .add_systems(Update, follow_combat_rules)
+            // Only in play, which a screen's state implies, and with no screen open.
+            .add_systems(
+                FixedUpdate,
+                run_combat_clock
+                    .before(replan_blocked)
+                    .run_if(in_state(GameScreen::None)),
+            )
             .register_type::<Armature>()
             .register_type::<ClipNames>()
             .register_type::<Skin>()
@@ -264,6 +293,7 @@ impl Plugin for ActorsPlugin {
                     )
                         .chain()
                         .run_if(no_screen),
+                    hold_to_beats,
                     hold_actors.run_if(not(no_screen)),
                     bump_actors,
                     move_actors,
@@ -308,6 +338,7 @@ impl Plugin for ActorsPlugin {
             .expect("ActorsPlugin builds after SagaPlugin")
             .0;
         health::add_damage_command(host);
+        combat_clock::add_strike_command(host);
         target::add_target_commands(host);
         threat::add_threat_commands(host);
         container_screen::add_show_contents(host);

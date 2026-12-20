@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D201.**
+**Next: D202.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1686,3 +1686,10 @@ never reused.
   is charged as faery's was, by the time it takes. Given up: speeds a little faster or slower, for
   gear, stats or creatures. Reversing it means new numbers for every action, and a wind-up shown
   some other way than by counting. (PAN111b)
+- **D201** D200's beats pass in real time, as the hero's action plays out or they walk, rather than
+  all at once when it is chosen. One rule then covers both: each beat's length of such time is a
+  beat, so foes close while the hero swings, and their blows land at the beat's end, after his. The
+  hero does neither while an action plays, or the walking would be free. A blow only lands, and is
+  held ready until it can ([combat.md](combat.md), Tempo): one that missed a hero gone out of reach
+  made backing away a defense that cost nothing. Given up: instant response, since a Strike holds
+  the hero for its beats. Reversing it means animating the foes' closing some other way. (PAN111b)

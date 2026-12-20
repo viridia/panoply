@@ -272,7 +272,7 @@
         "HairMediumCut": true
       },
       "Health": {
-        "max": 20
+        "max": 50
       }
     },
     "extends": "#Proto.HumanMaleTunic"
@@ -939,6 +939,42 @@
       }
     },
     "extends": "#Proto.BanditMaleHooded"
+  },
+  "Henchman": {
+    "kind": "Actor",
+    "display_name": "Henchman",
+    "aspects": {
+      "Health": {
+        "max": 50
+      },
+      "WieldedItems": [
+        "exemplars/weapons.exem.json#Broadsword"
+      ],
+      "CombatMoves": {
+        "aggro_radius": 4,
+        "moves": [
+          {
+            "name": "Jab",
+            "beats": 2,
+            "damage": 9,
+            "reach": 1.5,
+            "weight": 2,
+            "clip": "SlashHorizontal"
+          },
+          {
+            "name": "Overhead",
+            "beats": 5,
+            "damage": 40,
+            "reach": 1.5,
+            "weight": 1,
+            "clip": "SlashVertical"
+          }
+        ]
+      },
+      "scripts::combatant::Combatant": {},
+      "behaviors::combat::Henchman": {}
+    },
+    "extends": "#Bandit1"
   },
   "Bandit2": {
     "kind": "Actor",
