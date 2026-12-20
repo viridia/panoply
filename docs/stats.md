@@ -57,7 +57,7 @@ aspects are authored makeup, one of each kind, and attaching one changes the arc
 that changes behavior does it through the stats and flags goals read (fear raises the flee
 threshold, a stun suspends goals), as adjectives do (X148). Given up: a list component on the actor,
 which saves as one value but changes whole with any status; PAN82 saves an actor's statuses with it,
-adjectives included. Statuses come with the first of PAN170's talents to apply one.
+adjectives included. Guard's is the first (PAN111f), with no icon or stacking yet.
 
 ## Open
 

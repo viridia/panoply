@@ -34,8 +34,9 @@ Paragon and Renegade, punishes mixed play and locks players into one lane early.
 
 ### Combat skills
 
-Each virtue owns a kind of moment in combat, so its combat skills are opportunity actions
-([combat.md](combat.md), The action bar), variations on "when this happens, this opens".
+Each virtue owns a kind of moment in combat, so its combat skills mostly wait for it, whichever of
+the bar's groups they sit in ([combat.md](combat.md), The action bar): variations on "when this
+happens, this opens".
 
 | Virtue  | Its moment                                  | Its payoff                             | Owns            |
 | ------- | ------------------------------------------- | -------------------------------------- | --------------- |

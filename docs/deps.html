@@ -64,7 +64,7 @@ li .id { color: var(--accent); }
       need on a lettered chunk as a whole is drawn from each of its open parts. A deferral or issue
       is drawn dotted. Chunks with no dependency either way are listed underneath, in roadmap
       order.</p>
-    <p class="meta">Snapshot of the roadmap on 19 December 2026 (next id PAN232).  Not kept up to
+    <p class="meta">Snapshot of the roadmap on 20 December 2026 (next id PAN237).  Not kept up to
       date: ask for a fresh one when the roadmap has moved on.</p>
   </div>
 
@@ -168,16 +168,21 @@ flowchart LR
   subgraph S16[&quot;Combat&quot;]
     PAN111b[&quot;PAN111b Tempo&quot;]
     PAN111f[&quot;PAN111f Guard and step&quot;]
+    PAN233[&quot;PAN233 Player death&quot;]
+    PAN236[&quot;PAN236 The weapon&#x27;s skills&quot;]
     PAN111c[&quot;PAN111c The circle&quot;]
-    PAN187[&quot;PAN187 Taking damage&quot;]
-    PAN111d[&quot;PAN111d Wind-ups&quot;]
-    PAN168[&quot;PAN168 Combat simulator&quot;]
+    PAN234a[&quot;PAN234a Arena&quot;]
+    PAN234b[&quot;PAN234b Encounters&quot;]
+    PAN187[&quot;PAN187 Hit reactions&quot;]
+    PAN111d[&quot;PAN111d The look of a wind-up&quot;]
     PAN169[&quot;PAN169 Opportunity actions&quot;]
+    PAN235[&quot;PAN235 Food and potions&quot;]
     PAN219[&quot;PAN219 Fortune and fate&quot;]
+    PAN168[&quot;PAN168 Combat simulator&quot;]
     PAN171[&quot;PAN171 Henchman tactics&quot;]
     PAN172[&quot;PAN172 Followers fight&quot;]
     PAN173[&quot;PAN173 Follower intent&quot;]
-    PAN170a[&quot;PAN170a Resolve&quot;]
+    PAN170a[&quot;PAN170a First talent&quot;]
     PAN170b[&quot;PAN170b Morale&quot;]
     PAN170c[&quot;PAN170c Deferred damage&quot;]
     PAN170d[&quot;PAN170d Area states&quot;]
@@ -185,6 +190,7 @@ flowchart LR
     PAN170f[&quot;PAN170f Wounds after combat&quot;]
     PAN170g[&quot;PAN170g Beats given and taken&quot;]
     PAN170h[&quot;PAN170h Copied techniques&quot;]
+    PAN170i[&quot;PAN170i Pools&quot;]
   end
   subgraph S17[&quot;First playable&quot;]
     PAN199[&quot;PAN199 Cutscenes&quot;]
@@ -234,13 +240,19 @@ flowchart LR
   PAN165 --&gt; PAN120r
   PAN120q --&gt; PAN120r
   PAN111b --&gt; PAN111f
+  PAN111b --&gt; PAN233
+  PAN111f --&gt; PAN236
   PAN111b --&gt; PAN111c
+  PAN111b --&gt; PAN234a
+  PAN234a --&gt; PAN234b
   PAN111b --&gt; PAN187
   PAN111f --&gt; PAN111d
   PAN231 --&gt; PAN111d
-  PAN111d --&gt; PAN168
-  PAN168 --&gt; PAN169
+  PAN111f --&gt; PAN169
+  PAN169 --&gt; PAN235
   PAN169 --&gt; PAN219
+  PAN111c --&gt; PAN219
+  PAN219 --&gt; PAN168
   PAN111d --&gt; PAN171
   PAN138 --&gt; PAN171
   PAN171 --&gt; PAN172
@@ -253,6 +265,7 @@ flowchart LR
   PAN170a --&gt; PAN170f
   PAN170a --&gt; PAN170g
   PAN170a --&gt; PAN170h
+  PAN170a --&gt; PAN170i
   PAN120i --&gt; PAN199
   PAN79 --&gt; PAN6
   PAN111b --&gt; PAN6
@@ -264,6 +277,7 @@ flowchart LR
   PAN125b --&gt; PAN6
   PAN143 --&gt; PAN6
   PAN198 --&gt; PAN6
+  PAN233 --&gt; PAN6
   PAN216a --&gt; PAN216b
   PAN6 --&gt; PAN195
   classDef crit stroke:#d0683c,stroke-width:3px
@@ -273,7 +287,7 @@ flowchart LR
   class PAN120l,PAN120m,PAN120n,PAN120o,PAN120p,PAN6,PAN195 crit
   class PAN120b critstart
   class PAN38d,PAN212,PAN104d,PAN127b,PAN167,PAN125a,PAN188a,PAN34,PAN17b,PAN214,PAN138a,PAN143a,PAN4c,PAN231,PAN221,PAN222,PAN210,PAN116,PAN19,PAN198,PAN120k,PAN120i,PAN111b,PAN216a start
-  linkStyle 26,28,29,30,32,62,68 stroke:#d0683c,stroke-width:3px
+  linkStyle 26,28,29,30,32,69,76 stroke:#d0683c,stroke-width:3px
     </pre>
   </div>
 

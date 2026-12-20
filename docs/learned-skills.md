@@ -5,9 +5,9 @@ or found in a book. They belong to no virtue ([virtues.md](virtues.md)).
 
 This is a brainstorm, to be winnowed by the idea and by what it costs to build.
 
-- **Always usable.** In the loadout a learned skill is an active, ready at its tempo price, where a
-  virtue's combat skill is an opportunity action, dark until its moment
-  ([combat.md](combat.md), The action bar). Training is dependable; virtue rises to the occasion.
+- **Mostly always usable.** Training tends to be dependable, a skill ready at its tempo price, where
+  virtue rises to the occasion. It is a tendency, not a rule: being taught a skill does not decide
+  where on the bar it sits ([combat.md](combat.md), The action bar).
 - **Plain names.** A learned skill is called what its teacher would call it. Ironic idioms are the
   talents' ([talents.md](talents.md)).
 - **Everyone's.** Henchmen use the same skills (D151), so the player can meet one in a fight before
@@ -50,7 +50,7 @@ This is a brainstorm, to be winnowed by the idea and by what it costs to build.
 
 Quick Change is worth more than it looks: a second weapon is a second set of basic skills, and fills
 the first one's gap ([combat.md](combat.md), Basic skills). Two arrows loosed at once is a stunt,
-not a skill taught (Stunts, there).
+not a skill taught (The action bar, there).
 
 ## Variants of basic skills
 

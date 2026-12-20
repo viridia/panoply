@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN233.**
+**Next: PAN237.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -177,10 +177,10 @@ options.
   chunk. Checked by eye against faery's image of `holm-overland`.
 - **PAN165 Map dialog.** *Needs:* PAN167. The map, opened from play with M and closed by M or
   Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
-  for the player, and each nav point with an `icon` drawn at its place (faery's village, town, keep,
-  cave, ruin and camp, in `game-ui/src/icons/map-icons/`). Each realm names its map, so realms can
-  differ; `holm-underground` names `holm-overland`'s, as faery's did, and a realm naming none has no
-  map. Travel from the map is X56.
+  for the player, and each nav point visited (R97) with an `icon` drawn at its place (faery's
+  village, town, keep, cave, ruin and camp, in `game-ui/src/icons/map-icons/`). Each realm names its
+  map, so realms can differ; `holm-underground` names `holm-overland`'s, as faery's did, and a realm
+  naming none has no map. Travel from the map is X56.
 - **PAN132 Application icon.** The game's icon in the Dock and the taskbar, from faery's
   `artwork/icons/menus/magic.svg` (copied to `artwork/icons/`; 48 px, its glow a Gaussian blur, so
   rendered by `rsvg-convert`, which `lucide_icons.sh` already needs), with nothing installed. Bevy
@@ -255,39 +255,39 @@ options.
   layers a sensor senses is native config, since physics reads it; a finer filter is a formula over
   the sensor's occupants (a heavy enough object on a plate), once a puzzle needs one (X140). Beside
   them: triggers (a circle or rectangle the player enters), encounter zones, waymarks for scripted
-  NPC events, and patrol paths, fixtures that goals name ([behavior.md](behavior.md), Format). One
-  element signals another through cells, a formula over the other's state, wherever a formula can
-  say it, and through an event only where none can: engines built on events, such as the Creation
-  Kit, tangle when several signals must be correlated. Which parts are native aspects and which are
-  SAGA is to decide. A door that only a mechanism opens is a `Door` with no scripted aspect, so
-  nothing offers Open, and the mechanism's effect opens it by writing its `door.open`. Elements are
-  wired by D122's signal bindings, each held by the sink and filled two ways, never by typing: by
-  picking in the world, or from a popup listing instances to browse, with a filter, as PAN35's
-  chooser does. The popup lists the labelled instances in the index, across the game, and the loaded
-  precincts' unlabelled keyed instances by exemplar and place. A bound instance gets a key (D87).
-  The editor draws a selected sink's wires, and a selected source's from the reverse index (D122),
-  and lists the bindings that name a selected instance; copying a trap with its source binds the
-  copy to the copied source. Hovering or focusing a binding's row highlights its wire: the row, a
-  binding's own kind as `ExemplarRef`'s is, names its source, and its picking observers and
-  `InputFocus` set the wire that is drawn highlighted. Logic over several signals is a gate, a
-  placed instance with a native visualization aspect giving its gizmo in the editor (icon, shape,
-  color) and a scripted logic aspect whose inputs are bindings and whose output is a signal. faery's
-  `triggerGroup`, plates carpeting an area acting as one, is `SignalInputs` set to any; each plate
-  still depresses under whatever is on it. Precedents: Planet's Edge's logic tiles beyond the map's
-  edge, Source's `logic_relay`, and Unreal's placed Blueprint actors with picked references. A
-  precinct is named by its realm and coordinates, and is like a module: its walls and fixtures that
-  others can refer to are its exports, by key ([instances.md](instances.md), Ids). A reference into
-  a precinct that is not loaded suspends the formula reading it ([saga.md](saga.md), Values).
-  faery's notes, of unknown currency, and likely to differ from what Panoply builds: in
-  `design/Scripting.md`, a reference syntax, an `Instance` observable that is null while its target
-  is not loaded, a `StructureRefNode` watching structures load and unload, and global variables or
-  lazily loaded scope objects for long-range wiring; global references by realm and coordinates in
-  `design/scripting/predicates.md`; animated instances (moving parts) kept apart from static
-  instancing in `engine/src/models/InstancedModels.ts`. The first gate is PAN79b's trap's second
-  part, which faery never built: once past the spears, the player throws a switch that locks them
-  down, so the follower on the plate can rejoin the party; the trap is then open while the plate is
-  pressed or the switch is on, logic across three entities. Then PAN6's door opened by a button
-  ([goals.md](goals.md), step 4).
+  NPC events, and patrol paths (encounters are PAN234b), fixtures that goals name
+  ([behavior.md](behavior.md), Format). One element signals another through cells, a formula over
+  the other's state, wherever a formula can say it, and through an event only where none can:
+  engines built on events, such as the Creation Kit, tangle when several signals must be correlated.
+  Which parts are native aspects and which are SAGA is to decide. A door that only a mechanism opens
+  is a `Door` with no scripted aspect, so nothing offers Open, and the mechanism's effect opens it
+  by writing its `door.open`. Elements are wired by D122's signal bindings, each held by the sink
+  and filled two ways, never by typing: by picking in the world, or from a popup listing instances
+  to browse, with a filter, as PAN35's chooser does. The popup lists the labelled instances in the
+  index, across the game, and the loaded precincts' unlabelled keyed instances by exemplar and
+  place. A bound instance gets a key (D87). The editor draws a selected sink's wires, and a selected
+  source's from the reverse index (D122), and lists the bindings that name a selected instance;
+  copying a trap with its source binds the copy to the copied source. Hovering or focusing a
+  binding's row highlights its wire: the row, a binding's own kind as `ExemplarRef`'s is, names its
+  source, and its picking observers and `InputFocus` set the wire that is drawn highlighted. Logic
+  over several signals is a gate, a placed instance with a native visualization aspect giving its
+  gizmo in the editor (icon, shape, color) and a scripted logic aspect whose inputs are bindings and
+  whose output is a signal. faery's `triggerGroup`, plates carpeting an area acting as one, is
+  `SignalInputs` set to any; each plate still depresses under whatever is on it. Precedents:
+  Planet's Edge's logic tiles beyond the map's edge, Source's `logic_relay`, and Unreal's placed
+  Blueprint actors with picked references. A precinct is named by its realm and coordinates, and is
+  like a module: its walls and fixtures that others can refer to are its exports, by key
+  ([instances.md](instances.md), Ids). A reference into a precinct that is not loaded suspends the
+  formula reading it ([saga.md](saga.md), Values). faery's notes, of unknown currency, and likely to
+  differ from what Panoply builds: in `design/Scripting.md`, a reference syntax, an `Instance`
+  observable that is null while its target is not loaded, a `StructureRefNode` watching structures
+  load and unload, and global variables or lazily loaded scope objects for long-range wiring; global
+  references by realm and coordinates in `design/scripting/predicates.md`; animated instances
+  (moving parts) kept apart from static instancing in `engine/src/models/InstancedModels.ts`. The
+  first gate is PAN79b's trap's second part, which faery never built: once past the spears, the
+  player throws a switch that locks them down, so the follower on the plate can rejoin the party;
+  the trap is then open while the plate is pressed or the switch is on, logic across three entities.
+  Then PAN6's door opened by a button ([goals.md](goals.md), step 4).
 - **PAN181 Town doors.** *Needs:* PAN104d. `TownDoor`, a third scripted door beside `ManualDoor` and
   PAN104d's `SelfClosingDoor`, requiring `Door`: it shuts itself once the player has been farther
   than some distance for some seconds (`proximity` and a deadline), as though someone closed it, so
@@ -998,8 +998,11 @@ to judge the decisions; whether players accept enemies waiting as a convention d
 presentation, and is judged here only roughly. Each part ends with the author playing the arena. The
 arena's plan is `plans/combat.py`, made by PAN111b.
 
-- **PAN111b Tempo.** The combat clock (D200; [combat.md](combat.md), Tempo), with two henchmen who
-  strike back and, for the hero, only the attack there is.
+- **PAN111b Tempo.** The combat clock (D200; [combat.md](combat.md), Tempo). The deliverable is the
+  first fight that can be lost: two henchmen who strike back by the beat, against a hero with only
+  the attack there is, who can time it and walk but not defend. It is the rules with stand-in looks:
+  blows take health with no reaction to being hit (PAN187), and wind-ups are counted but not acted
+  (PAN111d).
   - The clock counts whole beats, and stands still until the hero acts or walks. Strike costs a
     beat. Walking adds a beat for each beat's length walked, the remainder carried over.
   - A henchman with the hero in reach commits to a move, drawn by weight from his exemplar's list
@@ -1008,7 +1011,8 @@ arena's plan is `plans/combat.py`, made by PAN111b.
   - His count shows as a plain row of notches under his health bar, one for each beat of the move,
     filling. It is to be counted, not to be pretty: PAN111d replaces it.
   - Prices, damage, weights and the beat's length are in an asset that reloads, starting from the
-    prototype's numbers.
+    prototype's numbers. The rules run without presentation, for the simulator (PAN168).
+  - Nothing revives the hero until PAN233, so a debug action starts the fight over, won or lost.
   - No beats pass while a screen is open (D156). An enemy that attacks the hero has threat, and its
     blow, landing with no target, makes it the target (`PlayerTarget`, [portraits.md](portraits.md),
     Targeting).
@@ -1017,18 +1021,50 @@ arena's plan is `plans/combat.py`, made by PAN111b.
 - **PAN111f Guard and step.** *Needs:* PAN111b. Basic combat's first decision, to strike now or deal
   with the blow coming. Guard holds until a blow lands, and takes 60% off every blow of that beat;
   Step costs two beats and avoids every blow of its first. Both are on the bar. Hovering an action
-  marks the henchmen who would strike during it ([combat.md](combat.md), Signals). Guard is the
-  first interceptor, so this part chooses X149's mechanism. It settles whether Step moves the hero,
-  and how a foe closes again. Proved in `plans/combat.py`: a blow guarded, and one stepped.
+  marks the henchmen who would strike during it ([combat.md](combat.md), Signals).
+  - Strike, Guard and Step become skill assets, with only the effects they need: damage, and a
+    status that intercepts blows ([combat.md](combat.md), How a skill is built). Guard is the first
+    interceptor, so this part chooses X149's mechanism.
+  - Step is the first action longer than a beat, so the bar learns to wait for one, and to take the
+    next in its last beat ([combat.md](combat.md), During an action).
+  - It settles whether Step moves the hero, and how a foe closes again. Proved in `plans/combat.py`:
+    a blow guarded, and one stepped.
+- **PAN233 Player death.** *Needs:* PAN111b. A lost fight ends as R97 has it, for a player alone: a
+  short pause on the aftermath, a slow fade to black, and a fade in on the player getting up at the
+  nearest safe point visited. The black holds until the ground there has loaded, and is where the
+  first death's cutscene will go (X241). The fade is a host command, which PAN199 reuses. Safe is a
+  flag on a nav point, and visited is play state, set on coming near one and kept by a save (PAN82).
+  Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a
+  nearer one never seen. The rest of R97 is X241.
+- **PAN236 The weapon's skills.** *Needs:* PAN111f. The bar's basic group comes from the weapon in
+  hand, or bare hands ([combat.md](combat.md), Basic skills), and changes with it. Proved with the
+  broadsword's Lunge, the hero's first slow attack: it lands after its wind-up, and a heavy blow
+  taken undefended meanwhile interrupts it. It settles how many basic slots are the weapon's, and
+  where Step goes. The other weapons follow as assets, each with its clips.
 - **PAN220 Tab targeting.** Tab targets the next living combatant in the player's realm within
   `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
   Shift-Tab goes counterclockwise. Proved in `plans/actors.py`, with a second combatant placed
   beside the skirmisher: Tab goes from one to the other and back, Shift-Tab the other way.
-- **PAN111c The circle.** *Needs:* PAN111b. At most about two enemies engage one character; the rest
-  hold back and idle, and the next steps in when an engaged one falls ([combat.md](combat.md), The
-  circle). Where the waiting stand is R86's open question. Proved with four henchmen, two engaged at
-  a time.
-- **PAN187 Taking damage.** *Needs:* PAN111b. R33's take damage: a one-shot clip on each hit that
+- **PAN111c The circle.** *Needs:* PAN111b. Two places around each character, and on each exemplar
+  how many it takes up; whoever has none holds back, counting nothing, until one comes free
+  ([combat.md](combat.md), The circle). Where the waiting stand is R86's open question. Proved with
+  four henchmen, two engaged at a time.
+- **PAN234a Arena.** *Needs:* PAN111b. Fights spawned rather than placed, the same each time. A host
+  command spawns a foe at a spot, transient (R7) and allied with its group, and a scripted ring in
+  the playground calls it: its bouts are a list in SAGA, each naming its foes and their spots and,
+  once PAN111c's circle is in, the order and the rests in which they step in, begun by name, and
+  cleared when the hero wins, falls or leaves. A bout also sets the seed that combat draws from
+  (D136 seeds goals by the clock), so the foes commit to the same moves in each run. It replaces
+  PAN111b's placed henchmen. Not a cutscene, which takes the player's control and pauses other
+  actors' goals, though one may call the command, to bring on a fight it ends with. Proved in
+  `plans/combat.py`: a bout fought twice with the same inputs goes the same way.
+- **PAN234b Encounters.** *Needs:* PAN234a. Random fights in the world, after faery's `encounter.ts`
+  and `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
+  fixture naming a table, how many, a radius and a cooldown. The player coming within the radius
+  spawns a group drawn from the table, by PAN234a's command, at reachable spots out of view, where
+  faery's appeared in sight; the cooldown runs once all are dead. Proved by `cargo test`, for the
+  draw and the cooldown, and one walk into a radius in `plans/combat.py`.
+- **PAN187 Hit reactions.** *Needs:* PAN111b. R33's take damage: a one-shot clip on each hit that
   lands, and taking damage re-evaluating goals (R37), so a struck henchman reacts. Dying and dead
   came with health (PAN111a). Played from an event the damage fires once applied, which threat also
   listens for (X149). No actor should react the same way to every hit, from few clips. The leaning:
@@ -1037,33 +1073,33 @@ arena's plan is `plans/combat.py`, made by PAN111b.
   nothing and needs no clip. The humanoid's pool is `TakeDamage` and the packs' `Hit_*` clips
   (PAN186); `Knockdown` and the `LiftAir` clips are kept for special actions. Proved in
   `plans/combat.py`: a henchman struck twice plays two different clips.
-- **PAN111d Wind-ups.** *Needs:* PAN111f, PAN231. The look of a wind-up, in place of PAN111b's
-  notches: posture, the highlight PAN231 chose, outside the black outline, and a sound, a heavy blow
-  told from a light one ([combat.md](combat.md), Signals). No ring on the ground under an enemy,
-  where targeting rings stack. No signal may rest on telling small colored marks apart. Proved by
-  the author, who wins as often as with the notches.
-  - The count becomes gems in an arc above the health bar, one a beat, drawn in
-    `artwork/widgets/healthbar.svg` over a thicker bar than the game's, so they start smaller here:
-    about 7 px, the last 10. They show over an unhurt enemy too, who has no bar (D192), and do not
-    dim with the bar.
-  - A gem flashes once as it lights, then holds steady, to be counted. Two lit by one action flash
-    in turn.
-  - The last gem is the strike, and lights as the blow lands, too late to warn. So it is larger and
-    of its own shape while still dark, perhaps larger again for a heavy blow; it pulses slowly once
-    the gem before it is lit, when the next beat strikes; and it flashes brightest.
-- **PAN168 Combat simulator.** *Needs:* PAN111d. Combat resolved headless, without presentation, an
-  encounter run thousands of times by two bots, one greedy and one searching a few beats ahead,
-  reporting win rates and how often each action is chosen and used ([combat.md](combat.md), The
-  action bar). It comes before the opportunity mechanism, since tuning basic combat needs it, and
-  its measure of depth holds with no talents.
-- **PAN169 Opportunity actions.** *Needs:* PAN168. D194's prepared group: triggers, windows, slots
+- **PAN111d The look of a wind-up.** *Needs:* PAN111f, PAN231. In place of PAN111b's notches, the
+  gems, posture, the highlight PAN231 chose and a sound, a heavy blow told from a light one
+  ([combat.md](combat.md), Wind-ups). Proved by the author, who wins as often as with the notches.
+- **PAN169 Opportunity actions.** *Needs:* PAN111f. D194's prepared group: triggers, windows, slots
   that light up in place, and the group chosen before the fight from a plain list. The bar grows as
   combat.md's The action bar says: its slots part, and the new one slides in; and a dingbat parts
-  the second group from the first. Proved by a riposte that comes with the weapon, not a talent, lit
-  after guarding a wind-up.
-- **PAN219 Fortune and fate.** *Needs:* PAN169. D194's fortune hand, dealt from a curated pool with
-  empty slots for a pool not filled, and the hourglass, at first buying a new hand with tempo.
-  Settles combat.md's open question on a dealt reaction, measured in the simulator (PAN168).
+  the second group from the first. Proved by the prototype's riposte: guarding a blow leaves that
+  foe open for the hero's next action only, and the riposte hits for twice a cut and keeps the guard
+  up, at 60%.
+- **PAN235 Food and potions.** *Needs:* PAN169. The first healing ([combat.md](combat.md), Healing):
+  one food, eaten from its row in the inventory, and one potion, drunk there or from a prepared slot
+  for a price in beats. Each is used up and leaves a status that heals in steps (X147), by time out
+  of combat and by the beat in it. Proved in `plans/combat.py`: a potion drunk in a fight heals as
+  beats pass, and not while they stand still. Sleep is X243.
+- **PAN219 Fortune and fate.** *Needs:* PAN169, PAN111c. D194's fortune group, dealt as the
+  prototype dealt it, only cards whose triggers hold, each staying a few beats
+  ([combat.md](combat.md), The action bar). It begins with one slot and two cards: the prototype's
+  Clout, lit when a blow is a beat from landing, which starts its count over, and Send back, lit
+  when a foe is waiting, which swaps him in for an engaged one. Playing it settles whether there are
+  three slots, how the deck is built (a card for every moment is the proposal), and what the
+  hourglass does, if anything; D194, whose empty slots assume blind dealing, is revised to match.
+- **PAN168 Combat simulator.** *Needs:* PAN219. The prototype's bots, one greedy and one searching a
+  few beats ahead, over the game's own rules and skill assets, headless, reporting win rates and how
+  often each action is chosen and used ([combat.md](combat.md), The action bar). The prototype
+  serves until then, for basic combat and the first cards; this is for PAN170's talents, which it
+  will not have. Proved by the prototype's fight with two henchmen, whose result should come out
+  about the same.
 - **PAN171 Henchman tactics.** *Needs:* PAN111d, PAN138. Combat strategy in goals, faery's weakest
   area: rush the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band
   still wins over the bands below it; within a band a utility score decides, a formula computed from
@@ -1101,16 +1137,15 @@ arena's plan is `plans/combat.py`, made by PAN111b.
 
 PAN170, Combat primitives, in lettered parts: the mechanisms talents are built from, each proved by
 one talent asset and by an NPC able to choose it (D151), roughly in the order of what each opens and
-how cheaply it can be tested. Each needs PAN169's opportunity actions. A talent is an asset of its
-own (targeting, cost, cooldown, animation, an effect formula), given straight to an actor to test,
-and renamed and arranged into trees later (X53); statuses ([stats.md](stats.md), Statuses) come with
-the first part that applies one. A talent's name comes from the author's pool
+how cheaply it can be tested. Each needs PAN169's opportunity actions. A talent's action is a skill
+asset ([combat.md](combat.md), How a skill is built), given straight to an actor to test, and
+renamed and arranged into trees later (X53). A talent's name comes from the author's pool
 ([talents.md](talents.md)), matched to the mechanism, not taken with the mechanic the brainstorm
 gave it.
 
-- **PAN170a Resolve.** *Needs:* PAN169. A pool: a value, the triggers that fill and drain it, and
-  what overflow and empty do. The hero's is Resolve, filled by taking hits, driving the comeback
-  ([combat.md](combat.md), The comeback). Followers' pools are X182.
+- **PAN170a First talent.** *Needs:* PAN169. The talent asset, which grants a skill asset, prepared
+  or fortune as the skill says, proved by a talent that needs nothing beyond damage, beats and a
+  status.
 - **PAN170b Morale.** *Needs:* PAN170a. The morale of the enemies waiting outside the circle: a
   henchman felled hard, or stared down, makes the rest hesitate or flee.
 - **PAN170c Deferred damage.** *Needs:* PAN170a. Damage paid later, over beats or at once, as a debt
@@ -1126,6 +1161,9 @@ gave it.
   wind-up lengthened, an action that costs one less (D200 rules out a steady rate).
 - **PAN170h Copied techniques.** *Needs:* PAN170a. A technique seen used becomes one the copier can
   use, for the rest of the fight.
+- **PAN170i Pools.** *Needs:* PAN170a. A value, the triggers that fill and drain it, and what
+  overflow and empty do. Pride in a bout (X230) needs one, and followers' (X182) may. Whether the
+  hero has one, Resolve, is open ([combat.md](combat.md), The comeback), and is decided here.
 
 ## First playable
 
@@ -1136,8 +1174,8 @@ gave it.
   faery's `start` (`los-data/meta/scenes.json`), converted: Ivy walks to the player and wakes them,
   then hands them to her conversation. faery's other scenes are not cutscenes: `start-dev` and
   `debug` are starting contents (PAN196), and `player-death` waits for death.
-- **PAN6 Up in Arms.** *Needs:* PAN79, PAN111, PAN120p, PAN120q, PAN125b, PAN143, PAN198. The first
-  playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
+- **PAN6 Up in Arms.** *Needs:* PAN79, PAN111, PAN120p, PAN120q, PAN125b, PAN143, PAN198, PAN233.
+  The first playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
   [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
   presence (D123), with both latches: an actor appears and disappears only out of view, whether its
   presence changes or its precinct is evicted ([instances.md](instances.md), Actors far from home).

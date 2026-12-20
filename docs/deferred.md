@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X241.**
+**Next: X244.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -128,8 +128,8 @@ dropped, not deferred. Numbers are never reused.
   the `ACTOR` group. Or, before the exact test, a filter: a bitmask of x and z cells taken modulo
   its width, whose aliasing only wakes extra actors, though a parcel's ground fills much of it.
   *Gate:* a frame-time hitch measured while walking into a crowd as its precincts load.
-- **X52** An actor that falls out of the world goes back to the last save point, where a respawn
-  after death puts it, rather than to the last place it stood (R27, PAN3m). *Gate:* save points.
+- **X52** An actor that falls out of the world goes back to the safe point where a respawn after
+  death puts it, rather than to the last place it stood (R27, PAN3m). *Gate:* PAN233.
 - **X53** Skill trees as assets ([goals.md](goals.md)): the progression that grants skills. Skills
   come first, made one at a time with combat (PAN170) and given straight to actors to test, then
   renamed and arranged into trees. Nodes are data: id, name, icon, description, branch, layout
@@ -522,8 +522,7 @@ dropped, not deferred. Numbers are never reused.
   every frame, so the formulas reading it (`badly_hurt`, PAN171's utility scores) wake once a tick
   per healing actor rather than every frame. Storing a value, its time and a rate, so that only a
   hit or a heal changes the component, wakes nothing between events, but every reader would need to
-  evaluate it at the current time. *Gate:* the first thing that heals: rest between PAN111's fights,
-  or a potion.
+  evaluate it at the current time. *Gate:* PAN235, the first thing that heals.
 - **X148** Adjectives, so that monsters of one kind are not clones whose fixed aggro radius players
   camp just outside: most orcs are Orcs, and now and then one is a Watchful, Cowardly, Angry or
   Robust Orc. An adjective is a list of modifiers, a status that never expires
@@ -690,7 +689,7 @@ dropped, not deferred. Numbers are never reused.
   (grappler, weapon passer, blocker, and the rest of [combat.md](combat.md)'s Support roles), each a
   chunk of its own, with the tactics that choose it (PAN171). *Gate:* the author judges basic combat
   fun, playing PAN111d's arena.
-- **X182** Followers' pools, each follower's own ([combat.md](combat.md), Followers), on PAN170a's
+- **X182** Followers' pools, each follower's own ([combat.md](combat.md), Followers), on PAN170i's
   pool. *Gate:* the party model is decided ([goals.md](goals.md), Party).
 - **X183** A worker moved a little off its stand point steps straight back, tool in hand, and
   resumes its clip, rather than its `Contingent` putting the tool away and travelling back; or one
@@ -778,8 +777,9 @@ dropped, not deferred. Numbers are never reused.
   first container or corpse whose contents should vary.
 - **X205** Price, currency and barter: an item's base price, which item is money (a ruleset setting
   naming its exemplar, not an aspect), a shop's panel showing the count of it held, and selling,
-  which a quest item's category forbids ([items.md](items.md), Categories). *Gate:* the first
-  merchant.
+  which a quest item's category forbids ([items.md](items.md), Categories). Food is what gives coin
+  a steady use ([combat.md](combat.md), Healing), so a cook or a grocer is the natural first
+  merchant. *Gate:* PAN235, or the first merchant if sooner.
 - **X206** Dropping an item into a pile: the world entity a dropped item's entry is moved into, its
   look from the item's `ItemModel` or a sack for several ([items.md](items.md)). *Gate:* the
   inventory screen offering Drop.
@@ -909,7 +909,7 @@ dropped, not deferred. Numbers are never reused.
 - **X230** Non-lethal fights: bouts and brawls ([combat.md](combat.md), Lethality). They need a
   fight as state of its own (its members and sides, level and outcome), where R62 has only a combat
   mode set by distance; the bar's swap to bare hands; interceptors (X149) that stop a brawl's damage
-  at its line and turn a bout's on pride, a pool (PAN170a); and a yielded state. Open: whether a
+  at its line and turn a bout's on pride, a pool (PAN170i); and a yielded state. Open: whether a
   player may turn a brawl into a battle, which the virtues might judge; at first they cannot.
   *Gate:* X231 becomes a chunk, for the bout alone; for the brawl, the first NPC the player can
   fight and must not kill.
@@ -923,7 +923,7 @@ dropped, not deferred. Numbers are never reused.
   lost or strayed can challenge her again, through dialogue. Needs PAN111d, the first status with
   the bar of icons that shows the player's statuses, and clips: a leg sweep, a fall into a sprawl,
   getting up. Open: how pride's gauge looks, so that it is not taken for health. *Gate:* PAN120m and
-  PAN170a have both landed.
+  PAN170i have both landed.
 - **X232** Walkable corner ramps. Navigation takes the top of a walkable collider that blocks the
   ground from its largest upward face (`top_face` in `clipping.rs`), and a corner ramp has two, so
   the ground at the foot of the other would be blocked. It needs a mark under both planes. *Gate:*
@@ -958,3 +958,16 @@ dropped, not deferred. Numbers are never reused.
   times and turning points, and floats over the fight without waiting for a click. When the hero
   tries again after a defeat, the foe remarks on that rather than repeating himself. A line may also
   warn of a blow, beside another signal and never as the only one. *Gate:* the first named opponent.
+- **X241** The rest of the player's death (R97), past PAN233's respawn: the first death's cutscene
+  (PAN199), and the player down but not dead while followers fight on, to be revived by one who
+  survives. While the player is down, beats pass by themselves until the fight is settled. *Gate:*
+  PAN172 for the followers, PAN199 for the cutscene; either may go first.
+- **X242** A plan of many battles, beyond `plans/combat.py`: encounters of different makeup (a pair,
+  a crowd past the circle, a swarm, a brute with help), each a bout of PAN234a's ring, begun by name
+  in turn, and fought by a simple policy through the bar. It looks for what the simulator (PAN168)
+  cannot see, having no map: foes that never close, places never filled, a fight that never ends.
+  Slow, so run when combat changes, not at every chunk's end. *Gate:* PAN234a and PAN111c have both
+  landed.
+- **X243** The player sleeps: lying in a bed passes the night and restores all health
+  ([combat.md](combat.md), Healing). Open: where else one may sleep (an inn's room for a price, a
+  camp), and whether a bed's owner objects. *Gate:* PAN121's clock and PAN143a's beds.
