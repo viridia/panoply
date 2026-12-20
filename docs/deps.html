@@ -64,7 +64,7 @@ li .id { color: var(--accent); }
       need on a lettered chunk as a whole is drawn from each of its open parts. A deferral or issue
       is drawn dotted. Chunks with no dependency either way are listed underneath, in roadmap
       order.</p>
-    <p class="meta">Snapshot of the roadmap on 18 December 2026 (next id PAN231).  Not kept up to
+    <p class="meta">Snapshot of the roadmap on 19 December 2026 (next id PAN232).  Not kept up to
       date: ask for a fresh one when the roadmap has moved on.</p>
   </div>
 
@@ -73,7 +73,7 @@ li .id { color: var(--accent); }
     <div class="chains">
 <p class="chain"><b>PAN120b</b> → <b>PAN120l</b> → <b>PAN120m</b> → <b>PAN120n</b> → <b>PAN120o</b> → <b>PAN120p</b> → <b>PAN6</b> → <b>PAN195</b></p>
     </div>
-    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN212</span>, <span class="id">PAN104d</span>, <span class="id">PAN127b</span>, <span class="id">PAN167</span>, <span class="id">PAN125a</span>, <span class="id">PAN188a</span>, <span class="id">PAN34</span>, <span class="id">PAN17b</span>, <span class="id">PAN214</span>, <span class="id">PAN138a</span>, <span class="id">PAN143a</span>, <span class="id">PAN4c</span>, <span class="id">PAN221</span>, <span class="id">PAN222</span>, <span class="id">PAN210</span>, <span class="id">PAN116</span>, <span class="id">PAN19</span>, <span class="id">PAN198</span>, <span class="id">PAN120k</span>, <span class="id">PAN120i</span>, <span class="id">PAN111b</span>, <span class="id">PAN216a</span>, <span class="id">PAN120b</span>.</p>
+    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN212</span>, <span class="id">PAN104d</span>, <span class="id">PAN127b</span>, <span class="id">PAN167</span>, <span class="id">PAN125a</span>, <span class="id">PAN188a</span>, <span class="id">PAN34</span>, <span class="id">PAN17b</span>, <span class="id">PAN214</span>, <span class="id">PAN138a</span>, <span class="id">PAN143a</span>, <span class="id">PAN4c</span>, <span class="id">PAN231</span>, <span class="id">PAN221</span>, <span class="id">PAN222</span>, <span class="id">PAN210</span>, <span class="id">PAN116</span>, <span class="id">PAN19</span>, <span class="id">PAN198</span>, <span class="id">PAN120k</span>, <span class="id">PAN120i</span>, <span class="id">PAN111b</span>, <span class="id">PAN216a</span>, <span class="id">PAN120b</span>.</p>
   </section>
 
   <div class="graph">
@@ -130,25 +130,28 @@ flowchart LR
   subgraph S8[&quot;Portals&quot;]
     PAN4c[&quot;PAN4c Crossing&quot;]
   end
-  subgraph S9[&quot;Outlines and clips&quot;]
+  subgraph S9[&quot;Effects&quot;]
+    PAN231[&quot;PAN231 Highlight test&quot;]
+  end
+  subgraph S10[&quot;Outlines and clips&quot;]
     PAN221[&quot;PAN221 Clip markers&quot;]
     PAN222[&quot;PAN222 Bevy main past 63abb41&quot;]
     PAN223[&quot;PAN223 Drawing and sheathing&quot;]
   end
-  subgraph S10[&quot;SAGA&quot;]
+  subgraph S11[&quot;SAGA&quot;]
     PAN210[&quot;PAN210 Task templates&quot;]
     PAN116[&quot;PAN116 Absent values&quot;]
     PAN72[&quot;PAN72 SAGA language reference&quot;]
   end
-  subgraph S11[&quot;Saves&quot;]
+  subgraph S12[&quot;Saves&quot;]
     PAN19[&quot;PAN19 New game&quot;]
     PAN82[&quot;PAN82 Save games&quot;]
   end
-  subgraph S12[&quot;Inventories&quot;]
+  subgraph S13[&quot;Inventories&quot;]
     PAN106b[&quot;PAN106b Lid follows the screen&quot;]
     PAN198[&quot;PAN198 Lootable bodies&quot;]
   end
-  subgraph S13[&quot;Quests&quot;]
+  subgraph S14[&quot;Quests&quot;]
     PAN120b[&quot;PAN120b Quest language&quot;]
     PAN120k[&quot;PAN120k Items in scripts&quot;]
     PAN120l[&quot;PAN120l Quests in dialogue&quot;]
@@ -159,11 +162,12 @@ flowchart LR
     PAN120q[&quot;PAN120q Reaching a place&quot;]
     PAN120r[&quot;PAN120r Map hints&quot;]
   end
-  subgraph S14[&quot;Dialogue&quot;]
+  subgraph S15[&quot;Dialogue&quot;]
     PAN120i[&quot;PAN120i Exchanges&quot;]
   end
-  subgraph S15[&quot;Combat&quot;]
+  subgraph S16[&quot;Combat&quot;]
     PAN111b[&quot;PAN111b Tempo&quot;]
+    PAN111f[&quot;PAN111f Guard and step&quot;]
     PAN111c[&quot;PAN111c The circle&quot;]
     PAN187[&quot;PAN187 Taking damage&quot;]
     PAN111d[&quot;PAN111d Wind-ups&quot;]
@@ -179,18 +183,18 @@ flowchart LR
     PAN170d[&quot;PAN170d Area states&quot;]
     PAN170e[&quot;PAN170e Displacement and props&quot;]
     PAN170f[&quot;PAN170f Wounds after combat&quot;]
-    PAN170g[&quot;PAN170g Rate&quot;]
+    PAN170g[&quot;PAN170g Beats given and taken&quot;]
     PAN170h[&quot;PAN170h Copied techniques&quot;]
   end
-  subgraph S16[&quot;First playable&quot;]
+  subgraph S17[&quot;First playable&quot;]
     PAN199[&quot;PAN199 Cutscenes&quot;]
     PAN6[&quot;PAN6 Up in Arms&quot;]
   end
-  subgraph S17[&quot;Plans&quot;]
+  subgraph S18[&quot;Plans&quot;]
     PAN216a[&quot;PAN216a Aerdra ready for plans&quot;]
     PAN216b[&quot;PAN216b Plans sent from the Mac&quot;]
   end
-  subgraph S18[&quot;Sweeps&quot;]
+  subgraph S19[&quot;Sweeps&quot;]
     PAN195[&quot;PAN195 Crates by concept&quot;]
   end
   PAN38d --&gt; PAN142
@@ -229,9 +233,11 @@ flowchart LR
   PAN120b --&gt; PAN120q
   PAN165 --&gt; PAN120r
   PAN120q --&gt; PAN120r
+  PAN111b --&gt; PAN111f
   PAN111b --&gt; PAN111c
   PAN111b --&gt; PAN187
-  PAN111b --&gt; PAN111d
+  PAN111f --&gt; PAN111d
+  PAN231 --&gt; PAN111d
   PAN111d --&gt; PAN168
   PAN168 --&gt; PAN169
   PAN169 --&gt; PAN219
@@ -250,6 +256,7 @@ flowchart LR
   PAN120i --&gt; PAN199
   PAN79 --&gt; PAN6
   PAN111b --&gt; PAN6
+  PAN111f --&gt; PAN6
   PAN111c --&gt; PAN6
   PAN111d --&gt; PAN6
   PAN120p --&gt; PAN6
@@ -265,8 +272,8 @@ flowchart LR
   classDef gate stroke:#8a8f99,stroke-width:2px,stroke-dasharray:2 3
   class PAN120l,PAN120m,PAN120n,PAN120o,PAN120p,PAN6,PAN195 crit
   class PAN120b critstart
-  class PAN38d,PAN212,PAN104d,PAN127b,PAN167,PAN125a,PAN188a,PAN34,PAN17b,PAN214,PAN138a,PAN143a,PAN4c,PAN221,PAN222,PAN210,PAN116,PAN19,PAN198,PAN120k,PAN120i,PAN111b,PAN216a start
-  linkStyle 26,28,29,30,32,59,65 stroke:#d0683c,stroke-width:3px
+  class PAN38d,PAN212,PAN104d,PAN127b,PAN167,PAN125a,PAN188a,PAN34,PAN17b,PAN214,PAN138a,PAN143a,PAN4c,PAN231,PAN221,PAN222,PAN210,PAN116,PAN19,PAN198,PAN120k,PAN120i,PAN111b,PAN216a start
+  linkStyle 26,28,29,30,32,62,68 stroke:#d0683c,stroke-width:3px
     </pre>
   </div>
 

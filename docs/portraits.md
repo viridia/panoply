@@ -96,7 +96,7 @@ The frame's art is in `assets/widgets/`, drawn in Inkscape and exported as PNG:
   drawn for its side, the player's and the followers' for the left and the rest for the right, and
   never mirrored.
 - `portrait-mask.png`, whose alpha is the figure's mask, centered on the halo as drawn.
-- `portrait-nameplate.png`.
+- `portrait-nameplate.png`, and `portrait-nameplate-tall.png` for a name on two lines.
 - `healthgauge-border.png`, the gauge's border, whose blue is its metal's lightness: the gauge
   recolors it with the metal of its style.
 
@@ -125,8 +125,8 @@ Bench](https://claude.ai/artifact/VkYuskztrp89731FK8rtWy), which draws it on por
 
 The nameplate holds the actor's display name, the nearest up its exemplar chain, in the game UI's
 font on one line. A name too long for the ribbon is squeezed horizontally, down to 70% of its width.
-A name that still does not fit is replaced by the exemplar's short name ("Sgt. Stone" for "Sergeant
-Stone"), an optional field written where the display name is.
+A name that still does not fit goes on two lines, on a taller ribbon whose top is where the other's
+is, so that it grows away from the face.
 
 ## Open
 

@@ -11,6 +11,14 @@ use bevy::{
 
 use crate::{HealthMax, HealthState};
 
+/// The colors of a health bar's liquid along the bar.
+#[derive(Reflect, Debug, Clone)]
+pub struct HealthBarGradient {
+    pub left: Color,
+    pub middle: Color,
+    pub right: Color,
+}
+
 /// How a health bar looks and moves, tuned live in the inspector. Lengths are logical pixels,
 /// times are seconds.
 #[derive(Resource, Reflect, Debug, Clone)]
@@ -27,6 +35,9 @@ pub struct HealthBarStyle {
     /// How much thicker the ends are than the middle, as a share of `thickness`.
     #[reflect(@Step(0.05))]
     pub swell: f32,
+    /// How square the ends are: round at 0.
+    #[reflect(@Step(0.1), @ValueRange(0.0..=2.0))]
+    pub blunt: f32,
     /// The width of the line around the bar.
     #[reflect(@Step(0.25))]
     pub contour: f32,
@@ -34,7 +45,8 @@ pub struct HealthBarStyle {
     #[reflect(@Step(1.0))]
     pub lift: f32,
 
-    pub liquid: Color,
+    /// Stays with the bar as the level falls, so the last of the liquid is the left end's color.
+    pub liquid: HealthBarGradient,
     /// How far the loss is from the liquid's color toward cream.
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
     pub loss_paleness: f32,
@@ -47,6 +59,15 @@ pub struct HealthBarStyle {
     /// The share of the width the highlight runs.
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
     pub highlight_length: f32,
+    /// How much of each of the highlight's ends fades, as a share of the width.
+    #[reflect(@Step(0.01), @ValueRange(0.0..=0.5))]
+    pub highlight_fade: f32,
+    /// The width of the gap in the highlight, as a share of the bar's.
+    #[reflect(@Step(0.01), @ValueRange(0.0..=0.5))]
+    pub highlight_gap: f32,
+    /// How far right of the middle the gap is, as a share of the width.
+    #[reflect(@Step(0.01), @ValueRange(-0.5..=0.5))]
+    pub highlight_gap_at: f32,
 
     /// How far a blow turns the liquid toward cream.
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
@@ -91,14 +112,22 @@ impl Default for HealthBarStyle {
             thickness: 3.5,
             bow: 13.0,
             swell: 1.2,
+            blunt: 1.0,
             contour: 1.5,
             lift: 2.0,
-            liquid: Color::srgb_u8(0xa8, 0x20, 0x2c),
+            liquid: HealthBarGradient {
+                left: Color::srgb_u8(0x88, 0x00, 0x48),
+                middle: Color::srgb_u8(0x97, 0x00, 0x01),
+                right: Color::srgb_u8(0xc9, 0x4e, 0x00),
+            },
             loss_paleness: 0.6,
             glass: Color::srgb_u8(0x19, 0x15, 0x10).with_alpha(0.6),
-            shading: 0.5,
-            highlight: 0.4,
-            highlight_length: 0.5,
+            shading: 0.0,
+            highlight: 0.9,
+            highlight_length: 0.6,
+            highlight_fade: 0.1,
+            highlight_gap: 0.04,
+            highlight_gap_at: 0.17,
             flash: 0.35,
             loss_hold: 0.1,
             loss_drain: 0.7,

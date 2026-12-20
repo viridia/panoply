@@ -744,10 +744,11 @@ dropped, not deferred. Numbers are never reused.
   (`Conversant`) nor attacked (`Combatant`), so no click on it leads anywhere
   ([portraits.md](portraits.md), Targeting). Most actors have neither while the game's content is
   unwritten. *Gate:* the pre-ship stage, when incomplete content is sought out.
-- **X198** The exemplar's short name on a nameplate whose display name does not fit squeezed
-  ([portraits.md](portraits.md), Names): an optional field beside the display name, read up the
-  chain as it is, and the editor's field for it. Until then a long name overflows the ribbon.
-  *Gate:* a display name too long for the ribbon at 70%.
+- **X198** A name on two lines, on the tall ribbon, where the display name does not fit squeezed
+  ([portraits.md](portraits.md), Names). The art, `portrait-nameplate-tall.png`, has room for two
+  lines of the 12 px name, set close, as a plain image; for more, it slices between its rows 66 and
+  80, above the folds. Until then a long name overflows the ribbon. *Gate:* a display name too long
+  for the ribbon at 70%.
 - **X199** Portraits hidden while the game is not interactive ([portraits.md](portraits.md),
   Layout): play's `show_play_portraits` shows them in `GameMode::Play` alone, which knows no cut
   scene. *Gate:* PAN199 has landed.
@@ -927,10 +928,10 @@ dropped, not deferred. Numbers are never reused.
   ground from its largest upward face (`top_face` in `clipping.rs`), and a corner ramp has two, so
   the ground at the foot of the other would be blocked. It needs a mark under both planes. *Gate:*
   the first walkable `corner_ramp`.
-- **X233** The health bar in a non-lethal fight (X230): in a bout it holds pride, its liquid honey
-  gold (`#dda032`) instead of red, and in a brawl a line across it marks where a fighter yields. The
-  liquid's color is already the material's (`HealthBarMaterial`); the line is new. *Gate:* a bout or
-  a brawl exists.
+- **X233** The health bar in a non-lethal fight (X230): in a bout it holds pride, its liquid gold
+  instead of red, from `#b78400` through `#d9ad00` to `#edd600` (`artwork/widgets/healthbar.svg`),
+  and in a brawl a line across it marks where a fighter yields. The liquid's colors are already the
+  material's (`HealthBarMaterial`); the line is new. *Gate:* a bout or a brawl exists.
 - **X234** A bar slot's cooldown: how a slot shows that its action cannot be used again yet, and
   when it can, in place of graying it. Several looks are open, to be chosen with the author. *Gate:*
   the first action that cannot be used again at once.

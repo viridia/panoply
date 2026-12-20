@@ -315,10 +315,12 @@ impl BarBounds {
     fn new(style: &HealthBarStyle) -> Self {
         let middle = style.thickness * 0.5;
         let ends = middle * (1.0 + style.swell);
+        // How far a blunt cap's corner reaches past a round one's edge.
+        let corner = ends * (2f32.powf(0.5 - 1.0 / (2.0 + style.blunt)) - 1.0);
         Self {
             above: ends.max(style.bow + middle),
             below: ends.max(middle - style.bow),
-            margin: style.contour + 1.0,
+            margin: style.contour + corner + 1.0,
         }
     }
 
@@ -361,7 +363,7 @@ fn spawn_bar(
 /// The bar as `meter` has it, brightened by the pointer as far as `hover`.
 fn bar_material(style: &HealthBarStyle, meter: &HealthMeter, hover: f32) -> HealthBarMaterial {
     let bounds = BarBounds::new(style);
-    let liquid = style.liquid.to_srgba();
+    let srgb = |color: Color| color.to_srgba().to_vec4();
     let surge = meter.surge(style);
     let level = if meter.level() <= 0.0 || meter.level() >= 1.0 {
         meter.level()
@@ -370,9 +372,11 @@ fn bar_material(style: &HealthBarStyle, meter: &HealthMeter, hover: f32) -> Heal
         (meter.level() - surge / style.width).clamp(0.0, 0.999)
     };
     HealthBarMaterial {
-        // Mixed as the screen's colors are, not as light, for an even paling.
-        liquid: liquid.mix(&FLASH_CREAM, meter.flash(style)).into(),
-        loss: liquid.mix(&LOSS_CREAM, style.loss_paleness).into(),
+        liquid_left: srgb(style.liquid.left),
+        liquid_middle: srgb(style.liquid.middle),
+        liquid_right: srgb(style.liquid.right),
+        flash: FLASH_CREAM.with_alpha(meter.flash(style)).to_vec4(),
+        loss: LOSS_CREAM.with_alpha(style.loss_paleness).to_vec4(),
         glass: style.glass.into(),
         ink: INK.into(),
         size: bounds.size(style),
@@ -381,6 +385,7 @@ fn bar_material(style: &HealthBarStyle, meter: &HealthMeter, hover: f32) -> Heal
         thickness: style.thickness,
         bow: style.bow,
         swell: style.swell,
+        blunt: style.blunt,
         contour: style.contour,
         level,
         loss_level: meter.loss_level(),
@@ -388,6 +393,9 @@ fn bar_material(style: &HealthBarStyle, meter: &HealthMeter, hover: f32) -> Heal
         shading: style.shading,
         highlight: style.highlight,
         highlight_length: style.highlight_length,
+        highlight_fade: style.highlight_fade,
+        highlight_gap: style.highlight_gap,
+        highlight_gap_at: style.highlight_gap_at,
         opacity: meter.opacity(style, hover),
     }
 }

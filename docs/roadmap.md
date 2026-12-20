@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN232.**
+**Next: PAN233.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1039,11 +1039,18 @@ arena's plan is `plans/combat.py`, made by PAN111b.
   `plans/combat.py`: a henchman struck twice plays two different clips.
 - **PAN111d Wind-ups.** *Needs:* PAN111f, PAN231. The look of a wind-up, in place of PAN111b's
   notches: posture, the highlight PAN231 chose, outside the black outline, and a sound, a heavy blow
-  told from a light one ([combat.md](combat.md), Signals). The count becomes small glowing orbs in
-  an arc above the health bar, which the author is drawing, shown over an unhurt enemy too, who has
-  no bar (D192). No ring on the ground under an enemy, where targeting rings stack. No signal may
-  rest on telling small colored marks apart. Proved by the author, who wins as often as with the
-  notches.
+  told from a light one ([combat.md](combat.md), Signals). No ring on the ground under an enemy,
+  where targeting rings stack. No signal may rest on telling small colored marks apart. Proved by
+  the author, who wins as often as with the notches.
+  - The count becomes gems in an arc above the health bar, one a beat, drawn in
+    `artwork/widgets/healthbar.svg` over a thicker bar than the game's, so they start smaller here:
+    about 7 px, the last 10. They show over an unhurt enemy too, who has no bar (D192), and do not
+    dim with the bar.
+  - A gem flashes once as it lights, then holds steady, to be counted. Two lit by one action flash
+    in turn.
+  - The last gem is the strike, and lights as the blow lands, too late to warn. So it is larger and
+    of its own shape while still dark, perhaps larger again for a heavy blow; it pulses slowly once
+    the gem before it is lit, when the next beat strikes; and it flashes brightest.
 - **PAN168 Combat simulator.** *Needs:* PAN111d. Combat resolved headless, without presentation, an
   encounter run thousands of times by two bots, one greedy and one searching a few beats ahead,
   reporting win rates and how often each action is chosen and used ([combat.md](combat.md), The
