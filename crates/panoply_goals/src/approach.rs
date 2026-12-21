@@ -44,7 +44,7 @@ pub enum ApproachUrgency {
 
 impl ApproachUrgency {
     /// The pace of an actor with `left` m to go to its range, whose speed is `speed` now.
-    fn pace(self, left: f32, speed: f32) -> Pace {
+    pub(crate) fn pace(self, left: f32, speed: f32) -> Pace {
         let beyond = |distance: f32, pace: Pace| {
             let slack = if speed >= pace.speed() {
                 PACE_SLACK
@@ -255,7 +255,7 @@ fn speed_of(world: &World, target: Entity) -> f32 {
 
 /// Whether `actor` is at a door on its route, or going through one it opened, where a new route
 /// would leave the door half opened, or open behind it.
-fn at_door(world: &World, actor: Entity) -> bool {
+pub(crate) fn at_door(world: &World, actor: Entity) -> bool {
     world.get::<DoorWork>(actor).is_some()
         || world
             .get::<RouteSteps>(actor)

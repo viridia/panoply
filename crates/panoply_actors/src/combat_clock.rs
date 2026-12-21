@@ -11,8 +11,8 @@ use crate::{
     heading_toward,
     target::{ATTACK_INTERACTION, TARGET_INTERACTION},
     ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, CollisionSize, CombatMode,
-    CombatMoves, CombatRng, Damage, HealthState, LandedBlow, PlayClip, PlayerActor, PlayerTarget,
-    PlayerThreat, RouteTo, TravelTo, Wielding, WindUp,
+    CombatMoves, CombatRng, Damage, Engaged, HealthState, LandedBlow, PlayClip, PlayerActor,
+    PlayerTarget, PlayerThreat, RouteTo, TravelTo, Wielding, WindUp,
 };
 
 /// How far short of its length a beat counts as passed, in seconds: many ticks summed come out a
@@ -108,9 +108,9 @@ pub(crate) fn run_combat_clock(
     }
 }
 
-/// Passes one beat: each living foe with threat toward the player counts it toward the move it has
-/// committed to, striking if that fills the count, or else commits to one that reaches. In order of
-/// their entities, so that a seed gives the same fight.
+/// Passes one beat: each living foe with threat toward the player and a place in their circle
+/// counts it toward the move it has committed to, striking if that fills the count, or else commits
+/// to one that reaches. In order of their entities, so that a seed gives the same fight.
 pub fn pass_beat(world: &mut World) {
     world.resource_mut::<CombatClock>().beat += 1;
     let mut players = world.query_filtered::<(Entity, &Actor), With<PlayerActor>>();
@@ -121,7 +121,7 @@ pub fn pass_beat(world: &mut World) {
         return;
     };
     let mut foes: Vec<Entity> = world
-        .query_filtered::<(Entity, &Actor, Option<&HealthState>), (With<PlayerThreat>, With<CombatMoves>)>()
+        .query_filtered::<(Entity, &Actor, Option<&HealthState>), (With<PlayerThreat>, With<CombatMoves>, With<Engaged>)>()
         .iter(world)
         .filter(|(_, actor, health)| {
             actor.realm == realm && !health.is_some_and(HealthState::dead)
@@ -343,6 +343,7 @@ mod tests {
             }];
             self.world.entity_mut(foe).insert((
                 PlayerThreat,
+                Engaged,
                 CombatMoves { moves, ..default() },
                 HealthState { current: 50.0 },
             ));
@@ -544,5 +545,14 @@ mod tests {
         fight.world.get_mut::<Actor>(elsewhere).unwrap().realm = Entity::PLACEHOLDER;
         fight.act(3);
         assert_eq!(fight.health(), 50.0);
+    }
+
+    #[test]
+    fn a_foe_waiting_for_a_place_counts_nothing() {
+        let mut fight = Fight::new();
+        let waiting = fight.foe(NEAR, 1, 9.0);
+        fight.world.entity_mut(waiting).remove::<Engaged>();
+        fight.act(3);
+        assert_eq!((fight.count(waiting), fight.health()), (None, 50.0));
     }
 }

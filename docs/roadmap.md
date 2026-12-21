@@ -1030,21 +1030,15 @@ playing the arena. The arena's plan is `plans/combat.py`.
   `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
   Shift-Tab goes counterclockwise. Proved in `plans/actors.py`, with a second combatant placed
   beside the skirmisher: Tab goes from one to the other and back, Shift-Tab the other way.
-- **PAN111c The circle.** Two places around each character, and on each exemplar how many it takes
-  up; whoever has none holds back, counting nothing, until one comes free ([combat.md](combat.md),
-  The circle). Each foe steers to a point on its own lagging bearing, kept apart along a ring, the
-  waiting on an outer one (combat.md, The circle): two foes closing on the hero's own position now
-  follow one another so closely they almost touch (X50 for pursuit out of combat). Proved with four
-  henchmen, two engaged at a time, and a kiting leg in the combat plan.
 - **PAN234a Arena.** Fights spawned rather than placed, the same each time. A host command spawns a
   foe at a spot, transient (R7) and allied with its group, and a scripted ring in the playground
-  calls it: its bouts are a list in SAGA, each naming its foes and their spots and, once PAN111c's
-  circle is in, the order and the rests in which they step in, begun by name, and cleared when the
-  hero wins, falls or leaves. A bout also sets the seed that combat draws from (D136 seeds goals by
-  the clock), so the foes commit to the same moves in each run. It replaces PAN111b's placed
-  henchmen. Not a cutscene, which takes the player's control and pauses other actors' goals, though
-  one may call the command, to bring on a fight it ends with. Proved in `plans/combat.py`: a bout
-  fought twice with the same inputs goes the same way.
+  calls it: its bouts are a list in SAGA, each naming its foes and their spots and the order and the
+  rests in which they step into the circle, begun by name, and cleared when the hero wins, falls or
+  leaves. A bout also sets the seed that combat draws from (D136 seeds goals by the clock), so the
+  foes commit to the same moves in each run. It replaces PAN111b's placed henchmen. Not a cutscene,
+  which takes the player's control and pauses other actors' goals, though one may call the command,
+  to bring on a fight it ends with. Proved in `plans/combat.py`: a bout fought twice with the same
+  inputs goes the same way.
 - **PAN234b Encounters.** *Needs:* PAN234a. Random fights in the world, after faery's `encounter.ts`
   and `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
   fixture naming a table, how many, a radius and a cooldown. The player coming within the radius
@@ -1074,13 +1068,13 @@ playing the arena. The arena's plan is `plans/combat.py`.
   for a price in beats. Each is used up and leaves a status that heals in steps (X147), by time out
   of combat and by the beat in it. Proved in `plans/combat.py`: a potion drunk in a fight heals as
   beats pass, and not while they stand still. Sleep is X243.
-- **PAN219 Fortune and fate.** *Needs:* PAN169, PAN111c. D194's fortune group, dealt as the
-  prototype dealt it, only cards whose triggers hold, each staying a few beats
-  ([combat.md](combat.md), The action bar). It begins with one slot and two cards: the prototype's
-  Clout, lit when a blow is a beat from landing, which starts its count over, and Send back, lit
-  when a foe is waiting, which swaps him in for an engaged one. Playing it settles whether there are
-  three slots, how the deck is built (a card for every moment is the proposal), and what the
-  hourglass does, if anything; D194, whose empty slots assume blind dealing, is revised to match.
+- **PAN219 Fortune and fate.** *Needs:* PAN169. D194's fortune group, dealt as the prototype dealt
+  it, only cards whose triggers hold, each staying a few beats ([combat.md](combat.md), The action
+  bar). It begins with one slot and two cards: the prototype's Clout, lit when a blow is a beat from
+  landing, which starts its count over, and Send back, lit when a foe is waiting, which swaps him in
+  for an engaged one. Playing it settles whether there are three slots, how the deck is built (a
+  card for every moment is the proposal), and what the hourglass does, if anything; D194, whose
+  empty slots assume blind dealing, is revised to match.
 - **PAN168 Combat simulator.** *Needs:* PAN219. The prototype's bots, one greedy and one searching a
   few beats ahead, over the game's own rules and skill assets, headless, reporting win rates and how
   often each action is chosen and used ([combat.md](combat.md), The action bar). The prototype

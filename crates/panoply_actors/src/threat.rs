@@ -8,7 +8,10 @@ use bevy::prelude::*;
 use panoply_core::GameMode;
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 
-use crate::{Actor, ActorMotion, CombatClock, CombatMoves, HealthState, PlayerActor, WindUp};
+use crate::{
+    Actor, ActorMotion, CircleStand, CombatClock, CombatMoves, Engaged, HealthState, PlayerActor,
+    WindUp,
+};
 
 /// Within this, in meters, an actor with threat starts combat.
 pub const THREAT_NEAR: f32 = 4.0;
@@ -170,7 +173,9 @@ fn end_combat(
     combat.set_if_neq(CombatMode(false));
     clock.set_if_neq(CombatClock::default());
     for actor in &threats {
-        commands.entity(actor).remove::<(PlayerThreat, WindUp)>();
+        commands
+            .entity(actor)
+            .remove::<(PlayerThreat, WindUp, Engaged, CircleStand)>();
     }
 }
 

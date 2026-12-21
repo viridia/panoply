@@ -1,7 +1,7 @@
 //! What an actor fights with: its moves, from its exemplar, and the one it has committed to.
 
 use bevy::{
-    annotations::{DisplayName, Step},
+    annotations::{DisplayName, Step, ValueRange},
     prelude::*,
 };
 use panoply_exemplar::{annotations::AspectIcon, InstanceKind, NativeAspect, ReflectAspect};
@@ -17,6 +17,10 @@ pub struct CombatMoves {
     /// How near the player comes, in meters, before the actor turns on them.
     #[reflect(@Step(0.5), @DisplayName("Aggro radius"))]
     pub aggro_radius: f32,
+    /// His share of the places around the player ([`CircleRules`](crate::CircleRules)): a half for
+    /// a swarming creature, two for a great one, who fights alone.
+    #[reflect(@Step(0.5), @ValueRange(0.25..=4.0), @DisplayName("Places"))]
+    pub places: f32,
     #[reflect(@DisplayName("Moves"))]
     pub moves: Vec<CombatMove>,
 }
@@ -25,6 +29,7 @@ impl Default for CombatMoves {
     fn default() -> Self {
         Self {
             aggro_radius: 4.0,
+            places: 1.0,
             moves: Vec::new(),
         }
     }

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D202.**
+**Next: D203.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1693,3 +1693,8 @@ never reused.
   held ready until it can ([combat.md](combat.md), Tempo): one that missed a hero gone out of reach
   made backing away a defense that cost nothing. Given up: instant response, since a Strike holds
   the hero for its beats. Reversing it means animating the foes' closing some other way. (PAN111b)
+- **D202** An actor backs up only on a route that names the facing it ends in (`RouteTo`'s
+  `end_facing`), not whenever its end lies behind it: travel alone cannot tell a step back from a
+  walk that starts behind. A foe's route ends facing the hero, so one giving ground up to 3 m keeps
+  his face to him, turning first if need be, and never shows his back to an armed man near. Given
+  up: backing up anywhere else, until another goal names its facing. (PAN111c)

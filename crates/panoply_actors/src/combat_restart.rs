@@ -5,8 +5,8 @@ use bevy::prelude::*;
 
 use crate::{
     actor_aspect::WieldedItems, precinct_actors::put_back_actor, Actor, ActorIntent, ActorMotion,
-    CombatClock, CombatMode, CombatMoves, HealthMax, HealthState, PlacedAs, PlayClip, PlayerActor,
-    PlayerTarget, PlayerThreat, RouteTo, TravelTo, TurnTo, WindUp,
+    CircleStand, CombatClock, CombatMode, CombatMoves, Engaged, HealthMax, HealthState, PlacedAs,
+    PlayClip, PlayerActor, PlayerTarget, PlayerThreat, RouteTo, TravelTo, TurnTo, WindUp,
 };
 
 /// Where the player stood as combat last began.
@@ -79,6 +79,6 @@ pub fn start_fight_over(
         put_back_actor(&mut commands, foe, placed, &mut transform, wielded);
         commands
             .entity(foe)
-            .remove::<(PlayerThreat, WindUp, PlayClip, TurnTo)>();
+            .remove::<(PlayerThreat, WindUp, PlayClip, TurnTo, Engaged, CircleStand)>();
     }
 }

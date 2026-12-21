@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X245.**
+**Next: X247.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -972,11 +972,18 @@ dropped, not deferred. Numbers are never reused.
   a crowd past the circle, a swarm, a brute with help), each a bout of PAN234a's ring, begun by name
   in turn, and fought by a simple policy through the bar. It looks for what the simulator (PAN168)
   cannot see, having no map: foes that never close, places never filled, a fight that never ends.
-  Slow, so run when combat changes, not at every chunk's end. *Gate:* PAN234a and PAN111c have both
-  landed.
+  Slow, so run when combat changes, not at every chunk's end. *Gate:* PAN234a has landed.
 - **X243** The player sleeps: lying in a bed passes the night and restores all health
   ([combat.md](combat.md), Healing). Open: where else one may sleep (an inn's room for a price, a
   camp), and whether a bed's owner objects. *Gate:* PAN121's clock and PAN143a's beds.
 - **X244** A ranged foe's line of fire: his bearing keeps off those of the engaged melee foes
   between him and the hero, one more gap along the ring ([combat.md](combat.md), The circle).
   *Gate:* the first ranged foe.
+- **X245** Strafing: an actor given a route's end facing that steps a short way sideways keeps that
+  facing, as one backs up now, on side-step clips from `artwork/quaternius/` (D197). *Gate:*
+  PAN111f's playtest shows foes turning to sidestep around the hero.
+- **X246** Escalation: host commands for a foe's goals, `self.engage()`, taking a place though none
+  is free, and `self.withdraw()`, giving it up and holding back, so that nearest-first does not hand
+  it straight back ([combat.md](combat.md), The circle). Over-booked, the circle refills only once
+  the places held fall below its size. When to escalate is the goals' call, on damage waking them.
+  *Gate:* PAN187 wakes goals on damage, and the first brute.

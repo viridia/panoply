@@ -42,6 +42,10 @@ pub struct RouteTo {
     /// toward it rather than walked to, and the request ends once it is rounded (`rounded`).
     #[reflect(default)]
     pub then: Option<Vec3>,
+    /// The heading the actor is to face once there, as `ActorMotion::facing` measures it. With
+    /// one, an actor near the end backs up to it rather than turn round twice.
+    #[reflect(default)]
+    pub end_facing: Option<f32>,
     /// How many times it has replanned, blocked.
     #[reflect(default)]
     pub replans: u32,
@@ -55,6 +59,7 @@ impl RouteTo {
             speed,
             must_reach: false,
             then: None,
+            end_facing: None,
             replans: 0,
         }
     }

@@ -150,11 +150,14 @@ Proposed: **the circle limits who may strike, not who may be struck.**
   man and the healer at the back can be answered, but not by everyone.
 - **Striking a waiting foe is an investment.** He is doing no harm yet, so the beats spent on him
   let the engaged strike, and pay off when he steps in hurt, or never does.
-- **Being hit brings nobody in.** A waiting foe who is struck reels, and stays waiting until a place
-  is free, or one volley would break the circle.
+- **Being hit brings nobody in, by itself.** A waiting foe who is struck reels, and stays waiting
+  until a place is free, or one volley would break the circle. But his goals may escalate: a brute
+  stung hard enough steps in over the count, for a fight or one blow and back out, so that striking
+  him early, as from range where he cannot answer, has a price. The circle may then be over-booked,
+  and nobody else steps in until it is not (X246).
 
-Proposed: **where a foe stands is staging, apart from which place he holds.** Two places need no
-positions: when one comes free, the nearest waiting foe takes it and closes from his own side.
+**Where a foe stands is staging, apart from which place he holds.** Two places need no positions:
+when one comes free, the nearest waiting foe takes it and closes from his own side.
 
 - **A foe aims along his bearing** from the hero: at his own reach when engaged, on an outer ring
   beyond the longest reach when waiting. No foe picks a spot, so none walks to the far one or

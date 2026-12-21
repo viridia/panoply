@@ -6,6 +6,13 @@
       "damage": 10,
       "armed_clip": "SlashHorizontal",
       "unarmed_clip": "Punch"
+    },
+    "circle": {
+      "places": 2,
+      "stand_gap": 1.5,
+      "waiting_margin": 2.5,
+      "waiting_band": 1.5,
+      "bearing_lag": 0.5
     }
   }
 }

@@ -1,10 +1,11 @@
 // How foes fight. The beats say when one may move, and what it strikes with (`CombatMoves`).
 
-// Closes on the player, once it has threat toward them, and keeps facing them.
+// Once it has threat toward the player, takes its stand in the fight, near them if engaged and
+// farther off if waiting (the circle), and keeps facing them.
 aspect Henchman for Actor {
     goals {
         Contingent { when: self.has_threat(), priority: Safety } [
-            Approach { target: player },
+            Maneuver,
             FaceToward { target: player, brisk: true },
             Repeat [ Wait { delay: 0.25 } ],
         ],

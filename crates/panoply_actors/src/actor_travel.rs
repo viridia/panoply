@@ -100,6 +100,27 @@ pub fn rounded(position: Vec3, facing: f32, corner: Vec3, then: Vec3) -> bool {
     near && beyond && angle_between(facing, heading_toward(corner, then)).abs() < ROUNDED_FACING
 }
 
+/// How near the end of its route an actor may be, in m, and back up to it.
+const BACK_UP_DISTANCE: f32 = 3.0;
+
+/// How far off straight behind the route's end facing the way there may run for the actor to back
+/// up, in radians.
+const BACK_UP_ANGLE: f32 = std::f32::consts::FRAC_PI_3;
+
+/// The fastest an actor backs up, in m/s.
+const BACK_UP_SPEED: f32 = 1.0;
+
+/// Whether an actor backs up the last `distance` of its route, along `heading`, given the heading
+/// it is to face there: if the end is near and the way there runs back from that facing, as one
+/// gives ground without turning his back. One facing the other way turns round first, as it does
+/// before walking anywhere, so that it looks before it goes.
+fn backs_up(end_facing: Option<f32>, heading: f32, distance: f32) -> bool {
+    end_facing.is_some_and(|end| {
+        distance <= BACK_UP_DISTANCE
+            && angle_between(end + std::f32::consts::PI, heading).abs() <= BACK_UP_ANGLE
+    })
+}
+
 /// How far from a heading an actor may face and count as facing it, in radians.
 pub const FACING_DISTANCE: f32 = 0.05;
 
@@ -250,11 +271,24 @@ pub(crate) fn travel_actors(
         let offset = (target - motion.position).xz();
         let distance = offset.length();
         let heading = offset.x.atan2(offset.y);
+        // A route's speed may change on the way.
+        let pace = route.map_or(travel.speed, |route| route.speed);
+        let last = travel.waypoints.len() == 1 && !more && rounding.is_none();
+        let end_facing = route.and_then(|route| route.end_facing);
+        if last && backs_up(end_facing, heading, distance) {
+            // Facing straight away from the end, at a negative speed, which walks it backward.
+            let away = (heading + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU);
+            let alignment = angle_between(motion.facing, away).cos().max(0.0);
+            let speed = (pace.min(BACK_UP_SPEED) * alignment).min(distance / dt);
+            *intent = ActorIntent {
+                heading: away,
+                speed: -speed,
+            };
+            continue;
+        }
         // Slowed while turning, so the actor turns toward a near target rather than circling it;
         // further off, `move_actors` turns it in place. Never past the target in one tick.
         let alignment = angle_between(motion.facing, heading).cos().max(0.0);
-        // A route's speed may change on the way.
-        let pace = route.map_or(travel.speed, |route| route.speed);
         let speed = (pace * alignment).min(distance / dt);
         *intent = ActorIntent { heading, speed };
     }
@@ -268,6 +302,18 @@ mod tests {
     const FROM: Vec2 = Vec2::new(0.0, 0.0);
     const CORNER: Vec2 = Vec2::new(2.0, 0.0);
     const NEXT: Vec2 = Vec2::new(2.0, 2.0);
+
+    /// To face north (0) at an end due south (π), or nearly, and near, an actor backs up; not to an
+    /// end beside it or far off, nor without an end facing.
+    #[test]
+    fn an_actor_backs_up_a_short_way_back_from_its_end_facing() {
+        use std::f32::consts::{FRAC_PI_2, PI};
+        assert!(backs_up(Some(0.0), PI, 2.5));
+        assert!(backs_up(Some(0.0), PI - 0.9, 1.0));
+        assert!(!backs_up(Some(0.0), FRAC_PI_2, 1.0), "sideways");
+        assert!(!backs_up(Some(0.0), PI, 3.5), "far");
+        assert!(!backs_up(None, PI, 1.0), "no end facing");
+    }
 
     #[test]
     fn on_the_waypoint_is_passed() {

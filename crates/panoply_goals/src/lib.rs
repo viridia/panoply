@@ -15,6 +15,7 @@ mod face_toward;
 mod goal;
 mod inspect;
 mod look_at;
+mod maneuver;
 mod marker;
 mod node_fields;
 mod package;
@@ -37,6 +38,7 @@ pub use goal::{
 };
 pub use inspect::dump_trees;
 pub use look_at::{LookAt, LookAtState};
+pub use maneuver::{Maneuver, ManeuverState};
 pub use node_fields::{
     GoalCooldown, GoalCooldownEnded, GoalCooldownState, GoalPriority, GoalTimeout,
     GoalTimeoutState, GoalWhen, GoalWhenState,
@@ -85,6 +87,8 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<ContingentState>()
             .register_type::<LookAt>()
             .register_type::<LookAtState>()
+            .register_type::<Maneuver>()
+            .register_type::<ManeuverState>()
             .register_type::<Patrol>()
             .register_type::<PatrolState>()
             .register_type::<Pose>()

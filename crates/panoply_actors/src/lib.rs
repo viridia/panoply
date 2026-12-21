@@ -35,6 +35,7 @@ mod actor_travel;
 mod actor_wield;
 mod character_menu;
 mod clip_sounds;
+mod combat_circle;
 mod combat_clock;
 mod combat_moves;
 mod combat_restart;
@@ -79,10 +80,11 @@ pub use character_menu::{
     CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleInventory,
 };
 pub use clip_sounds::{ClipSound, ClipSounds};
+pub use combat_circle::{CircleStand, Engaged};
 pub use combat_clock::{pass_beat, CombatClock};
 pub use combat_moves::{CombatMove, CombatMoves, CombatRng, LandedBlow, WindUp};
 pub use combat_restart::start_fight_over;
-pub use combat_rules::{ActiveCombatRules, CombatRules, StrikeRules};
+pub use combat_rules::{ActiveCombatRules, CircleRules, CombatRules, StrikeRules};
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
 pub use health::{Damage, Health, HealthMax, HealthState};
 pub use health_gauge::{GaugeWave, HealthGaugeStyle};
@@ -163,6 +165,8 @@ impl Plugin for ActorsPlugin {
             .register_type::<WindUp>()
             .register_type::<LandedBlow>()
             .register_type::<CombatClock>()
+            .register_type::<Engaged>()
+            .register_type::<CircleStand>()
             .init_resource::<combat_restart::CombatBeganAt>()
             .add_systems(Update, combat_restart::note_where_combat_begins)
             .init_resource::<ActiveCombatRules>()
@@ -173,7 +177,8 @@ impl Plugin for ActorsPlugin {
             // Only in play, which a screen's state implies, and with no screen open.
             .add_systems(
                 FixedUpdate,
-                run_combat_clock
+                (combat_circle::order_circle, run_combat_clock)
+                    .chain()
                     .before(replan_blocked)
                     .run_if(in_state(GameScreen::None)),
             )
