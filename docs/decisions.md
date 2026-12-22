@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D203.**
+**Next: D204.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1625,14 +1625,14 @@ never reused.
   more than the color does. The shader moves the waves by the global time, so the material is
   written only while a blow moves something; and it recolors the border by its own blue, so one
   image serves every metal. Reversing the shared timing means a meter of the gauge's own. (PAN217)
-- **D194** The action bar holds at most ten slots in four groups (supersedes D150): three basic,
-  from the weapon; three prepared, chosen before the encounter; three fortune, a hand dealt from a
-  pool the player curates; and fate, the hourglass, its effect not settled ([combat.md](combat.md),
-  The action bar). D150 refused a dealt hand because thinning a deck to its best cards makes it a
-  fixed bar again; a pool not filled deals empty slots, so thinning loses. Prepared opportunity
-  actions still light up in place, and nothing is taken out of turn. Given up: hotkeys that never
-  move, since the fortune slots change with each hand. Reversing it means D150's bar: constant
-  actions and a loadout, nothing dealt. (PAN111)
+- **D194** Amended by D203 for the basic group. The action bar holds at most ten slots in four
+  groups (supersedes D150): three basic, from the weapon; three prepared, chosen before the
+  encounter; three fortune, a hand dealt from a pool the player curates; and fate, the hourglass,
+  its effect not settled ([combat.md](combat.md), The action bar). D150 refused a dealt hand because
+  thinning a deck to its best cards makes it a fixed bar again; a pool not filled deals empty slots,
+  so thinning loses. Prepared opportunity actions still light up in place, and nothing is taken out
+  of turn. Given up: hotkeys that never move, since the fortune slots change with each hand.
+  Reversing it means D150's bar: constant actions and a loadout, nothing dealt. (PAN111)
 - **D195** Targeting, harm and threat are the interactions' to decide, in script, not the engine's,
   as in faery: a click or E performs an actor's first interaction offered, and a combatant's script
   offers Target (`target(self)`) until it is the target (`targeted(self)`), then Attack, which
@@ -1698,3 +1698,13 @@ never reused.
   walk that starts behind. A foe's route ends facing the hero, so one giving ground up to 3 m keeps
   his face to him, turning first if need be, and never shows his back to an armed man near. Given
   up: backing up anywhere else, until another goal names its facing. (PAN111c)
+- **D203** The basic group's three slots are the weapon's regular attack and one special, and
+  Sidestep, the same with every weapon (amends D194; [combat.md](combat.md), Basic skills). A
+  weapon's defense is a prepared skill that only its class offers. In the prototype Sidestep carried
+  the defense whatever else the bar held: without it the searching bot won a quarter of its fights
+  against three henchmen, or a brute and a henchman; with it, 75% and all; Guard beside it added 9
+  points to the first and nothing to the second. So each defense is tuned against one baseline,
+  Sidestep alone, not eight against each other in every fight, and Sidestep costs no prepared slot.
+  Given up: a weapon's defense always at hand. Classes alike in their two slots, as the axe and the
+  sabre are, part by their specials and their defenses. Reversing it means the weapon fills all
+  three, and Sidestep a prepared slot.

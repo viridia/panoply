@@ -545,3 +545,29 @@ in its signature moments.
 - **Going Through the Motions** (Grit): ironic, since the idiom means acting without heart. Using
   the same technique on consecutive turns makes it stronger each time, as a drilled form gathers
   weight. Changing technique resets it.
+
+# Round 4: fitted to the combat rules
+
+The rounds above predate [combat.md](combat.md)'s rules. These are names from them matched to what
+those rules can hold: whole beats, wind-ups, the circle, triggers and statuses. Prepared skills are
+tempo tools, used when the player chooses; fortune cards are the stranger ones, special because they
+come rarely (combat.md, The action bar). Swift Justice, Flurry and Charmed Life have been played, in
+the prototype.
+
+| Name                                  | Mechanic                                                                                                                           | Group    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Swift Justice                         | A beat spent now takes one off the next attack, from its wind-up first; a Lunge then fits between blows. Played: worth its beat.    | prepared |
+| → Rough Justice → Poetic Justice      | The quickened attack hits harder; then it deals back the last blow defended, so heavy blows repay the most.                        | prepared |
+| Buy Time → Make Time → Steal Time     | Set a foe's count back a beat; then the next action costs a beat less (near Swift Justice); then take a foe's beat and spend it.    | prepared |
+| Serve Time → Hard Time → Life Sentence | A status on a foe: his next wind-up takes a beat more, then more of his blows do.                                                  | prepared |
+| Double Take                           | A foe whose blow is sidestepped is left open: Avoid's opening, as the riposte is Soften's.                                         | prepared |
+| Take It on the Chin                   | A blow taken in full opens its striker, as a parry would: health for tempo, Grit's way to the riposte.                             | prepared |
+| Weather the Storm                     | A guard that lasts: raised for a beat, then for a few beats every blow is softened while the hero attacks, and it expires.          | prepared |
+| Objection!                            | While a foe is a beat from striking, a light blow sets his count back to its start (the prototype's Clout). May read as borrowed. | fortune  |
+| Make an Example                       | A killing blow leaves its place empty for a few beats: a rest in the fight, the moment for a slow blow.                            | fortune  |
+| Call Them Out                         | Choose which waiting foe steps in next.                                                                                            | fortune  |
+| Fair Fight, or Back Down              | Send back: the other engaged foe goes back to wait, and the fight is a duel for a while.                                           | fortune  |
+| Read the Room                         | For a beat, see which blow each foe will choose next.                                                                              | fortune  |
+| Charmed Life                          | For its beat and the next three, every blow misses. Played: the strongest card tried.                                              | fortune  |
+| Flurry (a working name)               | Swift Justice for the next three attacks, any attack using one.                                                                    | fortune  |
+| Walk It Off → Shrug It Off → Laugh It Off | Grit. Dealt after a blow lands, heal it over ten beats, ended by the next blow; then soften the next blow, played before it; then the heal, and the laughter unnerves the foes, a short stun. Three skills bought in order; the chain may stop short. | fortune  |

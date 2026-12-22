@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X247.**
+**Next: X248.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -987,3 +987,10 @@ dropped, not deferred. Numbers are never reused.
   it straight back ([combat.md](combat.md), The circle). Over-booked, the circle refills only once
   the places held fall below its size. When to escalate is the goals' call, on damage waking them.
   *Gate:* PAN187 wakes goals on damage, and the first brute.
+- **X247** A shield in the off hand, round, a targe or a buckler rather than a heater, which would
+  read as medieval: firearms, which drove shields off our battlefields, are absent, and the Highland
+  broadsword and targe lasted into the 1740s. With any one-handed weapon it offers a defense of its
+  own, Block, a soften (D203), and costs both hands' other uses: no two-handed weapon, no bow. Block
+  must differ from Parry, or the broadsword never needs it: by meeting heavy blows, or by opening a
+  shield bash in place of the riposte. The model is authored, unused. *Gate:* PAN236 builds the
+  weapon classes.

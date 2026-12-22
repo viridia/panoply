@@ -41,9 +41,9 @@ which looks down on the action from a fixed distance as Ultima's did.
   theme, a stance change) and the hero enters a comeback state: new moves, faster, heavier hits. The
   trigger reads the character's relationships and story, such as bonds and oaths. Open: whether
   combat needs Resolve at all. The prototype never tried it. It rewards being hit, where guarding
-  and stepping are the skill, and in a fight that fades it pays out when things are already easing.
-  Its best case is a fight that climbs (The circle, below), to a rival or a boss: what was suffered
-  on the way up pays for the finishing move.
+  and sidestepping are the skill, and in a fight that fades it pays out when things are already
+  easing. Its best case is a fight that climbs (The circle, below), to a rival or a boss: what was
+  suffered on the way up pays for the finishing move.
 - **The stand-off.** Before the fight, taunts and intimidation are actions. Their outcome sets
   initiative, morale, and whether henchmen run.
 - **Props.** Arenas hold objects (ladders, chairs, chains, oil drums) that offer contextual actions,
@@ -75,10 +75,10 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
 - **Followers count beats as enemies do,** and their actions hand over none.
 - **Skills work on the clock in whole beats,** given or taken once: a blow set back to its start, a
   foe kept from counting, an action that costs one less. Nothing is a tenth faster.
-- **The player must be able to count.** Guard and Step ask whether a blow lands on this beat or the
-  next. In the prototype, an outline that brightened as the blow neared lost the author fights that
-  a notch for each beat won back. A change of color, brightness or pose says that a blow is coming,
-  not when.
+- **The player must be able to count.** Guard and Sidestep ask whether a blow lands on this beat or
+  the next. In the prototype, an outline that brightened as the blow neared lost the author fights
+  that a notch for each beat won back. A change of color, brightness or pose says that a blow is
+  coming, not when.
 
 - **A full count waits.** An enemy closes on the hero as he counts, and a blow whose count fills out
   of his reach is held, ready, until the hero is in reach on a beat. Walking away only puts it off,
@@ -86,20 +86,23 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
   thrown at air. In the arena, a blow that missed a hero out of reach let him kill both henchmen
   untouched, backing off as each count began.
 
-Open: whether Step moves the hero, and how an enemy closes again. Step may be renamed: Dodge suits a
-move made in place better than one that gives ground, and Evade suits either.
+Open: how far Sidestep moves the hero. A move off the line, not away, it would leave him in reach,
+so that no foe need close again.
 
 ### What the prototype found
 
 A web page, `../combat_prototype` beside this repo, plays these rules with no map, against bots that
 play hundreds of fights. Its numbers are starting points.
 
-- **Step answers a heavy blow, Guard a light one or several.** Step is needed whatever the weapon:
-  with only a cut and a guard, the searching bot won 2 of 100 fights with a brute and a henchman,
-  and with a cut and a step, 83.
+- **Sidestep answers a heavy blow, Guard a light one or several.** Sidestep is needed whatever the
+  weapon: with only a cut and a guard, the searching bot won 2 of 100 fights with a brute and a
+  henchman, and with a cut and a sidestep, 83. Guard beside it adds little: with Cut and Lunge
+  against three henchmen, 75% with Sidestep, 84% with Guard too, 96% with the riposte, and elsewhere
+  a point or two.
 - **Guard holds until a blow lands,** then stops every blow of that beat, at 60%. It spares the
   player timing and clicks and does not overpower: doing nothing but guarding and riposting wins
-  duels and little else. At 80% it begins to.
+  duels and little else. At 80% it begins to. Holding is a one-beat Guard pressed until a blow
+  comes, and the bot did as well with either: it saves presses, and gives up a known last beat.
 - **A riposte keeps the guard up,** at the same 60%. Undefended, it was rarely worth using with a
   second foe near.
 - **A heavy blow is the easier to answer,** being slow. A disarm that takes it away and leaves the
@@ -114,6 +117,120 @@ play hundreds of fights. Its numbers are starting points.
 - **A dealt card is worth choosing when to play.** Against three henchmen the bot won 80% without
   one, 80% playing each at once, and 93% choosing its moment. A card that is always better than the
   regular attack, a finishing blow, was never a decision.
+- **A beat moved is worth having.** Swift Justice costs a beat and takes one off the next attack,
+  from its wind-up first, so it saves nothing. The searching bot played it for 7% to 13% of its
+  actions wherever Lunge mattered, and the greedy one never: it spends a quiet beat, often carries
+  it through a Sidestep, and shrinks a Lunge to fit between blows, and no Lunge after it was
+  interrupted. It added 4 points of health in the duel and 5 of wins against three henchmen without
+  Parry. Dealt as a fortune card on a quiet beat, it added nothing: its worth is the choice of beat,
+  which dealing takes away. Taking two beats off, the card began to pay against a brute and three
+  henchmen, so a card whose worth is timing belongs in a prepared slot, or is dealt stronger.
+- **A bleed pays only in a fight that outlasts it.** Rend cost a beat and bled 18 over 3, 6 or 9
+  beats. A henchman falls within 3 to 8 beats, so in a duel the bot never used it, and against a
+  pair seldom. Against three, without Parry, wins rose from 75% to 86%, 89% and 77%. The alternation
+  foreseen, a bleed then a Sidestep, a defended beat that still deals damage, came with the
+  shortest: half of all Rends were followed by a Sidestep, against a sixth of Cuts. At 9 beats the
+  pattern was gone, and two foes bled at once in 16% of beats, at 3 in 2%. With Parry, the gain was
+  3 points of wins.
+- **A weakened foe's blows lose a share, or a fixed amount,** and which decides who gets it. Weaken
+  cost a beat and lasted 6. Taking half, the bot put it on the brute and the henchmen; taking a
+  fixed amount, on the rats, 76% to 88% of the time against a henchman and four of them. About 5 off
+  matched half against the brute and three henchmen, but a fixed amount is a cliff: once it reaches
+  a common blow (a bite's 3, a jab's 9) that blow is gone, and the gain leaps, from 82% of wins
+  against three henchmen at 5 off to 96% at 7 and 99% at 9. A harmless foe also keeps his place, so
+  a worse one waits, which may be much of the gain, not yet measured. A share is smooth, and keeps
+  its worth as foes hit harder, where a fixed amount loses it.
+- **A lone boss is not made hard by numbers.** A boss filling the circle, with the henchman's moves,
+  from 100 to 300 health and from 1 to 2.5 times the damage, left the bot winning 91% to 100% of
+  fights and keeping 40% to 57% of its health, about as against the brute and a henchman, whatever
+  the numbers. One stream of blows can always be met: against 300 health at twice the damage, the
+  bot sidestepped 820 times in 50 fights, 13% of blows landed, and a fight took 58 beats. Against a
+  weak one it traded blows instead. So health sets a boss fight's length, not its difficulty, and
+  damage only makes the bot defend; what makes a boss hard must defeat the answers.
+- **Against three henchmen, the author spent about 60% of actions defending,** most against blows on
+  consecutive beats, which no defense meets whole: Sidestep is open in its second beat, and Parry
+  ends at the first blow.
+- **Taking the counting away buys planning, and a complete display takes the eyes.** With a timeline
+  of every foe's next blow on one axis, and the hovered action laid under it, the author made more
+  long-term decisions, and looked at nothing else: it told when, whose and how it ended, so the
+  scene had nothing left to say. The hovered action's own beats alone, in its button, added nothing
+  beside the hover's marks: the gain was the beats ahead, compared across foes. Each foe's beats
+  ahead in his own card landed between.
+- **A wind-up reads as full when the next beat strikes.** Notches lit one a beat, the last as the
+  blow lands, so a blow about to land showed one dark, read as not yet charged, and a full bar was
+  never seen at a choice. The timeline's filled box in the next beat read at once.
+- **A beat no foe counts goes unfelt.** Accelerando, tried: after a run of actions with no blow
+  landing, the next action's first beat was the hero's alone. After 2 such actions it came on about
+  one action in three, a flat gain that the greedy bot drew on most: against three henchmen, health
+  kept rose from 24% to 36%, and fewer actions defended. From 3 up it came on one action in six or
+  fewer, and any blow that landed reset it, a parried one too. The author, playing at 3, felt
+  nothing: under a clock that moves only when the hero acts, foes slower is only counts that did not
+  move.
+- **Tempo as a time signature was felt, and planned around.** From 1/∞, three actions in a row with
+  no blow landing undefended stepped it to 1/4, then 1/3: every fourth or third beat the hero's own,
+  at fixed places on the clock and gold in the beats ahead, a blow landing stepping it down. Against
+  three henchmen the searching bot's health kept rose from 24% to 35%, the greedy one's from 17% to
+  19%, so looking ahead paid. The author beat three henchmen untouched. Against the brute and a
+  henchman the searching bot kept less, 43% against 54%, not yet explained.
+- **Charmed Life is the strongest card tried.** Alone in the deck, every blow missing for four
+  beats: against three henchmen the searching bot kept 49% of its health against 24% without it, and
+  the greedy one won 60% against 27%, and 84% against 36% against the brute and a henchman, where
+  the searching bot was dealt it 5 times in 100 fights, its play seldom letting two blows fall due
+  together.
+- **Flurry the bots could not judge.** Played as often as the prepared Quicken, it gained as little,
+  a point or two, whether or not a Cut used a charge. A bot looking three actions ahead sees one
+  Lunge after it, and none values a charge kept.
+- **The findings above were made with Lunge at 3 beats and 40 damage;** from here it is 2 and 25, as
+  the author played it, a 3-beat Lunge being a jab taken. Against three henchmen the searching bot
+  then won 98% and kept 19% of its health, and against four, 56% and 10%.
+- **Once the foes fall out of step, no beat is open.** The author landed a few good blows at the
+  start, while the foes struck together, then struggled for room: between two henchmen's alternating
+  jabs no beat came free, so a skill that modifies the next attack waited long for it (Flurry,
+  Sidestep, Parry, Sidestep, Lunge).
+- **One beat on the common blows is a cliff.** A beat more on both the jab and the swing made the
+  author's fights trivial; on the swing alone, slightly easier.
+- **Recovery after heavy blows opens room by degrees.** A blow's recovery is beats after it lands
+  before its striker counts toward his next. Against four henchmen, the searching bot won 56% with
+  none, 79% with 2 beats after the overhead, 81% adding 1 after the swing, and 97% with 1 after
+  every move, the cliff again. The overhead's 2 and the swing's 1 raised Lunge from 20% of actions
+  to 35% against three henchmen, and from 13% to 28% against four.
+- **The searching bot was wrong until 2026-12-22,** and its figures above run low. It prized winning
+  within three actions over any health, so it took a haymaker on a Parry for the riposte's sake
+  where a Sidestep cost nothing; and it counted no charge or tempo. Corrected, with no card or
+  tempo, it keeps 98% of its health against one henchman, 72% against two, 75% against the brute and
+  a henchman, 40% against three, and 25% against four, winning 73% of those. Every change since
+  moves the brute fight the way it moves the others.
+  - Holding: Charmed Life is still the strongest card (40% to 75% against three), recovery still
+    opens room by degrees, and tempo pays more than thought (40% to 68% against three, at 1/3).
+  - Overturned: Flurry pays where foes are many, wins against four rising from 73% to 88%. The
+    prepared Quicken adds nothing in any fight, and Lunge landing a beat sooner little but against
+    the brute.
+- **Planning pays two or three actions ahead, and no further.** Against four henchmen the bot won
+  41% looking one action ahead, 64% two, 73% three, 75% four and 72% five; against two, or the
+  brute, one or two was enough. A long-term decision has to come from something the fight keeps:
+  tempo, a charge, a debuff.
+- **Putting off the blow that is coming beats softening blows, or slowing later ones.** Slow (a
+  working name; perhaps a Wit skill) cost a beat, and added one to the foe's wind-up under way and
+  to each he began in the next 6. Against four henchmen the bot won 70% without it, 82% with Weaken
+  and 100% with Slow, keeping 52% of its health; against three it kept 69%, not 40%. All of that
+  came from the blow under way: putting that off and nothing else did as well, and slowing only
+  later blows did nothing. The bot defended as often, so probably the gain is two blows brought to
+  one beat, where one defense meets both.
+  - At 2 beats it did as well, and defending fell from 44% of actions to 26% while Lunge rose from
+    7% to 17%, the nearest thing yet to an answer to defending too much.
+  - It may be too strong at a beat: against a lone foe, each press costs the beat it wins.
+- **Sidestep stunning the foe it avoids turns defense into attack.** With 2 beats of stun, always
+  on, the bot kept 72% of its health against three henchmen, not 40%, and won 98% against four, not
+  70%, and Lunge rose from 8% of actions to 26%; with 1 beat, 57%, 94% and 20%. It is near Charmed
+  Life in strength without being a card, so 1 beat is the place to start, as a talent on Sidestep.
+- **A stun on all and one on the next attacks are even,** each alone in the deck: about 55% kept
+  against three henchmen and 96% to 98% won against four. The stun on all cut defending from 44% to
+  32% against four; the staggering blows left Lunge at 6%, since a Cut stuns as well for a beat
+  less.
+- **Walk It Off pays against few blows and hard ones.** Alone in the deck, the bot kept 93% against
+  the brute and a henchman, not 77%, and 78% against two henchmen, not 71%, but 46% against three,
+  not 40%, and nothing against four, where the next blow lands before it has healed. So it is a
+  duelist's card, the opposite of the stuns.
 
 ## The circle
 
@@ -181,25 +298,59 @@ weighing on the fight's balance, and the player must be able to tell them from f
 Open: the outer ring's radius and gap, which decide how many waiting foes one area catches; and
 whether area damage on them makes large fights too easy. A ranged foe's line of fire is X244.
 
+### Bosses
+
+Proposed. Numbers do not make a boss hard, since one stream of blows can always be met (What the
+prototype found). A boss throws curve balls, each defeating one answer, each with its own tell, so
+it may surprise once and reads from then on. The tell is a shape or a posture, never color alone
+(Wind-ups).
+
+- **A blow that cannot be parried,** so Sidestep answers it, exposed beat and all.
+- **A blow that cannot be sidestepped,** a sweep, so Parry answers it, or nothing does.
+- **Two blows a beat apart:** small then large, the large landing in Sidestep's exposed beat; or
+  large then small, the small landing after a Parry has ended.
+- **Reading the player:** after three Sidesteps in a row, he holds his next blow a beat, into the
+  exposed one.
+- **Phases** at thresholds of health, a henchman stepping in or the moves changing, each breaking
+  the loop the last one taught; **escalation,** wind-ups shortening as the beats pass, so whittling
+  costs; **feints,** only with a tell that tells them from blows.
+
+### The challenge gradient
+
+- **Farther from home, foes are stronger and the player has more answers,** so each place is a
+  challenge to those who arrive when they are ready, and a boss to those ready for him. Going back
+  is trivial, as it should be.
+- **One henchman is the floor.** A single rat is slapstick. The first real foes are feral dogs and
+  bandits.
+- **Growth is abilities first,** with modest gains in health and damage, so an old fight is easy
+  because the player has mastered it, not because a number has settled it.
+- **A later fight feels harder as well as being so:** it lasts longer, and asks for more elaborate
+  tactics. The two go together, since length alone is one loop repeated (What the prototype found).
+- **No one skill carries a late fight.** The player works for it, and does not coast on the latest
+  acquisition: a new skill opens a tactic, and a late fight asks for several.
+
 ## The action bar
 
 At most ten slots, on the keys 1 to 0, in four groups (D194):
 
-- **Basic**, three: the weapon's, or bare hands' (Basic skills, below).
+- **Basic**, three: the weapon's two, or bare hands', and Sidestep (Basic skills, below).
 - **Prepared** (perhaps to be named Mastery), three, chosen before an encounter, at the stand-off,
-  as part of the build. A slot holds an active, always usable at its tempo price, or an opportunity
-  action, dark until its trigger holds.
-- **Fortune**, three: a hand dealt from a pool of about ten that the player curates. A pool not
-  filled deals empty slots, so a pool thinned to the strongest few cards deals worse hands, not
-  better: a deck-builder's thinning gains nothing. Heroic stunts belong here, such as a volley of
-  arrows no archer could loose: dealt, one comes when the moment is right, where a skill always at
-  hand would make it routine.
+  as part of the build, from five to eight in the game, beside each weapon class's defense (D203). A
+  slot holds an active, always usable at its tempo price, or an opportunity action, dark until its
+  trigger holds.
+- **Fortune**, three: a hand dealt from a deck of ten that the player builds from about fifteen
+  cards. Cards need not be balanced: hunting the best edge is part of a deck-builder's fun, and
+  rarity bounds what a strong card does. Some modify other skills, which is part of what makes them
+  strange. A deck not filled deals empty slots, so a deck thinned to the strongest few cards deals
+  worse hands, not better: a deck-builder's thinning gains nothing. Heroic stunts and the strangest
+  mechanics belong here, such as a volley of arrows no archer could loose: dealt, one comes when the
+  moment is right, and stays special by being rare, where a skill always at hand would make it
+  routine. A skill whose worth is choosing its moment, as Swift Justice's is, is prepared (What the
+  prototype found).
 - **Fate**, one, the hourglass. For now it spends tempo for a new hand, a stand-in for something
-  stranger and rarer, once play shows what the bar can bear.
-
-Open: Step takes a slot, the same with every weapon, and has none above, where all three basic slots
-are the weapon's. One answer gives the weapon two, its attack and one special, its defense becoming
-a prepared skill.
+  stranger and rarer, once play shows what the bar can bear. With slots from the deck (below), the
+  tenth card brings it: a free redeal on a long cooldown. A redeal may not be worth having, the hand
+  being dealt to fit the moment; with each card dealt once a fight, it could bring a spent one back.
 
 - **Slots light up in place.** An opportunity action keeps its slot and hotkey, lit while its
   trigger holds or for a window of beats after it, and dims where it sits; a slot can show that its
@@ -209,15 +360,32 @@ a prepared skill.
   slot: a card stayed three beats, and the next came no sooner than four beats after. The bot won
   more by it, but two questions are open: whether three slots dealt so are a hand or a flicker, and
   what the hourglass buys when the fight, not the player, calls the cards.
-- **Cards to try,** beside the prototype's, both acting on a fight's composition (The circle,
-  below):
-  - _Quicken:_ the hero's next attack costs fewer beats, to no less than one, taken from its wind-up
-    first. Playing the card costs a beat itself, so one that saves a single beat gains nothing but a
-    better moment; it should save two, or bring any attack down to one.
+- **Slots grow with the deck,** proposed, in place of a deck not filled dealing empty slots: the
+  first card brings a fortune slot, the fourth a second, the seventh a third, and the tenth Fate.
+  Size is then a choice, a thin deck of the strongest dealing fewer at once. Each card is dealt at
+  most once a fight, or a deck of one strong card deals it whenever its moment comes, as Charmed
+  Life alone did (What the prototype found): rarity is the card's, not the deck size's.
+- **Cards to try,** beside the prototype's. A stun adds beats to a foe's count.
+  - _Flurry_ (a working name; tried): Quicken for the next three attacks, any attack using one.
+  - _Charmed Life_ (tried): for its beat and the next three, every blow misses the hero, whatever he
+    does. It comes when two blows are due within two beats.
+  - _A stun on all,_ for 2 beats, on the circle and those just outside it, followers' foes too.
+    Every blow is delayed alike, so it buys time, but blows due together stay together.
+  - _A stun on the next few attacks,_ a beat on each foe hit. A Cut costs a beat, so the foe cut
+    gains nothing while the charges last: they are few. Stunning one of two blows due together parts
+    them.
+  - _Sidestep stuns the foe it avoids,_ who takes a moment to find the hero. It buys offense after,
+    not cover for the exposed beat, which only another foe can strike in.
+  - _Walk It Off:_ dealt after a blow lands, it heals that blow over the next ten beats, ended by
+    the next blow landing; a new one replaces the old. Fighting clean for ten beats is its price, a
+    goal held over many actions. It undoes one blow, not a heal, so it restores nothing lost before
+    (Healing). Passive, it would erase chip damage in a duel and never pay against a crowd, whose
+    blows land every beat or two; played before the hit, the counts make it a weaker Parry. Its
+    chain is [talents.md](talents.md)'s.
   - _Send back_ (a working name; Intimidate and Distract are candidates): an engaged foe goes back
-    to wait, and his place is freed for another, where Shove holds it. He loses his count, and the
-    newcomer starts from nothing. It comes only when someone waits. Losing his nerve, he walks back
-    himself, so it needs no displacement.
+    to wait, and his place is freed for another, where Shove holds it (The circle, below). He loses
+    his count, and the newcomer starts from nothing. It comes only when someone waits. Losing his
+    nerve, he walks back himself, so it needs no displacement.
 - **Where a skill comes from does not say where it sits.** A talent's, a trainer's or a book's may
   be a prepared skill or a fortune card; each skill's own data says which it can be.
 - **A deck with a card for every moment,** proposed. Empty slots punish a thin deck only when cards
@@ -243,7 +411,8 @@ a prepared skill.
     enemies: archers want gap closers, a healer behind the line wants interrupts, a crowd wants area
     attacks.
   - Rivals who see the same move twice learn to read it.
-  - Few actions modify other actions; most broken combos come from those.
+  - Only fortune cards modify other actions. Most broken combos come from those, and a card dealt
+    rarely breaks only the moment it comes in.
   - Six to eight prepared and fortune actions prove the bar before it grows.
 - **A headless simulator** runs encounters thousands of times with simple bot policies, reporting
   win rates and how often each action is chosen and used; an action chosen almost always or almost
@@ -296,9 +465,9 @@ the blow lands; a riposte cannot be queued behind it, since only the blow lights
 
 ## How a skill is built
 
-Proposed; PAN111f builds the least of it that Guard and Step need. A skill in the prototype was one
-record of numbers (price, wind-up, damage, block, cover, spread, halts, shoves): easy to tune, but
-each new idea added another. faery's were data whose effects ran callbacks at fixed points of an
+Proposed; PAN111f builds the least of it that Guard and Sidestep need. A skill in the prototype was
+one record of numbers (price, wind-up, damage, block, cover, spread, halts, shoves): easy to tune,
+but each new idea added another. faery's were data whose effects ran callbacks at fixed points of an
 attack, `onAttack`, `onDefend` and `onTick` ([faery.md](faery.md), Combat): open-ended, but each was
 code. Here a skill is data, as the first were, put together from pieces like the second's:
 
@@ -314,19 +483,28 @@ code. Here a skill is data, as the first were, put together from pieces like the
   open any riposte.
 - **An odd skill** may have a scripted effect in SAGA, at the same points. If many need one, the set
   of effects is missing a piece.
+- **A skill can be read, not only run.** An NPC choosing a move asks what each would do: the damage,
+  the beats given or taken, which blows it answers, what it opens. Each effect, status and trigger
+  in the set answers for itself, so a skill put together from them needs nothing written about it. A
+  scripted effect cannot, so it declares an estimate, or no NPC chooses it. The prototype's bots
+  have only the other way, playing each action out on a copy of the fight; and since each new status
+  there is a new number, their score of the result has to be told what each is worth, and misjudged
+  Flurry for want of it.
 
 ### The space of skills
 
 A skill is one choice from each row:
 
-| Part  | Choices                                                                           |
-| ----- | --------------------------------------------------------------------------------- |
-| When  | always; while a trigger holds; for some beats after an event                      |
-| Price | beats before it lands, and beats after                                            |
-| Whom  | self, an ally, one foe, the foes beside him, everyone in reach, a patch of ground |
-| What  | damage, beats taken or given, a move, a status                                    |
-| Lasts | at once, some beats, until an event                                               |
-| Opens | nothing, or a state that another skill's trigger reads                            |
+| Part   | Choices                                                                                      |
+| ------ | -------------------------------------------------------------------------------------------- |
+| When   | always; while a trigger holds; for some beats after an event                                 |
+| Price  | beats before it lands, and beats after                                                       |
+| Whom   | self, an ally, one foe, the foes beside him, everyone in reach, a patch of ground            |
+| What   | damage, beats taken or given, a move, a status                                               |
+| Lasts  | at once; some beats, actions of the bearer's, blows taken or blows dealt; until an event     |
+| Form   | a fixed amount for each event, or a share                                                    |
+| Vector | what it is, for interceptors to match (X149): edge, blunt, poison, fire; melee, ranged, area |
+| Opens  | nothing, or a state that another skill's trigger reads                                       |
 
 Most combinations are pointless. One earns a slot by answering a question the others leave, so the
 table is for finding gaps and near-duplicates, not for filling in. The ten defenses, sorted by it,
@@ -335,7 +513,7 @@ are four kinds:
 | Kind     | Does                                      | Opens       | Skills                    |
 | -------- | ----------------------------------------- | ----------- | ------------------------- |
 | Soften   | Takes part off the blows of a beat        | the riposte | Guard, Parry, Bind, Brace |
-| Avoid    | Takes all off, then leaves a beat exposed | nothing yet | Step, Slip                |
+| Avoid    | Takes all off, then leaves a beat exposed | nothing yet | Sidestep, Slip            |
 | Delay    | Takes the foe's beats, so no blow lands   | nothing     | Beat Aside, Snap Shot     |
 | Displace | Moves the foe, or his weapon, out of line | varies      | Shove, Hook               |
 
@@ -343,10 +521,37 @@ Within a kind, skills differ by which blows they meet (one foe's or all, light o
 they take off, how long they last and what they open. Avoid opening something of its own, a blow
 from behind say, would make it the other half of Guard and riposte.
 
+- **Form decides whom a skill answers.** A fixed amount for each event favors foes who hit often and
+  lightly, a share those who hit hard (What the prototype found, Weaken). Thorns, damage back for
+  each blow taken, kills rats; a share of each blow sent back would kill brutes. A fixed amount is
+  also a cliff, where it reaches a common blow.
+- **What a status counts in changes which actions are good.** A poison ticking each beat treats a
+  Lunge and three Cuts alike; one ticking each action spares the Lunge.
+- **A vector lets a defense be partial.** Armor that stops a broadsword but not poison or an ice
+  storm is an interceptor matching edge, with nothing more to build.
+
+### Playing with the clock
+
+Proposed. The clock is what Panoply's combat has that others lack, and the films stage their fights
+to music, so skills on the clock are worth seeking. A beat passes for every foe at once, so a skill
+on it multiplies everything, as Quicken showed one beat to be worth a slot, and is priced as such.
+
+- **Accelerando:** tempo built up by investment. A run of actions meeting a condition (none hit,
+  each answering a blow, or the same kind again) builds a count; at each threshold the hero gains a
+  beat in some actions, and a blow taken lets it fall back. The build-up is the price, so it pays in
+  long fights, as a bleed does. Its payoff must be felt: a beat no foe counts, given unasked, went
+  unfelt, and the same beats at fixed places, shown ahead, were planned around (What the prototype
+  found, the time signature). A flourish lit in a slot is the other way, a choice of moment. Names
+  in [talents.md](talents.md): Find the Beat → Skip a Beat → Never Miss a Beat, or Going Through the
+  Motions.
+- **Its mirror slows the foes:** each wind-up a beat longer, for some blows (Serve Time).
+- **Whole beats only** (D200): a threshold gives a beat, never a tenth of one.
+
 ## Basic skills
 
-The basic group comes from the weapon in hand, or from bare hands: a regular attack, priced at a
-beat, and two specials. Between them the three meet two of a fight's three needs:
+The basic group is the regular attack of the weapon in hand, or of bare hands, priced at a beat, its
+special, and Sidestep, which every weapon has (D203). Each class also offers a defense, a prepared
+skill that only it can take. Its special and its defense meet two of a fight's three needs:
 
 - **A hard hit.** It costs more beats, some of them before it lands, when the enemies may strike, so
   it can be interrupted as theirs can.
@@ -356,10 +561,10 @@ beat, and two specials. Between them the three meet two of a fight's three needs
   action.
 
 The need a weapon leaves is its gap, which the bar's other groups fill: a second weapon, a prepared
-skill, a dealt card. Step answers a wind-up with any weapon, by leaving reach, so a weapon without a
-defense still has one.
+skill, a dealt card. Sidestep answers a wind-up with any weapon, by leaving the line, so a weapon
+whose defense is not prepared still has one.
 
-| Weapon                 | Regular | Special      | Special    | Gap      |
+| Weapon                 | Regular | Special      | Defense    | Gap      |
 | ---------------------- | ------- | ------------ | ---------- | -------- |
 | Broadsword, shortsword | Cut     | Lunge        | Parry      | crowd    |
 | Sabre, cutlass         | Slash   | Crescent Cut | Beat Aside | hard hit |
@@ -403,7 +608,7 @@ defense still has one.
 A weapon improves in two ways, which do different things:
 
 - **Its class changes the skills.** A tool fought with has the regular attack and one special, and
-  lacks the defense, so only Step answers a wind-up. A weapon made for fighting adds it.
+  offers no defense, so only Sidestep answers a wind-up. A weapon made for fighting offers one.
 - **Its quality changes the numbers.** A pot-metal sword, a rusty one and a good broadsword have the
   same three skills, at different damage, speed and reach.
 
@@ -413,11 +618,11 @@ A weapon improves in two ways, which do different things:
 | Smithing hammer, pickaxe | Bash, Slam     | Mace, warhammer | Brace |
 | Kitchen knife            | Stab, Backstab | Dagger          | Bind  |
 
-The first weapon fills the basic group's third slot, so the bar grows from gear before talents: the
+The first weapon offers a defense to prepare, so the bar grows from gear before talents: the
 farmhand becomes a fighter. A tool still serves against a wolf, and is what villagers and bandits
-carry, which tells the player whom they face. Bare hands keep all three, Slip included, so dropping
-a pickaxe to fight unarmed trades the hard hit for a defense. Open: the staff is both a tool and a
-weapon; the plain staff could be the tool, and the orbed one is a mage's.
+carry, which tells the player whom they face. Bare hands offer Slip, so dropping a pickaxe to fight
+unarmed trades the hard hit for a defense. Open: the staff is both a tool and a weapon; the plain
+staff could be the tool, and the orbed one is a mage's.
 
 ### Notes
 
@@ -568,9 +773,10 @@ What a wind-up must say, and what says it:
   over an unhurt enemy too, who has no bar (D192), and do not dim with the bar.
 - **A gem flashes once as it lights,** then holds steady, to be counted. Two lit by one action flash
   in turn.
-- **The last gem is the strike,** and lights as the blow lands, too late to warn. So it is larger
-  and of its own shape while still dark, perhaps larger again for a heavy blow; it pulses slowly
-  once the gem before it is lit, when the next beat strikes; and it flashes brightest.
+- **The arc is full when the next beat strikes:** a gem lights for each beat counted, and one more,
+  so the player choosing sees a blow about to land as full (What the prototype found). The last gem
+  is larger and of its own shape, perhaps larger again for a heavy blow; it pulses slowly while lit,
+  and flashes brightest as the blow lands.
 - **Posture,** an idea not tried: play the attack's clip to its drawn-back pose, hold it while the
   beats are counted, and release it on the strike. It takes one number per clip, where to hold, and
   clips whose drawn-back pose reads from the camera.

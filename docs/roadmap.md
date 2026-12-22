@@ -998,22 +998,22 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN111f Guard and step.** Basic combat's first decision, to strike now or deal with the blow
-  coming. Guard holds until a blow lands, and takes 60% off every blow of that beat; Step costs two
-  beats and avoids every blow of its first. Both are on the bar. Hovering an action marks the
+- **PAN111f Guard and sidestep.** Basic combat's first decision, to strike now or deal with the blow
+  coming. Guard holds until a blow lands, and takes 60% off every blow of that beat; Sidestep costs
+  two beats and avoids every blow of its first. Both are on the bar. Hovering an action marks the
   henchmen who would strike during it ([combat.md](combat.md), Signals).
-  - Strike, Guard and Step become skill assets, with only the effects they need: damage, and a
+  - Strike, Guard and Sidestep become skill assets, with only the effects they need: damage, and a
     status that intercepts blows ([combat.md](combat.md), How a skill is built). Guard is the first
     interceptor, so this part chooses X149's mechanism.
   - The henchman's moves, inline in his `CombatMoves`, become skill assets with them (D151), which
     he lists by weight.
-  - Step is the first action longer than a beat, so the bar learns to wait for one, and to take the
-    next in its last beat ([combat.md](combat.md), During an action).
-  - Kiting is tuned with Guard and Step in hand: in PAN111b's arena, backing off forever was safe
-    but stopping meant a blow at once, and standing to hammer one foe won two fights of four. To
-    weaken kiting, faster foes; to strengthen it, a limit on how long a full count waits.
-  - It settles whether Step moves the hero, and how a foe closes again. Proved in `plans/combat.py`:
-    a blow guarded, and one stepped.
+  - Sidestep is the first action longer than a beat, so the bar learns to wait for one, and to take
+    the next in its last beat ([combat.md](combat.md), During an action).
+  - Kiting is tuned with Guard and Sidestep in hand: in PAN111b's arena, backing off forever was
+    safe but stopping meant a blow at once, and standing to hammer one foe won two fights of four.
+    To weaken kiting, faster foes; to strengthen it, a limit on how long a full count waits.
+  - It settles how far Sidestep moves the hero. Proved in `plans/combat.py`: a blow guarded, and one
+    sidestepped.
 - **PAN233 Player death.** A lost fight ends as R97 has it, for a player alone: a short pause on the
   aftermath, a slow fade to black, and a fade in on the player getting up at the nearest safe point
   visited. The black holds until the ground there has loaded, and is where the first death's
@@ -1024,8 +1024,9 @@ playing the arena. The arena's plan is `plans/combat.py`.
 - **PAN236 The weapon's skills.** *Needs:* PAN111f. The bar's basic group comes from the weapon in
   hand, or bare hands ([combat.md](combat.md), Basic skills), and changes with it. Proved with the
   broadsword's Lunge, the hero's first slow attack: it lands after its wind-up, and a heavy blow
-  taken undefended meanwhile interrupts it. It settles how many basic slots are the weapon's, and
-  where Step goes. The other weapons follow as assets, each with its clips.
+  taken undefended meanwhile interrupts it. The weapon fills two slots and Sidestep the third
+  (D203); Guard becomes the broadsword's Parry, the defense its class offers. The other weapons
+  follow as assets, each with its clips.
 - **PAN220 Tab targeting.** Tab targets the next living combatant in the player's realm within
   `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
   Shift-Tab goes counterclockwise. Proved in `plans/actors.py`, with a second combatant placed
