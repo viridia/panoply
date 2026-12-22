@@ -1005,6 +1005,9 @@ playing the arena. The arena's plan is `plans/combat.py`.
   - Strike, Guard and Sidestep become skill assets, with only the effects they need: damage, and a
     status that intercepts blows ([combat.md](combat.md), How a skill is built). Guard is the first
     interceptor, so this part chooses X149's mechanism.
+  - They have that section's shape from the start, triggers and a list of effects, all data, so a
+    new skill adds an effect at most, never a field to every skill. The hover's marks are the first
+    to read a skill rather than run it.
   - The henchman's moves, inline in his `CombatMoves`, become skill assets with them (D151), which
     he lists by weight.
   - Sidestep is the first action longer than a beat, so the bar learns to wait for one, and to take

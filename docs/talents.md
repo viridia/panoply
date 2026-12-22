@@ -544,7 +544,8 @@ in its signature moments.
   at you goes to the afterimage.
 - **Going Through the Motions** (Grit): ironic, since the idiom means acting without heart. Using
   the same technique on consecutive turns makes it stronger each time, as a drilled form gathers
-  weight. Changing technique resets it.
+  weight. Changing technique resets it. Round 4's Make a Point takes over the mechanic, for a run of
+  any attacks; the name is free, perhaps for tempo ([combat.md](combat.md), Playing with the clock).
 
 # Round 4: fitted to the combat rules
 
@@ -560,6 +561,7 @@ the prototype.
 | → Rough Justice → Poetic Justice      | The quickened attack hits harder; then it deals back the last blow defended, so heavy blows repay the most.                        | prepared |
 | Buy Time → Make Time → Steal Time     | Set a foe's count back a beat; then the next action costs a beat less (near Swift Justice); then take a foe's beat and spend it.    | prepared |
 | Serve Time → Hard Time → Life Sentence | A status on a foe: his next wind-up takes a beat more, then more of his blows do.                                                  | prepared |
+| Make a Point → Press the Point → Belabor the Point | Wit. Each attack in a row hits harder than the last, from foe to foe, until the hero does anything else; then a parry and its riposte no longer end the run; then a blow landing does not either, if one does before. To belabor is, literally, to beat. | prepared |
 | Double Take                           | A foe whose blow is sidestepped is left open: Avoid's opening, as the riposte is Soften's.                                         | prepared |
 | Take It on the Chin                   | A blow taken in full opens its striker, as a parry would: health for tempo, Grit's way to the riposte.                             | prepared |
 | Weather the Storm                     | A guard that lasts: raised for a beat, then for a few beats every blow is softened while the hero attacks, and it expires.          | prepared |
