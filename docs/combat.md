@@ -93,25 +93,57 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
   a Guard holds that stance; the parry plays as the blow comes, with the attacker's swing. A queued
   action cuts it short, so that no beat waits for it.
 
-- **Dodge asks only about now** (D205): a beat in which every blow misses, then 4 to recover. The
-  player reacts to the next beat, and plans past what he can foresee: whether to spend the dodge or
-  keep it. In tandem with Guard, whose waiting recovers it, he sometimes has to take a hit. It meets
-  every heavy blow of one foe, 5 beats apart, but not every jab. A jump or a duck, as the blow
-  comes, or at once if none is due, brings him down where he began.
+- **Dodge asks only about now** (D205): a beat in which every blow misses, then 4 to recover. In the
+  arena the author began to play it by reflex, where Sidestep was a spreadsheet to consult between
+  actions. The player reacts to the next beat, and plans past what he can foresee: whether to spend
+  the dodge or keep it. In tandem with Guard, whose waiting recovers it, he sometimes has to take a
+  hit. It meets every heavy blow of one foe, 5 beats apart, but not every jab. A jump or a duck, as
+  the blow comes, or at once if none is due, brings him down where he began.
 - **The game moves the hero unasked only for good reason.** Where he stands is the player's.
 
 ### What the prototype found
 
 A web page, `../combat_prototype` beside this repo, plays these rules with no map, against bots that
-play hundreds of fights. Its numbers are starting points. Its Sidestep, two beats with the second
-exposed, is what the game's Dodge replaces, so what turns on it below waits to be run again
-(PAN238).
+play hundreds of fights. Its numbers are starting points. It copies the game's skills, and tests
+hold its rules to the game's.
 
-- **Sidestep answers a heavy blow, Guard a light one or several.** Sidestep is needed whatever the
-  weapon: with only a cut and a guard, the searching bot won 2 of 100 fights with a brute and a
-  henchman, and with a cut and a sidestep, 83. Guard beside it adds little: with Cut and Lunge
-  against three henchmen, 75% with Sidestep, 84% with Guard too, 96% with the riposte, and elsewhere
-  a point or two.
+The first six findings are of the game's fight: Cut, Guard and Dodge, against henchmen who jab or
+strike overhead, played by a searching bot that looks three actions ahead, 300 fights a figure. The
+rest were made with Sidestep, two beats with the second exposed, in Dodge's place, and call a
+henchman a foe who also had a swing, now the page's swordsman.
+
+- **Dodge's cooldown is right at 4 beats.** At 5 it misses every other overhead, and wins fall from
+  88% to 71% against three henchmen, 49% to 16% against four, and 100% to 86% against a brute and a
+  swordsman. At 3 they are as at 4; at 2, 79% against four. Dodge is needed: with Cut and Guard
+  alone, 1% against three.
+- **Guard is worth much beside Dodge,** where beside Sidestep it added little. Without it, wins fall
+  from 88% to 59% against three henchmen, 49% to 13% against four, and 71% to 32% against three
+  swordsmen; against the brute the bot wins either way, keeping 52% of its health, not 71%. With
+  Lunge on the bar, Guard and the Riposte it opens raise wins from 68% to 99% against three and 20%
+  to 78% against four.
+- **Four henchmen are an even fight by the rules alone.** The bot wins all its fights against one
+  and two, keeping 91% and 61% of its health, 88% against three (36%) and 49% against four (26%).
+  With Lunge and Riposte it wins 78% against four. Looking only at the action in hand, the greedy
+  bot wins 42% against three and 7% against four.
+- **Against three henchmen, planning pays past three actions;** against four it stops there. Looking
+  one to five actions ahead, 60 fights each, the bot won 60%, 63%, 82%, 92% and 97% against three
+  henchmen; against four, 12%, 22%, 45%, 43% and 47%.
+- **Queueing costs little until a skill answers what was just seen.** A bot that chooses in an
+  action's last beat, before that beat's blows, wins 46% against four henchmen, not 49%, and as
+  often against fewer. With Lunge it wins 44%, not 54%, and with Riposte too 46%, not 78%, since a
+  Riposte cannot be queued behind the Guard that opens it. Waiting to see is always allowed, so that
+  is the price of haste.
+- **Dodge halves what putting blows off is worth, and leaves softening them alone.** Each skill was
+  added to Cut, Lunge, Guard, Riposte and either Sidestep or Dodge, 200 fights a figure. With Dodge
+  the bot defends less, 28% of actions against three henchmen, not 39%, and fights are shorter, 21
+  beats against four, not 31, so a beat won back buys less.
+  - Health gained against three henchmen, beside Sidestep and then Dodge: Slow 14 points and 8, a
+    stun of 2 beats on the foe avoided 34 and 16, Rend over 3 beats 13 and 8, Stun All 13 and 11,
+    Weaken 4 and 5. Against three swordsmen, Slow 25 and 5.
+  - Weaken's wins against four henchmen rose by 7 points beside Sidestep and 15 beside Dodge.
+  - Rend turns on its total, a Cut being 10 for the same beat. Over 5 beats, on the game's own bar
+    against four henchmen, 10 was never used, 15 changed nothing (50% won) and 25 won 94%. A total
+    of 18 pays only if it bleeds fast: 88% over 3 beats, 62% over 6, 53% over 9.
 - **Guard holds until a blow lands,** then stops every blow of that beat, at 60%. It spares the
   player timing and clicks and does not overpower: doing nothing but guarding and riposting wins
   duels and little else. At 80% it begins to. Holding is a one-beat Guard pressed until a blow
@@ -579,6 +611,10 @@ prepared skill that only it can take. Its special and its defense meet two of a 
 The need a weapon leaves is its gap, which the bar's other groups fill: a second weapon, a prepared
 skill, a dealt card. Dodge answers a wind-up with any weapon, so a weapon whose defense is not
 prepared still has one.
+
+A basic skill asks only about this beat and the next, so that it can become a reflex, as Dodge did
+and Sidestep did not. One that asks the player to look further is advanced, and pays enough more to
+be worth the thought.
 
 | Weapon                 | Regular | Special      | Defense    | Gap      |
 | ---------------------- | ------- | ------------ | ---------- | -------- |

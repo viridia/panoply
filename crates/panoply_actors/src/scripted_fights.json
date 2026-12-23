@@ -1,0 +1,95 @@
+[
+  {
+    "name": "blows are traded",
+    "foes": [{ "health": 100, "blows": [[2, 9], [5, 40]] }],
+    "uses": [
+      { "skill": "Punch", "foe": 0, "after": [[50, [[90, 1]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[41, [[80, 0]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[41, [[70, 1]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[41, [[60, 2]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[41, [[50, 3]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[41, [[40, 4]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[1, [[30, 0]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[1, [[20, 1]]]] }
+    ]
+  },
+  {
+    "name": "a guard meets two blows of one beat, and no later one",
+    "foes": [
+      { "health": 50, "blows": [[4, 30], [2, 9]] },
+      { "health": 50, "blows": [[4, 20], [5, 40]] }
+    ],
+    "uses": [
+      { "skill": "Punch", "foe": 1, "after": [[50, [[50, 1], [40, 1]]]] },
+      {
+        "skill": "Guard",
+        "after": [
+          [50, [[50, 2], [40, 2]]],
+          [50, [[50, 3], [40, 3]]],
+          [30, [[50, 0], [40, 0]]]
+        ]
+      },
+      { "skill": "Punch", "foe": 0, "after": [[30, [[40, 1], [40, 1]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[21, [[30, 0], [40, 2]]]] }
+    ]
+  },
+  {
+    "name": "a guard no blow meets ends by itself",
+    "foes": [{ "health": 50, "blows": [[7, 30]] }],
+    "uses": [
+      {
+        "skill": "Guard",
+        "after": [[50, [[50, 1]]], [50, [[50, 2]]], [50, [[50, 3]]], [50, [[50, 4]]], [50, [[50, 5]]]]
+      },
+      { "skill": "Punch", "foe": 0, "after": [[50, [[40, 6]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[20, [[30, 0]]]] }
+    ]
+  },
+  {
+    "name": "a dodge meets every blow that is five beats after the last",
+    "foes": [{ "health": 100, "blows": [[5, 40]] }],
+    "uses": [
+      { "skill": "Punch", "foe": 0, "after": [[50, [[90, 1]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[50, [[80, 2]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[50, [[70, 3]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[50, [[60, 4]]]] },
+      { "skill": "Dodge", "after": [[50, [[60, 0]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[50, [[50, 1]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[50, [[40, 2]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[50, [[30, 3]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[50, [[20, 4]]]] },
+      { "skill": "Dodge", "after": [[50, [[20, 0]]]] }
+    ]
+  },
+  {
+    "name": "a dodge is refused until it has recovered",
+    "foes": [{ "health": 100, "blows": [[2, 9]] }],
+    "uses": [
+      { "skill": "Dodge", "after": [[50, [[100, 1]]]] },
+      { "skill": "Dodge", "after": [] },
+      { "skill": "Punch", "foe": 0, "after": [[41, [[90, 0]]]] },
+      { "skill": "Dodge", "after": [] },
+      { "skill": "Punch", "foe": 0, "after": [[41, [[80, 1]]]] },
+      { "skill": "Dodge", "after": [] },
+      { "skill": "Punch", "foe": 0, "after": [[32, [[70, 0]]]] },
+      { "skill": "Dodge", "after": [] },
+      { "skill": "Punch", "foe": 0, "after": [[32, [[60, 1]]]] },
+      { "skill": "Dodge", "after": [[32, [[60, 0]]]] }
+    ]
+  },
+  {
+    "name": "a foe falls and the next steps in, his count at nothing",
+    "foes": [
+      { "health": 20, "blows": [[3, 9]] },
+      { "health": 50, "blows": [[4, 20]] },
+      { "health": 50, "blows": [[2, 5]] },
+      { "health": 50, "blows": [[2, 5]] }
+    ],
+    "uses": [
+      { "skill": "Punch", "foe": 0, "after": [[50, [[10, 1], [50, 1], [50, null], [50, null]]]] },
+      { "skill": "Punch", "foe": 0, "after": [[50, [[0, null], [50, 2], [50, 1], [50, null]]]] },
+      { "skill": "Punch", "foe": 2, "after": [[45, [[0, null], [50, 3], [40, 0], [50, null]]]] },
+      { "skill": "Dodge", "after": [[45, [[0, null], [50, 0], [40, 1], [50, null]]]] }
+    ]
+  }
+]

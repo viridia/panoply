@@ -996,22 +996,6 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN238 The prototype in step.** Mostly in `../combat_prototype`, so that a rule can be tried
-  there and carried to the game. The game's data is the source: the prototype keeps a copy of its
-  skills and statuses, and its own skills in a second file of the same shape, either changed freely
-  for an experiment; what proves itself is copied back by hand, as the author chooses.
-  - Its actions become lists of effects and statuses ([combat.md](combat.md), How a skill is built)
-    in place of one record of numbers, with nothing else changed: every bot plays the same seeds to
-    the same results as before.
-  - The game's fight joins it: Dodge and cooldowns, and the henchman's two moves, his older three
-    kept as another foe. The bots play again, and combat.md's findings that turn on Sidestep are
-    brought up to date: how long the cooldown, what Guard is then worth, and how hard four henchmen
-    are by the rules alone, which the author's play, a test of the interface, did not ask.
-  - The page takes a press in an action's last beat, as the game does, and a bot that must choose
-    then, before seeing that beat's blows, measures what queueing costs.
-  - A few scripted fights in one file, each with its foes, their moves, the hero's actions, and the
-    health and counts after each beat, are played by `node test.js` and by `cargo test`, so the two
-    cannot drift apart unnoticed.
 - **PAN234a Arena.** Fights spawned rather than placed, the same each time. A host command spawns a
   foe at a spot, transient (R7) and allied with its group, and a scripted ring in the playground
   calls it: its bouts are a list in SAGA, each naming its foes and their spots and the order and the

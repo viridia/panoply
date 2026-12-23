@@ -987,13 +987,14 @@ dropped, not deferred. Numbers are never reused.
   must differ from Parry, or the broadsword never needs it: by meeting heavy blows, or by opening a
   shield bash in place of the riposte. The model is authored, unused. *Gate:* PAN236 builds the
   weapon classes.
-- **X248** Sidestep, an advanced skill, which must offer something Dodge does not (D205). A step
-  aside that ends back where it began, on Quaternius's `Dodge_Left` and `Dodge_Right` at about twice
-  their speed. PAN111f's first Sidestep moved the hero 1 m around his target, to the side with more
-  room from the other foes, and the author judged it slow, and moving him unasked a thing not to do
-  lightly. Also for a showier evade: `BackFlip`, "a wonderful evasion clip". The blow may choose
-  Dodge's clip, a low sweep jumped and a high one ducked, by a tag on each attack. *Gate:* PAN236
-  gives the bar skills beyond the basic group.
+- **X248** Sidestep, an advanced skill, which must offer something Dodge does not (D205), enough to
+  pay for looking two beats ahead ([combat.md](combat.md), Basic skills). A step aside that ends
+  back where it began, on Quaternius's `Dodge_Left` and `Dodge_Right` at about twice their speed.
+  PAN111f's first Sidestep moved the hero 1 m around his target, to the side with more room from the
+  other foes, and the author judged it slow, and moving him unasked a thing not to do lightly. Also
+  for a showier evade: `BackFlip`, "a wonderful evasion clip". The blow may choose Dodge's clip, a
+  low sweep jumped and a high one ducked, by a tag on each attack. *Gate:* PAN236 gives the bar
+  skills beyond the basic group.
 - **X249** Status icons beside the portrait, on the player's and the target's, so a status gains an
   icon; PAN218's tooltip names each. The author has drawn some, and Dodge's is to come, perhaps a
   winged boot: it borrows the sidestep's. *Gate:* that icon is drawn.

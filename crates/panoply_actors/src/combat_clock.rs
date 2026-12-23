@@ -1070,4 +1070,162 @@ mod tests {
         fight.act(3);
         assert_eq!((fight.count(waiting), fight.health()), (None, 50.0));
     }
+
+    /// One of `scripted_fights.json`, which the combat prototype's tests play too, to hold its
+    /// rules to these. The hero is unarmed, with 50 health.
+    #[derive(serde::Deserialize)]
+    struct ScriptedFight {
+        name: String,
+        foes: Vec<ScriptedFoe>,
+        uses: Vec<ScriptedUse>,
+    }
+
+    /// The first foes to fit the circle have places.
+    #[derive(serde::Deserialize)]
+    struct ScriptedFoe {
+        health: f32,
+        /// The beats each takes and its damage, struck in this order, over and over.
+        blows: Vec<(u32, f32)>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct ScriptedUse {
+        skill: String,
+        /// Whom it is aimed at, if anyone.
+        foe: Option<usize>,
+        /// How things stand after each beat it takes; empty if it is refused.
+        after: Vec<Standing>,
+    }
+
+    /// The hero's health, and each foe's with the beats he has counted, or `None` with no place.
+    type Standing = (f32, Vec<(f32, Option<u32>)>);
+
+    /// Plays a scripted fight, with the circle giving out places.
+    struct ScriptPlayer {
+        fight: Fight,
+        foes: Vec<Entity>,
+        /// Each foe's blows, and how many he has committed to.
+        blows: Vec<(Vec<CombatMove>, usize)>,
+        counts: Vec<Option<u32>>,
+    }
+
+    impl ScriptPlayer {
+        fn new(script: &ScriptedFight) -> Self {
+            let mut fight = Fight::new();
+            let mut foes = Vec::new();
+            let mut blows = Vec::new();
+            for (index, foe) in script.foes.iter().enumerate() {
+                // Places go to the nearest first.
+                let entity = fight.foe(NEAR * (1.0 + index as f32 * 0.01), 2, 0.0);
+                let mut book = fight.world.resource_mut::<SkillBook>();
+                let moves: Vec<CombatMove> = foe
+                    .blows
+                    .iter()
+                    .map(|&(beats, damage)| {
+                        assert!(beats > 1, "a blow of one beat hides the next commitment");
+                        let label = format!("{beats} for {damage}");
+                        let skill = book.add_skill(&label, blow(beats, damage, 1.5));
+                        CombatMove { skill, weight: 1.0 }
+                    })
+                    .collect();
+                let mut entity_mut = fight.world.entity_mut(entity);
+                entity_mut.remove::<Engaged>();
+                entity_mut.get_mut::<HealthState>().unwrap().current = foe.health;
+                entity_mut.get_mut::<CombatMoves>().unwrap().moves = vec![moves[0].clone()];
+                foes.push(entity);
+                blows.push((moves, 0));
+            }
+            let counts = vec![None; foes.len()];
+            let mut player = Self {
+                fight,
+                foes,
+                blows,
+                counts,
+            };
+            player.tick();
+            player
+        }
+
+        /// A foe draws from the one blow that is next, which changes once he has committed to it.
+        fn tick(&mut self) {
+            let world = &mut self.fight.world;
+            world
+                .run_system_cached(crate::combat_circle::order_circle)
+                .unwrap();
+            self.fight.tick();
+            for (index, &foe) in self.foes.iter().enumerate() {
+                let count = self.fight.count(foe);
+                let before = std::mem::replace(&mut self.counts[index], count);
+                let committed = count.is_some_and(|count| before.is_none_or(|b| count < b));
+                if committed {
+                    let (blows, made) = &mut self.blows[index];
+                    *made += 1;
+                    let next = blows[*made % blows.len()].clone();
+                    let mut moves = self.fight.world.get_mut::<CombatMoves>(foe).unwrap();
+                    moves.moves = vec![next];
+                }
+            }
+        }
+
+        fn standing(&self) -> Standing {
+            let foes = self.foes.iter().map(|&foe| {
+                let health = self.fight.world.get::<HealthState>(foe).unwrap();
+                let count = self.fight.count(foe).filter(|_| !health.dead());
+                (health.current, count)
+            });
+            (self.fight.health(), foes.collect())
+        }
+
+        /// How things stand after each beat that `used` takes.
+        fn play(&mut self, used: &ScriptedUse) -> Vec<Standing> {
+            let rules = self.fight.world.resource::<ActiveCombatRules>();
+            let mut skills = rules.unarmed_skills.iter();
+            let slot = skills
+                .position(|skill| *skill == skill_ref(&used.skill))
+                .unwrap();
+            self.fight.press(slot, used.foe.map(|foe| self.foes[foe]));
+            let mut after = Vec::new();
+            let mut beat = self.fight.clock().beat;
+            while self.fight.clock().acting() {
+                self.tick();
+                if self.fight.clock().beat != beat {
+                    beat = self.fight.clock().beat;
+                    after.push(self.standing());
+                }
+            }
+            after
+        }
+    }
+
+    fn same_standing(a: &Standing, b: &Standing) -> bool {
+        let near = |a: f32, b: f32| (a - b).abs() < 1e-3;
+        near(a.0, b.0)
+            && a.1.len() == b.1.len()
+            && a.1
+                .iter()
+                .zip(&b.1)
+                .all(|(a, b)| near(a.0, b.0) && a.1 == b.1)
+    }
+
+    #[test]
+    fn scripted_fights_go_as_written() {
+        let scripts: Vec<ScriptedFight> =
+            serde_json::from_str(include_str!("scripted_fights.json")).unwrap();
+        for script in &scripts {
+            let mut player = ScriptPlayer::new(script);
+            for (index, used) in script.uses.iter().enumerate() {
+                let after = player.play(used);
+                let same = after.len() == used.after.len()
+                    && after
+                        .iter()
+                        .zip(&used.after)
+                        .all(|(a, b)| same_standing(a, b));
+                assert!(
+                    same,
+                    "{}, use {index}, {}: went {after:?}, written {:?}",
+                    script.name, used.skill, used.after
+                );
+            }
+        }
+    }
 }
