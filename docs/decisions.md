@@ -1721,5 +1721,5 @@ never reused.
   the hero 1 m. Sidestep had the player look two beats ahead, down the row of notches, and moved him
   unasked. Combat should let him play at his own speed, reacting to this beat and the next, with
   strategy beyond what he can foresee; a cooldown is strategy of that kind. Given up: the
-  prototype's measurements, all made with Sidestep (X255). Reversing it means the exposed beat and
+  prototype's measurements, all made with Sidestep (PAN238). Reversing it means the exposed beat and
   no cooldown, which are numbers in the skill's asset. (PAN111f)

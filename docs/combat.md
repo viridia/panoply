@@ -104,7 +104,8 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
 
 A web page, `../combat_prototype` beside this repo, plays these rules with no map, against bots that
 play hundreds of fights. Its numbers are starting points. Its Sidestep, two beats with the second
-exposed, is what the game's Dodge replaces, so what turns on it below waits to be run again (X255).
+exposed, is what the game's Dodge replaces, so what turns on it below waits to be run again
+(PAN238).
 
 - **Sidestep answers a heavy blow, Guard a light one or several.** Sidestep is needed whatever the
   weapon: with only a cut and a guard, the searching bot won 2 of 100 fights with a brute and a

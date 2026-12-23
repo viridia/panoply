@@ -65,6 +65,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 - `devfmt.py --diff`: rewraps changed Markdown paragraphs to 100 columns (`--preview` to read
   first). Markdown only: the source trees are exempt, since Rust here still holds commented-out
   code. After editing `devfmt.py`, run `python3 <absolute path>/scripts/test_devfmt.py`.
+- `jsonfmt.py`: lays out exemplar and catalog JSON as the editor writes it (`--check` changes
+  nothing). Run it after editing one by hand.
 
 ## Rules
 
@@ -92,8 +94,9 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 
 ## Verify
 
-- `scripts/verify.sh`: cross-references in the ledgers and in `assets/`, Markdown wrapping of
-  changed paragraphs, and `cargo clippy --workspace --all-targets`. A warning is a failure.
+- `scripts/verify.sh`: cross-references in the ledgers and in `assets/`, the layout of catalog JSON
+  and of changed Markdown paragraphs, `cargo clippy --workspace --all-targets` and `cargo test`. A
+  warning is a failure.
 - Runtime: shader and pipeline errors only appear at runtime. The remote driver's plans, in
   `plans/`, launch the game, send input, save screenshots under `remote-driver/` in Cargo's target
   directory, and quit. To write a plan, read `../bevy_remote_driver/docs/writing-plans.md`; for the

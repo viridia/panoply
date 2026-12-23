@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN238.**
+**Next: PAN239.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -996,6 +996,34 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
+- **PAN238 The prototype in step.** Mostly in `../combat_prototype`, so that a rule can be tried
+  there and carried to the game. The game's data is the source: the prototype keeps a copy of its
+  skills and statuses, and its own skills in a second file of the same shape, either changed freely
+  for an experiment; what proves itself is copied back by hand, as the author chooses.
+  - Its actions become lists of effects and statuses ([combat.md](combat.md), How a skill is built)
+    in place of one record of numbers, with nothing else changed: every bot plays the same seeds to
+    the same results as before.
+  - The game's fight joins it: Dodge and cooldowns, and the henchman's two moves, his older three
+    kept as another foe. The bots play again, and combat.md's findings that turn on Sidestep are
+    brought up to date: how long the cooldown, what Guard is then worth, and how hard four henchmen
+    are by the rules alone, which the author's play, a test of the interface, did not ask.
+  - The page takes a press in an action's last beat, as the game does, and a bot that must choose
+    then, before seeing that beat's blows, measures what queueing costs.
+  - A few scripted fights in one file, each with its foes, their moves, the hero's actions, and the
+    health and counts after each beat, are played by `node test.js` and by `cargo test`, so the two
+    cannot drift apart unnoticed.
+- **PAN234a Arena.** Fights spawned rather than placed, the same each time. A host command spawns a
+  foe at a spot, transient (R7) and allied with its group, and a scripted ring in the playground
+  calls it: its bouts are a list in SAGA, each naming its foes and their spots and the order and the
+  rests in which they step into the circle, begun by name, and cleared when the hero wins, falls or
+  leaves. A bout also sets the seed that combat draws from (D136 seeds goals by the clock), so the
+  foes commit to the same moves in each run. The ring has a place of its own, and PAN111b's placed
+  henchmen stay where they are, as a set piece. A master of ceremonies stands by the ring, and each
+  bout is an option in his dialogue, whose `effect:` begins it by the same host command the plans
+  call; he is no combatant, and offers nothing while a bout is on. Not a cutscene, which takes the
+  player's control and pauses other actors' goals, though one may call the command, to bring on a
+  fight it ends with. Proved in `plans/combat.py`: a bout fought twice with the same inputs goes the
+  same way, one of the two begun through his dialogue.
 - **PAN237 The approach.** A fight's start stutters for a hero who creeps up: combat begins as a foe
   notices him, 4 m off, and from then on foes turn and walk only in the ticks he walks in
   (`hold_to_beats`), so each tap of a key moves them a little. Instead the approach runs in real
@@ -1025,15 +1053,6 @@ playing the arena. The arena's plan is `plans/combat.py`.
   strike, the walk costing beats as any does, and so should a click on a foe (R92). Proved in
   `plans/actors.py`, with a second combatant placed beside the skirmisher: Tab goes from one to the
   other and back, Shift-Tab the other way.
-- **PAN234a Arena.** Fights spawned rather than placed, the same each time. A host command spawns a
-  foe at a spot, transient (R7) and allied with its group, and a scripted ring in the playground
-  calls it: its bouts are a list in SAGA, each naming its foes and their spots and the order and the
-  rests in which they step into the circle, begun by name, and cleared when the hero wins, falls or
-  leaves. A bout also sets the seed that combat draws from (D136 seeds goals by the clock), so the
-  foes commit to the same moves in each run. It replaces PAN111b's placed henchmen. Not a cutscene,
-  which takes the player's control and pauses other actors' goals, though one may call the command,
-  to bring on a fight it ends with. Proved in `plans/combat.py`: a bout fought twice with the same
-  inputs goes the same way.
 - **PAN234b Encounters.** *Needs:* PAN234a. Random fights in the world, after faery's `encounter.ts`
   and `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
   fixture naming a table, how many, a radius and a cooldown. The player coming within the radius

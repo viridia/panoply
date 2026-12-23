@@ -1022,9 +1022,6 @@ dropped, not deferred. Numbers are never reused.
   `Punch_Jab` mirrored for `Punch`; `Sword_Block`'s upper body on our stance's legs; `Block`, the
   jump and the crouch mirrored; and each clip's feet eased to our stance at its ends. *Gate:* the
   shuffle distracts in play, or more clips are retargeted for PAN236.
-- **X255** The combat prototype played again with Dodge in place of its Sidestep (D205), and
-  [combat.md](combat.md)'s findings brought up to date: how long the cooldown, what Guard is then
-  worth, and whether the arena's four henchmen can be beaten. *Gate:* combat is next tuned.
 - **X256** A skill's own sounds, by what comes of it, as steel on steel for a parry and not for a
   dodge. A clip's sounds, a swing's whoosh or a landing's thud, are timed on the clip already, and
   keep to its speed (D185). *Gate:* the first combat sounds are chosen.

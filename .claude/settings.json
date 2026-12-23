@@ -29,6 +29,8 @@
       "Bash(/Users/talin/Projects/games/panoply/scripts/precinct.py *)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/msgpack_dump.py *)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/devfmt.py *)",
+      "Bash(/Users/talin/Projects/games/panoply/scripts/jsonfmt.py)",
+      "Bash(/Users/talin/Projects/games/panoply/scripts/jsonfmt.py *)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/outlines.py)",
       "Bash(/Users/talin/Projects/games/panoply/scripts/outlines.py *)",
       "Bash(python3 /Users/talin/Projects/games/panoply/scripts/test_devfmt.py)",
