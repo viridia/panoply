@@ -7,21 +7,30 @@
 - The circle: two henchmen are engaged at a time, and only they count beats.
 - Beats: each Strike passes one beat, and the player loses health exactly when a count fills, by
   its move's damage. Each count shows as notches. Checked by eye in `notches.png`: over each
-  henchman who has committed, a row of notches, gold up to his count.
+  henchman who has committed, a row of notches, gold to one past his count.
+- Defenses: a blow due next is guarded, which takes 60% off it, and another dodged, which avoids
+  it, the dodge then taking some beats to recover. Hovering the slots first marks the foe who would
+  strike. Checked by eye in `mark_lands.png`: over him, a red disc with his blow's icon; in
+  `mark_answered.png`: a smaller, dimmer guard icon, with no disc; in `parry.png`: the player's
+  weapon, or fists, up against the henchman's swing; in `dodge.png`: the player in the air or down
+  low as it passes, and the bar's third slot dark, with a 4 on it; and in `recovering.png`: a 3, and
+  a quarter of the dark gone, clockwise from the top.
 - Screens: the character menu, opened as a Strike plays out, stops the clock.
 - Held blows: a blow whose count fills with the player out of reach waits, and lands once they
   come back into reach. Checked by eye in `held.png`: a full row of notches over the one who waits.
 - Kiting: walking away, the two engaged follow abreast, and the two waiting stay farther back.
   Checked by eye in `kiting.png`.
-- Starting over: a dead player cannot walk, and F5 puts the fight back as it began.
+- Starting over: a dead player cannot walk, and F5 puts the fight back as it began. Checked by eye:
+  the gauge on the player's portrait has a little liquid in `barely_alive.png`, and none in
+  `dead.png`.
 
 Which moves come is a draw, so it reads the counts rather than expecting any.
 """
 
 import math
 
-from _editor import MOTION, NAME, by_name
-from _panoply_driver import PanoplyDriver, Stages
+from _editor import MOTION, NAME, UI_GLOBAL, by_name
+from _panoply_driver import PanoplyDriver, Stages, move_pointer, view_points
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
@@ -33,9 +42,13 @@ THREAT = "panoply_actors::threat::PlayerThreat"
 ENGAGED = "panoply_actors::combat_circle::Engaged"
 COMBAT_MODE = "panoply_actors::threat::CombatMode"
 PLAYER_TARGET = "panoply_actors::target::PlayerTarget"
+PLAYER_SKILLS = "panoply_actors::player_skills::PlayerSkills"
 COLLISION_SIZE = "panoply_actors::actor_aspect::CollisionSize"
 ACTOR_SCALE = "panoply_actors::actor_aspect::ActorScale"
 TURN_TO = "panoply_actors::actor_travel::TurnTo"
+IDLE = "panoply_actors::actor_animation::ActorIdle"
+ANIMATION_STATE = "panoply_actors::actor_animation::ActorAnimationState"
+PLAY_CLIP = "panoply_actors::actor_animation::PlayClip"
 # Where the henchmen are placed, two in front and two behind, and the player south of the waypoint,
 # out of their aggro radius (4 m) and in line with the nearer west one, so that walking north faces
 # him for E.
@@ -55,6 +68,8 @@ def run(driver):
     driver.present("Actor/ActorBody", timeout=WAIT)
     driver.goto(START, 12.0, azimuth=0.0)
     stage.run(driver)
+    # In play, Escape lets go of the target, or opens the system menu.
+    driver.mode("Edit")
     driver.exits("Escape")
 
 
@@ -85,6 +100,15 @@ def body_radius(driver):
 def reach_gap(driver, foe, stood):
     """How far `foe` must reach to strike the player standing at `stood`: to their body."""
     return flat_distance(position(foe), stood) - body_radius(driver)
+
+
+def how_he_stands(driver, foe):
+    """`foe`'s beats left, distance to reach the player, and angle off facing them, to print."""
+    stood, at = player_position(driver), position(foe)
+    heading = math.atan2(stood[0] - at[0], stood[2] - at[2])
+    facing = foe["components"][MOTION]["facing"]
+    off = math.degrees((facing - heading + math.pi) % math.tau - math.pi)
+    return f"{beats_left(foe)} beats left, {reach_gap(driver, foe, stood):.2f} m, {off:.0f}° off"
 
 
 def face_engaged(driver):
@@ -122,6 +146,28 @@ def check_circle(rows):
 
 def wind_up(foe):
     return foe["components"].get(WIND_UP)
+
+
+def beats(wind):
+    """The beats a committed foe's skill counts."""
+    return wind["skill"]["price"]["Beats"]
+
+
+def damage(wind):
+    effects = wind["skill"]["effects"]
+    return sum(effect["Damage"]["amount"] for effect in effects if "Damage" in effect)
+
+
+def due_in(driver, count):
+    """The committed foes whose blows land on the `count`th beat from now, if they are in reach."""
+    stood = player_position(driver)
+    return [
+        foe
+        for foe in foes(driver)
+        if (wind := wind_up(foe))
+        and max(beats(wind) - wind["count"], 1) == count
+        and reach_gap(driver, foe, stood) <= wind["skill"]["target"]["Foe"]["reach"]
+    ]
 
 
 def position(foe):
@@ -170,9 +216,10 @@ def wait_played_out(driver):
 
     def check():
         found = clock(driver)
-        return found["action_left"] <= 0.0, lambda: f"{found}"
+        held = found["held_by"] not in (None, "None")
+        return found["action_left"] <= 0.0 and not held, lambda: f"{found}"
 
-    driver.wait(check, "the Strike to play out", {"seconds": 5})
+    driver.wait(check, "the player's action to play out", {"seconds": 5})
     driver.frames(3)
 
 
@@ -187,8 +234,8 @@ def walk_until(driver, done, what):
 
 
 def start_fight(driver):
-    """From Edit, starts play and walks at the nearer henchmen until all have threat and one is in
-    reach."""
+    """From Edit, starts play and walks at the nearer henchmen until all have threat and the engaged
+    are in reach, each committed to a blow."""
     driver.goto(START, 12.0, azimuth=0.0)
     put_player(driver, START)
     driver.mode("Play")
@@ -204,26 +251,24 @@ def start_fight(driver):
     def met():
         rows, stood = foes(driver), player_position(driver)
         noticed = [THREAT in foe["components"] for foe in rows]
-        gap = min(reach_gap(driver, foe, stood) for foe in rows)
-        return all(noticed) and gap < 1.4, lambda: f"threat {noticed}, the nearest {gap} m off"
+        # Both, or one still closing could land a blow that was out of reach as an action began.
+        gap = max((reach_gap(driver, foe, stood) for foe in rows if engaged(foe)), default=math.inf)
+        return all(noticed) and gap < 1.4, lambda: f"threat {noticed}, the engaged {gap} m off"
 
-    walk_until(driver, met, "every henchman to notice the player, and one to be met")
+    walk_until(driver, met, "every henchman to notice the player, and the engaged to close")
     assert newtype(driver.get_resource(COMBAT_MODE)), "not in combat with threat near"
-    held = sum(engaged(foe) for foe in foes(driver))
+    rows = foes(driver)
+    held = sum(engaged(foe) for foe in rows)
     assert held == PLACES, f"{held} engaged of {len(PLACED)} with threat"
+    idle = [foe["entity"] for foe in rows if engaged(foe) and not wind_up(foe)]
+    assert not idle, f"engaged, yet committed to no move: {idle}"
 
 
 def strike(driver):
     """Strikes the target, and checks the one beat it passes against the counts before it."""
     heal_all(driver)
-    before, beat, stood = foes(driver), clock(driver)["beat"], player_position(driver)
-    due = sum(
-        wind["blow"]["damage"]
-        for foe in before
-        if (wind := wind_up(foe))
-        and wind["count"] + 1 >= wind["blow"]["beats"]
-        and reach_gap(driver, foe, stood) <= wind["blow"]["reach"]
-    )
+    before, beat = foes(driver), clock(driver)["beat"]
+    due = sum(damage(wind_up(foe)) for foe in due_in(driver, 1))
     driver.key("Digit1")
     driver.frames(3)
     assert clock(driver)["action_left"] > 0.0, "the Strike did not start"
@@ -237,14 +282,15 @@ def strike(driver):
 
 def beats_left(foe):
     wind = wind_up(foe)
-    return wind["blow"]["beats"] - wind["count"] if wind else math.inf
+    return beats(wind) - wind["count"] if wind else math.inf
 
 
 @stage
 def check_fight(driver):
     start_fight(driver)
 
-    # Standing, nothing happens.
+    # Standing, nothing happens, once anyone the player walked into has been pushed clear.
+    driver.seconds(1.0)
     before, beat, health = foes(driver), clock(driver), player_health(driver)
     driver.seconds(2.0)
     after = foes(driver)
@@ -274,8 +320,9 @@ def check_fight(driver):
     counts = [wind for foe in foes(driver) if (wind := wind_up(foe))]
     filled = len(driver.select("Nameplate/Notches/NotchFilled"))
     empty = len(driver.select("Nameplate/Notches/NotchEmpty"))
-    expected = sum(wind["count"] for wind in counts)
-    total = sum(wind["blow"]["beats"] for wind in counts)
+    # One ahead of the count, so a row is full when the next beat strikes.
+    expected = sum(min(wind["count"] + 1, beats(wind)) for wind in counts)
+    total = sum(beats(wind) for wind in counts)
     assert (filled, filled + empty) == (expected, total), f"{filled} + {empty} notches: {counts}"
     driver.screenshot("notches")
 
@@ -311,6 +358,94 @@ def check_fight(driver):
     finally:
         driver.release("KeyS")
     assert player_health(driver) < FULL, "the held blow landed without harm"
+
+
+def strike_until_due(driver):
+    """Strikes until some blow is due on the next beat, and none on the one after."""
+    for _ in range(30):
+        if (due := due_in(driver, 1)) and not due_in(driver, 2):
+            return due
+        strike(driver)
+    raise AssertionError(f"no blow due in 30 Strikes: {foes(driver)}")
+
+
+def hover_slot(driver, slot, mark):
+    """Points at a slot of the bar, and waits for `mark` over a foe."""
+    window, scale, _, _ = view_points(driver)
+    # Its center, in physical pixels.
+    x, y = driver.get(slot, UI_GLOBAL)[-2:]
+    move_pointer(driver, window, scale, (x / scale, y / scale))
+    driver.present(f"Nameplate/{mark}")
+
+
+def use_defense(driver, key):
+    """Heals everyone, uses the skill on `key`, and returns the health lost and the beats passed as
+    it played out."""
+    heal_all(driver)
+    beat = clock(driver)["beat"]
+    driver.key(key)
+    driver.frames(3)
+    found = clock(driver)
+    acting = found["action_left"] > 0.0 or found["held_by"] not in (None, "None")
+    assert acting, f"{key} did not start: {found}"
+    wait_played_out(driver)
+    return FULL - player_health(driver), clock(driver)["beat"] - beat
+
+
+@stage
+def check_defenses(driver):
+    """A guard takes 60% off the blow it waits for, and a dodge avoids one, then recovers by the
+    beat, as the marks over the foes foretell."""
+    driver.mode("Edit")
+    start_fight(driver)
+    face_engaged(driver)
+    driver.key("KeyE")
+    driver.frames(3)
+
+    due = strike_until_due(driver)
+    hover_slot(driver, "BarSlot1", "MarkLands")
+    driver.absent("Nameplate/MarkAnswered")
+    driver.screenshot("mark_lands")
+    hover_slot(driver, "BarSlot2", "MarkAnswered")
+    driver.absent("Nameplate/MarkLands")
+    driver.screenshot("mark_answered")
+    whole = sum(damage(wind_up(foe)) for foe in due)
+    idle = driver.get("Actor", IDLE)
+    assert idle.startswith("CombatStance"), f"the player idles in {idle}, not on guard"
+    state = driver.get("Actor/HumanoidArmature", ANIMATION_STATE)
+    assert state == idle, f"the player's skeleton is in {state}, not {idle}"
+    stood = [how_he_stands(driver, foe) for foe in foes(driver) if engaged(foe)]
+    lost, passed = use_defense(driver, "Digit2")
+    stood += [how_he_stands(driver, foe) for foe in foes(driver) if engaged(foe)]
+    # The answer starts with the blow and outlasts the guard, so it is playing still.
+    clip = driver.get("Actor", PLAY_CLIP)["clip"]
+    assert clip in ("Parry", "Block"), f"the blow was answered with {clip}"
+    assert passed == 1, f"the guard held {passed} beats, not to the blow: {stood}"
+    assert abs(lost - 0.4 * whole) < 0.01, f"lost {lost} of {whole}, guarded"
+    # As the swing connects.
+    driver.seconds(0.3)
+    driver.screenshot("parry")
+
+    due = strike_until_due(driver)
+    lost, passed = use_defense(driver, "Digit3")
+    clip = driver.get("Actor", PLAY_CLIP)["clip"]
+    assert clip in ("DodgeJump", "CrouchIdle"), f"the blow was answered with {clip}"
+    assert (lost, passed) == (0.0, 1), f"lost {lost} over {passed} beats, dodging {due}"
+    driver.seconds(0.3)
+    driver.screenshot("dodge")
+    # Still recovering, it does nothing, and a beat passed brings it a beat nearer.
+    beat = clock(driver)["beat"]
+    driver.key("Digit3")
+    driver.frames(3)
+    assert clock(driver)["action_left"] == 0.0, "dodged again at once"
+    assert clock(driver)["beat"] == beat, "a dodge refused passed a beat"
+    before = driver.get_resource(PLAYER_SKILLS)["cooldowns"][0]["beats_left"]
+    strike(driver)
+    after = driver.get_resource(PLAYER_SKILLS)["cooldowns"][0]["beats_left"]
+    assert (before, after) == (4, 3), f"{before} beats to recover, then {after}"
+    # Once the sweep has moved.
+    driver.seconds(0.5)
+    driver.screenshot("recovering")
 
 
 @stage
@@ -378,8 +513,14 @@ def check_kiting(driver):
 @stage
 def check_start_over(driver):
     """Dead, the player does not walk. F5 puts the fight back as it began, standing."""
-    set_health(driver, driver.select("Actor")[0], 0.0)
-    driver.frames(10)
+    player = driver.select("Actor")[0]
+    set_health(driver, player, 1.0)
+    # Until the loss has drained.
+    driver.seconds(3.0)
+    driver.screenshot("barely_alive")
+    set_health(driver, player, 0.0)
+    driver.seconds(3.0)
+    driver.screenshot("dead")
     fell = player_position(driver)
     driver.press("KeyW")
     driver.seconds(1.0)
@@ -392,11 +533,12 @@ def check_start_over(driver):
     assert player_health(driver) == FULL, f"{player_health(driver)} health after F5"
     for foe in foes(driver):
         assert foe["components"][HEALTH_STATE]["current"] == FULL, f"not healed: {foe}"
-        assert wind_up(foe) is None, f"still committed: {foe}"
+        # One who notices the player again at once has committed to a new move.
+        wind = wind_up(foe)
+        assert wind is None or wind["count"] == 0, f"still counting: {foe}"
         off = min(flat_distance(position(foe), placed) for placed in PLACED)
         assert off < 0.05, f"{off} m from where he is placed: {foe}"
     gap = min(flat_distance(player_position(driver), placed) for placed in PLACED)
     assert 3.0 < gap < 4.2, f"the player {gap} m off, not where combat began"
     assert clock(driver)["beat"] == 0, f"{clock(driver)} after F5"
     assert newtype(driver.get_resource(PLAYER_TARGET)) in (None, "None"), "a target after F5"
-    driver.mode("Edit")

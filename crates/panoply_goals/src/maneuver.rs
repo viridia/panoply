@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use panoply_actors::{ActorMotion, CircleStand, RouteTo};
+use panoply_actors::{ActorIntent, ActorMotion, CircleStand, RouteTo};
 
 use crate::{
     approach::{at_door, ApproachUrgency},
@@ -7,8 +7,9 @@ use crate::{
     BodyAction, Goal, GoalContext, GoalEval, GoalOutcome,
 };
 
-/// How near its stand an actor stops, in m.
-const ARRIVE: f32 = 0.3;
+/// How near its stand an actor stops, in m: less than the stand is inside its reach
+/// (`REACH_SLACK`), or it would stop short of reaching the player.
+const ARRIVE: f32 = 0.2;
 
 /// How far its stand moves from where it settled, or from where its route leads, before the actor
 /// goes again, in m.
@@ -20,8 +21,9 @@ const LOOK_INTERVAL: f64 = 0.2;
 /// Go to the actor's stand in the fight ([`CircleStand`]), which the circle sets for each foe with
 /// threat, and follow it as it moves: by a route, and another once the stand has gone `SHIFT` from
 /// where it leads, though not while at a door. Satisfied once there, or once a route has taken the
-/// actor as near as it can, and from then on until the stand moves `SHIFT` away; checked first at
-/// every evaluation, so a Contingent returns to it. Waits while the actor has no stand.
+/// actor as near as it can, and from then on until the stand moves `SHIFT` away or the player is
+/// out of an engaged actor's reach ([`CircleStand::must_close`]); checked first at
+/// every evaluation, so a Contingent returns to it. While the actor has no stand, it stops and waits.
 #[derive(Component, Reflect, Debug, Clone, Default)]
 #[reflect(Component, Default)]
 #[require(ManeuverState, GoalEval = GoalEval::of::<Maneuver>())]
@@ -62,11 +64,24 @@ fn advance(cx: &mut GoalContext, state: &mut ManeuverState) -> GoalOutcome {
         .map(|motion| motion.position);
     let (Some(stand), Some(position)) = (stand, position) else {
         state.settled = None;
+        if let Some(goal) = state.goal.take() {
+            let mut body = cx.world.entity_mut(actor);
+            if body
+                .get::<RouteTo>()
+                .is_some_and(|route| route.goal == goal)
+            {
+                // Only the route: a swing begun as the fight ended plays on.
+                body.remove::<RouteTo>();
+                if let Some(mut intent) = body.get_mut::<ActorIntent>() {
+                    intent.speed = 0.0;
+                }
+            }
+        }
         return GoalOutcome::Waiting;
     };
     let point = stand.point;
     if let Some(settled) = state.settled {
-        if floor_distance(settled, point) <= SHIFT {
+        if floor_distance(settled, point) <= SHIFT && !stand.must_close {
             return GoalOutcome::Satisfied;
         }
         state.settled = None;

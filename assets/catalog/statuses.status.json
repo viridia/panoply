@@ -1,0 +1,25 @@
+{
+  "Guarding": {
+    "name": "Guarding",
+    "beats": 5,
+    "ends_on": "BlowTaken",
+    "interceptors": [
+      {
+        "ReduceBlow": {
+          "share": 0.6
+        }
+      }
+    ]
+  },
+  "Dodging": {
+    "name": "Dodging",
+    "beats": 1,
+    "interceptors": [
+      {
+        "ReduceBlow": {
+          "share": 1
+        }
+      }
+    ]
+  }
+}

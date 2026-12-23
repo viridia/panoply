@@ -9,11 +9,11 @@ use bevy::prelude::*;
 use crate::{
     actor_physics::capsule, heading_toward, ActiveCombatRules, Actor, ActorMotion, ActorScale,
     CircleRules, CollisionSize, CombatClock, CombatMode, CombatMoves, HealthState, PlayerActor,
-    PlayerThreat,
+    PlayerThreat, SkillBook,
 };
 
 /// How far inside his shortest reach an engaged foe stands, in m, so that the player's next small
-/// step does not put him out of reach.
+/// step does not put him out of reach. The `Maneuver` goal stops nearer the point than this.
 const REACH_SLACK: f32 = 0.25;
 
 /// How many times the bearings on a ring are pushed apart in a tick.
@@ -34,6 +34,9 @@ pub struct CircleStand {
     pub bearing: f32,
     /// Where he aims.
     pub point: Vec3,
+    /// He is engaged, and the player is beyond his shortest reach: he may not rest where he is,
+    /// however near the point.
+    pub must_close: bool,
 }
 
 impl CircleStand {
@@ -64,6 +67,7 @@ struct Foe {
 pub(crate) fn order_circle(
     time: Res<Time>,
     rules: Res<ActiveCombatRules>,
+    book: Res<SkillBook>,
     combat: Res<CombatMode>,
     clock: Res<CombatClock>,
     player: Query<
@@ -108,19 +112,11 @@ pub(crate) fn order_circle(
             }
             continue;
         }
-        let reaches = moves.moves.iter().map(|a_move| a_move.reach);
-        let shortest = reaches.clone().fold(f32::INFINITY, f32::min);
-        let longest = reaches.fold(0.0, f32::max);
-        let reach = if shortest.is_finite() {
-            (shortest, longest)
-        } else {
-            (0.0, 0.0)
-        };
         fight.push(Foe {
             entity,
             position: motion.position,
             share: moves.places,
-            reach,
+            reach: moves.reaches(&book).unwrap_or_default(),
             engaged,
             was_engaged: engaged,
             bearing: stand.map(|stand| stand.bearing),
@@ -144,7 +140,11 @@ pub(crate) fn order_circle(
     for (foe, bearing) in fight.iter().zip(bearings) {
         let point = stand_point(foe, hero, bearing, &rings);
         let mut entity = commands.entity(foe.entity);
-        entity.insert(CircleStand { bearing, point });
+        entity.insert(CircleStand {
+            bearing,
+            point,
+            must_close: rings.must_close(foe, hero),
+        });
         // Places are only ever taken here, or by the fight's end.
         if foe.engaged && !foe.was_engaged {
             entity.insert(Engaged);
@@ -199,6 +199,11 @@ impl Rings {
         } else {
             self.waiting
         }
+    }
+
+    /// Whether `foe` is engaged and cannot reach the player at `hero` with every move.
+    fn must_close(&self, foe: &Foe, hero: Vec3) -> bool {
+        foe.engaged && foe.position.xz().distance(hero.xz()) > self.body + foe.reach.0
     }
 }
 
@@ -359,7 +364,10 @@ mod tests {
             .map(|(foe, &bearing)| stand_point(foe, Vec3::ZERO, bearing, &rings))
             .collect();
         let apart = wrap(bearings[1] - bearings[0]).abs();
-        assert!(apart >= 1.5 / rings.radius(&fight[0]) - 1e-3, "{apart} rad apart");
+        assert!(
+            apart >= 1.5 / rings.radius(&fight[0]) - 1e-3,
+            "{apart} rad apart"
+        );
         assert!(points[0].distance(points[1]) > 1.2, "{points:?}");
         // Each stays on his own side: between them, they still face the player from +z.
         assert!(points.iter().all(|point| point.z > 0.0), "{points:?}");
@@ -374,7 +382,10 @@ mod tests {
         let rings = rings(&fight);
         let bearings = place_bearings(&fight, Vec3::ZERO, 1.0, &rings, 1.5);
         assert!(bearings[0].abs() < 1e-4, "the engaged moved: {bearings:?}");
-        assert!(bearings[1].abs() >= 1.5 / rings.waiting - 1e-3, "{bearings:?}");
+        assert!(
+            bearings[1].abs() >= 1.5 / rings.waiting - 1e-3,
+            "{bearings:?}"
+        );
     }
 
     /// The player's moving swings a bearing, but only part of the way at once.
@@ -402,11 +413,28 @@ mod tests {
         // Too near, he backs off to the band's nearer edge.
         fight[0].position.x = 1.0;
         let off = stand_point(&fight[0], Vec3::ZERO, 0.0, &rings);
-        assert!((off.x - (rings.waiting - rings.band / 2.0)).abs() < 1e-4, "{off}");
+        assert!(
+            (off.x - (rings.waiting - rings.band / 2.0)).abs() < 1e-4,
+            "{off}"
+        );
         // An engaged foe stands at his reach, whatever the distance.
         fight[0].engaged = true;
         let engaged = stand_point(&fight[0], Vec3::ZERO, 0.0, &rings);
-        assert!((engaged.x - (0.3 + 1.5 - REACH_SLACK)).abs() < 1e-4, "{engaged}");
+        assert!(
+            (engaged.x - (0.3 + 1.5 - REACH_SLACK)).abs() < 1e-4,
+            "{engaged}"
+        );
+    }
+
+    #[test]
+    fn only_the_engaged_must_close_and_only_from_out_of_reach() {
+        let mut fight = vec![foe(0, Vec3::new(1.75, 0.0, 0.0), true)];
+        let rings = rings(&fight);
+        assert!(!rings.must_close(&fight[0], Vec3::ZERO));
+        fight[0].position.x = 1.85;
+        assert!(rings.must_close(&fight[0], Vec3::ZERO));
+        fight[0].engaged = false;
+        assert!(!rings.must_close(&fight[0], Vec3::ZERO));
     }
 
     #[test]
@@ -415,7 +443,11 @@ mod tests {
         for bearing in [0.0, 1.0, -2.5] {
             let (sin, cos) = f32::sin_cos(bearing);
             let point = hero + Vec3::new(cos, 0.0, sin) * 2.0;
-            let stand = CircleStand { bearing, point };
+            let stand = CircleStand {
+                bearing,
+                point,
+                must_close: false,
+            };
             let toward = heading_toward(point, hero);
             assert!(wrap(stand.facing() - toward).abs() < 1e-4, "{bearing}");
         }

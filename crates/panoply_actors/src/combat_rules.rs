@@ -5,7 +5,9 @@ use bevy::{
     annotations::{DisplayName, Step, ValueRange},
     prelude::*,
 };
-use panoply_exemplar::{CatalogEntry, EntryCatalog};
+use panoply_exemplar::{CatalogEntry, EntryCatalog, EntryRef};
+
+use crate::{combat_skill::skill_ref, CombatSkill};
 
 const CATALOG: &str = "catalog/combat.combat_rules.json";
 
@@ -18,8 +20,15 @@ pub struct CombatRules {
     /// How long a beat of walking is, in seconds, and how long a beat of an action plays.
     #[reflect(@Step(0.05), @ValueRange(0.1..=2.0), @DisplayName("Beat length"))]
     pub beat_secs: f32,
-    #[reflect(@DisplayName("Strike"))]
-    pub strike: StrikeRules,
+    /// The hero's basic skills with a weapon in hand, in the bar's order. The first is the attack
+    /// that a click on a foe makes.
+    ///
+    /// TODO(PAN236): the weapon's.
+    #[reflect(@DisplayName("Skills, armed"))]
+    pub armed_skills: Vec<EntryRef<CombatSkill>>,
+    /// The same, with bare hands.
+    #[reflect(@DisplayName("Skills, unarmed"))]
+    pub unarmed_skills: Vec<EntryRef<CombatSkill>>,
     #[reflect(@DisplayName("Circle"))]
     pub circle: CircleRules,
 }
@@ -60,40 +69,24 @@ impl Default for CircleRules {
     }
 }
 
-/// The hero's one attack.
-///
-/// TODO(PAN111f): a skill asset.
-#[derive(Reflect, Clone, Debug, PartialEq)]
-#[reflect(Default)]
-pub struct StrikeRules {
-    /// In beats.
-    #[reflect(@DisplayName("Price"))]
-    pub price: u32,
-    #[reflect(@Step(1.0), @DisplayName("Damage"))]
-    pub damage: f32,
-    #[reflect(@DisplayName("Clip, armed"))]
-    pub armed_clip: String,
-    #[reflect(@DisplayName("Clip, unarmed"))]
-    pub unarmed_clip: String,
-}
-
 impl Default for CombatRules {
     fn default() -> Self {
+        let basic = |skills: [&str; 3]| skills.map(skill_ref).to_vec();
         Self {
             beat_secs: 0.6,
-            strike: StrikeRules::default(),
+            armed_skills: basic(["Cut", "GuardArmed", "Dodge"]),
+            unarmed_skills: basic(["Punch", "Guard", "Dodge"]),
             circle: CircleRules::default(),
         }
     }
 }
 
-impl Default for StrikeRules {
-    fn default() -> Self {
-        Self {
-            price: 1,
-            damage: 10.0,
-            armed_clip: "SlashHorizontal".into(),
-            unarmed_clip: "Punch".into(),
+impl CombatRules {
+    pub fn basic_skills(&self, armed: bool) -> &[EntryRef<CombatSkill>] {
+        if armed {
+            &self.armed_skills
+        } else {
+            &self.unarmed_skills
         }
     }
 }
@@ -143,6 +136,7 @@ mod tests {
     use panoply_saga::FormulaQueue;
 
     use super::*;
+    use crate::SkillBook;
 
     #[test]
     fn the_catalog_has_the_entry_the_game_plays_by() {
@@ -158,6 +152,15 @@ mod tests {
         )
         .unwrap();
         let (_, rules) = entries.iter().find(|(label, _)| label == ENTRY).unwrap();
-        assert!(rules.beat_secs > 0.0 && rules.strike.price >= 1);
+        assert!(rules.beat_secs > 0.0);
+        let book = SkillBook::shipped();
+        for armed in [true, false] {
+            let skills = rules.basic_skills(armed);
+            for skill in skills {
+                assert!(book.skill(skill).is_some(), "no skill {skill:?}");
+            }
+            let attack = book.skill(&skills[0]).unwrap();
+            assert!(attack.foe_reach().is_some(), "{attack:?} strikes no one");
+        }
     }
 }

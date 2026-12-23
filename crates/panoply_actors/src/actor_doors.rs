@@ -161,6 +161,7 @@ pub(crate) fn work_doors(
                     commands.entity(entity).insert(PlayClip {
                         clip: OPEN_CLIP.to_owned(),
                         hold: Some(GESTURE_HOLD),
+                        ..default()
                     });
                 } else {
                     intent.heading = heading;

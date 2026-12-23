@@ -23,7 +23,6 @@ use crate::{
     actor_control::{PlayerControl, PlayerInteract},
     actor_physics::capsule,
     heading_toward,
-    target::TARGET_INTERACTION,
     world_pick::cursor_image,
     Actor, ActorMotion, ActorScale, CollisionSize, CombatClock, HealthState, PlayClip, PlayerActor,
     TurnTo,
@@ -161,7 +160,7 @@ pub(crate) fn probe_interaction(
             interaction,
         }) = found
             .clone()
-            .filter(|found| !clock.acting() || found.interaction.name() == TARGET_INTERACTION)
+            .filter(|found| clock.allows(found.interaction.name()))
         {
             if let (Some(gesture), Some((entity, _, motion, ..))) = (interaction.gesture(), player)
             {
@@ -169,6 +168,7 @@ pub(crate) fn probe_interaction(
                 actor.insert(PlayClip {
                     clip: gesture.to_owned(),
                     hold: Some(GESTURE_HOLD),
+                    ..default()
                 });
                 // The collider hit, not the target's origin, which a signpost's post stands off:
                 // turned to that, the probe would miss the post it just found.

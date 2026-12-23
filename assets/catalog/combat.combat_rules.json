@@ -1,12 +1,16 @@
 {
   "Standard": {
     "beat_secs": 0.6,
-    "strike": {
-      "price": 1,
-      "damage": 10,
-      "armed_clip": "SlashHorizontal",
-      "unarmed_clip": "Punch"
-    },
+    "armed_skills": [
+      "catalog/skills.skill.json#Cut",
+      "catalog/skills.skill.json#GuardArmed",
+      "catalog/skills.skill.json#Dodge"
+    ],
+    "unarmed_skills": [
+      "catalog/skills.skill.json#Punch",
+      "catalog/skills.skill.json#Guard",
+      "catalog/skills.skill.json#Dodge"
+    ],
     "circle": {
       "places": 2,
       "stand_gap": 1.5,

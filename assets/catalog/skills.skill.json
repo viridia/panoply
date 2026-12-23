@@ -1,0 +1,176 @@
+{
+  "Cut": {
+    "name": "Cut",
+    "icon": "icons/skills/swing.png",
+    "clips": [
+      {
+        "clip": "SlashHorizontal",
+        "connects": 0.42
+      }
+    ],
+    "price": {
+      "Beats": 1
+    },
+    "target": {
+      "Foe": {
+        "reach": 1.5
+      }
+    },
+    "effects": [
+      {
+        "Damage": {
+          "amount": 10
+        }
+      }
+    ]
+  },
+  "Punch": {
+    "name": "Punch",
+    "icon": "icons/skills/punch.png",
+    "clips": [
+      {
+        "clip": "Punch",
+        "connects": 0.3
+      }
+    ],
+    "price": {
+      "Beats": 1
+    },
+    "target": {
+      "Foe": {
+        "reach": 1.5
+      }
+    },
+    "effects": [
+      {
+        "Damage": {
+          "amount": 10
+        }
+      }
+    ]
+  },
+  "GuardArmed": {
+    "name": "Guard",
+    "icon": "icons/skills/parry.png",
+    "answer_clips": [
+      {
+        "clip": "Parry"
+      }
+    ],
+    "price": "WhileStatusLasts",
+    "target": "User",
+    "triggers": [
+      "FoeEngaged"
+    ],
+    "effects": [
+      {
+        "ApplyStatus": {
+          "status": "catalog/statuses.status.json#Guarding"
+        }
+      }
+    ]
+  },
+  "Guard": {
+    "name": "Guard",
+    "icon": "icons/skills/block.png",
+    "answer_clips": [
+      {
+        "clip": "Block"
+      }
+    ],
+    "price": "WhileStatusLasts",
+    "target": "User",
+    "triggers": [
+      "FoeEngaged"
+    ],
+    "effects": [
+      {
+        "ApplyStatus": {
+          "status": "catalog/statuses.status.json#Guarding"
+        }
+      }
+    ]
+  },
+  "Dodge": {
+    "name": "Dodge",
+    "icon": "icons/skills/sidestep.png",
+    "answer_clips": [
+      {
+        "clip": "DodgeJump",
+        "fade": 0.1,
+        "lead": 0.14
+      },
+      {
+        "clip": "CrouchIdle",
+        "fade": 0.1,
+        "hold": 0.5,
+        "lead": 0.06
+      }
+    ],
+    "price": {
+      "Beats": 1
+    },
+    "cooldown": 4,
+    "target": "User",
+    "triggers": [
+      "FoeEngaged"
+    ],
+    "effects": [
+      {
+        "ApplyStatus": {
+          "status": "catalog/statuses.status.json#Dodging"
+        }
+      }
+    ]
+  },
+  "Jab": {
+    "name": "Jab",
+    "icon": "icons/skills/swing.png",
+    "clips": [
+      {
+        "clip": "SlashHorizontal",
+        "connects": 0.42
+      }
+    ],
+    "price": {
+      "Beats": 2
+    },
+    "target": {
+      "Foe": {
+        "reach": 1.5
+      }
+    },
+    "effects": [
+      {
+        "Damage": {
+          "amount": 9
+        }
+      }
+    ]
+  },
+  "Overhead": {
+    "name": "Overhead",
+    "icon": "icons/skills/swing.png",
+    "clips": [
+      {
+        "clip": "SlashVertical",
+        "connects": 0.42
+      }
+    ],
+    "price": {
+      "Beats": 5
+    },
+    "target": {
+      "Foe": {
+        "reach": 1.5
+      }
+    },
+    "effects": [
+      {
+        "Damage": {
+          "amount": 40
+        }
+      }
+    ]
+  }
+}

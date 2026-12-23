@@ -33,6 +33,7 @@ mod actor_route;
 mod actor_slots;
 mod actor_travel;
 mod actor_wield;
+mod applied_status;
 mod character_menu;
 mod clip_sounds;
 mod combat_circle;
@@ -40,25 +41,29 @@ mod combat_clock;
 mod combat_moves;
 mod combat_restart;
 mod combat_rules;
+mod combat_skill;
+mod combat_stance;
 mod container_screen;
 mod entry_rows;
 mod health;
 mod health_gauge;
 mod health_meter;
 mod nameplate;
+mod player_skills;
 mod portrait;
 mod portrait_frame;
 mod portrait_trial;
 mod precinct_actors;
 mod script_player;
+mod skill_forecast;
 mod talk;
 mod target;
 mod threat;
 mod world_pick;
 
 pub use action_bar::{
-    ActionBar, ActionBarStyle, BarAction, BarPeek, BarSlot, CombatControl, PeekActionBar,
-    UseBarSlot1,
+    ActionBar, ActionBarStyle, BarPeek, BarSlot, CombatControl, PeekActionBar, SlotState,
+    UseBarSlot1, UseBarSlot2, UseBarSlot3,
 };
 pub use actor_animation::{ActorAnimationState, ActorArmature, ActorIdle, PlayClip};
 pub use actor_aspect::{ActorScale, ClipsFile, CollisionSize, Skin};
@@ -76,6 +81,7 @@ pub use actor_travel::{
     faces, heading_toward, rounded, ActionFailed, ActionFinished, TravelTo, TurnTo, FACING_DISTANCE,
 };
 pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
+pub use applied_status::{AppliedStatus, StatusOf, Statuses};
 pub use character_menu::{
     CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleInventory,
 };
@@ -84,12 +90,17 @@ pub use combat_circle::{CircleStand, Engaged};
 pub use combat_clock::{pass_beat, CombatClock};
 pub use combat_moves::{CombatMove, CombatMoves, CombatRng, LandedBlow, WindUp};
 pub use combat_restart::start_fight_over;
-pub use combat_rules::{ActiveCombatRules, CircleRules, CombatRules, StrikeRules};
+pub use combat_rules::{ActiveCombatRules, CircleRules, CombatRules};
+pub use combat_skill::{
+    intercept_blow, ActorStatus, BlowInterceptor, CombatSkill, SkillBook, SkillClip, SkillEffect,
+    SkillPrice, SkillTarget, SkillTrigger, StatusEnd,
+};
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
-pub use health::{Damage, Health, HealthMax, HealthState};
+pub use health::{Damage, DamageCause, Health, HealthMax, HealthState};
 pub use health_gauge::{GaugeWave, HealthGaugeStyle};
 pub use health_meter::{HealthBarStyle, HealthMeter};
 pub use nameplate::NameplateStyle;
+pub use player_skills::{PlayerSkills, QueuedSkill, SkillCooldown};
 pub use portrait::{
     ActorPortrait, PortraitCopy, PortraitFraming, PortraitImage, PortraitLight, PortraitReady,
     PortraitSide, PortraitStyle, PortraitUpdates,
@@ -98,6 +109,7 @@ pub use portrait_frame::{corner_node, HaloScheme, PortraitFrame, PortraitFrameSt
 pub use portrait_trial::PortraitTrial;
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
+pub use skill_forecast::{forecast_blows, BlowMark, HoverForecast};
 pub use talk::{add_talk, Talk};
 pub use target::{ClearTarget, PlayerTarget, TargetControl, ATTACK_INTERACTION, TARGET_RANGE};
 pub use threat::{CombatMode, PlayerThreat, THREAT_FAR, THREAT_NEAR};
@@ -125,6 +137,7 @@ use self::actor_wield::{attach_wielded_items, take_up_wielded_items};
 use self::clip_sounds::{load_clip_sounds, play_clip_sound, set_clip_sounds};
 use self::combat_clock::{hold_to_beats, run_combat_clock};
 use self::combat_rules::{follow_combat_rules, load_combat_rules};
+use self::combat_skill::{follow_skills, load_skills};
 use self::precinct_actors::{
     mark_precinct_actors, put_back_precinct_actors, spawn_precinct_actors,
 };
@@ -161,6 +174,14 @@ impl Plugin for ActorsPlugin {
             .add_systems(Update, set_clip_sounds)
             .add_observer(play_clip_sound)
             .register_catalog_entry::<CombatRules>()
+            .register_catalog_entry::<CombatSkill>()
+            .register_catalog_entry::<ActorStatus>()
+            .init_resource::<SkillBook>()
+            .add_systems(Startup, load_skills)
+            .add_systems(Update, follow_skills)
+            .register_type::<StatusOf>()
+            .register_type::<Statuses>()
+            .register_type::<AppliedStatus>()
             .register_type::<CombatMoves>()
             .register_type::<WindUp>()
             .register_type::<LandedBlow>()
@@ -171,6 +192,10 @@ impl Plugin for ActorsPlugin {
             .add_systems(Update, combat_restart::note_where_combat_begins)
             .init_resource::<ActiveCombatRules>()
             .init_resource::<CombatClock>()
+            .register_type::<PlayerSkills>()
+            .init_resource::<PlayerSkills>()
+            .register_type::<HoverForecast>()
+            .init_resource::<HoverForecast>()
             .init_resource::<CombatRng>()
             .add_systems(Startup, load_combat_rules)
             .add_systems(Update, follow_combat_rules)
@@ -280,6 +305,7 @@ impl Plugin for ActorsPlugin {
                     start_actor_physics,
                     drive_player,
                     probe_interaction.run_if(in_state(GameScreen::None)),
+                    combat_stance::take_combat_stance,
                     animate_actor_state,
                 )
                     .chain(),
@@ -343,7 +369,7 @@ impl Plugin for ActorsPlugin {
             .expect("ActorsPlugin builds after SagaPlugin")
             .0;
         health::add_damage_command(host);
-        combat_clock::add_strike_command(host);
+        player_skills::add_strike_command(host);
         target::add_target_commands(host);
         threat::add_threat_commands(host);
         container_screen::add_show_contents(host);

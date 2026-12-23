@@ -6,7 +6,8 @@ use bevy::prelude::*;
 use crate::{
     actor_aspect::WieldedItems, precinct_actors::put_back_actor, Actor, ActorIntent, ActorMotion,
     CircleStand, CombatClock, CombatMode, CombatMoves, Engaged, HealthMax, HealthState, PlacedAs,
-    PlayClip, PlayerActor, PlayerTarget, PlayerThreat, RouteTo, TravelTo, TurnTo, WindUp,
+    PlayClip, PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat, RouteTo, Statuses, TravelTo,
+    TurnTo, WindUp,
 };
 
 /// Where the player stood as combat last began.
@@ -34,6 +35,7 @@ pub fn start_fight_over(
     mut commands: Commands,
     began: Res<CombatBeganAt>,
     mut clock: ResMut<CombatClock>,
+    mut skills: ResMut<PlayerSkills>,
     mut target: ResMut<PlayerTarget>,
     mut player: Query<
         (Entity, &Actor, &mut Transform, &mut HealthState, &HealthMax),
@@ -60,6 +62,7 @@ pub fn start_fight_over(
     };
     let realm = actor.realm;
     clock.set_if_neq(CombatClock::default());
+    skills.set_if_neq(PlayerSkills::default());
     target.set_if_neq(PlayerTarget(None));
     health.current = max.value;
     // As Go To does: without its motion, the actor's physics starts again where it is put.
@@ -70,6 +73,7 @@ pub fn start_fight_over(
     commands
         .entity(player)
         .remove::<(TravelTo, RouteTo, TurnTo, PlayClip)>()
+        .despawn_related::<Statuses>()
         .insert(ActorIntent::default());
     for (foe, actor, placed, mut transform, mut health, max, wielded) in &mut foes {
         if actor.realm != realm {
@@ -79,6 +83,7 @@ pub fn start_fight_over(
         put_back_actor(&mut commands, foe, placed, &mut transform, wielded);
         commands
             .entity(foe)
-            .remove::<(PlayerThreat, WindUp, PlayClip, TurnTo, Engaged, CircleStand)>();
+            .remove::<(PlayerThreat, WindUp, PlayClip, TurnTo, Engaged, CircleStand)>()
+            .despawn_related::<Statuses>();
     }
 }

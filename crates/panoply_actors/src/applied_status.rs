@@ -1,0 +1,127 @@
+//! The statuses on actors ([stats.md](../../../docs/stats.md), Statuses): each an entity of its own,
+//! which rewrites the blows that land on its bearer and ends by the beat.
+
+use bevy::prelude::*;
+
+use crate::{intercept_blow, ActorStatus, SkillClip, StatusEnd};
+
+/// The actor a status is on. The status goes with it.
+#[derive(Component, Reflect, Debug)]
+#[reflect(Component)]
+#[relationship(relationship_target = Statuses)]
+pub struct StatusOf(pub Entity);
+
+/// The statuses on an actor.
+#[derive(Component, Reflect, Debug, Default)]
+#[reflect(Component)]
+#[relationship_target(relationship = StatusOf, linked_spawn)]
+pub struct Statuses(Vec<Entity>);
+
+/// A status on an actor, with its own copy of what it is, so that editing the catalog changes the
+/// next one.
+#[derive(Component, Reflect, Debug, Clone, PartialEq)]
+#[reflect(Component)]
+pub struct AppliedStatus {
+    pub status: ActorStatus,
+    pub beats_left: u32,
+    /// A blow has landed on its bearer since it began.
+    pub blow_taken: bool,
+    /// What its bearer plays as the first blow meets it.
+    pub answer: Option<SkillClip>,
+}
+
+/// The fight runs these on the statuses actors have, and a forecast on copies of its own.
+impl AppliedStatus {
+    pub(crate) fn new(status: ActorStatus) -> Self {
+        Self {
+            beats_left: status.beats,
+            blow_taken: false,
+            answer: None,
+            status,
+        }
+    }
+
+    /// Has it meet a blow of `amount`, and returns what is left of the blow.
+    pub(crate) fn meet_blow(&mut self, amount: f32) -> f32 {
+        self.blow_taken = true;
+        intercept_blow(amount, &self.status.interceptors)
+    }
+
+    /// Counts off a beat, once every blow of it has landed, and returns whether the status is over.
+    pub(crate) fn end_beat(&mut self) -> bool {
+        self.beats_left = self.beats_left.saturating_sub(1);
+        let ended = match self.status.ends_on {
+            StatusEnd::Nothing => false,
+            StatusEnd::BlowTaken => self.blow_taken,
+        };
+        ended || self.beats_left == 0
+    }
+}
+
+/// Puts `status` on `bearer`, who plays `answer` as a blow meets it, and returns its entity.
+pub(crate) fn apply_status(
+    world: &mut World,
+    bearer: Entity,
+    status: ActorStatus,
+    answer: Option<SkillClip>,
+) -> Entity {
+    world
+        .spawn((
+            Name::new(format!("Status:{}", status.name)),
+            StatusOf(bearer),
+            AppliedStatus {
+                answer,
+                ..AppliedStatus::new(status)
+            },
+        ))
+        .id()
+}
+
+/// Whether `bearer` will play an answer to the next blow that lands on it.
+pub(crate) fn will_answer(world: &World, bearer: Entity) -> bool {
+    world.get::<Statuses>(bearer).is_some_and(|statuses| {
+        statuses
+            .iter()
+            .filter_map(|status| world.get::<AppliedStatus>(status))
+            .any(|applied| !applied.blow_taken && applied.answer.is_some())
+    })
+}
+
+/// Has the statuses on `target` meet a blow of `amount`, seen to connect in `connects` seconds, and
+/// returns what is left of it. The first blow one meets has its bearer play its answer.
+///
+/// Order does not matter while every interceptor takes a share.
+pub(crate) fn meet_blow(world: &mut World, target: Entity, amount: f32, connects: f32) -> f32 {
+    let on_target: Vec<Entity> = world
+        .get::<Statuses>(target)
+        .map(|statuses| statuses.iter().collect())
+        .unwrap_or_default();
+    let mut left = amount;
+    for entity in on_target {
+        let Some(mut applied) = world.get_mut::<AppliedStatus>(entity) else {
+            continue;
+        };
+        let first = !applied.blow_taken;
+        left = applied.meet_blow(left);
+        if let Some(answer) = applied.answer.clone().filter(|_| first) {
+            world.entity_mut(target).insert(answer.answer(connects));
+        }
+    }
+    left
+}
+
+/// Ends the statuses whose time is up, as a beat ends, once every blow of it has landed.
+pub(crate) fn count_down_statuses(world: &mut World) {
+    let mut over = Vec::new();
+    for (entity, mut applied) in world
+        .query::<(Entity, &mut AppliedStatus)>()
+        .iter_mut(world)
+    {
+        if applied.end_beat() {
+            over.push(entity);
+        }
+    }
+    for entity in over {
+        world.despawn(entity);
+    }
+}

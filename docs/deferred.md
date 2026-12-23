@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X248.**
+**Next: X258.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -541,19 +541,12 @@ dropped, not deferred. Numbers are never reused.
   a localized pattern (X77). Camping's other half, pulling one at a time, is answered by allies that
   join a neighbor's fight (PAN171), not by adjectives. *Gate:* the first enemies spawned from a
   spawn table rather than placed.
-- **X149** The combat pipeline: interceptors that read and rewrite a host command before it applies.
-  Combat's skills, offensive and defensive, are mostly interceptors: armor and a protective aura
-  absorb damage, poison resistance weakens each poison tick, an area spell's buff slows every skill
-  used under it, so skill use goes through the pipeline as damage does. A command is a value
-  (`Damage`, PAN111a), later with its source, typed entries and resist tags, as faery's damage event
-  had ([faery.md](faery.md), Combat), so there is something to rewrite. Two mechanisms, unchosen: a
-  pass over the effect buffer, where order is easy but each interceptor must be found from the
-  target's aspects and statuses; or a custom observer propagator, which is ordered from entity to
-  entity, though not among one entity's observers, walking statuses (`StatusOf`,
-  [stats.md](stats.md)) and equipment, where mapping the pipeline's stages onto entities, and the
-  relation and propagator it takes, are the cost. Events for what follows damage (the take-damage
-  clip, PAN187; threat, PAN111) are separate, and observers suit them. *Gate:* the first
-  interceptor: armor, parry or a resistance, in PAN111.
+- **X149** The rest of the combat pipeline, past the statuses' interceptors of blows (D204).
+  Interceptors on equipment, as armor's, and on skill use, as an area spell's buff that slows every
+  skill used under it. Damage with its source, typed entries and resist tags, as faery's damage
+  event had ([faery.md](faery.md), Combat), for an interceptor to match: poison resistance weakens
+  each poison tick. Events for what follows damage (the take-damage clip, PAN187; threat) are
+  separate, and observers suit them. *Gate:* the first armor or resistance.
 - **X150** Additive blending for overlays, as faery drew many of its own: `AlphaMode::Add` beside
   the overlay materials' `Blend` (`panoply_overlays`' `material.rs`), chosen per overlay. It reads
   better over a dark or busy scene, and overlapping shapes brighten rather than hide each other.
@@ -994,3 +987,46 @@ dropped, not deferred. Numbers are never reused.
   must differ from Parry, or the broadsword never needs it: by meeting heavy blows, or by opening a
   shield bash in place of the riposte. The model is authored, unused. *Gate:* PAN236 builds the
   weapon classes.
+- **X248** Sidestep, an advanced skill, which must offer something Dodge does not (D205). A step
+  aside that ends back where it began, on Quaternius's `Dodge_Left` and `Dodge_Right` at about twice
+  their speed. PAN111f's first Sidestep moved the hero 1 m around his target, to the side with more
+  room from the other foes, and the author judged it slow, and moving him unasked a thing not to do
+  lightly. Also for a showier evade: `BackFlip`, "a wonderful evasion clip". The blow may choose
+  Dodge's clip, a low sweep jumped and a high one ducked, by a tag on each attack. *Gate:* PAN236
+  gives the bar skills beyond the basic group.
+- **X249** Status icons beside the portrait, on the player's and the target's, so a status gains an
+  icon; PAN218's tooltip names each. The author has drawn some, and Dodge's is to come, perhaps a
+  winged boot: it borrows the sidestep's. *Gate:* that icon is drawn.
+- **X250** A pane in the character menu to view the player's skills and choose those on the bar, in
+  place of PAN169's plain list. *Gate:* PAN169 has landed.
+- **X251** A test fight for each enemy armature (dabori, reshari, kreekin, canine and the rest, and
+  each the author adds): a bout of PAN234a's ring against one, checking that he closes, that each of
+  his moves plays a clip his armature has and lands, that he can be struck, and that he dies. One
+  plan with a stage for each, so that a new armature is a line, one can be run alone (`STAGES`), and
+  all share a launch; a check fails while an armature with combat moves has no stage. *Gate:*
+  PAN234a has landed; an armature joins as its first foe gains combat moves.
+- **X252** What hovering shows in combat, without a pointer: the marks over the foes who would
+  strike, a foe's name, PAN218's tooltips. On a gamepad, the bar could have a focused slot, which
+  stands for the hovered one and is used by a second button; on a touch screen, a press held on a
+  slot could show its marks, and sliding off it cancel. Or the marks show unasked, for one skill or
+  for all. The marks already come from a skill and not from the pointer (`forecast_blows`), so only
+  what chooses the skill changes. *Gate:* PAN129 binds the gamepad, or PAN218 starts.
+- **X253** Combat's signals checked for color blindness: screenshots of a fight passed through a
+  simulation of the three kinds, and in gray, and each fact of [combat.md](combat.md)'s Signals
+  still told. To look at first: a ready slot against one with no occasion, red against gray; and
+  PAN231's highlight, whose color must not carry its meaning. *Gate:* PAN111d starts.
+- **X254** The feet of the Quaternius combat clips. Theirs lead with the left foot by about 0.39 m,
+  and our stances and swings with the right by 0.70 m, as a lunge does, so going between them
+  shuffles the feet: not ideal, the author found, but not terrible. A plain mirror would have him
+  strike left-handed. So the right hand does the work and the right foot leads: the left-handed
+  `Punch_Jab` mirrored for `Punch`; `Sword_Block`'s upper body on our stance's legs; `Block`, the
+  jump and the crouch mirrored; and each clip's feet eased to our stance at its ends. *Gate:* the
+  shuffle distracts in play, or more clips are retargeted for PAN236.
+- **X255** The combat prototype played again with Dodge in place of its Sidestep (D205), and
+  [combat.md](combat.md)'s findings brought up to date: how long the cooldown, what Guard is then
+  worth, and whether the arena's four henchmen can be beaten. *Gate:* combat is next tuned.
+- **X256** A skill's own sounds, by what comes of it, as steel on steel for a parry and not for a
+  dodge. A clip's sounds, a swing's whoosh or a landing's thud, are timed on the clip already, and
+  keep to its speed (D185). *Gate:* the first combat sounds are chosen.
+- **X257** Keys that target farther than E's reach and Tab's `TARGET_RANGE`, for ranged attacks, and
+  which foe they pick first. *Gate:* the hero's first ranged attack.

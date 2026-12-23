@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D204.**
+**Next: D206.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1708,3 +1708,18 @@ never reused.
   Given up: a weapon's defense always at hand. Classes alike in their two slots, as the axe and the
   sabre are, part by their specials and their defenses. Reversing it means the weapon fills all
   three, and Sidestep a prepared slot.
+- **D204** Interception is a pass over data: a blow about to land is folded through the interceptors
+  of its target's statuses by a pure function (`intercept_blow`), and the hover's marks ask the same
+  function of statuses not yet applied, so a forecast and the fight cannot differ. The other
+  mechanism X149 weighed, an observer propagating along the target's statuses, runs code, which can
+  be run but not asked. Only blows are intercepted, so a script's `damage()` lands whole. Every
+  interceptor yet takes a share, so their order does not matter; one that takes a fixed amount would
+  need stages. Given up: a mod's interceptor of a new kind without native code. Reversing it means
+  the forecast playing a copy of the fight, as the prototype's bots do. (PAN111f)
+- **D205** Dodge takes Sidestep's place in the basic group (amends D203): one beat in which every
+  blow misses, then a cooldown in beats, where Sidestep was two beats, the second exposed, and moved
+  the hero 1 m. Sidestep had the player look two beats ahead, down the row of notches, and moved him
+  unasked. Combat should let him play at his own speed, reacting to this beat and the next, with
+  strategy beyond what he can foresee; a cooldown is strategy of that kind. Given up: the
+  prototype's measurements, all made with Sidestep (X255). Reversing it means the exposed beat and
+  no cooldown, which are numbers in the skill's asset. (PAN111f)

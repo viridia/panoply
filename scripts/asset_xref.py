@@ -8,7 +8,9 @@ A precinct (`assets/scenery/precincts/<realm>/*.msgpack`) names floors and terra
 entries (`file#Label`) whose `.floor.json` or `.terrainfx.json` file must exist and hold the label,
 and exemplars (`file#Label`), whose catalog must exist and hold the label or an alias of it. A
 catalog entry (`assets/catalog/**`) names files in its `AssetFile` fields: a floor's texture, an
-item category's icon and sound, a particle effect's texture. An exemplar catalog
+item category's icon and sound, a particle effect's texture, a skill's icon. It names other entries:
+the combat rules' skills, a skill's statuses; and so do an exemplar's `CombatMoves`. An exemplar
+catalog
 (`assets/exemplars/**/*.exem.json`) names, in its aspects, models as
 `file.glb#Name`: the file must exist and hold a scene of that name (`SceneryModels`, `Skin`,
 `ItemModel`). Files: an `AmbientSound`'s, an `Item`'s icon, an `ItemSound`, a `SceneryAnimations`
@@ -432,6 +434,14 @@ ENTRY_FILE_FIELDS = [
     (".item_category.json", ("icon",)),
     (".item_category.json", ("sound",)),
     (".particles.json", ("texture",)),
+    (".skill.json", ("icon",)),
+]
+
+# The catalog entries that name others, as (extension, path of keys, the extension named).
+ENTRY_REFERENCES = [
+    (".combat_rules.json", ("armed_skills",), ".skill.json"),
+    (".combat_rules.json", ("unarmed_skills",), ".skill.json"),
+    (".skill.json", ("effects", "ApplyStatus", "status"), ".status.json"),
 ]
 
 
@@ -464,6 +474,9 @@ def check_exemplars(assets, report):
                     if "sound" in transition:
                         reference = transition["sound"]["asset"]
                         report(where, reference, assets.file_problem(reference))
+            for move in aspects.get("CombatMoves", {}).get("moves", []):
+                reference = move.get("skill", "")
+                report(where, reference, assets.entry_problem(reference, ".skill.json"))
             armature = assets.aspect(entry, source, "Armature")
             skin = assets.aspect(entry, source, "Skin")
             if armature is not None and skin is not None:
@@ -476,22 +489,31 @@ def check_exemplars(assets, report):
                 check_slots(assets, report, where, skin, aspects)
 
 
+def entry_values(extension, keys):
+    """What the entries of every catalog ending in `extension` hold at `keys`, as (where, value)."""
+    for file in sorted(CATALOG.glob(f"**/*{extension}")):
+        source = asset_name(file)
+        for label, entry in json.loads(file.read_text()).items():
+            values = [entry]
+            for key in keys:
+                values = [value.get(key) for value in values if isinstance(value, dict)]
+                values = [
+                    item
+                    for value in values
+                    for item in (value if isinstance(value, list) else [value])
+                ]
+            for value in filter(None, values):
+                yield f"{source}#{label}", value
+
+
 def check_entries(assets, report):
-    """The files catalog entries name (ENTRY_FILE_FIELDS)."""
+    """The files and the other entries that catalog entries name."""
     for extension, keys in ENTRY_FILE_FIELDS:
-        for file in sorted(CATALOG.glob(f"**/*{extension}")):
-            source = asset_name(file)
-            for label, entry in json.loads(file.read_text()).items():
-                values = [entry]
-                for key in keys:
-                    values = [value.get(key) for value in values if isinstance(value, dict)]
-                    values = [
-                        item
-                        for value in values
-                        for item in (value if isinstance(value, list) else [value])
-                    ]
-                for reference in filter(None, values):
-                    report(f"{source}#{label}", reference, assets.file_problem(reference))
+        for where, reference in entry_values(extension, keys):
+            report(where, reference, assets.file_problem(reference))
+    for extension, keys, named in ENTRY_REFERENCES:
+        for where, reference in entry_values(extension, keys):
+            report(where, reference, assets.entry_problem(reference, named))
 
 
 def check_slots(assets, report, where, skin, aspects):

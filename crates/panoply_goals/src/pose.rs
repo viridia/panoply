@@ -42,6 +42,7 @@ impl Goal for Pose {
             GoalOutcome::Act(BodyAction::PlayClip(PlayClip {
                 clip: pose.clip,
                 hold: pose.hold,
+                ..default()
             }))
         } else if playing {
             GoalOutcome::Waiting

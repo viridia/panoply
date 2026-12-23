@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN237.**
+**Next: PAN238.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -218,9 +218,10 @@ options.
   formula, and their first source of logic longer than a line: `Presence { when }`, read by the
   native present component (D105) in place of the conditions D106 combined, and `Idle { clip }`,
   naming a clip from `ClipNames` that standing plays in place of D48's chain, which stays the
-  fallback. Proved with an actor whose `Idle` switches clips on a scripted aspect's `derived` field,
-  and one whose `Presence` follows a global, since quests do not exist yet; the latch is PAN6's.
-  Checked in `plans/actors.py`.
+  fallback. The combat stance, native until then (`combat_stance.rs`), becomes one. Proved with an
+  actor whose `Idle` switches clips on a scripted aspect's `derived` field, and one whose `Presence`
+  follows a global, since quests do not exist yet; the latch is PAN6's. Checked in
+  `plans/actors.py`.
 - **PAN79a Pressure plate.** *Needs:* PAN116. The first mechanism's sensor, from faery's
   `pressurePlate` (`game/src/aspects/mechanisms.ts`): a native sensor on the `PressurePlate`'s
   sensor collider, whose config names the collision layers it senses (actors only, as faery's
@@ -739,13 +740,10 @@ D111.
   (a sword at the hip, a staff on the back), whether a put-away item stays on it or goes, and
   whether sheathing is a clip of its own or `DrawWeapon` played backward. Proved in
   `plans/actors.py`: an actor draws, the sword at the hip before the marker and in hand after.
-- **PAN24 Clip repairs.** `Punch` keys `upper_arm.R` rolled about 140° from its roll in `Stand` (and
-  70-90° from the mirrored left arm), wringing the shoulder; the keys hold no quaternion sign flips,
-  so the poses themselves are wrong. A Blender Python script rolls the bone back about its own axis
-  on every key, by an angle judged in catwalk, and counter-rotates `forearm.R`'s keys so the forearm
-  and hand stay where they are. A clip audit in `scripts/`, as `outlines.py`, lists clips whose
-  bones' roll strays far from their mirror or from `Stand`. The broken female clips are I6. A
-  Quaternius punch (PAN186) may replace `Punch` instead.
+- **PAN24 Clip audit.** A script in `scripts/`, as `outlines.py`, lists clips whose bones' roll
+  strays far from their mirror or from `Stand`, as the hand-keyed `Punch` had until a Quaternius
+  punch replaced it, its right arm rolled about 140°. What it finds is repaired or replaced. The
+  broken female clips are I6.
 - **PAN186 Quaternius clips.** More clips from Quaternius's CC0 packs (D197), as the author picks
   them in the packs' viewer, against [combat.md](combat.md)'s moves and the goals' poses, or with a
   skill built around a clip: sword and bow attacks, blocks, unarmed strikes, hits by body part,
@@ -998,25 +996,13 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN111f Guard and sidestep.** Basic combat's first decision, to strike now or deal with the blow
-  coming. Guard holds until a blow lands, and takes 60% off every blow of that beat; Sidestep costs
-  two beats and avoids every blow of its first. Both are on the bar. Hovering an action marks the
-  henchmen who would strike during it ([combat.md](combat.md), Signals).
-  - Strike, Guard and Sidestep become skill assets, with only the effects they need: damage, and a
-    status that intercepts blows ([combat.md](combat.md), How a skill is built). Guard is the first
-    interceptor, so this part chooses X149's mechanism.
-  - They have that section's shape from the start, triggers and a list of effects, all data, so a
-    new skill adds an effect at most, never a field to every skill. The hover's marks are the first
-    to read a skill rather than run it.
-  - The henchman's moves, inline in his `CombatMoves`, become skill assets with them (D151), which
-    he lists by weight.
-  - Sidestep is the first action longer than a beat, so the bar learns to wait for one, and to take
-    the next in its last beat ([combat.md](combat.md), During an action).
-  - Kiting is tuned with Guard and Sidestep in hand: in PAN111b's arena, backing off forever was
-    safe but stopping meant a blow at once, and standing to hammer one foe won two fights of four.
-    To weaken kiting, faster foes; to strengthen it, a limit on how long a full count waits.
-  - It settles how far Sidestep moves the hero. Proved in `plans/combat.py`: a blow guarded, and one
-    sidestepped.
+- **PAN237 The approach.** A fight's start stutters for a hero who creeps up: combat begins as a foe
+  notices him, 4 m off, and from then on foes turn and walk only in the ticks he walks in
+  (`hold_to_beats`), so each tap of a key moves them a little. Instead the approach runs in real
+  time, foes turning and closing freely and no beat passing, until the first engaged foe reaches his
+  stand or the hero acts; then the clock takes over, every count at nothing. Proved in
+  `plans/combat.py`: the player, noticed and standing still, is met by two foes with no beat passed
+  and no health lost.
 - **PAN233 Player death.** A lost fight ends as R97 has it, for a player alone: a short pause on the
   aftermath, a slow fade to black, and a fade in on the player getting up at the nearest safe point
   visited. The black holds until the ground there has loaded, and is where the first death's
@@ -1024,16 +1010,21 @@ playing the arena. The arena's plan is `plans/combat.py`.
   point, and visited is play state, set on coming near one and kept by a save (PAN82). Proved in
   `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a nearer one
   never seen. The rest of R97 is X241.
-- **PAN236 The weapon's skills.** *Needs:* PAN111f. The bar's basic group comes from the weapon in
-  hand, or bare hands ([combat.md](combat.md), Basic skills), and changes with it. Proved with the
-  broadsword's Lunge, the hero's first slow attack: it lands after its wind-up, and a heavy blow
-  taken undefended meanwhile interrupts it. The weapon fills two slots and Sidestep the third
-  (D203); Guard becomes the broadsword's Parry, the defense its class offers. The other weapons
-  follow as assets, each with its clips.
+- **PAN236 The weapon's skills.** The bar's basic group comes from the weapon in hand, or bare hands
+  ([combat.md](combat.md), Basic skills), and changes with it, so the combat rules' two lists,
+  `armed_skills` and `unarmed_skills`, move to the weapons. Proved with the broadsword's Lunge, the
+  hero's first slow attack: it lands after its wind-up, a new field beside a skill's price, and a
+  heavy blow taken undefended meanwhile interrupts it. The weapon fills two slots and Dodge the
+  third (D203); Guard becomes the broadsword's Parry, the defense its class offers. The other
+  weapons follow as assets, each with its clips. For bare hands the author picked `Melee_Hook`,
+  strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs.
 - **PAN220 Tab targeting.** Tab targets the next living combatant in the player's realm within
   `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
-  Shift-Tab goes counterclockwise. Proved in `plans/actors.py`, with a second combatant placed
-  beside the skirmisher: Tab goes from one to the other and back, Shift-Tab the other way.
+  Shift-Tab goes counterclockwise. E and the slots need the target in reach, so a hero slightly too
+  far has to step up first: an attack on a target out of reach should walk him into it and then
+  strike, the walk costing beats as any does, and so should a click on a foe (R92). Proved in
+  `plans/actors.py`, with a second combatant placed beside the skirmisher: Tab goes from one to the
+  other and back, Shift-Tab the other way.
 - **PAN234a Arena.** Fights spawned rather than placed, the same each time. A host command spawns a
   foe at a spot, transient (R7) and allied with its group, and a scripted ring in the playground
   calls it: its bouts are a list in SAGA, each naming its foes and their spots and the order and the
@@ -1058,15 +1049,14 @@ playing the arena. The arena's plan is `plans/combat.py`.
   needs no clip. The humanoid's pool is `TakeDamage` and the packs' `Hit_*` clips (PAN186);
   `Knockdown` and the `LiftAir` clips are kept for special actions. Proved in `plans/combat.py`: a
   henchman struck twice plays two different clips.
-- **PAN111d The look of a wind-up.** *Needs:* PAN111f, PAN231. In place of PAN111b's notches, the
-  gems, posture, the highlight PAN231 chose and a sound, a heavy blow told from a light one
+- **PAN111d The look of a wind-up.** *Needs:* PAN231. In place of PAN111b's notches, the gems,
+  posture, the highlight PAN231 chose and a sound, a heavy blow told from a light one
   ([combat.md](combat.md), Wind-ups). Proved by the author, who wins as often as with the notches.
-- **PAN169 Opportunity actions.** *Needs:* PAN111f. D194's prepared group: triggers, windows, slots
-  that light up in place, and the group chosen before the fight from a plain list. The bar grows as
-  combat.md's The action bar says: its slots part, and the new one slides in; and a dingbat parts
-  the second group from the first. Proved by the prototype's riposte: guarding a blow leaves that
-  foe open for the hero's next action only, and the riposte hits for twice a cut and keeps the guard
-  up, at 60%.
+- **PAN169 Opportunity actions.** D194's prepared group: triggers, windows, slots that light up in
+  place, and the group chosen before the fight from a plain list. The bar grows as combat.md's The
+  action bar says: its slots part, and the new one slides in; and a dingbat parts the second group
+  from the first. Proved by the prototype's riposte: guarding a blow leaves that foe open for the
+  hero's next action only, and the riposte hits for twice a cut and keeps the guard up, at 60%.
 - **PAN235 Food and potions.** *Needs:* PAN169. The first healing ([combat.md](combat.md), Healing):
   one food, eaten from its row in the inventory, and one potion, drunk there or from a prepared slot
   for a price in beats. Each is used up and leaves a status that heals in steps (X147), by time out
@@ -1096,6 +1086,10 @@ playing the arena. The arena's plan is `plans/combat.py`.
   mechanism, and PAN138 proves it on the smithy's work; what is left is combat's scores. A
   henchman's abilities are the hero's assets (D151), so the tactics choose among attack, wait and
   wind up.
+  - One competing goal for each class of attack, "melee", "missile" and "area" at the coarsest, and
+    the tactics narrow it to a skill. A goal for each skill is too fine: the choice that matters is
+    whether to close or stand off, and code that predicts the fight should be able to weigh that. It
+    replaces `draw_move`'s draw among whatever reaches.
   - The score is a memo, so it wakes goals only when it changes (R49), and a rival tactic takes over
     only when it leads by a margin, so close scores do not flap.
   - What a tactic costs to get into range for is part of its score, so the best one can change on

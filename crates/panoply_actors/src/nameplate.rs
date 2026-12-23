@@ -15,8 +15,8 @@ use panoply_render::HealthBarMaterial;
 use crate::{
     actor_physics::pick_capsule,
     health_meter::{follow_health, tick_health_meters},
-    Actor, ActorScale, CollisionSize, HealthBarStyle, HealthMeter, HealthState, LandedBlow,
-    PlayerActor, WindUp, TARGET_RANGE,
+    Actor, ActorScale, BlowMark, CollisionSize, HealthBarStyle, HealthMeter, HealthState,
+    HoverForecast, LandedBlow, PlayerActor, WindUp, TARGET_RANGE,
 };
 
 /// How a nameplate's name looks, tuned live in the inspector. Lengths are logical pixels.
@@ -82,16 +82,18 @@ const INK: Srgba = Srgba::rgb(0.047, 0.035, 0.024);
 const FLASH_CREAM: Srgba = Srgba::rgb(1.0, 0.941, 0.843);
 const LOSS_CREAM: Srgba = Srgba::rgb(1.0, 0.925, 0.804);
 
-/// The UI root over an actor, a [`WorldAnchor`]: a column of the name over the bar, whichever of
-/// the two are shown.
+/// The UI root over an actor, a [`WorldAnchor`]: a column of whichever of its parts are shown, from
+/// the top.
 #[derive(Component, Default)]
 struct Nameplate {
+    mark: Option<(Entity, BlowMark)>,
     name: Option<Entity>,
     bar: Option<Entity>,
     notches: Option<(Entity, Notches)>,
 }
 
-/// A foe's count toward its blow, as a row of notches, one a beat.
+/// A foe's count toward its blow, as a row of notches, one a beat. They are filled one ahead of the
+/// count, so that a full row is a blow the player's next beat brings, and may still answer.
 ///
 /// TODO(PAN111d): the gems, in place of these.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -99,6 +101,19 @@ struct Notches {
     beats: u32,
     filled: u32,
 }
+
+/// The icon a [`BlowMark`] names, loaded once it is spawned.
+#[derive(Component)]
+struct MarkIcon(String);
+
+/// The disc behind a blow that would land, and its icon.
+const MARK_DISC: f32 = 38.0;
+const MARK_RED: Srgba = Srgba::rgb(0.72, 0.09, 0.06);
+const MARK_LANDS_ICON: f32 = 28.0;
+/// The icon of a skill that answers a blow, with no disc, dimmed.
+const MARK_ANSWERED_ICON: f32 = 22.0;
+const MARK_ANSWERED_OPACITY: f32 = 0.7;
+const MARK_GAP: f32 = 4.0;
 
 /// How long the filled row of a blow that has landed stays, in seconds.
 const LANDED_ROW_SECS: f32 = 0.3;
@@ -117,9 +132,12 @@ impl Notches {
                 filled: landed.beats,
             });
         }
-        wind_up.map(|wind_up| Self {
-            beats: wind_up.blow.beats,
-            filled: wind_up.count,
+        wind_up.map(|wind_up| {
+            let beats = wind_up.skill.beats_to_count();
+            Self {
+                beats,
+                filled: (wind_up.count + 1).min(beats),
+            }
         })
     }
 }
@@ -147,6 +165,7 @@ impl Plugin for NameplatePlugin {
                     follow_health,
                     tick_health_meters,
                     show_nameplates,
+                    load_mark_icons,
                     draw_health_bars,
                 )
                     .chain(),
@@ -156,6 +175,8 @@ impl Plugin for NameplatePlugin {
 
 /// What an actor's nameplate shows.
 struct Shown {
+    /// What the skill hovered on the bar would make of its blow.
+    mark: Option<BlowMark>,
     name: Option<String>,
     bar: bool,
     notches: Option<Notches>,
@@ -187,6 +208,7 @@ fn show_nameplates(
         Without<PlayerActor>,
     >,
     time: Res<Time>,
+    forecast: Res<HoverForecast>,
     mut plates: Query<(Entity, &WorldAnchor, &mut Nameplate)>,
 ) {
     let playing = mode.is_some_and(|mode| *mode.get() == GameMode::Play);
@@ -210,13 +232,20 @@ fn show_nameplates(
             let (health, wind_up, landed) = blows;
             let notches = Notches::of(wind_up, landed, time.elapsed_secs())
                 .filter(|_| !health.is_some_and(HealthState::dead));
+            let mark = forecast
+                .0
+                .iter()
+                .find(|(foe, _)| *foe == entity)
+                .map(|(_, mark)| mark.clone());
+            let any = mark.is_some() || name.is_some() || bar || notches.is_some();
             let shown = Shown {
+                mark,
                 name,
                 bar,
                 notches,
                 height,
             };
-            (shown.name.is_some() || bar || notches.is_some()).then_some((entity, shown))
+            any.then_some((entity, shown))
         })
         .collect();
 
@@ -229,11 +258,22 @@ fn show_nameplates(
         let Some(shown) = wanted.remove(&anchor.target) else {
             continue;
         };
+        if plate.mark.as_ref().map(|(_, mark)| mark) != shown.mark.as_ref() {
+            if let Some((mark, _)) = plate.mark.take() {
+                commands.entity(mark).try_despawn();
+            }
+            plate.mark = shown.mark.map(|mark| {
+                let disc = spawn_mark(&mut commands, &mark);
+                commands.entity(entity).insert_children(0, &[disc]);
+                (disc, mark)
+            });
+        }
         if plate.name.is_some() != shown.name.is_some() {
             plate.name = match (plate.name, shown.name) {
                 (None, Some(name)) => {
                     let name = spawn_name(&mut commands, name, &style);
-                    commands.entity(entity).insert_children(0, &[name]);
+                    let index = usize::from(plate.mark.is_some());
+                    commands.entity(entity).insert_children(index, &[name]);
                     Some(name)
                 }
                 (name, _) => {
@@ -247,7 +287,8 @@ fn show_nameplates(
                 None => {
                     let bar = spawn_bar(&mut commands, &mut materials, anchor.target, &bar_style);
                     // Under the name, over the notches.
-                    let index = usize::from(plate.name.is_some());
+                    let index =
+                        usize::from(plate.mark.is_some()) + usize::from(plate.name.is_some());
                     commands.entity(entity).insert_children(index, &[bar]);
                     Some(bar)
                 }
@@ -270,6 +311,9 @@ fn show_nameplates(
     }
 
     for (actor, shown) in wanted {
+        let mark = shown
+            .mark
+            .map(|mark| (spawn_mark(&mut commands, &mark), mark));
         let name = shown
             .name
             .map(|name| spawn_name(&mut commands, name, &style));
@@ -280,11 +324,17 @@ fn show_nameplates(
             .notches
             .map(|notches| (spawn_notches(&mut commands, notches), notches));
         let row = notches.map(|(row, _)| row);
-        let parts: Vec<Entity> = name.into_iter().chain(bar).chain(row).collect();
+        let disc = mark.as_ref().map(|(disc, _)| *disc);
+        let parts: Vec<Entity> = disc.into_iter().chain(name).chain(bar).chain(row).collect();
         commands
             .spawn((
                 Name::new("Nameplate"),
-                Nameplate { name, bar, notches },
+                Nameplate {
+                    mark,
+                    name,
+                    bar,
+                    notches,
+                },
                 WorldAnchor::over(actor, shown.height),
                 Node {
                     flex_direction: FlexDirection::Column,
@@ -295,6 +345,68 @@ fn show_nameplates(
                 GlobalZIndex(NAMEPLATE_Z),
             ))
             .add_children(&parts);
+    }
+}
+
+/// The mark of a foe who would strike: his blow's icon on a red disc if it would land whole, or,
+/// smaller and with no disc, the icon of the skill that answers it.
+fn spawn_mark(commands: &mut Commands, mark: &BlowMark) -> Entity {
+    let (name, disc, icon, color, opacity) = if mark.lands {
+        (
+            "MarkLands",
+            MARK_DISC,
+            MARK_LANDS_ICON,
+            MARK_RED.into(),
+            1.0,
+        )
+    } else {
+        (
+            "MarkAnswered",
+            MARK_ANSWERED_ICON,
+            MARK_ANSWERED_ICON,
+            Color::NONE,
+            MARK_ANSWERED_OPACITY,
+        )
+    };
+    commands
+        .spawn((
+            Name::new(name),
+            Node {
+                width: px(disc),
+                height: px(disc),
+                margin: UiRect::bottom(px(MARK_GAP)),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                border_radius: BorderRadius::MAX,
+                ..default()
+            },
+            BackgroundColor(color),
+            Pickable::IGNORE,
+        ))
+        .with_children(|disc| {
+            disc.spawn((
+                MarkIcon(mark.icon.clone()),
+                ImageNode {
+                    color: Color::WHITE.with_alpha(opacity),
+                    ..default()
+                },
+                Node {
+                    max_width: px(icon),
+                    max_height: px(icon),
+                    ..default()
+                },
+                Pickable::IGNORE,
+            ));
+        })
+        .id()
+}
+
+fn load_mark_icons(
+    server: Res<AssetServer>,
+    mut icons: Query<(&MarkIcon, &mut ImageNode), Added<MarkIcon>>,
+) {
+    for (icon, mut image) in &mut icons {
+        image.image = server.load(icon.0.clone());
     }
 }
 
@@ -539,6 +651,7 @@ mod tests {
         world.init_resource::<Time>();
         world.init_resource::<HealthBarStyle>();
         world.init_resource::<NameplateStyle>();
+        world.init_resource::<HoverForecast>();
         world.init_resource::<Assets<Exemplar>>();
         world.init_resource::<Assets<HealthBarMaterial>>();
         let realm = world.spawn_empty().id();
@@ -597,17 +710,28 @@ mod tests {
     #[test]
     fn a_landed_blows_row_stays_filled_a_moment() {
         let wind_up = WindUp {
-            blow: crate::CombatMove {
-                beats: 5,
-                ..default()
-            },
+            skill: crate::combat_skill::tests::blow(5, 9.0, 1.5),
             count: 1,
         };
         let landed = LandedBlow { beats: 2, at: 10.0 };
         let row = |beats, filled| Some(Notches { beats, filled });
         assert_eq!(Notches::of(Some(&wind_up), Some(&landed), 10.1), row(2, 2));
-        assert_eq!(Notches::of(Some(&wind_up), Some(&landed), 11.0), row(5, 1));
+        assert_eq!(Notches::of(Some(&wind_up), Some(&landed), 11.0), row(5, 2));
         assert_eq!(Notches::of(None, Some(&landed), 11.0), None);
+    }
+
+    #[test]
+    fn a_row_is_full_when_the_next_beat_strikes() {
+        // The last count is that of a blow held, with the player out of reach.
+        for (count, filled) in [(0, 1), (1, 2), (2, 3), (3, 3)] {
+            let wind_up = WindUp {
+                skill: crate::combat_skill::tests::blow(3, 9.0, 1.5),
+                count,
+            };
+            let shown = Notches::of(Some(&wind_up), None, 0.0);
+            assert_eq!(shown, Some(Notches { beats: 3, filled }));
+            assert_eq!(filled == 3, wind_up.beats_left() == 1);
+        }
     }
 
     #[test]

@@ -52,12 +52,13 @@ Sprawling), stacking, and its tint or particles. An applied status is an entity 
 (Bevy's relationships, `StatusOf` and `Statuses`, with `linked_spawn`), so two casters' poisons
 stack apart, each with its source, expiry deadline and stack count, and components of its own carry
 what only some statuses need (damage over time on X147's tick, a tint), which systems query; a
-status that guards or weakens is an interceptor (X149). It is not an aspect attached for a while:
+status that guards or weakens carries interceptors (D204). It is not an aspect attached for a while:
 aspects are authored makeup, one of each kind, and attaching one changes the archetype. A status
 that changes behavior does it through the stats and flags goals read (fear raises the flee
 threshold, a stun suspends goals), as adjectives do (X148). Given up: a list component on the actor,
 which saves as one value but changes whole with any status; PAN82 saves an actor's statuses with it,
-adjectives included. Guard's is the first (PAN111f), with no icon or stacking yet.
+adjectives included. Built so far (`applied_status.rs`): Guard's and Dodge's, which last by the beat
+or until a blow, with interceptors, and with no icon (X249), modifiers or stacking.
 
 ## Open
 

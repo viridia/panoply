@@ -17,7 +17,7 @@ use bevy::{
     reflect::{CreateTypeData, TypeInfo},
     settings::{ReflectSettingsGroup, SaveSettingsDeferred, SettingsGroup},
 };
-use panoply_actors::{ClipSounds, CombatRules};
+use panoply_actors::{ActorStatus, ClipSounds, CombatRules, CombatSkill};
 use panoply_exemplar::{CatalogEntry, EntryCatalog, EntryRef, InstanceKind};
 use panoply_items::ItemCategory;
 use panoply_particles::ParticleEffect;
@@ -44,6 +44,8 @@ impl Plugin for CatalogEntriesPlugin {
             .edit_exemplar_kind(InstanceKind::Item)
             .edit_catalog_entry::<ItemCategory>()
             .edit_catalog_entry::<ParticleEffect>()
+            .edit_catalog_entry::<CombatSkill>()
+            .edit_catalog_entry::<ActorStatus>()
             .edit_catalog_entry::<TerrainEffect>();
     }
 }

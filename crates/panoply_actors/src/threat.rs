@@ -9,8 +9,8 @@ use panoply_core::GameMode;
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 
 use crate::{
-    Actor, ActorMotion, CircleStand, CombatClock, CombatMoves, Engaged, HealthState, PlayerActor,
-    WindUp,
+    Actor, ActorMotion, AppliedStatus, CircleStand, CombatClock, CombatMoves, Engaged, HealthState,
+    PlayerActor, PlayerSkills, WindUp,
 };
 
 /// Within this, in meters, an actor with threat starts combat.
@@ -163,15 +163,21 @@ fn follow_threat(
     combat.set_if_neq(CombatMode(fighting && !dead));
 }
 
-/// Leaving play ends combat, and forgets every threat and every beat counted.
+/// Leaving play ends combat, and forgets every threat, every status and every beat counted.
 fn end_combat(
     mut combat: ResMut<CombatMode>,
     mut clock: ResMut<CombatClock>,
+    mut skills: ResMut<PlayerSkills>,
     threats: Query<Entity, With<PlayerThreat>>,
+    statuses: Query<Entity, With<AppliedStatus>>,
     mut commands: Commands,
 ) {
+    for status in &statuses {
+        commands.entity(status).despawn();
+    }
     combat.set_if_neq(CombatMode(false));
     clock.set_if_neq(CombatClock::default());
+    skills.set_if_neq(PlayerSkills::default());
     for actor in &threats {
         commands
             .entity(actor)

@@ -34,6 +34,10 @@ pub struct HealthGaugeStyle {
     /// The height of the liquid at full health, short of the top, so that its waves still show.
     #[reflect(@Step(0.02))]
     pub full: f32,
+    /// How full the glass looks with the last of the health left, as a share of full, so that one
+    /// nearly dead does not look it. The dead's is empty.
+    #[reflect(@Step(0.01), @ValueRange(0.0..=0.5))]
+    pub least: f32,
     /// The glass behind the liquid.
     pub empty: Color,
     /// How much darker the glass is toward its edge.
@@ -101,6 +105,7 @@ impl Default for HealthGaugeStyle {
             // The glass's 35.4 in the border's 106.
             glass_radius: 0.334,
             full: 0.72,
+            least: 0.07,
             empty: Color::srgb_u8(0x1c, 0x0a, 0x0b),
             shading: 0.25,
             metal: Color::srgb_u8(0xbb, 0xb5, 0xa6),
@@ -244,7 +249,11 @@ fn gauge_material(
     } else {
         0.0
     };
+    let alive = level > 0.0;
     let wave = |wave: &GaugeWave, level: f32, surge: f32| {
+        // The last of a dead actor's loss drains all the way out.
+        let least = style.least * if alive { 1.0 } else { (level * 10.0).min(1.0) };
+        let level = least + (1.0 - least) * level;
         // Near empty the waves flatten, so that none laps over the bottom of a dry glass.
         let calm = (level * 6.0).min(1.0);
         Vec4::new(
@@ -316,6 +325,17 @@ mod tests {
         meter.tick(1.0 / 60.0, &bar);
         assert_eq!(gauge_material(&style, &art(), &meter), once);
         assert_eq!(once.lean, 0.0);
+    }
+
+    #[test]
+    fn the_last_of_the_health_still_shows() {
+        let style = HealthGaugeStyle::default();
+        let front = |level| gauge_material(&style, &art(), &HealthMeter::resting(level)).front_wave;
+        // Its surface is above the glass's bottom, at -1.
+        let last = front(0.002);
+        assert!(last.x > -0.98, "{last}");
+        assert!(front(0.1).x > last.x);
+        assert!((front(1.0).x - style.full).abs() < 1e-5);
     }
 
     #[test]

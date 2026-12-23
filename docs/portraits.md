@@ -117,9 +117,10 @@ own rate, over a background of deep dark red, almost black:
 The front is the health and drops at once on a blow; the two behind it are the loss, which holds for
 a moment and drains, so a blow opens a band of bright salmon above the front. A blow also rocks the
 surfaces about the glass's middle and makes the waves taller for a moment. At full health the liquid
-stops short of the top, so its waves still show; empty, it lies flat. Its values are in
-`HealthGaugeStyle`, tuned on the [Health Gauge
-Bench](https://claude.ai/artifact/VkYuskztrp89731FK8rtWy), which draws it on portraits from play.
+stops short of the top, so its waves still show; with the last of the health left, a little still
+shows at the bottom; and only the dead's glass is empty. Its values are in `HealthGaugeStyle`, tuned
+on the [Health Gauge Bench](https://claude.ai/artifact/VkYuskztrp89731FK8rtWy), which draws it on
+portraits from play.
 
 ## Names
 

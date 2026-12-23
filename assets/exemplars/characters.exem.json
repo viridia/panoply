@@ -954,20 +954,12 @@
         "aggro_radius": 4,
         "moves": [
           {
-            "name": "Jab",
-            "beats": 2,
-            "damage": 9,
-            "reach": 1.5,
-            "weight": 2,
-            "clip": "SlashHorizontal"
+            "skill": "catalog/skills.skill.json#Jab",
+            "weight": 2
           },
           {
-            "name": "Overhead",
-            "beats": 5,
-            "damage": 40,
-            "reach": 1.5,
-            "weight": 1,
-            "clip": "SlashVertical"
+            "skill": "catalog/skills.skill.json#Overhead",
+            "weight": 1
           }
         ]
       },

@@ -6,8 +6,7 @@ before it walks. A slope steeper than 45° stops it, and it
 slides down one it is dropped onto, and plays its blocked state where it cannot advance. It steps
 up a curb's height. Travel (`TravelTo`) takes it to a point, and W pre-empts it.
 Its clip follows its speed: stand, walk (backward when backing up), fast walk and run. Dropped,
-it plays falling, landing, then standing; it turns on the spot toward a target behind it; and
-its idle is the one its aspects choose.
+it plays falling, landing, then standing; and it turns on the spot toward a target behind it.
 Its portrait and its neighbours' draw from copies of them, every frame or once.
 Precincts place their actors, facing as placed, and a precinct's actors despawn with it. Standing
 actors rest (`ActorResting`), and wake when sent travelling or when a precinct's colliders go.
@@ -74,7 +73,6 @@ FOOTING = "panoply_actors::actor_bump::ActorFooting"
 PLAYER = "bevy_animation::AnimationPlayer"
 STATE = "panoply_actors::actor_animation::ActorAnimationState"
 PLAY_CLIP = "panoply_actors::actor_animation::PlayClip"
-IDLE = "panoply_actors::actor_animation::ActorIdle"
 SKELETON = "Actor/HumanoidArmature"
 VIEW_READY = "panoply_editor::diagnostics::view_ready::ViewReady"
 LOCK_STATE = "panoply_scenery::lock_aspect::LockState"
@@ -547,12 +545,6 @@ def check_movement(driver):
     driver.seconds(0.5)
     expect_gait(driver, "Stand")
 
-    # An aspect choosing combat stance (R38) makes it the idle.
-    driver.set("Actor", IDLE, "CombatStance")
-    driver.frames(2)
-    assert driver.get(SKELETON, STATE) == "CombatStance", "idle not combat stance"
-    driver.set("Actor", IDLE, "Stand")
-
     # Travel back at a run: the actor turns on the spot toward the target behind it (about 0.3
     # s), then runs, the run clip at its nominal rate. Checked by eye in `run.png`: a running
     # stride, not a walk. The speed ramps up as the actor turns toward the target; the
@@ -1021,16 +1013,16 @@ def check_combatant(driver):
     key, after which Escape lets go of the target but the bar stays, and a click targets it again;
     a click on Strike; a second click on it; then E; each pulsing Strike. At zero it is dead, its threat gone with it, so
     combat ends: no prompt, no target, no ring or portrait, no bar, and it plays dying, then dead,
-    held. X shows the bar with Strike grayed, and X again hides it. Under the pointer
+    held. X shows the bar with its slots grayed, and X again hides it. Under the pointer
     its name stands over it, and from the first blow until it is dead, a health bar. Leaving play
     takes the player's portrait and the bar away. Checked by eye in `target_portrait.png`: the player
     in a tan halo top left, turned right, the skirmisher in a slate halo top right, turned left, each
     named; in `health_gauge.png`: on each halo, behind the head, a round gauge of red liquid in
     waves, the player's 0.4 full and the skirmisher's full; in `health_bar.png`: over the skirmisher
     its name, and under that a bowed bar half full of red; in `action_bar.png`: bottom center, over
-    the prompt, a gold-rimmed red square with a swinging sword and a 1 in its corner, raised a
-    little above the gold caps either side of it, swollen and glowing gold as it pulses; in
-    `action_bar_grayed.png`: the same square gray; and in
+    the prompt, three gold-rimmed red squares between gold caps, numbered 1 to 3 in their corners: a
+    swinging sword, raised a little, swollen and glowing gold as it pulses, then the guard and the
+    dodge; in `action_bar_grayed.png`: the same squares gray; and in
     `dead.png`: the skirmisher lies where it stood."""
     # East of it, in front, facing west (-x) toward it; seen from the south, so the player's own
     # capsule, which stops the pick, does not hide it.
@@ -1105,7 +1097,7 @@ def check_combatant(driver):
     assert health() == 40.0, "the click that targets attacked"
     driver.expect("ActionBar", VISIBILITY, "Inherited")
     driver.wait(
-        lambda: (driver.get("BarSlot", BAR_SLOT)["usable"], "Strike not usable"),
+        lambda: (driver.get("BarSlot1", BAR_SLOT)["state"] == "Ready", "Strike not usable"),
         "Strike usable on the target",
         WAIT,
     )
@@ -1136,12 +1128,12 @@ def check_combatant(driver):
         if blow == "bar key":
             driver.key("Digit1")
         elif blow == "bar click":
-            driver.click("BarSlot")
+            driver.click("BarSlot1")
         else:
             click_actor(driver, skirmisher)
         driver.frames(5)
         assert health() == left, f"health {health()} after the {blow}, not {left}"
-        assert driver.get("BarSlot", BAR_SLOT)["pulse"] > 0, f"Strike not pulsing after the {blow}"
+        assert driver.get("BarSlot1", BAR_SLOT)["pulse"] > 0, f"Strike not pulsing after the {blow}"
         driver.present("Nameplate/HealthBar")
         if blow == "bar key":
             assert in_combat(driver), "a blow did not start combat"
@@ -1161,7 +1153,7 @@ def check_combatant(driver):
     driver.key("KeyE")
     driver.frames(5)
     assert health() == 0.0, f"health {health()} after the last blow"
-    assert driver.get("BarSlot", BAR_SLOT)["pulse"] > 0, "Strike not pulsing after E"
+    assert driver.get("BarSlot1", BAR_SLOT)["pulse"] > 0, "Strike not pulsing after E"
     assert prompt(driver) == "", f"prompt {prompt(driver)!r} on the dead"
     assert target(driver) is None, f"still targeting {target(driver)}, dead"
     assert driver.get("TargetRingInner", VISIBILITY) == "Hidden", "a ring with no target"
@@ -1180,7 +1172,9 @@ def check_combatant(driver):
     driver.expect("ActionBar", VISIBILITY, "Hidden")
     driver.key("KeyX")
     driver.expect("ActionBar", VISIBILITY, "Inherited")
-    assert not driver.get("BarSlot", BAR_SLOT)["usable"], "Strike usable with no target"
+    for slot in ["BarSlot1", "BarSlot2", "BarSlot3"]:
+        state = driver.get(slot, BAR_SLOT)["state"]
+        assert state == "NoOccasion", f"{slot} {state} with no target and no foe"
     driver.seconds(0.5)
     driver.screenshot("action_bar_grayed")
     driver.key("KeyX")

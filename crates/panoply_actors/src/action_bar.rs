@@ -4,8 +4,9 @@
 //! once the player is dead.
 //! Showing, it slides
 //! up from below the view, and hiding, down, its ends lagging behind its middle; a hovered slot
-//! lifts, and a used one pulses. Its one slot so far is Strike, the basic group's, which performs
-//! the target's attack interaction.
+//! lifts, and a used one pulses. Its slots so far are the basic group's skills.
+
+use std::f32::consts::TAU;
 
 use bevy::{
     annotations::{Step, ValueRange},
@@ -18,10 +19,15 @@ use panoply_exemplar::{interactions_of, OwnedAspects, ScriptedInteraction};
 use panoply_saga::SagaHost;
 
 use crate::{
-    actor_physics::capsule, actor_wield::Wielding, combat_clock::player_can_use, heading_toward,
-    ActorScale, CollisionSize, CombatClock, CombatMode, HealthState, PlayerActor, PlayerTarget,
-    TurnTo, ATTACK_INTERACTION,
+    combat_clock::player_can_use,
+    player_skills::{can_use, press_slot, skill_at},
+    skill_forecast::forecast_hovered_skill,
+    ActiveCombatRules, CombatClock, CombatMode, Engaged, HealthState, PlayerActor, PlayerSkills,
+    PlayerTarget, QueuedSkill, SkillBook, Wielding, ATTACK_INTERACTION,
 };
+
+/// How many slots the bar has: the basic group's three.
+const BAR_SLOTS: usize = 3;
 
 /// Whether the player is peeking at the bar out of combat, to see what it holds: from
 /// [`PeekActionBar`] until it is pressed again, or the target changes, or combat starts or ends.
@@ -38,6 +44,16 @@ pub struct PeekActionBar;
 #[derive(InputAction)]
 #[action(path = "combat.slot1", output = bool, intent = Button)]
 pub struct UseBarSlot1;
+
+/// Uses the bar's second slot.
+#[derive(InputAction)]
+#[action(path = "combat.slot2", output = bool, intent = Button)]
+pub struct UseBarSlot2;
+
+/// Uses the bar's third slot.
+#[derive(InputAction)]
+#[action(path = "combat.slot3", output = bool, intent = Button)]
+pub struct UseBarSlot3;
 
 /// The bar's keys, in play with no screen open.
 #[derive(InputContext)]
@@ -96,11 +112,27 @@ pub struct ActionBarStyle {
     /// The basic group's gradient, from the top of a slot to its foot.
     pub basic_top: Color,
     pub basic_foot: Color,
-    /// A slot that cannot be used: its gradient, its rim, and what its icon is multiplied by.
+    /// The rim of a slot queued to follow the action under way.
+    pub queued_rim: Color,
+    /// The glow around it, as a share of a pulse's.
+    #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
+    pub queued_glow: f32,
+    /// How much a slot darkens while an action plays out that takes no press yet.
+    #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
+    pub waiting_dim: f32,
+    /// A slot with no occasion: its gradient, its rim, and what its icon is multiplied by.
     pub grayed_top: Color,
     pub grayed_foot: Color,
     pub grayed_rim: Color,
     pub grayed_icon: Color,
+    /// What covers the beats a slot has yet to recover.
+    pub sweep: Color,
+    /// How long it takes to uncover a beat's wedge, in seconds.
+    #[reflect(@Step(0.01))]
+    pub sweep_secs: f32,
+    /// The size of the digit that counts them.
+    #[reflect(@Step(0.5))]
+    pub digit_size: f32,
 }
 
 impl Default for ActionBarStyle {
@@ -125,33 +157,57 @@ impl Default for ActionBarStyle {
             gold: Color::srgb_u8(0xd8, 0xb0, 0x4c),
             basic_top: Color::srgb_u8(0xa8, 0x3a, 0x2a),
             basic_foot: Color::srgb_u8(0x40, 0x10, 0x0c),
+            queued_rim: Color::srgb_u8(0xff, 0xf6, 0xd8),
+            queued_glow: 0.6,
+            waiting_dim: 0.35,
             grayed_top: Color::srgb_u8(0x5a, 0x56, 0x52),
             grayed_foot: Color::srgb_u8(0x24, 0x22, 0x20),
             grayed_rim: Color::srgb_u8(0x80, 0x74, 0x5c),
             grayed_icon: Color::srgb(0.45, 0.45, 0.45),
+            sweep: Color::srgba(0.0, 0.0, 0.0, 0.7),
+            sweep_secs: 0.4,
+            digit_size: 30.0,
         }
     }
 }
 
-/// What a slot does.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Reflect)]
-pub enum BarAction {
-    /// The basic group's cheap blow: the target's attack interaction.
-    Strike,
+/// Whether a slot's skill can be used now.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Reflect)]
+#[reflect(Default)]
+pub enum SlotState {
+    /// It can, or can be queued to follow the action under way.
+    Ready,
+    /// It could, but for the action under way, which takes no press yet.
+    Waiting,
+    /// It is the action under way.
+    InUse,
+    /// It was used too few beats ago.
+    Recovering,
+    /// It has nothing to act on, or its trigger is closed.
+    #[default]
+    NoOccasion,
 }
 
-impl BarAction {
-    /// The name of the target's interaction the action performs.
-    pub fn interaction(self) -> &'static str {
-        match self {
-            Self::Strike => ATTACK_INTERACTION,
+impl SlotState {
+    /// `recovers` if its skill will have by when the player is next free to act.
+    fn of(usable: bool, recovers: bool, in_use: bool, clock: &CombatClock) -> Self {
+        if in_use && clock.acting() {
+            Self::InUse
+        } else if !recovers {
+            Self::Recovering
+        } else if !usable {
+            Self::NoOccasion
+        } else if clock.acting() && !clock.takes_press() {
+            Self::Waiting
+        } else {
+            Self::Ready
         }
     }
 }
 
-/// Asks for a slot's action, from a click on it.
+/// Asks for a slot's skill, from a click on it.
 #[derive(Message, Clone, Copy)]
-struct UseBarAction(BarAction);
+struct SlotClicked(usize);
 
 /// The bar's root, in the stack's action bar slot.
 #[derive(Component, Reflect, Debug, Default)]
@@ -178,16 +234,64 @@ struct BarPiece {
 #[derive(Component, Reflect, Debug)]
 #[reflect(Component)]
 pub struct BarSlot {
-    pub action: BarAction,
-    /// Whether its action can be used now.
-    pub usable: bool,
+    /// Its place on the bar, from 0.
+    pub index: usize,
+    pub state: SlotState,
+    /// Its skill follows the action under way.
+    pub queued: bool,
+    /// The beats until its skill has recovered, and all that it takes to.
+    pub recovery: (u32, u32),
     /// How far it has risen, from 0 to 1.
     hover: f32,
     /// What is left of its pulse since it was last used, from 1 down to 0.
     pulse: f32,
+    covered: SweepCover,
     face: Entity,
     icon: Entity,
     key: Entity,
+    sweep: Entity,
+    digit: Entity,
+}
+
+/// What darkens a slot until its skill has recovered.
+#[derive(Component)]
+struct BarSweep;
+
+/// How much of a slot its sweep covers, from 0 to 1. It covers a slot at once, and uncovers it
+/// evenly, to where the recovery puts it.
+#[derive(Reflect, Debug, Default, Clone, Copy, PartialEq)]
+struct SweepCover {
+    shown: f32,
+    toward: f32,
+    /// What is left of the move, from 1 down to 0.
+    left: f32,
+}
+
+impl SweepCover {
+    /// Once it has moved toward `target` for `step` more of a whole move.
+    fn moved(self, target: f32, step: f32) -> Self {
+        if target >= self.shown {
+            return Self {
+                shown: target,
+                toward: target,
+                left: 0.0,
+            };
+        }
+        let before = match self.toward == target {
+            true => self.left,
+            false => 1.0,
+        };
+        let left = (before - step).max(0.0);
+        let shown = match left > 0.0 {
+            true => target + (self.shown - target) * left / before,
+            false => target,
+        };
+        Self {
+            shown,
+            toward: target,
+            left,
+        }
+    }
 }
 
 pub(crate) struct ActionBarPlugin;
@@ -202,11 +306,13 @@ impl Plugin for ActionBarPlugin {
             .init_resource::<BarPeek>()
             .init_resource::<ActionBarStyle>()
             .init_resource::<BarKeyLabels>()
-            .add_message::<UseBarAction>()
+            .add_message::<SlotClicked>()
             .add_context::<CombatControl>(|context| {
                 context.active_in_state(GameScreen::None);
                 context.bind::<PeekActionBar>(KeyCode::KeyX).press();
                 context.bind::<UseBarSlot1>(KeyCode::Digit1).press();
+                context.bind::<UseBarSlot2>(KeyCode::Digit2).press();
+                context.bind::<UseBarSlot3>(KeyCode::Digit3).press();
             })
             .add_systems(Startup, |mut commands: Commands| {
                 commands.spawn((Name::new("CombatControl"), CombatControl));
@@ -217,7 +323,8 @@ impl Plugin for ActionBarPlugin {
                     keep_action_bar,
                     label_bar_keys.run_if(resource_changed::<PromptGeneration>),
                     peek_at_bar.run_if(in_state(GameMode::Play)),
-                    use_bar_actions,
+                    use_bar_slots,
+                    forecast_hovered_skill,
                     slide_action_bar,
                     draw_bar_slots,
                 )
@@ -266,9 +373,8 @@ fn keep_action_bar(
 }
 
 fn spawn_action_bar(commands: &mut Commands, style: &ActionBarStyle) {
-    let actions = [BarAction::Strike];
-    // The caps, then the slots, so the lags are counted over both.
-    let pieces = actions.len() + 2;
+    // The caps too, so the lags are counted over both.
+    let pieces = BAR_SLOTS + 2;
     let middle = (pieces - 1) as f32 * 0.5;
     let lag = |index: usize| (index as f32 - middle).abs() / middle;
     let cap = |index: usize| {
@@ -305,8 +411,8 @@ fn spawn_action_bar(commands: &mut Commands, style: &ActionBarStyle) {
         .id();
     let first_cap = commands.spawn(cap(0)).id();
     commands.entity(root).add_child(first_cap);
-    for (index, &action) in actions.iter().enumerate() {
-        let slot = spawn_slot(commands, style, action, lag(index + 1));
+    for index in 0..BAR_SLOTS {
+        let slot = spawn_slot(commands, style, index, lag(index + 1));
         commands.entity(root).add_child(slot);
     }
     let last_cap = commands.spawn(cap(pieces - 1)).id();
@@ -314,13 +420,46 @@ fn spawn_action_bar(commands: &mut Commands, style: &ActionBarStyle) {
 }
 
 /// A slot: a clear node the pointer hits, holding the face that lifts: a gold-rimmed square
-/// filled with its group's gradient, the action's icon, and its key's name in the top left corner.
-fn spawn_slot(
-    commands: &mut Commands,
-    style: &ActionBarStyle,
-    action: BarAction,
-    lag: f32,
-) -> Entity {
+/// filled with its group's gradient, the skill's icon, and its key's name in the top left corner.
+/// Over the icon, what is left of its recovery: a sweep, and a digit in the middle of it.
+fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize, lag: f32) -> Entity {
+    let digit = commands
+        .spawn((
+            Name::new("BarSlotDigit"),
+            Text::default(),
+            TextFont {
+                font: FontSource::Family(GAME_UI_FONT.into()),
+                font_size: FontSize::Px(style.digit_size),
+                ..default()
+            },
+            TextColor(Color::WHITE),
+            TextShadow {
+                offset: Vec2::splat(1.0),
+                color: Color::srgba(0.0, 0.0, 0.0, 0.9),
+            },
+            Pickable::IGNORE,
+        ))
+        .id();
+    let sweep = commands
+        .spawn((
+            Name::new("BarSlotSweep"),
+            BarSweep,
+            Node {
+                position_type: PositionType::Absolute,
+                left: px(0),
+                right: px(0),
+                top: px(0),
+                bottom: px(0),
+                border_radius: BorderRadius::all(px((style.corner_radius - style.rim).max(0.0))),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            BackgroundGradient::default(),
+            Pickable::IGNORE,
+        ))
+        .add_child(digit)
+        .id();
     let icon = commands
         .spawn((
             Name::new("BarSlotIcon"),
@@ -374,19 +513,24 @@ fn spawn_slot(
             UiTransform::default(),
             Pickable::IGNORE,
         ))
-        .add_children(&[icon, key])
+        .add_children(&[icon, sweep, key])
         .id();
     commands
         .spawn((
-            Name::new("BarSlot"),
+            Name::new(format!("BarSlot{}", index + 1)),
             BarSlot {
-                action,
-                usable: true,
+                index,
+                state: SlotState::default(),
+                queued: false,
+                recovery: (0, 0),
                 hover: 0.0,
                 pulse: 0.0,
+                covered: SweepCover::default(),
                 face,
                 icon,
                 key,
+                sweep,
+                digit,
             },
             BarPiece { lag, progress: 0.0 },
             Hovered::default(),
@@ -411,101 +555,123 @@ fn fill(top: Color, foot: Color) -> BackgroundGradient {
     .into()])
 }
 
+/// The share of a slot to cover with `left` of its `whole` beats to recover.
+fn share_covered((left, whole): (u32, u32)) -> f32 {
+    left as f32 / whole.max(left).max(1) as f32
+}
+
+/// What covers the `covered` share of a slot: `dark` but for a wedge uncovered, clockwise from the
+/// top.
+fn sweep_over(covered: f32, dark: Color) -> BackgroundGradient {
+    if covered <= 0.0 {
+        return BackgroundGradient::default();
+    }
+    let edge = TAU * (1.0 - covered);
+    let clear = dark.with_alpha(0.0);
+    BackgroundGradient(vec![ConicGradient::new(
+        UiPosition::CENTER,
+        vec![
+            AngularColorStop::new(clear, 0.0),
+            AngularColorStop::new(clear, edge),
+            AngularColorStop::new(dark, edge),
+            AngularColorStop::new(dark, TAU),
+        ],
+    )
+    .into()])
+}
+
 fn slot_clicked(
     mut click: On<PointerClick>,
     slots: Query<&BarSlot>,
-    mut used: MessageWriter<UseBarAction>,
+    mut clicked: MessageWriter<SlotClicked>,
 ) {
     click.propagate(false);
     if click.button != PointerButton::Primary {
         return;
     }
     if let Ok(slot) = slots.get(click.entity) {
-        used.write(UseBarAction(slot.action));
+        clicked.write(SlotClicked(slot.index));
     }
 }
 
-/// The target Strike would hit now, with its attack interaction and where the player and the
-/// target stand: one offering its attack, within the attack's reach of the player's body.
-fn strike_target(
-    target: &PlayerTarget,
-    player: Option<(Entity, &GlobalTransform)>,
-    actors: &Query<(
-        &GlobalTransform,
-        &OwnedAspects,
-        Option<&CollisionSize>,
-        Option<&ActorScale>,
-    )>,
-    ecs: &World,
-    host: &SagaHost,
-) -> Option<(Entity, ScriptedInteraction, Vec3, Vec3)> {
-    let (_, player_at) = player?;
-    let entity = target.0?;
-    let (at, aspects, size, scale) = actors.get(entity).ok()?;
-    let attack = interactions_of(aspects).find(|i| i.name() == BarAction::Strike.interaction())?;
-    let (from, to) = (player_at.translation(), at.translation());
-    let gap = from.xz().distance(to.xz()) - capsule(size, scale).radius;
-    (gap <= attack.reach() && attack.enabled(ecs, host.get(), entity))
-        .then_some((entity, attack, from, to))
-}
-
-/// Marks each slot usable or not, and performs the actions asked for by their keys or by clicks,
-/// those that can be used, pulsing their slots: Strike turns the player to the target and performs
-/// its attack. None can while an action plays out.
-/// TODO(PAN111f): take a press in an action's last beat.
-fn use_bar_actions(
+/// Marks what each slot's skill can do now, on the target if that offers its attack, and presses
+/// the slots asked for by their keys or by clicks.
+fn use_bar_slots(
     input: ContextActions<CombatControl>,
-    mut clicks: MessageReader<UseBarAction>,
+    mut clicks: MessageReader<SlotClicked>,
     target: Res<PlayerTarget>,
     clock: Res<CombatClock>,
-    player: Query<(Entity, &GlobalTransform), With<PlayerActor>>,
-    actors: Query<(
-        &GlobalTransform,
-        &OwnedAspects,
-        Option<&CollisionSize>,
-        Option<&ActorScale>,
-    )>,
+    skills: Res<PlayerSkills>,
+    (rules, book): (Res<ActiveCombatRules>, Res<SkillBook>),
+    player: Query<(Entity, Option<&Wielding>), With<PlayerActor>>,
+    engaged: Query<(), With<Engaged>>,
+    actors: Query<&OwnedAspects>,
     slots: Query<(Entity, &BarSlot)>,
     host: Res<SagaHost>,
     // Read for the attack's `when`, so slots are written through commands.
     ecs: &World,
     mut commands: Commands,
 ) {
-    let player = player.single().ok();
-    let strike = strike_target(&target, player, &actors, ecs, &host).filter(|_| !clock.acting());
+    let foe = target.0.filter(|&entity| {
+        actors.get(entity).is_ok_and(|aspects| {
+            interactions_of(aspects).any(|interaction| {
+                interaction.name() == ATTACK_INTERACTION
+                    && interaction.enabled(ecs, host.get(), entity)
+            })
+        })
+    });
+    let foe_engaged = !engaged.is_empty();
     for (entity, slot) in &slots {
-        let usable = match slot.action {
-            BarAction::Strike => strike.is_some(),
-        };
-        if slot.usable != usable {
+        let found = player.single().ok().and_then(|(player, wielding)| {
+            let (named, skill) = skill_at(&rules, &book, wielding, slot.index)?;
+            Some((player, named, skill))
+        });
+        let usable =
+            found.is_some_and(|(player, _, skill)| can_use(ecs, player, skill, foe, foe_engaged));
+        let recovers = found.is_none_or(|(_, named, _)| skills.recovers(named, &clock));
+        let state = SlotState::of(usable, recovers, skills.in_use == Some(slot.index), &clock);
+        let queued = skills.queued.is_some_and(|press| press.slot == slot.index);
+        let recovery = found
+            // While it is under way its own beats are counted too, and not shown.
+            .map(|(_, named, skill)| (skills.cooldown(named).min(skill.cooldown), skill.cooldown))
+            .filter(|(left, _)| *left > 0)
+            .unwrap_or_default();
+        if (slot.state, slot.queued, slot.recovery) != (state, queued, recovery) {
             commands.queue(move |world: &mut World| {
                 if let Some(mut slot) = world.get_mut::<BarSlot>(entity) {
-                    slot.usable = usable;
+                    slot.state = state;
+                    slot.queued = queued;
+                    slot.recovery = recovery;
                 }
             });
         }
     }
-    // Every click read, so that none is left for the next frame.
-    let struck = clicks
-        .read()
-        .fold(input.fired::<UseBarSlot1>(), |struck, used| {
-            struck | (used.0 == BarAction::Strike)
-        });
-    let (Some((entity, attack, from, to)), Some((player, _))) = (strike, player) else {
-        return;
-    };
-    if struck {
-        commands.entity(player).insert(TurnTo {
-            heading: heading_toward(from, to),
-            brisk: true,
-        });
-        commands.queue(move |world: &mut World| perform_interaction(world, &attack, entity));
+    let keys = [
+        input.fired::<UseBarSlot1>(),
+        input.fired::<UseBarSlot2>(),
+        input.fired::<UseBarSlot3>(),
+    ];
+    let pressed = keys
+        .iter()
+        .enumerate()
+        .filter_map(|(slot, fired)| fired.then_some(slot));
+    for slot in pressed.chain(clicks.read().map(|clicked| clicked.0)) {
+        commands
+            .queue(move |world: &mut World| press_slot(world, QueuedSkill { slot, target: foe }));
     }
 }
 
-/// Performs the player's `interaction` on `entity`, however the player asked for it (the bar, E at
-/// the probe, or a click), and pulses the slot whose action it is, so the player sees which one was
-/// used. Does nothing while the player cannot use it.
+/// Pulses the slot at `index`, so the player sees which skill was used, however they asked for it.
+pub(crate) fn pulse_slot(world: &mut World, index: usize) {
+    for mut slot in world.query::<&mut BarSlot>().iter_mut(world) {
+        if slot.index == index {
+            slot.pulse = 1.0;
+        }
+    }
+}
+
+/// Performs the player's `interaction` on `entity`, asked for by E at the probe or by a click. Does
+/// nothing while the player cannot use it.
 pub(crate) fn perform_interaction(
     world: &mut World,
     interaction: &ScriptedInteraction,
@@ -516,12 +682,6 @@ pub(crate) fn perform_interaction(
     }
     let host = world.resource::<SagaHost>().clone();
     interaction.perform(world, host.get(), entity);
-    let mut slots = world.query::<&mut BarSlot>();
-    for mut slot in slots.iter_mut(world) {
-        if slot.action.interaction() == interaction.name() {
-            slot.pulse = 1.0;
-        }
-    }
 }
 
 /// Whether the bar should show: in play, alive and out of a conversation, in combat, while peeked
@@ -624,29 +784,35 @@ fn pulse_strength(left: f32) -> f32 {
     }
 }
 
-/// Draws each slot: risen while hovered, swelling and glowing as it pulses, grayed while its action
-/// cannot be used, its icon the action's, and its key's name.
+/// Draws each slot: risen while hovered, swelling and glowing as it pulses, glowing with a pale rim
+/// while queued, grayed or dimmed by its state, its icon the skill's, its key's name, and what is
+/// left of its recovery.
 fn draw_bar_slots(
     time: Res<Time<Real>>,
     style: Res<ActionBarStyle>,
+    rules: Res<ActiveCombatRules>,
+    book: Res<SkillBook>,
     asset_server: Res<AssetServer>,
     player: Query<Option<&Wielding>, With<PlayerActor>>,
     labels: Res<BarKeyLabels>,
     mut slots: Query<(&mut BarSlot, &Hovered)>,
-    mut faces: Query<(
-        &mut UiTransform,
-        &mut BackgroundGradient,
-        &mut BorderColor,
-        &mut BoxShadow,
-    )>,
+    mut faces: Query<
+        (
+            &mut UiTransform,
+            &mut BackgroundGradient,
+            &mut BorderColor,
+            &mut BoxShadow,
+        ),
+        Without<BarSweep>,
+    >,
+    mut sweeps: Query<&mut BackgroundGradient, With<BarSweep>>,
     mut icons: Query<&mut ImageNode>,
-    mut keys: Query<&mut Text>,
+    mut texts: Query<&mut Text>,
 ) {
     let step = time.delta_secs() / style.hover_secs.max(f32::EPSILON);
     let pulse_step = time.delta_secs() / style.pulse_secs.max(f32::EPSILON);
-    let armed = player
-        .single()
-        .is_ok_and(|wielding| wielding.is_some_and(|items| !items.is_empty()));
+    let sweep_step = time.delta_secs() / style.sweep_secs.max(f32::EPSILON);
+    let wielding = player.single().ok().flatten();
     for (mut slot, hovered) in &mut slots {
         let hover = match hovered.get() {
             true => (slot.hover + step).min(1.0),
@@ -659,7 +825,20 @@ fn draw_bar_slots(
         if slot.pulse != pulse {
             slot.pulse = pulse;
         }
+        let covered = slot.covered.moved(share_covered(slot.recovery), sweep_step);
+        if slot.covered != covered {
+            slot.covered = covered;
+        }
         let strength = pulse_strength(pulse);
+        let glowing = match slot.queued {
+            true => strength.max(style.queued_glow),
+            false => strength,
+        };
+        let dim = |color: Color| match slot.state {
+            SlotState::Waiting => color.mix(&Color::BLACK, style.waiting_dim),
+            _ => color,
+        };
+        let grayed = slot.state == SlotState::NoOccasion;
         if let Ok((mut transform, mut gradient, mut rim, mut glow)) = faces.get_mut(slot.face) {
             let rise = Val2::px(
                 0.0,
@@ -670,9 +849,9 @@ fn draw_bar_slots(
                 transform.translation = rise;
                 transform.scale = scale;
             }
-            let drawn_glow = match strength > 0.0 {
+            let drawn_glow = match glowing > 0.0 {
                 true => BoxShadow::new(
-                    style.gold.with_alpha(strength),
+                    style.gold.with_alpha(glowing),
                     px(0),
                     px(0),
                     px(0),
@@ -684,45 +863,57 @@ fn draw_bar_slots(
             if *glow != drawn_glow {
                 *glow = drawn_glow;
             }
-            let (top, foot, rim_color) = match slot.usable {
-                true => (style.basic_top, style.basic_foot, style.gold),
-                false => (style.grayed_top, style.grayed_foot, style.grayed_rim),
+            let (top, foot, rim_color) = match grayed {
+                true => (style.grayed_top, style.grayed_foot, style.grayed_rim),
+                false => (style.basic_top, style.basic_foot, style.gold),
             };
-            let drawn = fill(top, foot);
+            let drawn = fill(dim(top), dim(foot));
             if *gradient != drawn {
                 *gradient = drawn;
             }
-            let drawn_rim = BorderColor::all(rim_color);
+            let drawn_rim = BorderColor::all(match slot.queued {
+                true => style.queued_rim,
+                false => dim(rim_color),
+            });
             if *rim != drawn_rim {
                 *rim = drawn_rim;
             }
         }
         if let Ok(mut icon) = icons.get_mut(slot.icon) {
-            let path = match slot.action {
-                BarAction::Strike if armed => "icons/skills/swing.png",
-                BarAction::Strike => "icons/skills/punch.png",
-            };
-            if icon
-                .image
-                .path()
-                .is_none_or(|shown| shown.path() != std::path::Path::new(path))
-            {
-                icon.image = asset_server.load(path);
+            if let Some((_, skill)) = skill_at(&rules, &book, wielding, slot.index) {
+                let path = skill.icon.path();
+                if icon
+                    .image
+                    .path()
+                    .is_none_or(|shown| shown.path() != std::path::Path::new(path))
+                {
+                    icon.image = asset_server.load(path.to_owned());
+                }
             }
-            let tint = match slot.usable {
-                true => Color::WHITE,
-                false => style.grayed_icon,
+            let tint = match grayed {
+                true => style.grayed_icon,
+                false => dim(Color::WHITE),
             };
             if icon.color != tint {
                 icon.color = tint;
             }
         }
-        if let Ok(mut key) = keys.get_mut(slot.key) {
-            let label = match slot.action {
-                BarAction::Strike => &labels.slot1,
-            };
+        if let Ok(mut key) = texts.get_mut(slot.key) {
+            let label = &labels.0[slot.index];
             if key.0 != *label {
                 key.0.clone_from(label);
+            }
+        }
+        if let Ok(mut sweep) = sweeps.get_mut(slot.sweep) {
+            sweep.set_if_neq(sweep_over(covered.shown, style.sweep));
+        }
+        if let Ok(mut digit) = texts.get_mut(slot.digit) {
+            let label = match slot.recovery.0 {
+                0 => String::new(),
+                left => left.to_string(),
+            };
+            if digit.0 != label {
+                digit.0 = label;
             }
         }
     }
@@ -730,22 +921,18 @@ fn draw_bar_slots(
 
 /// The names of the keys bound to the bar's slots, empty for one unbound.
 #[derive(Resource, Default)]
-struct BarKeyLabels {
-    slot1: String,
-}
+struct BarKeyLabels([String; BAR_SLOTS]);
 
 /// Looks up the names of the keys bound to the slots. Run when a binding changes.
 fn label_bar_keys(world: &mut World) {
-    let slot1 = BindingTable::new(world)
-        .prompts(
-            ContextId::of::<CombatControl>(),
-            UseBarSlot1::id(),
-            PromptScope::ANY,
-        )
-        .first()
-        .map(|prompt| prompt.origin.fallback_label().into_owned())
-        .unwrap_or_default();
-    world.resource_mut::<BarKeyLabels>().slot1 = slot1;
+    let labels = [UseBarSlot1::id(), UseBarSlot2::id(), UseBarSlot3::id()].map(|slot| {
+        BindingTable::new(world)
+            .prompts(ContextId::of::<CombatControl>(), slot, PromptScope::ANY)
+            .first()
+            .map(|prompt| prompt.origin.fallback_label().into_owned())
+            .unwrap_or_default()
+    });
+    world.resource_mut::<BarKeyLabels>().0 = labels;
 }
 
 #[cfg(test)]
@@ -769,6 +956,21 @@ mod tests {
         assert_eq!(pulse_strength(1.0), 0.0);
         assert!((pulse_strength(0.5) - 1.0).abs() < 1e-6);
         assert_eq!(pulse_strength(0.0), 0.0);
+    }
+
+    #[test]
+    fn a_sweep_covers_at_once_and_uncovers_evenly() {
+        let near = |cover: SweepCover, share: f32| (cover.shown - share).abs() < 1e-6;
+        let full = SweepCover::default().moved(share_covered((4, 4)), 0.0);
+        assert_eq!(full.shown, 1.0);
+        let target = share_covered((3, 4));
+        let half = full.moved(target, 0.5);
+        assert!(near(half, 0.875));
+        assert!(near(half.moved(target, 0.25), 0.8125));
+        assert_eq!(half.moved(target, 0.6).shown, target);
+        // A beat passed before it arrives sends it on from where it is.
+        assert!(near(half.moved(share_covered((2, 4)), 0.5), 0.6875));
+        assert_eq!(full.moved(share_covered((0, 0)), 1.0).shown, 0.0);
     }
 
     #[test]

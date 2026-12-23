@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN111f** Guard and Dodge join the bar; hovering one marks the foes who would strike.
 - **PAN111c** Two foes engage the hero at a time, apart; the rest wait farther off to step in.
 - **PAN111b** Two henchmen fight back, by the beat, as you act or walk; F5 starts the fight over.
 - **PAN232** Health bars run from crimson to orange, with blunt ends and a broken highlight.

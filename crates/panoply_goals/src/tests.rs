@@ -5,8 +5,8 @@ use bevy::{
     state::{app::StatesPlugin, state::StateTransition},
 };
 use panoply_actors::{
-    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, DoorWork, HomePrecinct,
-    Pace, PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
+    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, CircleStand, DoorWork,
+    HomePrecinct, Pace, PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
 };
 use panoply_core::{GameMode, GameScreen, ScreenExempt};
 use panoply_exemplar::{Aspect, ScriptedAspect};
@@ -24,9 +24,9 @@ use rapier3d::prelude::RigidBodyHandle;
 use crate::{
     goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalClock, GoalContext,
     GoalCooldown, GoalCooldownEnded, GoalEval, GoalLane, GoalOf, GoalOutcome, GoalPriority,
-    GoalRng, GoalTarget, GoalTimeout, GoalWake, GoalWeight, LookAt, PanoplyGoalsPlugin, Patrol,
-    PatrolState, Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel, Unequip, VoiceQuiet,
-    Wait, Wander, WanderState,
+    GoalRng, GoalTarget, GoalTimeout, GoalWake, GoalWeight, LookAt, Maneuver, PanoplyGoalsPlugin,
+    Patrol, PatrolState, Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel, Unequip,
+    VoiceQuiet, Wait, Wander, WanderState,
 };
 
 /// A voice goal, as `Speak` is: says `line` for `seconds` (1 without), then is satisfied, leaving
@@ -2163,6 +2163,67 @@ fn approach_takes_its_range_and_urgency() {
 }
 
 /// Ends the actor's turn, as the body does.
+/// Its stand gone, as when the player falls, an actor on its way there stops, though a swing it has
+/// begun plays on.
+#[test]
+fn maneuver_stops_once_its_stand_is_gone() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let stand = CircleStand {
+        bearing: 0.0,
+        point: Vec3::X * 3.0,
+        must_close: false,
+    };
+    app.world_mut().entity_mut(actor).insert((
+        ActorMotion::standing_at(Vec3::ZERO, 0.0),
+        ActorIntent::default(),
+        stand,
+    ));
+    root(&mut app, actor, bsn! { Maneuver });
+    assert_eq!(
+        app.world().get::<RouteTo>(actor).map(|route| route.goal),
+        Some(stand.point)
+    );
+    let swing = PlayClip {
+        clip: "SlashHorizontal".into(),
+        ..default()
+    };
+    let mut entity = app.world_mut().entity_mut(actor);
+    entity.insert(swing.clone()).remove::<CircleStand>();
+    entity.get_mut::<ActorIntent>().unwrap().speed = 3.0;
+    advance(&mut app, 0.3);
+    assert!(app.world().get::<RouteTo>(actor).is_none(), "walks on");
+    assert_eq!(app.world().get::<ActorIntent>(actor).unwrap().speed, 0.0);
+    assert_eq!(app.world().get::<PlayClip>(actor), Some(&swing));
+}
+
+/// A stand that moves a little does not stir an actor, unless it leaves the player out of reach.
+#[test]
+fn maneuver_does_not_rest_out_of_reach() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let mut stand = CircleStand {
+        bearing: 0.0,
+        point: Vec3::ZERO,
+        must_close: false,
+    };
+    app.world_mut().entity_mut(actor).insert((
+        ActorMotion::standing_at(Vec3::ZERO, 0.0),
+        ActorIntent::default(),
+        stand,
+    ));
+    root(&mut app, actor, bsn! { Maneuver });
+    stand.point = Vec3::X * 0.4;
+    app.world_mut().entity_mut(actor).insert(stand);
+    advance(&mut app, 0.3);
+    assert!(app.world().get::<RouteTo>(actor).is_none(), "stirs");
+    stand.must_close = true;
+    app.world_mut().entity_mut(actor).insert(stand);
+    advance(&mut app, 0.3);
+    assert_eq!(
+        app.world().get::<RouteTo>(actor).map(|route| route.goal),
+        Some(stand.point)
+    );
+}
+
 fn end_turn(app: &mut App, actor: Entity) {
     let world = app.world_mut();
     world.entity_mut(actor).remove::<TurnTo>();

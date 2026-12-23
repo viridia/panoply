@@ -462,3 +462,27 @@ calls for work becomes an issue in [issues.md](issues.md).
   entities with `ThemedText` (`HierarchyPropagatePlugin::<TextFont, With<ThemedText>>`, locked
   commit's `bevy_feathers/src/lib.rs`): a `Text` under a plain `Node` gets Bevy's default font. Keep
   labels direct children of the body, as `text_entry.rs` does (2026-12-14).
+- The humanoid's combat clips, in seconds at their own speed (2026-12-22); at another, divide by it.
+  "Fastest" is when the right hand moves fastest, "forward" when it is farthest forward. A beat is
+  0.6 s, and a blow's swing starts on the beat it lands (I171), so an answer should be at its height
+  as the swing connects.
+
+  | Clip              | Length | Fastest | Forward | Also                                                    |
+  | ----------------- | ------ | ------- | ------- | ------------------------------------------------------- |
+  | `SlashHorizontal` | 0.83   | 0.42    | 0.72    | connects at about 0.42                                  |
+  | `SlashVertical`   | 0.83   | 0.40    | 0.45    | connects at 0.40 to 0.45                                |
+  | `Punch`           | 1.00   | 0.18    | 0.30    | connects by 0.30, sooner than a slash                   |
+  | `Lunge`           | 1.63   | 0.82    | 0.82    | connects at 0.82                                        |
+  | `Parry`           | 1.23   | 0.07    | 0.17    |                                                         |
+  | `Block`           | 0.67   | 0.13    | 0.20    |                                                         |
+  | `DodgeJump`       | 1.13   |         |         | both feet up 0.08 to 0.75, highest at 0.40              |
+  | `CrouchIdle`      | 2.93   |         |         | loops; low once faded in, over 0.10 for Dodge           |
+
+  A duck is that idle faded into, not `Crouch_Enter` and `Crouch_Exit`, which at 0.83 each are over
+  before they show. Started with the swing, both dodges looked early: one in the nick of time is the
+  more dramatic. So each has a lead, how long before the blow connects it starts, and each striking
+  clip says when it connects, from this table, which its speed scales. The packs' jumps only tuck
+  the legs, their hips staying at standing height, so ours has a rise of 0.45 m added (`retarget`'s
+  `rise`). The Quaternius clips the jump is cut from, whole: `NinjaJump_Start` 0.97 and
+  `NinjaJump_Land` 1.27; and not used, `Jump_Start` 1.33 and `Jump_Land` 1.27, `BackFlip` 1.93,
+  `Roll` 1.47, `Dodge_Left` and `Dodge_Right` 1.30.

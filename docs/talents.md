@@ -562,7 +562,8 @@ the prototype.
 | Buy Time → Make Time → Steal Time     | Set a foe's count back a beat; then the next action costs a beat less (near Swift Justice); then take a foe's beat and spend it.    | prepared |
 | Serve Time → Hard Time → Life Sentence | A status on a foe: his next wind-up takes a beat more, then more of his blows do.                                                  | prepared |
 | Make a Point → Press the Point → Belabor the Point | Wit. Each attack in a row hits harder than the last, from foe to foe, until the hero does anything else; then a parry and its riposte no longer end the run; then a blow landing does not either, if one does before. To belabor is, literally, to beat. | prepared |
-| Double Take                           | A foe whose blow is sidestepped is left open: Avoid's opening, as the riposte is Soften's.                                         | prepared |
+| Misdirection                          | A foe whose blow is dodged counts nothing for a beat: he is not stunned, but has lost track of the hero, and looks about for him. The author's name for it; the decoy above needs another. | prepared |
+| Double Take                           | A foe whose blow is dodged is left open: Avoid's opening, as the riposte is Soften's.                                         | prepared |
 | Take It on the Chin                   | A blow taken in full opens its striker, as a parry would: health for tempo, Grit's way to the riposte.                             | prepared |
 | Weather the Storm                     | A guard that lasts: raised for a beat, then for a few beats every blow is softened while the hero attacks, and it expires.          | prepared |
 | Objection!                            | While a foe is a beat from striking, a light blow sets his count back to its start (the prototype's Clout). May read as borrowed. | fortune  |

@@ -14,9 +14,16 @@ every bone of the armature `rig` names (`RIGS`; the humanoid by default), as a n
 a clip it made. `discard_pack` removes everything the import made, and nothing else. None of them
 saves the file.
 
+For the clip's name, `retarget` also takes a list of parts to play one after another, each a clip's
+name and the seconds of it to start and end at: a jump up and its landing, say, without their waits.
+
 `forward`, in metres, moves the whole clip ahead of the actor's origin, where its collider stands. A
 clip that leans on something has its origin under that thing, where the collider cannot go:
 `LeanRail` is `Idle_Rail_Loop` with `forward=0.4`, its elbows over the near edge of a counter.
+
+`rise`, as `(height, start, end)`, throws the body up by `height` metres and back between two times
+of the new clip, in seconds. The packs' jumps only tuck the legs, their hips staying at standing
+height, since a game's physics is to lift them.
 
 The packs are the `_RM` files, whose root bone carries the clip's travel over the ground. It is
 taken out, since the engine moves an actor; `travel` in the result says how far it went.
@@ -63,7 +70,8 @@ RIGS = {
         "shin": "shin.{}",
         "leg_ik": ("heelIK.{}", "kneeIK.{}"),
         "arm_ik": ("handIK.{}", "elbowIK.{}"),
-        # The fingers' is `Punch`'s; the thumb folds over the palm the other way.
+        # The fingers' is from the hand-keyed `Punch` this replaced; the thumb folds over the palm
+        # the other way.
         "finger": "finger.01.{}",
         "finger_fist": [Euler((0.71, 0, 0)).to_quaternion()] * 2,
         "thumb": "thumb.01.{}",
@@ -168,14 +176,14 @@ def _source_action(coll, clip):
     return bpy.data.actions[names[0]]
 
 
-def retarget(clip, name, forward=0.0, rig="humanoid"):
+def retarget(clip, name, forward=0.0, rig="humanoid", rise=None):
     rig = RIGS[rig]
     fk = fk_bones(rig)
     scene = bpy.context.scene
     coll = bpy.data.collections[PACK]
     src = bpy.data.objects[coll["armature"]]
     ours = bpy.data.objects[rig["armature"]]
-    source = _source_action(coll, clip)
+    parts = [(clip, None, None)] if isinstance(clip, str) else clip
     tracks = ours.animation_data.nla_tracks
     made = bpy.data.actions.get(f"{name}Action")
     if name in tracks or made:
@@ -186,12 +194,17 @@ def retarget(clip, name, forward=0.0, rig="humanoid"):
         bpy.data.actions.remove(made)
 
     src.animation_data.use_nla = False
-    src.animation_data.action = source
-    src.animation_data.action_slot = source.slots[0]
     fps = scene.render.fps / scene.render.fps_base
     step = round(fps / SOURCE_FPS)
-    first, last = (round(f) for f in source.frame_range)
-    frames = list(range(first, last + 1, step))
+    frames = []
+    for part, start, end in parts:
+        source = _source_action(coll, part)
+        first, last = (round(f) for f in source.frame_range)
+        if end is not None:
+            last = min(last, first + round(end * fps))
+        if start is not None:
+            first += round(start * fps)
+        frames += [(source, f) for f in range(first, last + 1, step)]
 
     ad = ours.animation_data
     active, active_slot = ad.action, ad.action_slot
@@ -266,7 +279,10 @@ def retarget(clip, name, forward=0.0, rig="humanoid"):
     check = {"leg_stretch": 0.0, "arm_stretch": 0.0, "knee_off": 0.0, "elbow_off": 0.0,
              "heel_z_min": math.inf, "hips_z_min": math.inf}
     travel = Vector()
-    for f in frames:
+    for i, (source, f) in enumerate(frames):
+        if src.animation_data.action != source:
+            src.animation_data.action = source
+            src.animation_data.action_slot = source.slots[0]
         scene.frame_set(f)
         moved = turn @ (SP["root"].matrix.translation - root_rest.translation)
         travel = max(travel, moved, key=lambda v: v.length)
@@ -277,6 +293,10 @@ def retarget(clip, name, forward=0.0, rig="humanoid"):
         shift = spot("pelvis", posed) - spot("pelvis", at_rest)
         place = OB["hips"].head_local + s_hips * shift + Vector((0, forward, 0))
         place.z += rig["lying_lift"] * max(0, 1 - place.z / (OB["hips"].head_local.z / 2))
+        if rise:
+            height, start, end = rise
+            along = (i * step / fps - start) / (end - start)
+            place.z += height * max(0, 4 * along * (1 - along))
         pose = {"hips": at(place, R["hips"])}
         check["hips_z_min"] = min(check["hips_z_min"], pose["hips"].translation.z)
         out = {"hips": basis("hips", pose["hips"])}
@@ -347,7 +367,8 @@ def retarget(clip, name, forward=0.0, rig="humanoid"):
 
     action = bpy.data.actions.new(f"{name}Action")
     action.use_fake_user = True
-    action["source"] = f"{coll['pack']} {clip}"
+    named = [part if end is None else f"{part} {start}-{end} s" for part, start, end in parts]
+    action["source"] = f"{coll['pack']} {', '.join(named)}"
     ad.action = action
 
     def key(path, index, values):
@@ -389,7 +410,7 @@ def retarget(clip, name, forward=0.0, rig="humanoid"):
     return {
         "track": track.name,
         "source": action["source"],
-        "seconds": round((last - first) / fps, 2),
+        "seconds": round((len(frames) - 1) * step / fps, 2),
         "strip": [strip.frame_start, strip.frame_end],
         "travel": [round(x, 2) for x in travel],
         "scales": [round(x, 3) for x in (s_hips, s_leg, s_arm)],

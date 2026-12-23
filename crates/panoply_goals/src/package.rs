@@ -13,8 +13,7 @@ use panoply_saga::{
 use crate::{
     goal::exit_tree, Approach, BodyAction, Contingent, Equip, FaceToward, GoalCooldown, GoalLane,
     GoalOf, GoalPriority, GoalTimeout, GoalWeight, GoalWhen, Goals, LookAt, Maneuver, Patrol, Pose,
-    Random,
-    Repeat, Sequence, SubgoalOf, Travel, Unequip, Wait, Wander,
+    Random, Repeat, Sequence, SubgoalOf, Travel, Unequip, Wait, Wander,
 };
 
 /// Registers the goal types, which a package's trees name, and their priorities on `host`.

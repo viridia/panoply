@@ -6,6 +6,8 @@ use panoply_exemplar::{annotations::AspectIcon, InstanceKind, NativeAspect, Refl
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 use serde::{Deserialize, Serialize};
 
+use crate::applied_status::meet_blow;
+
 /// An actor that can be hurt, and its base max health.
 #[derive(Component, Debug, Reflect, Clone, Serialize, Deserialize)]
 #[reflect(Aspect, Default, Serialize, Deserialize)]
@@ -90,28 +92,49 @@ pub(crate) fn add_damage_command(host: &mut HostState) {
 fn damage(ctx: &mut InvocationContext) -> Result<(), VMError> {
     let target: Entity = ctx.arg()?;
     let amount: f32 = ctx.arg()?;
-    ctx.queue(Damage { target, amount })
+    ctx.queue(Damage {
+        target,
+        amount,
+        cause: DamageCause::Script,
+    })
 }
 
 /// Lowers the target's current health by `amount`, to no less than zero. A target without health
-/// is logged. A value rather than a closure, for a combat pipeline to rewrite before it applies
-/// (X149).
+/// is logged. A blow first meets the statuses on its target, which may take some or all of it off
+/// (D204).
 #[derive(Debug, Clone, Copy)]
 pub struct Damage {
     pub target: Entity,
     pub amount: f32,
+    pub cause: DamageCause,
+}
+
+/// Where damage comes from, which decides what can lessen it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum DamageCause {
+    /// A blow struck by an actor.
+    Blow {
+        /// How long until its clip is seen to connect, in seconds, for an answer to be timed by.
+        connects: f32,
+    },
+    /// A script's effect. Nothing lessens it.
+    Script,
 }
 
 impl Command for Damage {
     type Out = ();
 
     fn apply(self, world: &mut World) {
+        let amount = match self.cause {
+            DamageCause::Blow { connects } => meet_blow(world, self.target, self.amount, connects),
+            DamageCause::Script => self.amount,
+        };
         match world
             .get_entity_mut(self.target)
             .ok()
             .and_then(|entity| entity.into_mut::<HealthState>())
         {
-            Some(mut health) => health.current = (health.current - self.amount).max(0.0),
+            Some(mut health) => health.current = (health.current - amount).max(0.0),
             None => error!("damage: {} has no health", self.target),
         }
     }
@@ -139,7 +162,7 @@ mod tests {
         host.add_component::<HealthState>("health");
         host.add_component::<HealthMax>("health_max");
         add_damage_command(&mut host);
-        crate::combat_clock::add_strike_command(&mut host);
+        crate::player_skills::add_strike_command(&mut host);
         crate::target::add_target_commands(&mut host);
         crate::threat::add_threat_commands(&mut host);
         crate::container_screen::add_show_contents(&mut host);
@@ -200,7 +223,10 @@ mod tests {
         let mut world = World::new();
         world.init_resource::<crate::PlayerTarget>();
         world.init_resource::<crate::CombatClock>();
+        world.init_resource::<crate::PlayerSkills>();
         world.init_resource::<crate::ActiveCombatRules>();
+        world.insert_resource(crate::SkillBook::shipped());
+        world.spawn(crate::PlayerActor);
         let actor = world.spawn(HealthState { current: 24.0 }).id();
         let offered = |world: &World, when| module.run_formula::<bool>(world, &host, actor, when);
         assert!(offered(&world, target_when).unwrap());
@@ -242,6 +268,7 @@ mod tests {
         Damage {
             target: rock,
             amount: 5.0,
+            cause: DamageCause::Blow { connects: 0.0 },
         }
         .apply(&mut world);
         assert!(world.get::<HealthState>(rock).is_none());

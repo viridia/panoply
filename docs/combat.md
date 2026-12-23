@@ -62,9 +62,12 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
 
 - **An action has a price in beats**, at least one, so that no turn is free, beside what it does. A
   heavy blow hits harder and gives the enemies longer; a weak, quick one can be the right one.
-- **An enemy pays before he acts.** He commits to a move, counts beats toward its price, strikes
-  when the count is full, and commits again. The count is his wind-up: the player answers it, sets
-  it back or races it. Each enemy has a count of his own.
+- **An enemy pays before he acts.** He commits to a move as he takes a place, even while the clock
+  stands still, so that the player can plan for him; counts beats toward its price, closing
+  meanwhile; strikes when the count is full, and commits again. He draws among the moves that reach
+  from where he is, or among all of them if none does, since he must then close; an enemy who can
+  strike from afar may rather stay back, which is his goals' choice (PAN171). The count is his
+  wind-up: the player answers it, sets it back or races it. Each enemy has a count of his own.
 - **Walking costs the time it takes.** A beat has a length in seconds, and each beat's worth of
   walking is counted as it is walked; what is left over carries to the next walk, so short steps are
   not free.
@@ -75,24 +78,33 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
 - **Followers count beats as enemies do,** and their actions hand over none.
 - **Skills work on the clock in whole beats,** given or taken once: a blow set back to its start, a
   foe kept from counting, an action that costs one less. Nothing is a tenth faster.
-- **The player must be able to count.** Guard and Sidestep ask whether a blow lands on this beat or
-  the next. In the prototype, an outline that brightened as the blow neared lost the author fights
-  that a notch for each beat won back. A change of color, brightness or pose says that a blow is
-  coming, not when.
+- **The player must be able to count.** Dodge asks whether a blow lands on the next beat. In the
+  prototype, an outline that brightened as the blow neared lost the author fights that a notch for
+  each beat won back. A change of color, brightness or pose says that a blow is coming, not when.
 
 - **A full count waits.** An enemy closes on the hero as he counts, and a blow whose count fills out
-  of his reach is held, ready, until the hero is in reach on a beat. Walking away only puts it off,
-  and coming back meets every blow held. He stands his ground only for the swing, so no blow is
-  thrown at air. In the arena, a blow that missed a hero out of reach let him kill both henchmen
-  untouched, backing off as each count began.
+  of his reach, or while his back is to him, is held, ready, until the hero is in reach on a beat
+  and he faces him: he stands and turns if that is all he lacks. Walking away only puts it off, and
+  coming back meets every blow held. He stands his ground only for the swing, so no blow is thrown
+  at air. In the arena, a blow that missed a hero out of reach let him kill both henchmen untouched,
+  backing off as each count began.
 
-Open: how far Sidestep moves the hero. A move off the line, not away, it would leave him in reach,
-so that no foe need close again.
+- **A guard is readiness, not the parry.** Everyone in a fight stands on guard between actions, and
+  a Guard holds that stance; the parry plays as the blow comes, with the attacker's swing. A queued
+  action cuts it short, so that no beat waits for it.
+
+- **Dodge asks only about now** (D205): a beat in which every blow misses, then 4 to recover. The
+  player reacts to the next beat, and plans past what he can foresee: whether to spend the dodge or
+  keep it. In tandem with Guard, whose waiting recovers it, he sometimes has to take a hit. It meets
+  every heavy blow of one foe, 5 beats apart, but not every jab. A jump or a duck, as the blow
+  comes, or at once if none is due, brings him down where he began.
+- **The game moves the hero unasked only for good reason.** Where he stands is the player's.
 
 ### What the prototype found
 
 A web page, `../combat_prototype` beside this repo, plays these rules with no map, against bots that
-play hundreds of fights. Its numbers are starting points.
+play hundreds of fights. Its numbers are starting points. Its Sidestep, two beats with the second
+exposed, is what the game's Dodge replaces, so what turns on it below waits to be run again (X255).
 
 - **Sidestep answers a heavy blow, Guard a light one or several.** Sidestep is needed whatever the
   weapon: with only a cut and a guard, the searching bot won 2 of 100 fights with a brute and a
@@ -158,7 +170,11 @@ play hundreds of fights. Its numbers are starting points.
   ahead in his own card landed between.
 - **A wind-up reads as full when the next beat strikes.** Notches lit one a beat, the last as the
   blow lands, so a blow about to land showed one dark, read as not yet charged, and a full bar was
-  never seen at a choice. The timeline's filled box in the next beat read at once.
+  never seen at a choice. The timeline's filled box in the next beat read at once. The author, a
+  beat behind in the arena too, found why: his action is what unfreezes the fight, so it must come
+  before the foes'. A full row is his chance to answer; one short of full, he acts once before it
+  fills and once more before the blow. With the rows drawn so, he found fights vastly more
+  intuitive, no longer a spreadsheet to consult, and felled three henchmen of four.
 - **A beat no foe counts goes unfelt.** Accelerando, tried: after a run of actions with no blow
   landing, the next action's first beat was the hero's alone. After 2 such actions it came on about
   one action in three, a flat gain that the greedy bot drew on most: against three henchmen, health
@@ -305,12 +321,11 @@ prototype found). A boss throws curve balls, each defeating one answer, each wit
 it may surprise once and reads from then on. The tell is a shape or a posture, never color alone
 (Wind-ups).
 
-- **A blow that cannot be parried,** so Sidestep answers it, exposed beat and all.
-- **A blow that cannot be sidestepped,** a sweep, so Parry answers it, or nothing does.
-- **Two blows a beat apart:** small then large, the large landing in Sidestep's exposed beat; or
-  large then small, the small landing after a Parry has ended.
-- **Reading the player:** after three Sidesteps in a row, he holds his next blow a beat, into the
-  exposed one.
+- **A blow that cannot be parried,** so Dodge answers it, if it has recovered.
+- **A blow that cannot be dodged,** a sweep, so Parry answers it, or nothing does.
+- **Two blows a beat apart:** small then large, the large landing once Dodge is spent; or large then
+  small, the small landing after a Parry has ended.
+- **Reading the player:** he holds his heavy blow until Dodge has been spent.
 - **Phases** at thresholds of health, a henchman stepping in or the moves changing, each breaking
   the loop the last one taught; **escalation,** wind-ups shortening as the beats pass, so whittling
   costs; **feints,** only with a tell that tells them from blows.
@@ -333,7 +348,7 @@ it may surprise once and reads from then on. The tell is a shape or a posture, n
 
 At most ten slots, on the keys 1 to 0, in four groups (D194):
 
-- **Basic**, three: the weapon's two, or bare hands', and Sidestep (Basic skills, below).
+- **Basic**, three: the weapon's two, or bare hands', and Dodge (Basic skills, below).
 - **Prepared** (perhaps to be named Mastery), three, chosen before an encounter, at the stand-off,
   as part of the build, from five to eight in the game, beside each weapon class's defense (D203). A
   slot holds an active, always usable at its tempo price, or an opportunity action, dark until its
@@ -374,8 +389,8 @@ At most ten slots, on the keys 1 to 0, in four groups (D194):
   - _A stun on the next few attacks,_ a beat on each foe hit. A Cut costs a beat, so the foe cut
     gains nothing while the charges last: they are few. Stunning one of two blows due together parts
     them.
-  - _Sidestep stuns the foe it avoids,_ who takes a moment to find the hero. It buys offense after,
-    not cover for the exposed beat, which only another foe can strike in.
+  - _Misdirection:_ a foe whose blow Dodge avoids loses a beat, not stunned but unsure where the
+    hero is. It buys offense after.
   - _Walk It Off:_ dealt after a blow lands, it heals that blow over the next ten beats, ended by
     the next blow landing; a new one replaces the old. Fighting clean for ten beats is its price, a
     goal held over many actions. It undoes one blow, not a heal, so it restores nothing lost before
@@ -440,16 +455,15 @@ one in combat (Talk's `when`, `in_combat()`), and one takes the bar's place.
 
 ### During an action
 
-Proposed, to be judged in play. An action plays out beat by beat, and the bar shows three waits that
-must not look alike:
+An action plays out beat by beat, and the bar shows three waits that must not look alike:
 
 - **The whole bar waits for the action under way.** This is WoW's global cooldown, except that its
-  length is the action's price. Every slot dims a little, together, and the one in use stays bright.
-  No sweep runs on ten slots at once.
+  length is the action's price. Every slot dims a little, together, and the one in use stays bright,
+  unless it must recover. No sweep runs on ten slots at once.
 - **One slot recovers.** An action may need some beats before it can be used again, counted while
-  others are used. No basic action does: its price is its limit. A recovering slot is dark, and a
-  clockwise sweep uncovers it one wedge a beat, with the beats left as a digit. The sweep moves only
-  as beats pass, so it stands still while the player thinks.
+  others are used, as Dodge does. A recovering slot is dark, and a clockwise sweep uncovers it one
+  wedge a beat, with the beats left as a digit. The sweep moves only as beats pass, so it stands
+  still while the player thinks.
 - **One slot has no occasion:** its trigger does not hold, or nothing is in reach. It is gray, with
   no sweep, since no count of beats will bring it back.
 
@@ -460,23 +474,24 @@ action is all last beat, so cuts chain freely. Queueing saves no beats, only the
 information: the player chooses before seeing that beat's blows. The queued action is dropped if the
 one under way is interrupted, its target falls or its trigger closes.
 
-Open: a Guard that holds has no known last beat. It could take a press at any time, to start once
-the blow lands; a riposte cannot be queued behind it, since only the blow lights it.
+A Guard that holds has no known last beat, so it takes a press at any time, to start once the blow
+lands. A riposte cannot be queued behind it, since only the blow lights it.
 
 ## How a skill is built
 
-Proposed; PAN111f builds the least of it that Guard and Sidestep need. A skill in the prototype was
-one record of numbers (price, wind-up, damage, block, cover, spread, halts, shoves): easy to tune,
-but each new idea added another. faery's were data whose effects ran callbacks at fixed points of an
+Built as far as Guard and Dodge need (`combat_skill.rs`): no wind-up apart from the price, no
+formulas or scripts, and as effects only damage and a status. A skill in the prototype was one
+record of numbers (price, wind-up, damage, block, cover, spread, halts, shoves): easy to tune, but
+each new idea added another. faery's were data whose effects ran callbacks at fixed points of an
 attack, `onAttack`, `onDefend` and `onTick` ([faery.md](faery.md), Combat): open-ended, but each was
 code. Here a skill is data, as the first were, put together from pieces like the second's:
 
-- **A skill** is an asset: its price and wind-up, whom it reaches, the trigger that lights it, its
-  clip, and a list of effects.
+- **A skill** is an asset: its price, wind-up and cooldown, whom it reaches, the trigger that lights
+  it, its clips, each with a speed, and a list of effects.
 - **An effect** is one of a small set: deal damage, take or give beats, move someone, apply a status
   and, later, lay an area. Its numbers are formulas.
 - **A status** ([stats.md](stats.md), Statuses) lasts some beats or until an event. It carries stat
-  modifiers and interceptors (X149), which are data too: when a blow is about to land on the bearer,
+  modifiers and interceptors (D204), which are data too: when a blow is about to land on the bearer,
   take 60% off. So a defense is a status its user puts on himself.
 - **A trigger** reads the state of the fight: an opening left on a foe, a wind-up one beat from
   landing. One skill enables another by leaving such a state, never by naming it, so any guard can
@@ -513,7 +528,7 @@ are four kinds:
 | Kind     | Does                                      | Opens       | Skills                    |
 | -------- | ----------------------------------------- | ----------- | ------------------------- |
 | Soften   | Takes part off the blows of a beat        | the riposte | Guard, Parry, Bind, Brace |
-| Avoid    | Takes all off, then leaves a beat exposed | nothing yet | Sidestep, Slip            |
+| Avoid    | Takes all off, then has to recover        | nothing yet | Dodge, Slip               |
 | Delay    | Takes the foe's beats, so no blow lands   | nothing     | Beat Aside, Snap Shot     |
 | Displace | Moves the foe, or his weapon, out of line | varies      | Shove, Hook               |
 
@@ -550,8 +565,8 @@ on it multiplies everything, as Quicken showed one beat to be worth a slot, and 
 ## Basic skills
 
 The basic group is the regular attack of the weapon in hand, or of bare hands, priced at a beat, its
-special, and Sidestep, which every weapon has (D203). Each class also offers a defense, a prepared
-skill that only it can take. Its special and its defense meet two of a fight's three needs:
+special, and Dodge, which every weapon has (D203, D205). Each class also offers a defense, a
+prepared skill that only it can take. Its special and its defense meet two of a fight's three needs:
 
 - **A hard hit.** It costs more beats, some of them before it lands, when the enemies may strike, so
   it can be interrupted as theirs can.
@@ -561,8 +576,8 @@ skill that only it can take. Its special and its defense meet two of a fight's t
   action.
 
 The need a weapon leaves is its gap, which the bar's other groups fill: a second weapon, a prepared
-skill, a dealt card. Sidestep answers a wind-up with any weapon, by leaving the line, so a weapon
-whose defense is not prepared still has one.
+skill, a dealt card. Dodge answers a wind-up with any weapon, so a weapon whose defense is not
+prepared still has one.
 
 | Weapon                 | Regular | Special      | Defense    | Gap      |
 | ---------------------- | ------- | ------------ | ---------- | -------- |
@@ -608,7 +623,7 @@ whose defense is not prepared still has one.
 A weapon improves in two ways, which do different things:
 
 - **Its class changes the skills.** A tool fought with has the regular attack and one special, and
-  offers no defense, so only Sidestep answers a wind-up. A weapon made for fighting offers one.
+  offers no defense, so only Dodge answers a wind-up. A weapon made for fighting offers one.
 - **Its quality changes the numbers.** A pot-metal sword, a rusty one and a good broadsword have the
   same three skills, at different damage, speed and reach.
 
@@ -745,9 +760,14 @@ blows as for spells, so the vocabulary is one players know.
 - **A salience budget.** Most channels are quiet most of the time, and the most urgent fact gets the
   strongest one. Only the engaged enemies and a telegraphing support role signal at all. A fact that
   can lose the fight shows on two channels, one of them sound, so a crowded screen cannot hide it.
+- **Never by color alone.** Whatever a color says, a shape, a size, a brightness or a motion says
+  too, for players who do not see the color.
+- **Never by the pointer alone.** A console or a phone has no hover, so whatever hovering shows has
+  another way to be asked for, or shows unasked (X252).
 - **Exact on demand.** The scene stays cinematic; numbers are the action bar's, when the player
-  asks. Hovering an action marks the enemies who would strike during it, apart those whose blows it
-  would avoid.
+  asks. Hovering an action marks the enemies who would strike during it: the blow's icon on a red
+  disc if it would land whole, or the action's own, smaller and dim, if the action answers it. While
+  a Guard holds there are no marks, since nobody knows on which beat the next action would begin.
 - **Health is the exception:** a bar of liquid over each of the wounded, with no number, bright at a
   blow and quiet at rest (D192). How badly someone is hurt is read too often, and too exactly, for a
   limp or a stagger to carry.
@@ -771,6 +791,9 @@ What a wind-up must say, and what says it:
 - **The gems** are an arc above the health bar, one a beat, drawn in `artwork/widgets/healthbar.svg`
   over a thicker bar than the game's, so they start smaller here: about 7 px, the last 10. They show
   over an unhurt enemy too, who has no bar (D192), and do not dim with the bar.
+- **Open: a small icon at each end of the health bar.** Perhaps the coming blow's tell on the left
+  and a hint of the defense that answers it on the right; not statuses, of which a foe may have
+  several.
 - **A gem flashes once as it lights,** then holds steady, to be counted. Two lit by one action flash
   in turn.
 - **The arc is full when the next beat strikes:** a gem lights for each beat counted, and one more,

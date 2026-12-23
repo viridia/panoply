@@ -131,8 +131,8 @@ impl ActorAnimationState {
             Self::Stumble => looping(&["Stumble", "Turn", "Stand"], 100),
             // As faery's: no clip of its own.
             Self::Blocked => looping(&["Stand"], 300),
-            // Its clip is its `PlayClip`'s, once or held, so it is not in `ALL`.
-            Self::Pose => looping(&[], 300),
+            // Its clip and fade are its `PlayClip`'s, once or held, so it is not in `ALL`.
+            Self::Pose => looping(&[], 0),
             // Gaits fall back to each other, by speed, in `ActorClips::gait`.
             Self::Walk => looping(&["Walk"], 300),
             Self::WalkFast => looping(&["WalkFast"], 300),
@@ -216,12 +216,41 @@ pub(crate) const GESTURE_HOLD: f32 = 1.0;
 /// or looped for `hold` seconds. Removed when it ends, which triggers `ActionFinished`, or when
 /// something pre-empts it, which does not (R45). A species without the clip stands instead, for
 /// as long.
-#[derive(Component, Reflect, Debug, Clone, Default, PartialEq)]
+#[derive(Component, Reflect, Debug, Clone, PartialEq)]
 #[reflect(Component)]
 pub struct PlayClip {
     pub clip: String,
+    /// Of the clip's own.
+    #[reflect(default = "own_speed")]
+    pub speed: f32,
+    /// How long it takes to fade in, in seconds.
+    #[reflect(default = "usual_fade")]
+    pub fade: f32,
     #[reflect(default)]
     pub hold: Option<f32>,
+    /// What is left to wait before it starts, in seconds, the actor meanwhile as if without it.
+    #[reflect(default)]
+    pub delay: f32,
+}
+
+fn own_speed() -> f32 {
+    1.0
+}
+
+fn usual_fade() -> f32 {
+    0.3
+}
+
+impl Default for PlayClip {
+    fn default() -> Self {
+        Self {
+            clip: String::new(),
+            speed: own_speed(),
+            fade: usual_fade(),
+            hold: None,
+            delay: 0.0,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -428,17 +457,18 @@ pub(crate) fn animate_actor_state(
         &mut AnimationPlayer,
         &mut AnimationTransitions,
     )>,
-    actors: Query<(
+    mut actors: Query<(
         &ActorMotion,
         Option<&ActorIntent>,
         Option<&ActorIdle>,
         Option<&HealthState>,
-        Option<Ref<PlayClip>>,
+        Option<&mut PlayClip>,
     )>,
     clip_assets: Res<Assets<AnimationClip>>,
     gltfs: Res<Assets<Gltf>>,
     mut graphs: ResMut<Assets<BlendGraph>>,
     time: Res<Time<Fixed>>,
+    frame_time: Res<Time>,
 ) {
     use ActorAnimationState::{Blocked, Dead, Dying, Falling, Landing, Pose, Stand, Stumble, Turn};
     let dt = time.timestep().as_secs_f32();
@@ -449,9 +479,19 @@ pub(crate) fn animate_actor_state(
             .filter(|duration| *duration > 0.0)
     };
     for (armature, mut clips, graph, mut state, mut player, mut transitions) in &mut armatures {
-        let Ok((motion, intent, idle, health, play)) = actors.get(armature.actor) else {
+        let Ok((motion, intent, idle, health, mut play)) = actors.get_mut(armature.actor) else {
             continue;
         };
+        if let Some(play) = play.as_mut().filter(|play| play.delay > 0.0) {
+            let left = play.delay - frame_time.delta_secs();
+            if left > 0.0 {
+                play.bypass_change_detection().delay = left;
+            } else {
+                // Marked as changed, so it starts now, as a new one does.
+                play.delay = 0.0;
+            }
+        }
+        let play = play.filter(|play| play.delay <= 0.0);
         let pose = play.as_ref().map(|play| {
             clips
                 .pose(armature, &play.clip, &gltfs, &mut graphs, graph)
@@ -518,7 +558,7 @@ pub(crate) fn animate_actor_state(
             continue;
         };
         let held = play.as_ref().and_then(|play| play.hold);
-        let new_pose = next == Pose && play.as_ref().is_some_and(Ref::is_changed);
+        let new_pose = next == Pose && play.as_ref().is_some_and(|play| play.is_changed());
         if next != *state || new_pose {
             let old = clips
                 .get(*state)
@@ -541,8 +581,14 @@ pub(crate) fn animate_actor_state(
                     .filter(|_| next != Pose && !once)
                     .map(ActiveAnimation::seek_time);
                 // A new pose starts from its beginning, even of the clip already playing.
-                let active = transitions.play(&mut player, next_clip.node, next.clips().fade);
-                active.set_speed(1.0);
+                let (fade, clip_speed) = match &play {
+                    Some(play) if next == Pose => {
+                        (Duration::from_secs_f32(play.fade.max(0.0)), play.speed)
+                    }
+                    _ => (next.clips().fade, 1.0),
+                };
+                let active = transitions.play(&mut player, next_clip.node, fade);
+                active.set_speed(clip_speed);
                 if let Some(time) = resume {
                     active.seek_to(time);
                 }
