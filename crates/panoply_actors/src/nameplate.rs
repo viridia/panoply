@@ -16,7 +16,7 @@ use crate::{
     actor_physics::pick_capsule,
     health_meter::{follow_health, tick_health_meters},
     Actor, ActorScale, BlowMark, CollisionSize, HealthBarStyle, HealthMeter, HealthState,
-    HoverForecast, LandedBlow, PlayerActor, WindUp, TARGET_RANGE,
+    HoverForecast, LandedBlow, PlayerActor, PlayerTarget, WindUp, TARGET_RANGE,
 };
 
 /// How a nameplate's name looks, tuned live in the inspector. Lengths are logical pixels.
@@ -146,7 +146,7 @@ impl Notches {
 #[derive(Component)]
 struct HealthBar {
     actor: Entity,
-    /// How far the pointer has brightened the bar, from 0 to 1.
+    /// How far the pointer, or being the target, has brightened the bar, from 0 to 1.
     hover: f32,
 }
 
@@ -610,10 +610,12 @@ fn bar_material(style: &HealthBarStyle, meter: &HealthMeter, hover: f32) -> Heal
     }
 }
 
-/// Draws each bar from its actor's meter, writing its material only while something in it moves.
+/// Draws each bar from its actor's meter, writing its material only while something in it moves. The
+/// target's is kept as bright as one under the pointer.
 fn draw_health_bars(
     time: Res<Time>,
     style: Res<HealthBarStyle>,
+    target: Res<PlayerTarget>,
     actors: Query<(&HealthMeter, &Hovered)>,
     mut materials: ResMut<Assets<HealthBarMaterial>>,
     mut bars: Query<(&mut HealthBar, &MaterialNode<HealthBarMaterial>)>,
@@ -623,7 +625,7 @@ fn draw_health_bars(
         let Ok((meter, hovered)) = actors.get(bar.actor) else {
             continue;
         };
-        let hover = if hovered.get() {
+        let hover = if hovered.get() || target.0 == Some(bar.actor) {
             (bar.hover + step).min(1.0)
         } else {
             (bar.hover - step).max(0.0)
@@ -674,6 +676,31 @@ mod tests {
             .iter(world)
             .map(|bar| bar.actor)
             .collect()
+    }
+
+    #[test]
+    fn the_targets_bar_brightens_and_dims_again_once_it_is_not() {
+        let (mut world, realm) = world();
+        world.init_resource::<PlayerTarget>();
+        let foe = world
+            .spawn((
+                actor(realm),
+                GlobalTransform::IDENTITY,
+                HealthMeter::resting(0.5),
+            ))
+            .id();
+        assert_eq!(barred(&mut world), [foe]);
+        let mut brightness = |target| {
+            world.resource_mut::<PlayerTarget>().0 = target;
+            world
+                .resource_mut::<Time>()
+                .advance_by(std::time::Duration::from_secs(1));
+            world.run_system_cached(draw_health_bars).unwrap();
+            world.query::<&HealthBar>().single(&world).unwrap().hover
+        };
+        assert_eq!(brightness(None), 0.0);
+        assert_eq!(brightness(Some(foe)), 1.0);
+        assert_eq!(brightness(None), 0.0);
     }
 
     #[test]

@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X258.**
+**Next: X259.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -1028,3 +1028,11 @@ dropped, not deferred. Numbers are never reused.
   keep to its speed (D185). *Gate:* the first combat sounds are chosen.
 - **X257** Keys that target farther than E's reach and Tab's `TARGET_RANGE`, for ranged attacks, and
   which foe they pick first. *Gate:* the hero's first ranged attack.
+- **X258** Recipes: ingredients an alchemist makes into potions, when his stock is not enough
+  ([combat.md](combat.md), Healing). The herbs grow already (`terrain.biomes.json`), as plants and
+  not items: buckberry in meadows; eldenthorn, dreamsage and wracknettle there and in chaparral;
+  whitespear there and in desert; fireweed in desert alone. Foes give others: kreekin venom sacs,
+  their loot in faery, make anti-venom, dropped seldom enough that poison still matters. To begin
+  from the potions fights call for, not from the herbs. Proposed: two ingredients each, a common
+  base (whitespear) and the one that matters: buckberry to heal, wracknettle to stop bleeding,
+  fireweed for haste, dreamsage for calm. Picking them is X14. *Gate:* PAN235 has landed.

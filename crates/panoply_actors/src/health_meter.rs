@@ -90,8 +90,8 @@ pub struct HealthBarStyle {
     /// The bar's opacity once a blow is past.
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
     pub rest_opacity: f32,
-    /// The bar's opacity while the pointer is on the actor. At `rest_opacity`, hovering changes
-    /// nothing.
+    /// The bar's opacity while the actor is the target, or the pointer is on it. At `rest_opacity`,
+    /// neither changes anything.
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
     pub hover_opacity: f32,
     /// How long a blow keeps the bar at full opacity.
@@ -224,7 +224,7 @@ impl HealthMeter {
     }
 
     /// The bar's opacity: full after a blow, then dimming to rest. `hover`, from 0 to 1, is how
-    /// far the pointer has brightened it.
+    /// far the pointer, or being the target, has brightened it.
     pub fn opacity(&self, style: &HealthBarStyle, hover: f32) -> f32 {
         let dimmed = ramp(self.since_blow, style.bright_hold, style.dim_time);
         let opacity = 1.0.lerp(style.rest_opacity, dimmed);

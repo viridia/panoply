@@ -1063,8 +1063,9 @@ playing the arena. The arena's plan is `plans/combat.py`.
 - **PAN235 Food and potions.** *Needs:* PAN169. The first healing ([combat.md](combat.md), Healing):
   one food, eaten from its row in the inventory, and one potion, drunk there or from a prepared slot
   for a price in beats. Each is used up and leaves a status that heals in steps (X147), by time out
-  of combat and by the beat in it. Proved in `plans/combat.py`: a potion drunk in a fight heals as
-  beats pass, and not while they stand still. Sleep is X243.
+  of combat and by the beat in it; a second potion replaces the first's. Proved in
+  `plans/combat.py`: a potion drunk in a fight heals as beats pass, and not while they stand still.
+  Sleep is X243.
 - **PAN219 Fortune and fate.** *Needs:* PAN169. D194's fortune group, dealt as the prototype dealt
   it, only cards whose triggers hold, each staying a few beats ([combat.md](combat.md), The action
   bar). It begins with one slot and two cards: the prototype's Clout, lit when a blow is a beat from
@@ -1144,8 +1145,9 @@ gave it.
 - **PAN170h Copied techniques.** *Needs:* PAN170a. A technique seen used becomes one the copier can
   use, for the rest of the fight.
 - **PAN170i Pools.** *Needs:* PAN170a. A value, the triggers that fill and drain it, and what
-  overflow and empty do. Pride in a bout (X230) needs one, and followers' (X182) may. Whether the
-  hero has one, Resolve, is open ([combat.md](combat.md), The comeback), and is decided here.
+  overflow and empty do. Pride in a bout (X230) needs one, and followers' (X182) may. The hero's
+  Resolve is a count, his winds ([combat.md](combat.md), The comeback), and is built here, once
+  tried in the prototype.
 
 ## First playable
 

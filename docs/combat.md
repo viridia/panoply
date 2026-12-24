@@ -36,14 +36,21 @@ which looks down on the action from a fixed distance as Ultima's did.
 
   Support actions are slower than attacks and telegraphed a beat ahead ("he's circling behind you
   with a rope"), so the player chooses whether to deal with them rather than reacting.
-- **The comeback.** Taking damage, or seeing an ally or someone protected threatened, builds Resolve
-  instead of only draining the hero. At a threshold a short cinematic fires (a flashback, the hero's
-  theme, a stance change) and the hero enters a comeback state: new moves, faster, heavier hits. The
-  trigger reads the character's relationships and story, such as bonds and oaths. Open: whether
-  combat needs Resolve at all. The prototype never tried it. It rewards being hit, where guarding
-  and sidestepping are the skill, and in a fight that fades it pays out when things are already
-  easing. Its best case is a fight that climbs (The circle, below), to a rival or a boss: what was
-  suffered on the way up pays for the finishing move.
+- **The comeback,** proposed as _winds,_ not tried in the prototype. The health bar is what the hero
+  thinks he has, not all he has. When a blow empties it and he has a wind left, he gets up: the rest
+  of that blow is lost, a short cinematic plays (a flashback, his theme, a stance change), and he
+  has part of the bar back, perhaps half.
+  - It happens by itself, with no slot on the bar and nothing to press, and costs no beats.
+  - The player's choice comes after. For a few beats the hero hits harder or faster, to press the
+    attack or to drink a potion. Without that, a wind is only a longer health bar.
+  - He has a few in each fight: none at first, one from the story, then up to three through Grit
+    (Resolve, in [virtues.md](virtues.md)). Three of half a bar make 2.5 bars, so bosses met late
+    are tuned for them. Being few, they do not reward being hit.
+  - The first comes unannounced, in a fight the player thinks is lost.
+  - They show as marks or gems on the outer rim of the health gauge: a setting for each he has
+    earned, empty once spent, and of another shape than the notches of a foe's wind-up.
+  - Open: whether the health a wind gives outlasts the fight. If it does, a hero nearly dead can let
+    a rat bring him back to half.
 - **The stand-off.** Before the fight, taunts and intimidation are actions. Their outcome sets
   initiative, morale, and whether henchmen run.
 - **Props.** Arenas hold objects (ladders, chairs, chains, oil drums) that offer contextual actions,
@@ -190,8 +197,9 @@ henchman a foe who also had a swing, now the page's swordsman.
   fights and keeping 40% to 57% of its health, about as against the brute and a henchman, whatever
   the numbers. One stream of blows can always be met: against 300 health at twice the damage, the
   bot sidestepped 820 times in 50 fights, 13% of blows landed, and a fight took 58 beats. Against a
-  weak one it traded blows instead. So health sets a boss fight's length, not its difficulty, and
-  damage only makes the bot defend; what makes a boss hard must defeat the answers.
+  weak one it traded blows instead. So health sets a boss fight's length, not its difficulty, up to
+  what the hero can live through (Healing, below), and damage only makes the bot defend; what makes
+  a boss hard must defeat the answers.
 - **An elite's defense should cost him next to nothing to raise.** A swordsman with one trick, a
   move he does to himself, beside a henchman, on the game's bar: a stance (60% off each hit until he
   strikes, or a hit of 20 breaks it) or light feet (the next two attacks miss). Raised in 2 beats,
@@ -767,11 +775,23 @@ Proposed, to go with it:
   takes a prepared slot, so it needs an opening as a slow blow does.
 - **One meal at a time,** so hours of cooking buy room for mistakes without making the hero
   unbeatable.
+- **A fight can last no longer than the hero's health divided by what he loses each beat.** A boss
+  with more health than he can cut through in that time is unfair. The loss is small: against lone
+  foes of 200 health, the searching bot lost 0.4 to 0.9 of its 50 each beat. So a small heal that
+  never runs out, such as life steal, can outpace it and leave the fight without end. Every heal has
+  a limit: a total, a count or a supply.
+- **A potion heals over some beats, and another replaces it,** not adding to it, so a fight has room
+  for its length divided by a potion's.
+- **Potions are limited by supply:** a shop has few, and more means gathering ingredients for the
+  alchemist (X258). They are insurance, bought with the player's time. A boss is just winnable
+  without them by perfect play, winds and fortune cards counted, and an ordinary player may need as
+  many as the fight has room for.
 - **Eating is a row's action in the inventory,** as reading is, and what it is doing shows as a
   status on the portrait.
 
 Open: dying restores all health too (R97), so it is a free night's sleep; perhaps the walk back, to
-foes who have healed, is price enough.
+foes who have healed, is price enough. And whether potions drunk in a lost fight come back: if not,
+those who most need the insurance pay for it at every try.
 
 ## Lethality
 
