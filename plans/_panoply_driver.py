@@ -19,6 +19,7 @@ WINDOW = "bevy_window::window::Window"
 WINDOW_EVENT = "bevy_window::event::WindowEvent"
 INSET = "panoply_core::viewport::ViewportInset"
 COMBAT_LOG = "panoply_actors::combat_log::CombatLog"
+RUN_ACTION = "panoply_saga::run_action::RunAction"
 
 # Grid cells for a parcel's first pending stage; a ready parcel is `o` when shown, `.` when hidden.
 STAGE_CELLS = {"fx": "f", "ground": "g", "water": "w", "flora": "l", "flora-scenes": "s"}
@@ -71,6 +72,25 @@ class PanoplyDriver(Driver):
             return current == mode, lambda: f"in {current}"
 
         self.wait(check, f"the mode {mode}", {"seconds": 2})
+
+    @step
+    def run_action(self, entity, action):
+        """Runs a SAGA module's `pub` action on `entity`, its `self`, by its full name, as
+        `package::trials::playground::one_henchman`, and waits until it has run (`RunAction`). One
+        that fails logs an error."""
+        self.call(
+            "world.insert_components",
+            {"entity": entity, "components": {RUN_ACTION: {"action": action}}},
+        )
+
+        def check():
+            found = self.call(
+                "world.get_components",
+                {"entity": entity, "components": [RUN_ACTION], "strict": False},
+            )
+            return RUN_ACTION not in found["components"], "still loading its module"
+
+        self.wait(check, f"{action} to run", {"seconds": 5})
 
     @contextmanager
     def sped_up(self, what, speed=FAST):

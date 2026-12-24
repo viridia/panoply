@@ -894,12 +894,11 @@ whose steps are in [goals.md](goals.md). It needs no combat, so the quest path (
 stages, inventory) is proved before "Up in Arms". The parts that grew from it but belong to no quest
 are the Dialogue thread's.
 
-- **PAN120b Quest language.** *Needs:* PAN239. A quest as a SAGA module, after [saga.md](saga.md)'s
-  sketch: the `quest` declaration, its title, an optional description and its stages, each with an
-  optional hint, an `on enter` hook, and the stages it leads to, each with its condition; final
-  stages marked as completing or failing. A stage with no hint shows the quest's description, and
-  having neither is an error. Its state is its stage's index ([instances.md](instances.md), Quest
-  state).
+- **PAN120b Quest language.** A quest as a SAGA module, after [saga.md](saga.md)'s sketch: the
+  `quest` declaration, its title, an optional description and its stages, each with an optional
+  hint, an `on enter` hook, and the stages it leads to, each with its condition; final stages marked
+  as completing or failing. A stage with no hint shows the quest's description, and having neither
+  is an error. Its state is its stage's index ([instances.md](instances.md), Quest state).
   - A condition is any reactive formula, so an item held, a place reached or an enemy dead needs a
     host function, never a kind of transition.
   - Stages are private to the quest, which exports `derived` facts and `action`s (D198).
@@ -996,14 +995,8 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN239 SAGA actions.** A module-level `pub action`, a function with effects ([saga.md](saga.md),
-  Formulas and effects), for the arena's trials and for helpers quests share, such as `reward`. A
-  dialogue's `effect:` may call one, amending D162, which allows host commands only. The master of
-  ceremonies' trials move from his dialogue into a module, an action each, and a plan can begin one
-  by name. Proved by `cargo test`, where a formula calling an action is a compile error, and by
-  `plans/combat.py`, whose trial is begun by name.
-- **PAN234c Entrances.** *Needs:* PAN239. A trial says in what order its foes step into the circle,
-  and how many beats each rests first, so that a fight can build in waves. Proved by `cargo test`.
+- **PAN234c Entrances.** A trial says in what order its foes step into the circle, and how many
+  beats each rests first, so that a fight can build in waves. Proved by `cargo test`.
 - **PAN237 The approach.** A fight's start stutters for a hero who creeps up: combat begins as a foe
   notices him, 4 m off, and from then on foes turn and walk only in the ticks he walks in
   (`hold_to_beats`), so each tap of a key moves them a little. Instead the approach runs in real

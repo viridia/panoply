@@ -218,12 +218,19 @@ fn a_host_command_applies_with_the_effects_writes() {
 fn a_host_command_outside_an_effect_is_an_error() {
     let host = host_with_ring();
     let cases = [
-        "aspect A for Wall { interaction use { caption: \"Use\", when: { ring(self, 1); true }, perform: {} } }",
-        "fn helper() { ring(self, 1) }",
+        (
+            "aspect A for Wall { interaction use { caption: \"Use\", when: { ring(self, 1); true }, perform: {} } }",
+            "Only an effect may call ring",
+        ),
+        (
+            "fn helper() { ring(self, 1) }",
+            "Only an effect may call ring: helper is a pure function; declare it an `action` to let \
+             it change the world",
+        ),
     ];
-    for src in cases {
+    for (src, message) in cases {
         let err = module(src, &host).unwrap_err();
-        assert_eq!(err.to_string(), "Only an effect may call ring", "{src}");
+        assert_eq!(err.to_string(), message, "{src}");
     }
 }
 
@@ -458,7 +465,7 @@ fn embedded_effect(src: &str, host: &HostState) -> Result<ScriptModule, Compilat
         "dialogue/test.dialogue.md",
         src,
         host,
-        &NoImports,
+        &mut NoImports,
         &[],
     ))
 }

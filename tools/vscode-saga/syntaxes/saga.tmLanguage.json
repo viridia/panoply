@@ -73,7 +73,7 @@
       ]
     },
     "function": {
-      "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "match": "\\b(fn|action)\\s+([A-Za-z_][A-Za-z0-9_]*)",
       "captures": {
         "1": { "name": "keyword.other.fn.saga" },
         "2": { "name": "entity.name.function.saga" }

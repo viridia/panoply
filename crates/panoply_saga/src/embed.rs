@@ -328,7 +328,7 @@ impl FormulaQueue {
                 path,
                 &formula.source,
                 host,
-                &NoImports,
+                &mut NoImports,
                 formula.result_type,
                 scripted,
             )

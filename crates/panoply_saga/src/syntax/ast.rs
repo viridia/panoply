@@ -20,6 +20,14 @@ impl<'a> ASTNode<'a> {
             kind,
         }
     }
+
+    /// The name it is, if it is a bare one.
+    pub fn ident(&self) -> Option<&'a str> {
+        match self.kind {
+            NodeKind::Ident(name) => Some(name),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -94,9 +102,12 @@ pub(crate) enum NodeKind<'a> {
 /// Content of an AST declaration.
 #[derive(Debug)]
 pub(crate) enum ASTDecl<'a> {
+    /// `fn name(param: Type) -> Type { ... }`, or `action name(param: Type) { ... }`, a function
+    /// that has effects.
     Function {
         name: &'a str,
         visibility: DeclVisibility,
+        is_action: bool,
         params: &'a [&'a ASTFunctionParam<'a>],
         ret: Option<&'a ASTNode<'a>>,
         body: &'a ASTNode<'a>,

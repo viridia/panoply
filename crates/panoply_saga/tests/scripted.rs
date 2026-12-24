@@ -52,7 +52,7 @@ fn formula(
         "test.json",
         src,
         host,
-        &NoImports,
+        &mut NoImports,
         ExprType::Boolean,
         scripted,
     ))

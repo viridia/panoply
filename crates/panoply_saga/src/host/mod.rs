@@ -117,7 +117,10 @@ impl HostTypeBuilder<'_> {
         let index = self.members.len();
         self.members.push(member);
         let kind = if function {
-            DeclKind::Function { index }
+            DeclKind::Function {
+                index,
+                effect_only: false,
+            }
         } else {
             DeclKind::Global {
                 is_const: true,
@@ -610,7 +613,10 @@ impl HostState {
             name.into(),
             host_decl(
                 function_type(params, return_type),
-                DeclKind::Function { index },
+                DeclKind::Function {
+                    index,
+                    effect_only: false,
+                },
             ),
         );
         self.members.push(HostMember::Function(function));
@@ -632,16 +638,14 @@ impl HostState {
             name.into(),
             host_decl(
                 function_type(params, ExprType::Void),
-                DeclKind::Function { index },
+                DeclKind::Function {
+                    index,
+                    effect_only: true,
+                },
             ),
         );
         self.members.push(HostMember::Command(command));
         index
-    }
-
-    /// Whether member `index` is a host command.
-    pub(crate) fn is_command(&self, index: usize) -> bool {
-        matches!(self.members.get(index), Some(HostMember::Command(_)))
     }
 
     /// Adds a native memo, called as `name(...)`: within a cell it is kept between evaluations,

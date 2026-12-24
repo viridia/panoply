@@ -44,12 +44,12 @@ quoted, and the actor answers in plain paragraphs.
 - In `@intro`, an option has no caption, so each `## @intro` section is one intro: its properties,
   if any, and its greeting.
 - A property is a key, a colon and a value, one to a line: `when:` and a formula, `effect:` and an
-  effect calling host commands (D162), `next:` and a state, `icon:` (a file's name in
-  `assets/dialogue/icons/`, such as `ask`; `say` if none; the engine knows no other), `topic:`,
-  `note:` (for the translator), `id:` (Translation, below), and on an intro `once:` and a topic
-  (D196): the intro is taken only while the player does not know the topic, and teaches it, so a
-  first greeting is `once: phoebe.met`, which any line can read as `knows("phoebe.met")`. A flag is
-  a bare word: `once` on an option, not offered again once chosen, and `repeat`.
+  effect calling host commands and modules' actions (D162), `next:` and a state, `icon:` (a file's
+  name in `assets/dialogue/icons/`, such as `ask`; `say` if none; the engine knows no other),
+  `topic:`, `note:` (for the translator), `id:` (Translation, below), and on an intro `once:` and a
+  topic (D196): the intro is taken only while the player does not know the topic, and teaches it, so
+  a first greeting is `once: phoebe.met`, which any line can read as `knows("phoebe.met")`. A flag
+  is a bare word: `once` on an option, not offered again once chosen, and `repeat`.
 - Properties declare facts about their option; they are not steps run in the order written, so where
   one stands in the span changes nothing. The format says when each takes effect: `when:` as the
   menu opens, `effect:` as the option is chosen, before its reply, and `next:` after the reply's

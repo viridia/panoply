@@ -117,7 +117,15 @@ fn actor_host() -> HostState {
 }
 
 fn formula(src: &str, host: &HostState, ty: ExprType) -> Result<ScriptModule, CompilationError> {
-    future::block_on(compile_formula("--str--", src, host, &NoImports, ty, &[]))
+    let mut resolver = NoImports;
+    future::block_on(compile_formula(
+        "--str--",
+        src,
+        host,
+        &mut resolver,
+        ty,
+        &[],
+    ))
 }
 
 fn module(src: &str, host: &HostState) -> Result<ScriptModule, CompilationError> {

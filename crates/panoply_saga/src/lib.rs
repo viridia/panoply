@@ -37,6 +37,9 @@
 //! - **Effect:** a function that may write as well as read: an interaction's `perform`. It
 //!   writes its own aspect's state, and its writes go to an **effect buffer**
 //!   ([`EffectBuffer`]), applied once it returns, so its reads see the world as it was.
+//! - **Action:** a function of a module that has effects, declared `action` where a `fn` is a pure
+//!   function. Only an effect or another action may call it, and its writes go to its caller's
+//!   effect buffer.
 
 pub mod asset;
 mod codegen;
@@ -47,13 +50,14 @@ pub mod host;
 pub mod natives;
 mod plugin;
 pub mod reactive;
+mod run_action;
 pub mod scripted;
 mod sema;
 mod syntax;
 pub mod tracking;
 pub mod vm;
 
-pub use asset::{ScriptModuleAsset, ScriptModuleLoader};
+pub use asset::{LoadContextResolver, ScriptModuleAsset, ScriptModuleLoader};
 pub use codegen::instr::disassemble;
 pub use compiler::{
     CompilationError, ModuleResolver, NoImports, compile_effect, compile_formula, compile_module,
@@ -67,6 +71,7 @@ pub use host::{
 };
 pub use plugin::{SagaHost, SagaHostBuilder, SagaPlugin};
 pub use reactive::{CellId, NativeMemo, ReactionPass, ReactionReads, Reactions};
+pub use run_action::RunAction;
 pub use sema::types::{ExprType, HostParam};
 pub use syntax::location::TokenLocation;
 pub use tracking::TrackingScope;
@@ -178,7 +183,19 @@ impl ScriptModule {
     /// The index of the function `name` declares.
     pub(crate) fn function_index(&self, name: &str) -> Option<usize> {
         match self.module_decls.get(name)?.kind {
-            DeclKind::Function { index } => Some(index),
+            DeclKind::Function { index, .. } => Some(index),
+            _ => None,
+        }
+    }
+
+    /// The index of the `pub` action `name` declares.
+    pub(crate) fn action_index(&self, name: &str) -> Option<usize> {
+        let decl = self.module_decls.get(name)?;
+        match decl.kind {
+            DeclKind::Function {
+                index,
+                effect_only: true,
+            } if decl.visibility == DeclVisibility::Public => Some(index),
             _ => None,
         }
     }

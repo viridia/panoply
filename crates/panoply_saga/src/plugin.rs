@@ -5,8 +5,8 @@ use std::sync::{Arc, OnceLock};
 use bevy::{app::MainScheduleOrder, prelude::*};
 
 use crate::{
-    HostState, ReactionPass, ReactionReads, Reactions, ScriptModuleAsset, ScriptModuleLoader,
-    natives::add_natives, reactive::run_reactions,
+    HostState, ReactionPass, ReactionReads, Reactions, RunAction, ScriptModuleAsset,
+    ScriptModuleLoader, natives::add_natives, reactive::run_reactions, run_action::run_actions,
 };
 
 /// Builds the host as plugins build, then freezes it, and loads `.saga` modules.
@@ -48,7 +48,9 @@ impl Plugin for SagaPlugin {
             .init_asset::<ScriptModuleAsset>()
             .register_asset_loader(ScriptModuleLoader { host })
             .init_schedule(ReactionPass)
-            .add_systems(ReactionPass, run_reactions);
+            .add_systems(ReactionPass, run_reactions)
+            .register_type::<RunAction>()
+            .add_systems(Update, run_actions);
         app.world_mut()
             .resource_mut::<MainScheduleOrder>()
             .insert_after(Update, ReactionPass);

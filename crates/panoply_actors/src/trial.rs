@@ -1,5 +1,5 @@
 //! Trials: fights spawned on demand for an arena, by the host commands `begin_trial` and
-//! `spawn_foe`, which the effects of its host's dialogue call. A trial is over once its foes are
+//! `spawn_foe`, which the actions in `assets/trials/` call. A trial is over once its foes are
 //! dead. They stay where they lie until it is cleared: by the next trial, by the player leaving, or
 //! by play ending.
 

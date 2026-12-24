@@ -9,7 +9,7 @@ use bevy::{
 };
 use panoply_saga::{
     compile_effect, compile_formula, format_span, CompilationError, ExprType, Formula, HostState,
-    NoImports, SagaHost, ScriptModule,
+    LoadContextResolver, ModuleResolver, SagaHost, ScriptModule,
 };
 use thiserror::Error;
 
@@ -146,7 +146,9 @@ impl AssetLoader for DialogueLoader {
         let path = load_context.path().to_string();
         let mut file = DialogueFile::default();
         let mut missing = Vec::new();
-        'sets: for (label, set) in read_sets(&path, &text, self.host.get()).await {
+        let mut resolver = LoadContextResolver::new(load_context);
+        let sets = read_sets(&path, &text, self.host.get(), &mut resolver).await;
+        'sets: for (label, set) in sets {
             for icon in set.icons() {
                 let icon_file = AssetPath::from(icon_path(&icon));
                 if missing.contains(&icon) || load_context.read_asset(icon_file).await.is_err() {
@@ -169,9 +171,15 @@ impl AssetLoader for DialogueLoader {
 }
 
 /// The sets of `text`, the file at `path`, by label, with what is wrong with them logged. A set
-/// with an error, a formula that does not compile among them, is left out.
-pub async fn read_sets(path: &str, text: &str, host: &HostState) -> Vec<(String, DialogueSet)> {
-    let (sets, problems) = compile_sets(path, text, host).await;
+/// with an error, a formula that does not compile among them, is left out. `resolver` finds the
+/// modules its formulas and effects name.
+pub async fn read_sets(
+    path: &str,
+    text: &str,
+    host: &HostState,
+    resolver: &mut impl ModuleResolver,
+) -> Vec<(String, DialogueSet)> {
+    let (sets, problems) = compile_sets(path, text, host, resolver).await;
     for (message, error) in problems {
         if error {
             error!("{message}");
@@ -188,6 +196,7 @@ pub async fn compile_sets(
     path: &str,
     text: &str,
     host: &HostState,
+    resolver: &mut impl ModuleResolver,
 ) -> (Vec<(String, DialogueSet)>, Vec<(String, bool)>) {
     let name = path.rsplit('/').next().unwrap_or(path);
     let stem = name.strip_suffix(".md").unwrap_or(name);
@@ -205,7 +214,7 @@ pub async fn compile_sets(
     let mut dropped = parsed.dropped;
     for set in parsed.sets {
         let label = set.label.clone();
-        match compile_set(path, text, host, stem, set).await {
+        match compile_set(path, text, host, resolver, stem, set).await {
             Ok(set) => sets.push((label, set)),
             Err(messages) => {
                 problems.extend(messages.into_iter().map(|message| (message, true)));
@@ -225,6 +234,7 @@ async fn compile_set(
     path: &str,
     text: &str,
     host: &HostState,
+    resolver: &mut impl ModuleResolver,
     stem: &str,
     set: ParsedSet,
 ) -> Result<DialogueSet, Vec<String>> {
@@ -232,7 +242,7 @@ async fn compile_set(
     let mut compile = async |options: Vec<ParsedOption>| {
         let mut compiled = Vec::new();
         for option in options {
-            match compile_option(path, text, host, option).await {
+            match compile_option(path, text, host, resolver, option).await {
                 Ok(option) => compiled.push(option),
                 Err(message) => errors.push(message),
             }
@@ -273,6 +283,7 @@ async fn compile_option(
     path: &str,
     text: &str,
     host: &HostState,
+    resolver: &mut impl ModuleResolver,
     option: ParsedOption,
 ) -> Result<DialogueOption, String> {
     let located = |source: &Source, err: CompilationError| {
@@ -289,7 +300,7 @@ async fn compile_option(
         None => None,
         Some(source) => {
             let module =
-                compile_formula(path, &source.text, host, &NoImports, ExprType::Boolean, &[])
+                compile_formula(path, &source.text, host, resolver, ExprType::Boolean, &[])
                     .await
                     .map_err(|err| located(source, err))?;
             Some(Formula::in_module(
@@ -302,7 +313,7 @@ async fn compile_option(
     let effect = match &option.effect {
         None => None,
         Some(source) => Some(Arc::new(
-            compile_effect(path, &source.text, host, &NoImports, &[])
+            compile_effect(path, &source.text, host, resolver, &[])
                 .await
                 .map_err(|err| located(source, err))?,
         )),
@@ -326,6 +337,7 @@ async fn compile_option(
 #[cfg(test)]
 mod tests {
     use futures_lite::future::block_on;
+    use panoply_saga::NoImports;
 
     use super::*;
 
@@ -333,7 +345,9 @@ mod tests {
     fn a_formula_that_fails_to_compile_drops_its_set_located_in_the_file() {
         let text = "# A {#A}\n\n## @start\n\n> Hi.\n\n```\nwhen: 1 + true\n```\n\n# B {#B}\n\n## @start\n\n> Hi.\n\n# C {#C}\n\nHi.\n";
         let host = HostState::new();
-        let (sets, problems) = block_on(compile_sets("dialogue/t.dialogue.md", text, &host));
+        let mut resolver = NoImports;
+        let compiled = compile_sets("dialogue/t.dialogue.md", text, &host, &mut resolver);
+        let (sets, problems) = block_on(compiled);
         let labels: Vec<_> = sets.iter().map(|(label, _)| label.as_str()).collect();
         assert_eq!(labels, ["B"]);
         // The parser's errors, then the compiler's, then the sets they dropped.

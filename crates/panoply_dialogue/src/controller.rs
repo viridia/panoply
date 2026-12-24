@@ -302,7 +302,7 @@ pub fn end_conversation(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use futures_lite::future::block_on;
-    use panoply_saga::{ExprType, HostParam, InvocationContext, VMError};
+    use panoply_saga::{ExprType, HostParam, InvocationContext, NoImports, VMError};
 
     use super::*;
     use crate::read_sets;
@@ -346,7 +346,7 @@ mod tests {
         let mut handles = Vec::new();
         for (index, text) in files.iter().enumerate() {
             let path = format!("dialogue/t{index}.dialogue.md");
-            for (_, set) in block_on(read_sets(&path, text, host)) {
+            for (_, set) in block_on(read_sets(&path, text, host, &mut NoImports)) {
                 handles.push(world.resource_mut::<Assets<DialogueSet>>().add(set));
             }
         }

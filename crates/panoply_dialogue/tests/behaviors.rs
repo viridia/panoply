@@ -43,6 +43,26 @@ impl ModuleResolver for Compiled {
     }
 }
 
+/// Resolves an import by compiling its file in `assets/`.
+struct FromAssets<'h>(&'h HostState);
+
+impl ModuleResolver for FromAssets<'_> {
+    async fn resolve(
+        &mut self,
+        location: TokenLocation,
+        _package: Option<&str>,
+        path: &str,
+    ) -> Result<Arc<ScriptModule>, CompilationError> {
+        let unresolved =
+            |why: String| CompilationError::UnresolvedImport(location, path.into(), why);
+        let src = std::fs::read_to_string(assets().join(path))
+            .map_err(|err| unresolved(format!(": {err}")))?;
+        futures_lite::future::block_on(compile_module(path, &src, self.0, &mut FromAssets(self.0)))
+            .map(ScriptModule::share)
+            .map_err(|err| unresolved(format!(": {}", format_error(path, &src, &err))))
+    }
+}
+
 /// What the game registers that the assets use.
 fn game_host() -> HostState {
     let mut host = HostState::new();
@@ -91,7 +111,9 @@ fn the_dialogue_files_load() {
     assert!(!files.is_empty());
     let mut errors = Vec::new();
     for (path, text) in files {
-        let (sets, problems) = futures_lite::future::block_on(compile_sets(&path, &text, &host));
+        let mut resolver = FromAssets(&host);
+        let compiled = compile_sets(&path, &text, &host, &mut resolver);
+        let (sets, problems) = futures_lite::future::block_on(compiled);
         errors.extend(
             problems
                 .into_iter()

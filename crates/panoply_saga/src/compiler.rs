@@ -15,7 +15,7 @@ use crate::{
     sema::{
         build::{build_formula_exprs, build_module_exprs},
         goals::TaskScopes,
-        imports::{modules_with_tasks, resolve_imports},
+        imports::{modules_with_tasks, resolve_full_names, resolve_imports},
         types::ExprType,
     },
     syntax::{
@@ -106,12 +106,13 @@ pub enum CompilationError {
     /// An interaction leaves out a field the host requires.
     #[error("Interaction {1} must set {2}")]
     MissingInteractionField(TokenLocation, SmolStr, SmolStr),
-    /// An assignment to an aspect's field outside an effect.
-    #[error("Only an effect may write {1}")]
-    WriteOutsideEffect(TokenLocation, SmolStr),
-    /// A host command named outside an effect.
-    #[error("Only an effect may call {1}")]
-    CommandOutsideEffect(TokenLocation, SmolStr),
+    /// An assignment to an aspect's field outside an effect. In a `fn`, the message adds that it is
+    /// a pure function, here and below.
+    #[error("Only an effect may write {1}{2}")]
+    WriteOutsideEffect(TokenLocation, SmolStr, String),
+    /// A host command or an action named outside an effect.
+    #[error("Only an effect may call {1}{2}")]
+    CallOutsideEffect(TokenLocation, SmolStr, String),
     /// An assignment to a config field, which play never changes.
     #[error("{1} is config; only state fields can be written")]
     WriteToConfig(TokenLocation, SmolStr),
@@ -181,8 +182,8 @@ impl CompilationError {
             | UnknownInteractionField(loc, _)
             | NotALiteral(loc, _, _)
             | MissingInteractionField(loc, _, _)
-            | WriteOutsideEffect(loc, _)
-            | CommandOutsideEffect(loc, _)
+            | WriteOutsideEffect(loc, _, _)
+            | CallOutsideEffect(loc, _, _)
             | WriteToConfig(loc, _)
             | NotWritable(loc, _)
             | UnknownGoal(loc, _)
@@ -359,35 +360,38 @@ pub async fn compile_module(
 
 /// Compile a formula: statements and a result of type `result_type`, which run as the module's
 /// [`ScriptModule::DEFAULT`] function.
-/// The formula reads the scripted aspects of `scripted` through their accessors.
+/// The formula reads the scripted aspects of `scripted` through their accessors, and calls a
+/// module's functions by their full names, `package::a::b::f()`, the modules found by `resolver`.
 pub async fn compile_formula(
     path: &str,
     src: &str,
     host: &HostState,
-    _resolver: &impl ModuleResolver,
+    resolver: &mut impl ModuleResolver,
     result_type: ExprType,
     scripted: &[Arc<AspectDecl>],
 ) -> Result<ScriptModule, CompilationError> {
-    compile_embedded(path, src, host, result_type, false, scripted)
+    compile_embedded(path, src, host, resolver, result_type, false, scripted).await
 }
 
 /// Compile an effect embedded in an asset, as a dialogue option's (D162): statements run as the
-/// module's [`ScriptModule::DEFAULT`] function, which may call host commands and write the
-/// components the host lets scripts write. It has no aspect, so no state of its own to write.
+/// module's [`ScriptModule::DEFAULT`] function, which may call host commands and modules' actions,
+/// and write the components the host lets scripts write. It has no aspect, so no state of its own
+/// to write.
 pub async fn compile_effect(
     path: &str,
     src: &str,
     host: &HostState,
-    _resolver: &impl ModuleResolver,
+    resolver: &mut impl ModuleResolver,
     scripted: &[Arc<AspectDecl>],
 ) -> Result<ScriptModule, CompilationError> {
-    compile_embedded(path, src, host, ExprType::Void, true, scripted)
+    compile_embedded(path, src, host, resolver, ExprType::Void, true, scripted).await
 }
 
-fn compile_embedded(
+async fn compile_embedded(
     path: &str,
     src: &str,
     host: &HostState,
+    resolver: &mut impl ModuleResolver,
     result_type: ExprType,
     effect: bool,
     scripted: &[Arc<AspectDecl>],
@@ -399,6 +403,7 @@ fn compile_embedded(
     check_nesting(src)?;
     let ast_arena = Bump::new();
     let ast = formula_parser::formula(src, &ast_arena).map_err(transform_parse_error)?;
+    resolve_full_names(&mut module, ast, resolver).await?;
     let expr_arena = Bump::new();
     let exprs = build_formula_exprs(
         host,

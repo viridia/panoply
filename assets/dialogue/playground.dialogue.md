@@ -125,7 +125,7 @@ Welcome to the arena! Whom will you face?
 > One henchman.
 
 ```
-effect: begin_trial(self, 1); spawn_foe(self, "exemplars/characters.exem.json#Henchman", 2.0, 7.0)
+effect: package::trials::playground::one_henchman()
 next: @end
 note: a placeholder, for the author to rewrite
 ```
@@ -135,7 +135,7 @@ One henchman it is. Step into the ring when you're ready.
 > A pair of henchmen.
 
 ```
-effect: begin_trial(self, 2); spawn_foe(self, "exemplars/characters.exem.json#Henchman", 0.5, 7.0); spawn_foe(self, "exemplars/characters.exem.json#Henchman", 3.5, 7.0)
+effect: package::trials::playground::two_henchmen()
 next: @end
 note: a placeholder, for the author to rewrite
 ```

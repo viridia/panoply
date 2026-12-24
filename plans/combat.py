@@ -25,9 +25,10 @@
 - Starting over: a dead player cannot walk, and F5 puts the fight back as it began. Checked by eye:
   the gauge on the player's portrait has a little liquid in `barely_alive.png`, and none in
   `dead.png`.
-- The arena, in the same precinct: the master of ceremonies' dialogue puts foes in the ring, who
-  fight once the player walks in; he offers no other trial until they are dead, and their bodies
-  stay until the next. Checked by eye in `trial.png`: two henchmen in the ring, facing the player.
+- The arena, in the same precinct: a trial, begun by its action's name, puts foes in the ring, who
+  fight once the player walks in; the master of ceremonies offers no other until they are dead, and
+  their bodies stay until the next, begun in conversation. Checked by eye in `trial.png`: two
+  henchmen in the ring, facing the player.
 
 Which moves come is a draw, so it reads the counts rather than expecting any.
 """
@@ -63,6 +64,7 @@ START = [110.0, 0.2, 239.0]
 # the ring's near side behind him, out of its foes' aggro radius.
 BEFORE_MASTER = [85.54, 0.2, 206.3]
 RINGSIDE = [87.5, 0.2, 209.5]
+MASTER = "Actor:lab.arena.mc"
 TRIAL_FOE = "panoply_actors::trial::TrialFoe"
 INTERACTION_DISABLED = "bevy_ui::interaction_states::InteractionDisabled"
 TEXT = "bevy_ui::widget::text::Text"
@@ -638,14 +640,15 @@ def choose(driver, option):
 
 @stage
 def check_arena(driver):
-    """A trial of two, begun in conversation, is fought in the ring, and the next clears it."""
+    """A trial of two, begun by name, is fought in the ring, and the next, begun in conversation,
+    clears it."""
     driver.mode("Edit")
     driver.goto(BEFORE_MASTER, 12.0, azimuth=0.0)
     put_player(driver, BEFORE_MASTER)
     driver.mode("Play")
     heal_all(driver)
-    ask_master(driver)
-    choose(driver, "Option1")
+    driver.present(MASTER, timeout=WAIT)
+    driver.run_action(driver.select(MASTER)[0],"package::trials::playground::two_henchmen")
     pair = {foe["entity"] for foe in wait_trial_foes(driver, 2)}
     assert not newtype(driver.get_resource(COMBAT_MODE)), "in combat outside the ring"
 

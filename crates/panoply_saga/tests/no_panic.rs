@@ -15,7 +15,7 @@ fn formula(src: &str) -> Result<ScriptModule, CompilationError> {
             "--str--",
             src,
             &host,
-            &NoImports,
+            &mut NoImports,
             ExprType::I32,
             &[],
         ))
@@ -35,7 +35,6 @@ fn module(src: &str) -> Result<ScriptModule, CompilationError> {
 fn unsupported_features_are_errors() {
     let formulas = [
         "let a: [i32] = 1; 0",
-        "a::b::c",
         "let a: Entity::Kind = 1; 0",
     ];
     for src in formulas {
@@ -48,6 +47,7 @@ fn unsupported_features_are_errors() {
         "struct S { x: i32 }",
         "let x = 1;",
         "const x = 1;",
+        "fn f() -> i32 { a::b::c }",
         "fn f() -> i32 { 1 } fn g() -> i32 { let h = f; 0 }",
     ];
     for src in modules {
@@ -68,6 +68,8 @@ fn malformed_input_is_an_error() {
         "1 + true",
         "\"\\u{d800}\"",
         "foo",
+        "a::b::c",
+        "super::super::b::c",
         "self",
         "i32",
         "Entity",

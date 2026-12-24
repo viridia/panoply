@@ -90,8 +90,8 @@ impl AssetLoader for ScriptModuleLoader {
     }
 }
 
-/// Resolves a module's imports by loading each module it names as a nested asset of the module's
-/// own load.
+/// Resolves a module's imports, or the modules an asset's formulas name in full, by loading each
+/// module named as a nested asset of the importer's own load.
 ///
 /// The load is immediate (`load_value`): the importer compiles against the imported module's
 /// declarations and code, so it needs the module itself, not a handle. Bevy records an immediate
@@ -106,10 +106,20 @@ impl AssetLoader for ScriptModuleLoader {
 /// Bevy does not notice a cycle of immediate loads; each would load the next for ever. So each
 /// nested load is given the chain of modules importing it in its settings, and an import naming a
 /// module already on the chain is refused.
-struct LoadContextResolver<'l, 'c> {
+pub struct LoadContextResolver<'l, 'c> {
     load_context: &'l mut LoadContext<'c>,
     /// The chain of modules importing this one, ending with its own path.
     chain: Vec<String>,
+}
+
+impl<'l, 'c> LoadContextResolver<'l, 'c> {
+    /// A resolver for an asset that is no module, so that nothing can import it.
+    pub fn new(load_context: &'l mut LoadContext<'c>) -> Self {
+        Self {
+            load_context,
+            chain: Vec::new(),
+        }
+    }
 }
 
 impl ModuleResolver for LoadContextResolver<'_, '_> {

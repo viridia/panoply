@@ -176,4 +176,18 @@ impl ScriptModule {
         vm.run_index(self, index, &[])?;
         Ok(effects)
     }
+
+    /// As [`Self::run_effect`], for the `pub` action `name`, which must take no arguments.
+    pub fn run_action(
+        &self,
+        world: &World,
+        host: &HostState,
+        owner: Entity,
+        name: &str,
+    ) -> Result<EffectBuffer, VMError> {
+        let index = self
+            .action_index(name)
+            .ok_or_else(|| VMError::MissingFunction(name.to_string()))?;
+        self.run_effect(world, host, owner, index)
+    }
 }

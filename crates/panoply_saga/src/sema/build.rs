@@ -168,8 +168,10 @@ pub(crate) fn build_formula_exprs<'e>(
         scope_type: ScopeType::Module,
     };
 
+    let imports = ImportedModules::of(module);
     let mut builder = FunctionBuilder::new(host, scripted, arena, &mut exprs.types);
     builder.effect = effect;
+    builder.imports = Some(&imports);
     let body = builder.build_block(ast, &module_scope, stmts, result)?;
     builder.take_self_components(module);
     module.scripted_reads = core::mem::take(&mut builder.scripted_reads);
@@ -185,7 +187,10 @@ pub(crate) fn build_formula_exprs<'e>(
                 params: Vec::new(),
                 ret: ret_type,
             })),
-            kind: DeclKind::Function { index: 0 },
+            kind: DeclKind::Function {
+                index: 0,
+                effect_only: effect,
+            },
         },
     );
     Ok(exprs)
@@ -202,7 +207,10 @@ fn create_decls(
             // Bound already, by `resolve_imports`.
             NodeKind::Import(..) => {}
             NodeKind::Decl(ASTDecl::Function {
-                name, visibility, ..
+                name,
+                visibility,
+                is_action,
+                ..
             }) => {
                 if module.module_decls.contains_key(*name) {
                     return Err(CompilationError::FunctionRedefinition(
@@ -224,7 +232,10 @@ fn create_decls(
                         location: ast_decl.location,
                         visibility: *visibility,
                         typ: ExprType::None,
-                        kind: DeclKind::Function { index },
+                        kind: DeclKind::Function {
+                            index,
+                            effect_only: *is_action,
+                        },
                     },
                 );
             }
@@ -339,7 +350,7 @@ fn build_function_bodies<'e>(
             continue;
         };
         let Some(Decl {
-            kind: DeclKind::Function { index },
+            kind: DeclKind::Function { index, effect_only },
             typ: ExprType::Function(ftype),
             ..
         }) = module.module_decls.get(*name)
@@ -349,7 +360,7 @@ fn build_function_bodies<'e>(
                 "function decl",
             ));
         };
-        let index = *index;
+        let (index, effect_only) = (*index, *effect_only);
         let ftype = ftype.clone();
 
         let mut param_decls = DeclTable::default();
@@ -377,7 +388,12 @@ fn build_function_bodies<'e>(
 
         let mut builder = FunctionBuilder::new(host, &aspects, arena, &mut exprs.types);
         builder.imports = Some(&imports);
+        builder.effect = effect_only;
+        builder.pure_fn = (!effect_only).then_some(*name);
+        // One list of reads for the module, as `build_interaction_body` has it.
+        builder.scripted_reads = core::mem::take(&mut module.scripted_reads);
         let body_expr = builder.build_expr(body, &param_scope)?;
+        module.scripted_reads = core::mem::take(&mut builder.scripted_reads);
         builder.take_self_components(module);
         let params = ftype.params.iter().map(|p| p.typ.clone()).collect();
         exprs.functions[index] = builder.finish(body_expr, ftype.ret.clone(), params)?;
@@ -408,8 +424,11 @@ struct FunctionBuilder<'h, 'e, 't> {
     self_aspects: Vec<Arc<AspectDecl>>,
     /// The aspect whose interaction this function is a field of, whose fields it names bare.
     own_aspect: Option<Arc<AspectDecl>>,
-    /// Whether it is an effect, which may write its aspect's state.
+    /// Whether it is an effect, which may write its aspect's state, and call host commands and
+    /// actions.
     effect: bool,
+    /// Its name, if it is a `fn`, which is pure: for errors.
+    pure_fn: Option<&'h str>,
     /// The modules its module imports as namespaces, for names qualified through one.
     imports: Option<&'h ImportedModules>,
 }
@@ -439,6 +458,7 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             self_aspects: Vec::new(),
             own_aspect: None,
             effect: false,
+            pure_fn: None,
             imports: None,
         }
     }
@@ -833,20 +853,22 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
         let Some((scope_type, decl)) = scope.lookup(name) else {
             return Err(CompilationError::UnknownSymbol(loc, name.to_string()));
         };
+        if let DeclKind::Function { effect_only, .. }
+        | DeclKind::ImportedFunction { effect_only, .. } = decl.kind
+        {
+            self.check_callable(loc, name, effect_only)?;
+        }
         let kind = match (&decl.kind, scope_type) {
-            (DeclKind::Function { index }, ScopeType::Host) => {
-                if !self.effect && self.host.is_command(*index) {
-                    return Err(CompilationError::CommandOutsideEffect(loc, name.into()));
-                }
+            (DeclKind::Function { index, .. }, ScopeType::Host) => {
                 ExprKind::HostFunctionRef(*index)
             }
-            (DeclKind::Function { index }, ScopeType::Module) => {
+            (DeclKind::Function { index, .. }, ScopeType::Module) => {
                 ExprKind::ScriptFunctionRef(*index)
             }
             (DeclKind::Function { .. }, _) => {
                 return Err(CompilationError::Internal(loc, "function in a local scope"));
             }
-            (DeclKind::ImportedFunction { import, index }, _) => {
+            (DeclKind::ImportedFunction { import, index, .. }, _) => {
                 ExprKind::ImportedFunctionRef(*import, *index)
             }
             (DeclKind::Local { index, .. }, _) => ExprKind::LocalRef(*index),
@@ -864,6 +886,33 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             (DeclKind::AspectField, _) => return self.build_own_field(loc, name),
         };
         Ok(self.expr(loc, kind, decl.typ.clone()))
+    }
+
+    /// Refuses `name`, a host command or an action if it is `effect_only`, outside an effect.
+    fn check_callable(
+        &self,
+        loc: TokenLocation,
+        name: &str,
+        effect_only: bool,
+    ) -> Result<(), CompilationError> {
+        if effect_only && !self.effect {
+            return Err(CompilationError::CallOutsideEffect(
+                loc,
+                name.into(),
+                self.purity_hint(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// What an error about an effect in a `fn` adds, to teach that it is a pure function. Empty in
+    /// a formula.
+    fn purity_hint(&self) -> String {
+        self.pure_fn.map_or_else(String::new, |name| {
+            format!(
+                ": {name} is a pure function; declare it an `action` to let it change the world"
+            )
+        })
     }
 
     fn build_qname(
@@ -907,7 +956,7 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
                 CompilationError::UnknownField(loc, (*head_name).into(), (*member_name).into())
             })?;
         match member_decl.kind {
-            DeclKind::Function { index } => Ok(self.expr(
+            DeclKind::Function { index, .. } => Ok(self.expr(
                 loc,
                 ExprKind::HostFunctionRef(index),
                 member_decl.typ.clone(),
@@ -931,12 +980,13 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
         let Some(decl) = module.module_decls.get(name) else {
             return Err(CompilationError::UnknownSymbol(loc, name.to_string()));
         };
-        let DeclKind::Function { index } = decl.kind else {
+        let DeclKind::Function { index, effect_only } = decl.kind else {
             return Err(CompilationError::UnknownSymbol(loc, name.to_string()));
         };
         if decl.visibility != DeclVisibility::Public {
             return Err(CompilationError::PrivateImport(loc, name.into()));
         }
+        self.check_callable(loc, name, effect_only)?;
         Ok(self.expr(
             loc,
             ExprKind::ImportedFunctionRef(import, index),
@@ -970,7 +1020,7 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
                     }
                     ExprKind::NativeProp(base, index)
                 }
-                DeclKind::Function { index } => ExprKind::HostMethodRef(base, index),
+                DeclKind::Function { index, .. } => ExprKind::HostMethodRef(base, index),
                 _ => return Err(CompilationError::Internal(loc, "host type member")),
             };
             return Ok(self.expr(loc, kind, member.typ.clone()));
@@ -1072,7 +1122,11 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
                 return Err(CompilationError::NotWritable(loc, (*accessor).into()));
             }
             if !self.effect {
-                return Err(CompilationError::WriteOutsideEffect(loc, (*field).into()));
+                return Err(CompilationError::WriteOutsideEffect(
+                    loc,
+                    (*field).into(),
+                    self.purity_hint(),
+                ));
             }
             let target = self.build_member(loc, component, field)?;
             if !one_slot(&self.type_of(target)) {
@@ -1100,7 +1154,11 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
                         "an aspect field outside an aspect",
                     ))?;
                 if !self.effect {
-                    return Err(CompilationError::WriteOutsideEffect(loc, (*name).into()));
+                    return Err(CompilationError::WriteOutsideEffect(
+                        loc,
+                        (*name).into(),
+                        self.purity_hint(),
+                    ));
                 }
                 if !field.is_state {
                     return Err(CompilationError::WriteToConfig(loc, (*name).into()));

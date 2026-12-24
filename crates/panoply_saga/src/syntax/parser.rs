@@ -368,10 +368,30 @@ peg::parser! {
             arena.alloc(ASTNode::new(location, NodeKind::Decl(arena.alloc(ASTDecl::Function {
                 name: id,
                 visibility: vis,
+                is_action: false,
                 params: p,
                 ret,
                 body,
             }))))
+        }
+
+        /// `action name(param: Type) { ... }`, which returns nothing.
+        rule action_defn() -> &'a ASTNode<'a> =
+            start:position!()
+            vis:visibility() _
+            "action" kw_end() _ id:name() _ p:param_list() _
+            body:block()
+            end:position!()
+        {
+            let decl = arena.alloc(ASTDecl::Function {
+                name: id,
+                visibility: vis,
+                is_action: true,
+                params: p,
+                ret: None,
+                body,
+            });
+            arena.alloc(ASTNode::new((start, end), NodeKind::Decl(decl)))
         }
 
         rule struct_field() = name() _ ":" _ type_expr()
@@ -586,6 +606,7 @@ peg::parser! {
         pub rule decl() -> &'a ASTNode<'a>
             = i:import_decl() { i }
             / f:func_defn() { f }
+            / a:action_defn() { a }
             / s:struct_defn() { s }
             / a:aspect_defn() { a }
             / t:task_defn() { t }

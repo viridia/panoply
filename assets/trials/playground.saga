@@ -1,0 +1,12 @@
+// The trials of the playground's arena, each run on its master of ceremonies.
+
+pub action one_henchman() {
+    begin_trial(self, 1);
+    spawn_foe(self, "exemplars/characters.exem.json#Henchman", 2.0, 7.0);
+}
+
+pub action two_henchmen() {
+    begin_trial(self, 2);
+    spawn_foe(self, "exemplars/characters.exem.json#Henchman", 0.5, 7.0);
+    spawn_foe(self, "exemplars/characters.exem.json#Henchman", 3.5, 7.0);
+}

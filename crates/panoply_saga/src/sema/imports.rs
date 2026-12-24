@@ -111,6 +111,43 @@ pub(crate) async fn resolve_imports(
     Ok(())
 }
 
+/// Loads the modules that `ast`, a formula or effect embedded in an asset, names in full, having no
+/// imports: `package::a::b` for a call of `package::a::b::f()`. Each is a namespace of `module` under
+/// its whole path. A name of two parts is a native type's (`Vec3::new`), since a module's path has
+/// at least two of its own.
+pub(crate) async fn resolve_full_names(
+    module: &mut ScriptModule,
+    ast: &ASTNode<'_>,
+    resolver: &mut impl ModuleResolver,
+) -> Result<(), CompilationError> {
+    let mut names: Vec<(TokenLocation, Vec<&str>)> = Vec::new();
+    walk(ast, |visit| {
+        if let Visit::Node(ASTNode {
+            kind: NodeKind::QName(parts),
+            location,
+        }) = visit
+            && let Some((_, path)) = parts.split_last()
+            && path.len() >= 2
+        {
+            names.push((*location, path.iter().filter_map(|p| p.ident()).collect()));
+        }
+        ControlFlow::<()>::Continue(())
+    });
+    for (location, segments) in names {
+        let name = SmolStr::from(segments.join("::"));
+        if module.namespaces.contains_key(&name) {
+            continue;
+        }
+        let (package, file) = module_file(&module.path, &segments, location)?;
+        let imported = resolver
+            .resolve(location, package.as_deref(), &file)
+            .await?;
+        module.namespaces.insert(name, module.imports.len());
+        module.imports.push(imported);
+    }
+    Ok(())
+}
+
 /// The declaration `name` of `imported`, the importer's import `index`, as `module` binds it.
 ///
 /// A name is looked for as a function, then a task, then an aspect. One module cannot declare
@@ -138,7 +175,10 @@ fn bind(
         kind,
     };
     if let Some(found) = imported.module_decls.get(name)
-        && let DeclKind::Function { index: function } = found.kind
+        && let DeclKind::Function {
+            index: function,
+            effect_only,
+        } = found.kind
     {
         if found.visibility != DeclVisibility::Public {
             return Err(private());
@@ -159,6 +199,7 @@ fn bind(
             ..decl(DeclKind::ImportedFunction {
                 import: index,
                 index: function,
+                effect_only,
             })
         });
     }
@@ -190,7 +231,7 @@ fn add_aspects(module: &mut ScriptModule, aspects: &[Arc<crate::scripted::Aspect
 /// The package and asset path of the module `segments` names, imported by the module at
 /// `importer`: `package::a::b` is `a/b.saga` in the importer's package, each `super::` the
 /// importer's directory and then each one above it, and any other first segment a package.
-fn module_file(
+pub(crate) fn module_file(
     importer: &str,
     segments: &[&str],
     location: TokenLocation,
@@ -293,18 +334,15 @@ impl ImportedModules {
     }
 
     /// What the qualified name `parts` names through a namespace: the import's index, its
-    /// module, and the member's name. `None` if `parts` is not `namespace::member`.
+    /// module, and the member's name. `None` if `parts` is not `namespace::member`, the namespace a
+    /// single name in a module, and a module's whole path in a formula embedded in an asset.
     pub(crate) fn through_namespace(
         &self,
         parts: &[&ASTNode],
     ) -> Option<(usize, &ScriptModule, SmolStr)> {
-        let [head, member] = parts else {
-            return None;
-        };
-        let (NodeKind::Ident(head), NodeKind::Ident(member)) = (&head.kind, &member.kind) else {
-            return None;
-        };
-        let index = *self.namespaces.get(*head)?;
-        Some((index, &self.modules[index], (*member).into()))
+        let (member, path) = parts.split_last()?;
+        let path: Vec<&str> = path.iter().filter_map(|part| part.ident()).collect();
+        let index = *self.namespaces.get(path.join("::").as_str())?;
+        Some((index, &self.modules[index], member.ident()?.into()))
     }
 }

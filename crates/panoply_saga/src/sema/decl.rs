@@ -40,6 +40,8 @@ pub enum DeclKind {
     Function {
         /// Index of this function in the host or module's functions table.
         index: usize,
+        /// Whether only an effect may call it: a host command, or a module's `action`.
+        effect_only: bool,
     },
     /// A function another module declares, imported by name.
     ImportedFunction {
@@ -47,6 +49,7 @@ pub enum DeclKind {
         import: usize,
         /// Index of the function in its module's functions.
         index: usize,
+        effect_only: bool,
     },
     /// A task another module declares, imported by name.
     ImportedTask {

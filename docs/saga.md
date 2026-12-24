@@ -138,9 +138,12 @@ and a bytecode interpreter on a stack VM. It came from `bevy_reactor`'s formulas
   order with the state writes; a command named in a formula is a compile error. It also writes the
   fields of native components the host registers writable (`add_writable_component`), through their
   accessor, as `self.door.open = true`; each write goes into the same buffer.
-- A module-level **`action`**, `pub action reward(tier: Tier) { ... }`, is a function that has
-  effects: only an effect may call it, and its writes go into the caller's buffer. It has no state
-  of its own. A `fn` stays read-only, so formulas may call any of them.
+- A **`fn`** is a pure function: it answers a question and changes nothing, so any formula may call
+  it. An **`action`**, `pub action reward(tier: Tier) { ... }`, does something: it may do what an
+  effect may, only an effect or another action may call it, and its writes go into the caller's
+  buffer. It returns nothing, and has no state of its own (D208).
+- The `RunAction` component, which a plan inserts through the remote protocol, runs a `pub` action
+  without parameters on an entity, by its full name.
 - Which host functions a script may call depends on its kind, checked at compile time.
 - **Randomness** is for effects and on-demand formulas only: a roll in a reactive formula would
   change its value on every pass. Rolls draw from a seeded generator, so a fight replays.
@@ -180,8 +183,8 @@ Where SAGA diverges from WESL (D184):
 - **A cycle of imports is an error.** WESL allows one, since it links declarations into one shader.
   A SAGA module compiles against the compiled code and types of the modules it imports, so they
   compile first, and a cycle cannot.
-- **Not yet:** `as`, nested braces, `*`, names qualified through a package with no import
-  (`package::a::f()`), and `public import` (X223).
+- **Not yet:** `as`, nested braces, `*`, full names in a module (Formulas in assets has them), and
+  `public import` (X223).
 
 Compiling is `async` and takes a resolver, which compiles the modules a module imports. Bevy's asset
 loader implements it with nested immediate loads, which Bevy records as loader dependencies, so
@@ -263,7 +266,10 @@ aspect ToggleSwitch for Wall, Fixture {
   `.saga` module that the formula calls.
 - A formula embedded in an asset is read-only: it binds a native aspect's config to state, as an
   animation's `when` or a dialogue option's condition does (D116). Anything with an effect lives in
-  a module, but for a dialogue option's `effect:`, which calls host commands only (D162).
+  a module, but for a dialogue option's `effect:`, which calls host commands and actions (D162).
+- Having no imports, a dialogue's formulas and effects call a module's `pub` functions and actions
+  by their full names: `package::trials::playground::one_henchman()`. Other assets' formulas cannot
+  yet: `FormulaQueue` finds no modules.
 - It compiles as its asset loads, against one host, `SagaHost`. Plugins register types and functions
   on `SagaHostBuilder` while they build, and `SagaPlugin` freezes it when the app finishes building.
   A loader deserializes aspects through a `FormulaQueue`, a reflection processor that collects every

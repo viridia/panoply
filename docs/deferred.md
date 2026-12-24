@@ -864,9 +864,9 @@ dropped, not deferred. Numbers are never reused.
   mark of its table, so every such mark needs a board placed by hand, and cordon posts close the
   sides that have none. *Gate:* a worktable with a reachable `use` mark its author leaves bare.
 - **X223** The rest of WESL's import syntax ([saga.md](saga.md), Modules): `as` renaming, nested
-  braces, `*` imports, names qualified through a package with no import (`package::a::f()`), and
-  `public import` to re-export. *Gate:* two imports binding one name, or a package wanting to
-  re-export another's.
+  braces, `*` imports, names qualified through a package with no import (`package::a::f()`), which
+  only formulas embedded in assets have, and `public import` to re-export. *Gate:* two imports
+  binding one name, or a package wanting to re-export another's.
 - **X224** An exemplar's info dialog, opened by an icon button in its pane's caption (a "Rename"
   text button would crowd the caption, and no Lucide or Material icon says rename), holding Rename,
   whose old name joins the `alias` list so precincts naming it still load, and Move to another
