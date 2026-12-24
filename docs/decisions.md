@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D207.**
+**Next: D208.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1733,3 +1733,9 @@ never reused.
   on frame time, so where foes stand varies, and with it the fight. Given up: a fight that repeats
   exactly, which needs an engine in lockstep. Reversing it means a catalog entry, and an editor pane
   for it. (PAN234a)
+- **D207** The bow has an equipment slot of its own and no basic skills: Shoot is a prepared skill,
+  and the basic group always belongs to the melee weapon or bare hands (amends D203;
+  [combat.md](combat.md), The bow). Were the bar to follow the bow into the hand, it would hold no
+  melee skill to change back with, and the player would open the character menu in a fight. Given
+  up: an archer's own basic group, so a dedicated archer is built from prepared slots and talents.
+  Reversing it means a bow in the weapon slot, and a way to swap weapons on the bar.

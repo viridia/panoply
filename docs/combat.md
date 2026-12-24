@@ -663,13 +663,11 @@ be worth the thought.
 | Battleaxe              | Chop    | Cleave       | Hook       | hard hit |
 | Mace, warhammer        | Bash    | Slam         | Brace      | crowd    |
 | Staff                  | Rap     | Sweep        | Shove      | hard hit |
-| Bow                    | Shoot   | Aimed Shot   | Snap Shot  | crowd    |
 | Unarmed                | Punch   | Throw        | Slip       | crowd    |
 
 | Special      | Meets    | Does                                                   |
 | ------------ | -------- | ------------------------------------------------------ |
 | Lunge        | hard hit | Extra reach                                            |
-| Aimed Shot   | hard hit | Hits far harder                                        |
 | Backstab     | hard hit | Hits hard from behind                                  |
 | Slam         | hard hit | Breaks a guard                                         |
 | Throw        | hard hit | Moves the foe                                          |
@@ -682,7 +680,6 @@ be worth the thought.
 | Hook         | defense  | Drags the weapon down, leaving the foe open            |
 | Brace        | defense  | Takes the blow, reduced                                |
 | Shove        | defense  | Pushes the foe back                                    |
-| Snap Shot    | defense  | Spoils the wind-up, for little damage                  |
 | Slip         | defense  | The foe overbalances                                   |
 
 - **A pair shares its skills.** The second of each pair differs in its numbers: a shortsword has
@@ -715,10 +712,28 @@ carry, which tells the player whom they face. Bare hands offer Slip, so dropping
 unarmed trades the hard hit for a defense. Open: the staff is both a tool and a weapon; the plain
 staff could be the tool, and the orbed one is a mage's.
 
+### The bow
+
+A bow is for a foe who cannot reach the hero: an opener before the lines meet, a shot while a
+follower tanks, or one at the healer or hype man waiting outside the circle. It has a slot of its
+own among the hero's equipment and no basic skills (D207).
+
+- **Shoot is a prepared skill,** dark while the ranged slot is empty. The basic group stays the
+  melee weapon's, or bare hands'.
+- **The skill used last decides what is in hand.** Shoot brings out the bow, and any melee skill the
+  melee weapon, at no price in beats. So nobody parries with a bow: Parry draws the sword.
+- **Any blow taken undefended interrupts it,** where only a heavy one interrupts Lunge. It winds up
+  for some beats, so a foe in reach usually spoils it, with no rule about distance. In a gap between
+  slow blows it can be done, and Lunge should be the better choice.
+- **It hurts a henchman badly and kills only the weak,** or those already hurt. One foe fewer is
+  worth so much (What the prototype found) that an opener sure to kill would be on every bar.
+- **Arrows are not counted.** The slot and the beats are its price.
+- **Its other shots** are prepared skills too, or variants of Shoot: Aimed Shot, which hits far
+  harder; Snap Shot, which spoils a wind-up for little damage; and Pinning Shot, which holds the foe
+  in place for less damage.
+
 ### Notes
 
-- **Broadsword and bow first.** They are the furthest apart, so if the rules suit both, the rest
-  should fit.
 - **Cost to build.** The humanoid skeleton has `Punch`, `Lunge`, `SlashHorizontal` and
   `SlashVertical`; the bow has no clips, and no weapon has one for its defense. Shove and Throw need
   displacement (PAN170e).

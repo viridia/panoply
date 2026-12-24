@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, not deferred. Numbers are never reused.
 
-**Next: X259.**
+**Next: X260.**
 
 - **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
   HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
@@ -1037,3 +1037,7 @@ dropped, not deferred. Numbers are never reused.
   from the potions fights call for, not from the herbs. Proposed: two ingredients each, a common
   base (whitespear) and the one that matters: buckberry to heal, wracknettle to stop bleeding,
   fireweed for haste, dreamsage for calm. Picking them is X14. *Gate:* PAN235 has landed.
+- **X259** A leap backward that ends in a shot, perhaps a fortune card, dealt only with clear ground
+  behind the hero. Foes close again, so it buys about the beat Snap Shot does
+  ([combat.md](combat.md), The bow), and must earn its place by more than that. *Gate:* PAN241 and
+  PAN170e have landed.

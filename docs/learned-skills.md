@@ -45,7 +45,7 @@ This is a brainstorm, to be winnowed by the idea and by what it costs to build.
 | Coat the Blade    | Uses a vial: the next few hits carry what was in it           | status, items       |
 | Smoke Pot         | A cloud that spoils shots through it and covers a retreat     | area, items         |
 | **The performer** |                                                               |                     |
-| Quick Change      | Swap to a second weapon at no tempo price                     | equipment           |
+| Quick Change      | Swap to a second melee weapon at no tempo price               | equipment           |
 | Tumble            | Roll past a foe and come up behind him                        | facing              |
 
 Quick Change is worth more than it looks: a second weapon is a second set of basic skills, and fills
@@ -64,7 +64,6 @@ up to do so.
 | Battleaxe       | Cleave       | Rend         | One foe, and the wound keeps bleeding           |
 | Mace, warhammer | Slam         | Kneecapper   | Slows the foe, but does not break a guard       |
 | Staff           | Sweep        | Long Thrust  | Extra reach, against one foe                    |
-| Bow             | Aimed Shot   | Pinning Shot | Holds the foe in place, for less damage         |
 | Unarmed         | Slip         | Arm Catch    | Holds the foe's weapon arm, and your own hands  |
 
 ## Out of combat

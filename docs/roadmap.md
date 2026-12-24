@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN241.**
+**Next: PAN242.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -883,7 +883,8 @@ their design.
 - **PAN182 Equipment.** What the player and followers have equipped from their inventories, shown on
   their slots' bones (R14) in place of the `WieldedItems` aspect, which other NPCs keep (D152),
   equipped from the character menu's inventory by Equip and Unequip. Equipping marks an entry
-  `Equipped(slot)` (D175), and respects the slot an item `excludes`, as a bow takes both hands.
+  `Equipped(slot)` (D175), and respects the slot an item `excludes`, as a broom takes both hands. A
+  bow has a ranged slot apart from the melee weapon's (D207), and one of the two shows in hand.
   Likely split in lettered parts, such as the player's equipment, then a follower's.
 
 ## Quests
@@ -1065,6 +1066,13 @@ playing the arena. The arena's plan is `plans/combat.py`.
   of combat and by the beat in it; a second potion replaces the first's. Proved in
   `plans/combat.py`: a potion drunk in a fight heals as beats pass, and not while they stand still.
   Sleep is X243.
+- **PAN241 Shoot.** *Needs:* PAN169, PAN182, PAN236, PAN237. The hero's first ranged attack
+  ([combat.md](combat.md), The bow): a prepared skill, dark while the ranged slot is empty, that
+  brings out the bow, winds up, is interrupted by any blow taken undefended, and looses an arrow
+  that flies to its target. Its price and damage are first tried in the prototype, as an opener
+  against two and three henchmen: it should be worth a slot, and not needed on every bar. Targeting
+  at a distance is X257. Proved in `plans/combat.py`: a shot from afar lands, one with a foe
+  striking is interrupted, and a Cut after it has the sword in hand.
 - **PAN219 Fortune and fate.** *Needs:* PAN169. D194's fortune group, dealt as the prototype dealt
   it, only cards whose triggers hold, each staying a few beats ([combat.md](combat.md), The action
   bar). It begins with one slot and two cards: the prototype's Clout, lit when a blow is a beat from
