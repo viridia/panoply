@@ -192,6 +192,32 @@ henchman a foe who also had a swing, now the page's swordsman.
   bot sidestepped 820 times in 50 fights, 13% of blows landed, and a fight took 58 beats. Against a
   weak one it traded blows instead. So health sets a boss fight's length, not its difficulty, and
   damage only makes the bot defend; what makes a boss hard must defeat the answers.
+- **An elite's defense should cost him next to nothing to raise.** A swordsman with one trick, a
+  move he does to himself, beside a henchman, on the game's bar: a stance (60% off each hit until he
+  strikes, or a hit of 20 breaks it) or light feet (the next two attacks miss). Raised in 2 beats,
+  the blows he gave up made him easier than without it, the searching bot keeping 71% and 67% of its
+  health, not 59%. Raised in 1, it kept 62% and 58%, while the bot that never looks at his defenses
+  fell from 97% of fights won to 92% and 80%. So it punishes not reading him, and little else.
+  Alone, either elite is as easy as the plain swordsman.
+- **A stance that takes no beats is no harder than one that takes one.** Raised as a flourish
+  ([foe-tricks.md](foe-tricks.md)), beside a henchman: at the second hit on him, the searching bot
+  kept 60% of its health, and at the first, 56%, against 59% with no stance. The bot blind to
+  defenses won 96% and 88%, not 97%. It is up only until he strikes, and of 50 health he seldom
+  lives to raise it twice, so its cooldown (4 beats, 8 or never again) hardly mattered. What a
+  flourish buys is the moment, and a foe who answers the player.
+- **A foe must live to show his trick, and to use it.** In the author's first fight with that foe,
+  he flourished at 15 health and fell to the next blow, a Finishing Blow that broke the stance and
+  landed whole. Against a bar with Lunge and the cards, at 50 health, he flourished in 54% of fights
+  and took 2.4 hits after; at 65, in all of them. So he now has 65, and a stance that softens the
+  hit that breaks it too, which matters less: 2.7 hits after, not 2.5.
+- **Three fortune slots are worth about half again the foes.** With two slots for a hand and one for
+  a moment (The action bar), Lunge on the bar and all eight cards, the searching bot kept 90%, 74%
+  and 93% of its health against two henchmen, three, and the duelist with one, against 67%, 35% and
+  57% with no cards. Foes with 1.5 times the health and damage brought that to 76%, 39% and 73%. No
+  one card did it: at a faster refill, taking out Charmed Life cost 5 to 9 points, and any other 5
+  at most. Nor did a fast refill matter much, fights ending in 10 to 20 beats: the opening hand is
+  most of it. At 16 beats to refill the hand and 12 between moments, cards were 26% to 30% of
+  actions in those fights; at 8 and 4, over 40%, and the bot hardly defended.
 - **Against three henchmen, the author spent about 60% of actions defending,** most against blows on
   consecutive beats, which no defense meets whole: Sidestep is open in its second beat, and Parry
   ends at the first blow.
@@ -352,7 +378,8 @@ whether area damage on them makes large fights too easy. A ranged foe's line of 
 Proposed. Numbers do not make a boss hard, since one stream of blows can always be met (What the
 prototype found). A boss throws curve balls, each defeating one answer, each with its own tell, so
 it may surprise once and reads from then on. The tell is a shape or a posture, never color alone
-(Wind-ups).
+(Wind-ups). Tricks that defeat the hero's attacks instead are pooled in
+[foe-tricks.md](foe-tricks.md).
 
 - **A blow that cannot be parried,** so Dodge answers it, if it has recovered.
 - **A blow that cannot be dodged,** a sweep, so Parry answers it, or nothing does.
@@ -406,8 +433,12 @@ At most ten slots, on the keys 1 to 0, in four groups (D194):
 - **Fortune deals from the situation.** Dealt blind, a reaction can be dead: a riposte when nothing
   was parried. The prototype dealt only cards whose triggers held, by chance among them, into one
   slot: a card stayed three beats, and the next came no sooner than four beats after. The bot won
-  more by it, but two questions are open: whether three slots dealt so are a hand or a flicker, and
-  what the hourglass buys when the fight, not the player, calls the cards.
+  more by it. What the hourglass buys is open, when the fight, not the player, calls the cards.
+- **A hand, and a moment,** being tried, since three slots dealt so would flicker. Two slots hold
+  cards of use almost any time, dealt by chance from the start of a fight and kept until played. The
+  third holds a card that answers what just happened, and goes when that has passed. Neither kind
+  replaces the other. When two moments come at once, the deck's order settles it, and the card
+  showing stays. The player sees only Fortune, and is not told of two kinds.
 - **Slots grow with the deck,** proposed, in place of a deck not filled dealing empty slots: the
   first card brings a fortune slot, the fourth a second, the seventh a third, and the tenth Fate.
   Size is then a choice, a thin deck of the strongest dealing fewer at once. Each card is dealt at
