@@ -1,4 +1,4 @@
-"""Lighting: stills at a village spot and the forest/shore spot, for judging art direction (X12).
+"""Lighting: stills at a village spot and the forest/shore spot, for judging art direction (I173).
 
     bevy-remote-driver plans/lighting.py
 

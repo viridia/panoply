@@ -165,7 +165,7 @@ never reused.
   material names; an actor's `Colors` replace a slot material's base color with a clone cached by
   (material, color). Exemplar hex colors are sRGB (`Srgba::hex`); glTF `baseColorFactor` is linear.
   Colors for slots a mesh lacks are ignored. Expect little sharing: nearly every actor has its own
-  colors. *Revisit* (with X6) if actors gain real textures, or a character file passes about 10 MB.
+  colors. *Revisit* if actors gain real textures, or a character file passes about 10 MB.
   `pipeline.ts` ran gltf-transform's `draco()`, but no output used Draco (the encoder was never
   registered); the call is removed, since Bevy's glTF loader cannot decode Draco. Output was
   unchanged.
@@ -184,14 +184,14 @@ never reused.
   platinum hair, and dark hair absorbs the light anyway. It treats a cast shadow as self-shadow, so
   light hair glows a little in a wall's shade.
 - **D30** Lighting follows the three.js version, so painted textures read as painted. The camera
-  uses `Tonemapping::Linear` (identity, like three.js's default; `None` would also turn off
-  deband dithering), not TonyMcMapface, which desaturated the palette. Ambient outweighs the
-  sun, as there (hemisphere 0.5, sun 0.4): sky `#c8d1d8`, ground `#b97a20`. Three.js 0.152
-  used legacy light units (intensities scaled by π), so at Bevy's default exposure (about
-  1/1000) the sun is 0.4 · π · 1000 ≈ 1250 lux and the hemisphere 0.5 · 1000 = 500; the
-  defaults are 1.4 times both (1750, 700), which matched the old screenshots better. The sun's
-  color and illuminance are `panoply_core::Sunlight`, reflected like `HemisphereLight`, applied
-  to each realm's `RealmSun` light. Values are a starting point for tuning by eye (X12).
+  uses `Tonemapping::Linear` (identity, like three.js's default; `None` would also turn off deband
+  dithering), not TonyMcMapface, which desaturated the palette. Ambient outweighs the sun, as there
+  (hemisphere 0.5, sun 0.4): sky `#c8d1d8`, ground `#b97a20`. Three.js 0.152 used legacy light units
+  (intensities scaled by π), so at Bevy's default exposure (about 1/1000) the sun is 0.4 · π · 1000
+  ≈ 1250 lux and the hemisphere 0.5 · 1000 = 500; the defaults are 1.4 times both (1750, 700), which
+  matched the old screenshots better. The sun's color and illuminance are `panoply_core::Sunlight`,
+  reflected like `HemisphereLight`, applied to each realm's `RealmSun` light. Values are a starting
+  point for tuning by eye (I173).
 - **D31** The seabed follows the three.js version: underwater ground shows only its under layer
   (dirt), as in the three.js `TerrainMaterial` ("No top coats underwater"): `under_mix` rises to 1
   by 0.33 m below sea level. The port had kept the grass top coat, whose high-frequency detail made

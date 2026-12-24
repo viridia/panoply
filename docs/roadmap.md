@@ -1,8 +1,9 @@
 # Roadmap
 
-Work not done, as chunks. What has landed is in [changelog.md](changelog.md), why things are as
-they are in [decisions.md](decisions.md), work put off until an event in
-[deferred.md](deferred.md), and findings not yet routed in [issues.md](issues.md).
+Work not done, as chunks. What has landed is in [changelog.md](changelog.md), why things are as they
+are in [decisions.md](decisions.md), work put off until an event in [deferred.md](deferred.md), work
+for a more complete game in [later.md](later.md), and findings not yet routed in
+[issues.md](issues.md).
 
 A chunk's id, `PAN<n>`, is permanent: taken from the counter below and never reused, and named in
 its commit subjects. Code waiting for a chunk is marked `TODO(PAN<n>)`, or `TODO(X<n>)` for a
@@ -11,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN242.**
+**Next: PAN246.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -360,18 +361,25 @@ set an edit is one of (`EditKind`).
   - Alt held during a wall tool drag erases the rectangle, whatever is chosen, where erasing now
     takes choosing `(erase)` and then the wall again. Some Linux window managers take Alt-drag.
   - Markers' overlays get a Show toggle, so the ground under one can be judged in its true color.
+  - Contour thumbnails leave out the physics drawing (F3): `PhysicsGizmos` draws on every realm's
+    layer, the thumbnails' hidden realm's among them, where it should draw on the viewpoint realm's
+    alone.
+  - A contour with neither terrain nor water shows a black diamond in the contour list, where its
+    thumbnail is now blank.
   - `plans/smoke.py`'s floor test raises a floor under actors, who stay embedded, since Rapier's
     controller depenetrates only when asked for no movement; the test raises one no actor stands on.
-- **PAN153 Zoomed-out editor.** Zoomed all the way out, scenery floats past the loaded ground:
-  parcels and precincts load within one radius (`camera_distance() * 0.75 + 20`), but each rounds it
-  to its own size, so precincts (64 m) reach a precinct further than parcels (16 m). Parcels should
-  reach further than precincts instead, since distant parcels show the terrain work left. Trees
-  limit it: candidates are distant parcels with ground and water but no flora, or with an impostor
-  per tree model, rendered as the contour thumbnails are; at the least, parcels under every loaded
-  precinct, though that is more than the cache's 128 at the widest zoom. Zoomed out, the editor need
-  only stay usable, measured there rather than at `plans/perf.py`'s stops. With it, the view's speed
-  (`CAMERA_SPEED`, `src/input.rs`) scales by the camera's distance over the game's, never below it,
-  so the map is quick to cross zoomed out and play is unchanged.
+- **PAN153 Zoomed-out editor.** *Needs:* PAN245. Zoomed out, the ground should reach the edges of
+  the screen, since distant parcels show the terrain work left. Today it stops short, and scenery
+  floats past it: parcels and precincts load within one radius (`camera_distance() * 0.75 + 20`, 86
+  m at the widest zoom, where the view reaches some 220 m), but each rounds it to its own size, so
+  precincts (64 m) reach a precinct further than parcels (16 m). Only the editor zooms out, so
+  detail can go. Trees limit it: candidates are distant parcels with ground and water but no flora,
+  or with a billboard per tree model, as faery had, rendered as the contour thumbnails are. The
+  cache's 128 parcels are too few. A town zoomed out slows to a crawl, so small fixtures and actors
+  may be left out as well. Zoomed out, the editor need only stay usable, measured there, over a
+  town, rather than at `plans/perf.py`'s stops. With it, the view's speed (`CAMERA_SPEED`,
+  `src/input.rs`) scales by the camera's distance over the game's, never below it, so the map is
+  quick to cross zoomed out and play is unchanged.
 - **PAN188a Line overlays.** `panoply_overlays` in variants, each its own builder, its primitive
   topology an associated constant: today's `ShapeBuilder` is the triangles one, and lines the first
   new one. The lines builder draws Bevy's geometric primitives as wireframes from the gizmos'
@@ -708,9 +716,11 @@ D111.
   `shared`, whose means join the portrait cost note in [notes.md](notes.md). Then the trial goes.
 - **PAN121 Game clock and day/night.** A game clock and the hour scripts read, a `GameHour` resource
   changing once per game hour, with saga.md's hour predicate (`isHourBetween(a, b)`, Memos) as a
-  native memo over it, coupled with the day/night lighting X12 describes: the sun moving with the
-  hour, its shadows fading out before evening, the night's blue filter. The first slice is the clock
-  driving the sun and the predicate; the moon's shadows and tuning by eye are X12's.
+  native memo over it, coupled with day/night lighting: the sun moving with the hour, its shadows
+  fading out in the evening before they grow long, and the night's cinematic blue filter, red and
+  green reduced and blue brighter, artistic rather than realistic. The first slice is the clock
+  driving the sun and the predicate; later, the moon, which casts shadows only at night. Tuning by
+  eye is I173.
 
 ## Outlines and clips
 
@@ -995,8 +1005,6 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN234c Entrances.** A trial says in what order its foes step into the circle, and how many
-  beats each rests first, so that a fight can build in waves. Proved by `cargo test`.
 - **PAN237 The approach.** A fight's start stutters for a hero who creeps up: combat begins as a foe
   notices him, 4 m off, and from then on foes turn and walk only in the ticks he walks in
   (`hold_to_beats`), so each tap of a key moves them a little. Instead the approach runs in real
@@ -1019,6 +1027,15 @@ playing the arena. The arena's plan is `plans/combat.py`.
   third (D203); Guard becomes the broadsword's Parry, the defense its class offers. The other
   weapons follow as assets, each with its clips. For bare hands the author picked `Melee_Hook`,
   strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs.
+- **PAN244 Weapons drawn to attack.** *Needs:* PAN236. Every actor's weapon state, drawn by the
+  attack that needs it rather than by a goal's `Equip`, as a work tool is: each attack names its
+  weapon, or none (a claw, a bite), and one whose weapon is not in hand starts with drawing it, or
+  switching to it, which takes time. So a creature with one weapon draws it at its first attack and
+  keeps it; one with several switches only for an ability that needs the other, the switch's time
+  counted against that ability in PAN171's choice. Putting it away is an act too: a goal that stands
+  down after the fight, or `Converse`'s `Unequip`. The player's key toggles it, and opening a door
+  or a chest leaves it as it was. Instant until PAN223's clips, then played with them. Open: whether
+  talking puts the player's away, as NPCs' `Converse` does.
 - **PAN220 Tab targeting.** Tab targets the next living combatant in the player's realm within
   `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
   Shift-Tab goes counterclockwise. E and the slots need the target in reach, so a hero slightly too
@@ -1036,6 +1053,19 @@ playing the arena. The arena's plan is `plans/combat.py`.
   spawns a group drawn from the table, as the arena's trials spawn theirs, at reachable spots out of
   view, where faery's appeared in sight; the cooldown runs once all are dead. Proved by
   `cargo test`, for the draw and the cooldown, and one walk into a radius in `plans/combat.py`.
+- **PAN242 Test battles.** A plan of many battles, beyond `plans/combat.py`, whose list grows as the
+  plans do, a battle added for whatever needs one. Each is one of the arena's trials (D206), begun
+  by name and fought by a simple policy through the bar. The first differ in makeup: a pair, a crowd
+  past the circle, a swarm, a brute with help. They can show what the simulator (PAN168) cannot,
+  having no map: foes that never close, places never filled, a fight that never ends. A fight does
+  not repeat exactly, so they assert outcomes, not places or counts. Slow, so run when combat
+  changes, not at every chunk's end.
+- **PAN243 A test fight for each armature.** One of the arena's trials (D206) against a foe of each
+  enemy armature, the reshari and the kreekin first, then the dabori, the canine and the rest, and
+  each the author adds. It checks that he closes, that each of his moves plays a clip his armature
+  has and lands, that he can be struck, and that he dies. One plan with a stage for each, so that a
+  new armature is a line, one can be run alone (`STAGES`), and all share a launch; a check fails
+  while an armature with combat moves has no stage.
 - **PAN187 Hit reactions.** R33's take damage: a one-shot clip on each hit that lands, and taking
   damage re-evaluating goals (R37), so a struck henchman reacts. Dying and dead came with health
   (PAN111a). Played from an event the damage fires once applied, which threat also listens for
@@ -1059,13 +1089,14 @@ playing the arena. The arena's plan is `plans/combat.py`.
   of combat and by the beat in it; a second potion replaces the first's. Proved in
   `plans/combat.py`: a potion drunk in a fight heals as beats pass, and not while they stand still.
   Sleep is X243.
-- **PAN241 Shoot.** *Needs:* PAN169, PAN182, PAN236, PAN237. The hero's first ranged attack
+- **PAN241 Shoot.** *Needs:* PAN169, PAN182, PAN236, PAN237, I174. The hero's first ranged attack
   ([combat.md](combat.md), The bow): a prepared skill, dark while the ranged slot is empty, that
   brings out the bow, winds up, is interrupted by any blow taken undefended, and looses an arrow
-  that flies to its target. Its price and damage are first tried in the prototype, as an opener
-  against two and three henchmen: it should be worth a slot, and not needed on every bar. Targeting
-  at a distance is X257. Proved in `plans/combat.py`: a shot from afar lands, one with a foe
-  striking is interrupted, and a Cut after it has the sword in hand.
+  that flies to its target. The bow's draw clip plays in step with the archer's, the arrow held on
+  the string until it is loosed, then a missile (PAN87). Its price and damage are first tried in the
+  prototype, as an opener against two and three henchmen: it should be worth a slot, and not needed
+  on every bar. Targeting at a distance is X257. Proved in `plans/combat.py`: a shot from afar
+  lands, one with a foe striking is interrupted, and a Cut after it has the sword in hand.
 - **PAN219 Fortune and fate.** *Needs:* PAN169. D194's fortune group, dealt as the prototype dealt
   it, only cards whose triggers hold, each staying a few beats ([combat.md](combat.md), The action
   bar). It begins with one slot and two cards: the prototype's Clout, lit when a blow is a beat from
@@ -1209,6 +1240,14 @@ X212.
   layers also limit which meshes it lights. A stand-in per tree adds back the entities it saves, so
   it pays merged per parcel, with the instancing above.
 
+- **PAN245 Precincts let go.** Zooming all the way out and back in leaves the frame rate low for the
+  rest of the session, and the game slow to quit (seen by the author). The likely cause, only by
+  reading: `PrecinctCache` holds 128 precincts, which few sessions reach, so what a wide view loads
+  stays, a town's fixtures and actors with it, and nothing hides a precinct out of view as D20 hides
+  a parcel. Measured first: the frame time and the entities at game zoom, before and after a visit
+  to the widest, and the time to quit after each, which says whether quitting has the same cause.
+  Then a far smaller cache, and precincts still loaded but in no camera's view hidden, with a height
+  allowance for scenery taller than D20's 4 m. PAN112's budget is for parcels' flora.
 - **PAN151 Retained physics gizmos.** F3's cost grows with everything the session has loaded: each
   frame, rapier's `debug_render` turns every collider in the realm into immediate-mode lines, and
   scenery colliders are drawn for every loaded precinct, shown or not (`debug_views.rs`). In

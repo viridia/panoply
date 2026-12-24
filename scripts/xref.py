@@ -5,8 +5,8 @@
     scripts/xref.py --quiet   failures only, no summary
 
 Each numbered ledger owns a prefix, so a reference resolves without knowing where it is written:
-`D12` is an entry of docs/decisions.md, `X5` of docs/deferred.md, `I1` of docs/issues.md, `R29` of
-docs/actor-requirements.md. A chunk, `PAN<n>`, is open in docs/roadmap.md or landed in
+`D12` is an entry of docs/decisions.md, `X5` of docs/deferred.md or docs/later.md, `I1` of
+docs/issues.md or docs/art.md, `R29` of docs/actor-requirements.md. A chunk, `PAN<n>`, is open in docs/roadmap.md or landed in
 docs/changelog.md. An id after a possessive (`the driver's X9`, `arbor_day's X48`) belongs to
 another repository and is skipped.
 
@@ -38,6 +38,8 @@ CHANGELOG = DOCS / "changelog.md"
 LEDGERS = [
     ("D", DOCS / "decisions.md", True),
     ("X", DOCS / "deferred.md", True),
+    # Work with no gate, moved out of deferred.md with its ids.
+    ("X", DOCS / "later.md", False),
     ("I", DOCS / "issues.md", True),
     # The author's own tasks, moved out of issues.md with their ids.
     ("I", DOCS / "art.md", False),

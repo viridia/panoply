@@ -331,7 +331,8 @@ henchman a foe who also had a swing, now the page's swordsman.
   open slowly or with a bang. None of this is tried in the prototype, whose foes step in as listed,
   at once.
   - _Who steps in next_ sets the tension. With nothing authored, the worst come last (TV Tropes'
-    Sorting Algorithm of Evil), and the brute who watches with his arms folded is a promise.
+    Sorting Algorithm of Evil), and the brute who watches with his arms folded is a promise. He
+    watches by choice, a goal of his own, and not by a fixed sequence (X260).
   - _How soon_ sets the relaxation: a place left empty for a few beats is a rest, the moment for a
     slow blow or a potion, which two engaged foes seldom leave.
   - _The finish_ must be hard alone, since one ordinary foe is little threat, or step in while a
@@ -736,7 +737,8 @@ own among the hero's equipment and no basic skills (D207).
 
 - **Cost to build.** The humanoid skeleton has `Punch`, `Lunge`, `SlashHorizontal` and
   `SlashVertical`; the bow has no clips, and no weapon has one for its defense. Shove and Throw need
-  displacement (PAN170e).
+  displacement (PAN170e). Shove has a dramatic clip of its own, and shares with the bump of walking
+  into someone (D102) at most the controller's sweep of the actor pushed.
 - **Aimed Shot's close-up**, down the arrow's shaft to the archer's eye in bullet time, is kept for
   a shot that kills or turns the fight, as time scale follows significance, if it survives the
   overhead camera at all.

@@ -67,3 +67,12 @@ when done; numbers come from issues.md's counter.
   0.5 m, where the spoon would just fit. So the clip: the wrist tilted about 20° to send the spoon's
   bowl forward moves the circle about 0.15 m at the rim. Seen by the author; measured from the clip
   and the models.
+- **I173** Tune the lighting by eye toward the painterly (pre-Raphaelite, art nouveau), from D30's
+  balance: `Sunlight` and `HemisphereLight`, with `plans/lighting.py` (`SUN=`, `AMBIENT=`,
+  `SHOTS=`), then repaint in Krita the textures that still don't fit; grass and cobbles may be too
+  high-frequency. Outlines read a little thinner than in the old engine, and dark shadows hide them:
+  compare its extrusion (units, any distance scaling) with `outline.wesl`. Some models still put
+  `outline` on objects instead of materials, which the game ignores, to be moved in Blender.
+- **I174** The bow's art, for PAN241. `RecurveBow` in `artwork/props/weapons.blend` is a static
+  mesh: it needs a string bone and a draw clip. The shared humanoid clips lack the archer's draw,
+  aim and release, and there is no arrow model.

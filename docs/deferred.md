@@ -1,56 +1,28 @@
 # Deferred
 
-Work decided against for now, each with its gate: the event that reopens it. When a gate fires,
-the entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
-dropped, not deferred. Numbers are never reused.
+Work decided against for now, each with its gate: the event that reopens it. When a gate fires, the
+entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
+dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X260.**
+**Next: X262.**
 
-- **X6** Revisit asset bundling. The GLTF layout carries three.js-era assumptions, made to cut
-  HTTP requests: small models (e.g. flora) are combined into one file, and large Blender
-  catalogs are never split. Under Bevy, per-model files and labeled sub-assets may suit better.
-  *Gate:* restoring terrain/flora/scenery, or a change to the asset pipeline (see D7).
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
   saga.md's Order of work becomes a chunk.
 - **X11** Water's look, beyond the roadmap's chunks, each step checked by eye in motion
   (`plans/lighting.py` with `SPOTS=ocean,shore,bluff,far`). Foam is narrower and dimmer than the
   three.js version's and lacks its ragged seaward edge. The water, its sky and its foam are unlit,
-  so they do not dim at night or in interiors; tying them to `HemisphereLight` would (X12).
-  Reflections of scenery could use one mirrored camera (planar reflection) while water is all at sea
-  level, if the cost fits the budget; Bevy's SSR does not reach blended surfaces
-  ([notes.md](notes.md)). Texture noise in place of `snoise` was a deliberate performance change;
-  keep it. *Gate:* author's direction.
-- **X12** Art direction for lighting: painterly (pre-Raphaelite, art nouveau). D30 restored the
-  three.js balance (no tone mapping, ambient over sun); tune `Sunlight` and `HemisphereLight` by eye
-  with `plans/lighting.py` (`SUN=`, `AMBIENT=`, `SHOTS=`), then repaint textures in Krita where they
-  still don't fit (grass and cobbles may be too high-frequency). Underground realms a little more
-  gothic, still painterly (`RealmLighting::Interior`). Day/night cycle: sun shadows fade out in the
-  evening before they grow long; the moon casts shadows only at night. Night uses the cinematic blue
-  filter: red and green illumination reduced, blue brighter (artistic, not realistic). Outlines read
-  a little thinner than in the old engine, and the dark shadows make them hard to see; compare the
-  old engine's extrusion (units, any distance scaling) with `outline.wesl` when tuning. Some models
-  still put `outline` on objects instead of materials, which the game ignores; the author is moving
-  it in Blender. *Gate:* scenery restored, for whole scenes to judge.
+  so they do not dim at night or in interiors; tying them to `HemisphereLight` would. Reflections of
+  scenery could use one mirrored camera (planar reflection) while water is all at sea level, if the
+  cost fits the budget; Bevy's SSR does not reach blended surfaces ([notes.md](notes.md)). Texture
+  noise in place of `snoise` was a deliberate performance change; keep it. *Gate:* author's
+  direction.
 - **X14** Herb picking: picking a herb hides that instance for a while, then it regrows. Pick by
   grid cell (at most one herb per 1 m cell; a ray hit gives the cell), not by entity. Picked cells
   live in a per-realm resource keyed by world cell with a regrow time, outside the parcel so
   eviction does not regrow them (and in the save game if they must survive a reload). Flora
   placement skips picked cells. With merged flora (X15), hide an instance by collapsing its vertex
-  range in the parcel's herb mesh. *Gate:* `bevy_picking` (PAN88) and gameplay input.
-- **X15** Merge flora into per-parcel meshes. Flora costs about 1.5 ms at distance 20 and about
-  5 ms at 40 ([notes.md](notes.md)); hiding and the show set (D19, D20) cut little, so the cost
-  is the shown flora entities. Plan: cache each model once as a template (part meshes, transforms, material
-  key) in an `Arc`; `gen_flora`'s async task bakes placements (`Mesh::transformed_by`) and
-  merges (`Mesh::merge`), like ground meshes. Trunks (solid color, no UVs) merge into one
-  vertex-colored mesh per parcel with one outline child; leaves group by texture; herbs get
-  their own mesh with per-cell vertex ranges (X14). Flora outlines need their own
-  `OutlineMaterial`, width times the entry's mean scale, since the shader extrudes in
-  mesh-local space (until then, trunk outlines are thicker on arbor_day models, placed near
-  scale 1, than on seedling ones, near 0.65). Drop a hidden parcel's merged meshes and rebuild on show (about 2-3 MB per
-  parcel). Removes about 5,000 transform-only scene entities, and with them their
-  `Propagate<RenderLayers>` bookkeeping (D5). *Gate:* scenery restored and a full scene measured, to see
-  whether the headroom is needed.
+  range in the parcel's herb mesh. *Gate:* PAN235 has landed, for the potions herbs make (X258).
 - **X17** What goals still lack after PAN134's parts, as [behavior.md](behavior.md) designs them:
   the editor's goal inspector (R55) beyond the text dump, saves of goal state, and the testing
   tools. *Gate:* PAN134s, the last of PAN134's parts.
@@ -61,10 +33,6 @@ dropped, not deferred. Numbers are never reused.
   ([faery.md](faery.md), Migration scripts). *Gate:* the first mod or optional module whose aspects
   sit on instances, or the first scripted aspect an instance keeps in content (PAN135 allows them),
   whose module may be missing or fail to compile (D108).
-- **X21** Loaded precincts hidden while no camera can see them, as D20 hides parcels: a precinct's
-  scenery shown only while its bounds meet the frustum of an active camera whose render layers
-  include its realm. The bounds need a height allowance of their own, since scenery stands taller
-  than the 4 m D20 allows for flora. *Gate:* scenery restored; take it when it is needed.
 - **X22** A loading state: a game state (Bevy `States`) that holds until the scenery around the
   viewpoint has loaded, so a loading screen or other visual barrier covers the pop-in on entering
   the game. "Loaded" means the precincts in view have no `ReadPrecinctData`, their scenery scenes
@@ -74,16 +42,11 @@ dropped, not deferred. Numbers are never reused.
   instead of running under the first view. Low priority; the loading aesthetics come much later, but
   a placeholder (a plain loading indicator over a black screen) is fine before then. *Gate:* a
   game-entry flow (title screen or save loading) to put it in front of.
-- **X29** Restore a maximized window as maximized. `window_settings.rs` saves the size and
-  position a maximized window has, so a restart gives a window of that size that the OS does not
-  treat as maximized (the macOS green button does not restore it). Save the state too (winit's
+- **X29** Restore a maximized window as maximized. `window_settings.rs` saves the size and position
+  a maximized window has, so a restart gives a window of that size that the OS does not treat as
+  maximized (the macOS green button does not restore it). Save the state too (winit's
   `is_maximized`) and restore it with `Window::set_maximized`. *Gate:* the author finds it worth
   doing; `arbor_day`'s `src/settings.rs` has the same code.
-- **X31** A hot-reloaded texture keeps its old mips (bevy#26225): when the size, format and mip
-  count are unchanged, Bevy rewrites only mip 0, so a re-exported arbor_day leaf color shows
-  only up close. Restart the game to see it. The fix merged on Bevy main as bevy#26320
-  (`4e2eb9911`; arbor_day's X48), which D34's commit includes. *Gate:* met; delete once a
-  re-exported leaf color shows at every distance without a restart.
 - **X32** Outline widths from the model: `models::process_material_extras` reads only whether a
   material has the `"outline"` extra, so every outline is drawn at `OutlineMaterial`'s default width
   (0.015) and the width arbor_day exports has no effect. One outline material per distinct width,
@@ -94,13 +57,9 @@ dropped, not deferred. Numbers are never reused.
   near-equal widths share one material. The same cache would serve Panoply's other generated
   materials. *Gate:* the first arbor_day species placed in the game.
 - **X40** `docs/guidelines.md`, after `../ldd_template`: judgement a maintainer would otherwise
-  learn by correction, for guidance that outgrows `AGENTS.md` or is project-specific enough to
-  keep in git rather than the agent's memory. *Gate:* `AGENTS.md` grows long enough that its
-  rules crowd out orienting.
-- **X41** Archery. `RecurveBow` in `artwork/props/weapons.blend` is a static mesh: it needs a string
-  bone and a draw clip of its own, played in step with the archer's, which the shared humanoid clips
-  also lack (draw, aim, release). An arrow model too, held on the string while drawn, then a missile
-  (PAN87). Until then the bow is wielded as a static prop (PAN3o). *Gate:* ranged combat.
+  learn by correction, for guidance that outgrows `AGENTS.md` or is project-specific enough to keep
+  in git rather than the agent's memory. *Gate:* `AGENTS.md` grows long enough that its rules crowd
+  out orienting.
 - **X43** Choosing among interactions (PAN21): a radial menu on click, or a key hint per enabled
   interaction for E's probe. In faery no object ever had two enabled at once (an unlocked door could
   offer both close and lock, but nothing in the game calls for locking one), so E performs the one
@@ -113,16 +72,6 @@ dropped, not deferred. Numbers are never reused.
 - **X48** One property editor for Panoply and arbor_day, in a crate both use. PAN28 forks
   arbor_day's instead, so each grows without satisfying the other. *Gate:* both have settled, or the
   same fix has to be made in both.
-- **X50** NPCs steering apart while they travel (R23, R86), on PAN90's repulsion, by time to
-  collision: each projects the other along its current velocity and facing (as people read gaze),
-  and the push grows as the time until they would touch shrinks, as Karamouzas, Skinner and Guy
-  measured in crowds (Physical Review Letters, 2014). Two meeting head-on swerve early, with no
-  stall and no special sideways bias; two standing or walking abreast never collide, so do not push,
-  and allies can stand close. Projection alone leaves two at rest overlapping, so PAN90's distance
-  push stays, for personal space only. Not the other's planned path, which would be superhuman. If
-  the force falls short, ORCA solves the same projection as a constraint. Later, an actor turning
-  its head toward its next turn lets the player read its path too. *Gate:* NPCs travel among each
-  other (PAN111b, X17).
 - **X51** Wake only the resting actors near a collider change. Today any insertion or removal of a
   collider actors stand on wakes every resting actor in the realm for a tick (PAN3p), so while
   precincts and parcels stream in, the count changes on most ticks and a crowd stays awake. Instead,
@@ -195,13 +144,6 @@ dropped, not deferred. Numbers are never reused.
   names a dependency declared in its manifest (`wesl.toml`), and visibility (`public`, package,
   `private`) decides what a package exports, as PAN79's precinct exports do. SAGA's imports and
   asset ids would share one scheme. *Gate:* a second package loads beside the game.
-- **X72** Undo of an edit that is off-screen: the camera does not move on undo, so the change can
-  happen out of sight. Candidate: an action optionally reports where it happened, and the camera
-  moves only if that is off-screen or in another realm. *Gate:* PAN38 or PAN94, the first edits with
-  a place on the map, if it annoys in use.
-- **X73** Undoing back to the saved state leaves the asset marked unsaved, so Save stays enabled.
-  Harmless, since Save rewrites the same content, but PAN44's prompt would ask needlessly. The fix
-  is a saved-at position per asset in the history. *Gate:* PAN44.
 - **X77** Localization. Player-facing text stays English in the assets, where it is authored: a
   catalog of ids would make dialogue trees unwritable. A script, as `asset_xref.py` is, extracts it
   into gettext `.po` catalogs, one per language, from a list of the fields that hold such text (an
@@ -250,9 +192,6 @@ dropped, not deferred. Numbers are never reused.
 - **X88** A SAGA language server, for semantic tokens and diagnostics ([saga.md](saga.md), Editor
   support). The compiler stops at the first error; the server needs recovery, to report more than
   one. *Gate:* modules long enough that fixing one error per compile slows writing them.
-- **X89** Kinds of host function: which a formula may call and which only an effect may
-  ([saga.md](saga.md), Formulas and effects), checked at compile time by a tag on each registration.
-  *Gate:* the first effect.
 - **X90** Scans in place of polling, for SAGA's reactions ([saga.md](saga.md), When reactions run):
   a reverse index from `(Entity, ComponentId)` to cells, a `Changed<C>` system per watched type,
   `summary_tick` on rarely changing components, and observers for removals. Only a component's own
@@ -377,9 +316,6 @@ dropped, not deferred. Numbers are never reused.
   be a function rather than data with paths written as strings, and a keeper's collection (X218)
   could ask whether a container holds one exemplar. Shares X65's id scheme. *Gate:* the first spawn
   or loot table, or X218.
-- **X119** Simulation through portals: faery simulated, and built navigation meshes for, the
-  precincts within 8 m of each active portal's target in its realm (`SECONDARY_SIMULATION_RADIUS` in
-  `NavigationController.ts`), after the viewpoint's (R8). *Gate:* PAN16f lands.
 - **X120** Navigation meshes for large actors: a second mesh per precinct, its obstacles grown by a
   larger agent radius, built only where an actor larger than human is simulated (R83), which closes
   the doorways it does not fit. Every character is human-sized today (`CollisionSize` radius 0.3);
@@ -387,10 +323,6 @@ dropped, not deferred. Numbers are never reused.
 - **X121** The editor flags door volumes that touch, which merge into one door polygon. A double
   door is one double-wide element today (`IronFenceGate`), whose two leaves are named as one door.
   *Gate:* the first door made of two door elements opened in tandem.
-- **X122** Shoving in combat. PAN90's bump (D102) is how actors yield outside a fight; a shove in
-  combat is likely a skill, and stylized ([combat.md](combat.md)), perhaps dramatic, so it may share
-  nothing with the bump but the controller sweeping the shoved actor. *Gate:* combat's strategies
-  are designed.
 - **X123** How what a quest changes reaches the things it changes: actors' goals, lines and
   presence, realm layers (X109), and stateful walls and fixtures, such as a portcullis open once a
   stage is reached. World-side, each thing carries its own condition, naming the quest, which is
@@ -410,12 +342,6 @@ dropped, not deferred. Numbers are never reused.
   the first quest that gives an actor goals or lines, or changes scenery: PAN120l, for the lines "A
   Free Lunch" gives the guardsman. For presence the author leans quest-side: the quest supplies the
   bound actor's `Presence` (D123).
-- **X124** Area costs by haste, faery's `hurry`: an actor rushing an enemy cuts across a lawn rather
-  than keeping to the footpaths, but not through a bog. Whether some enemies are stupid enough to be
-  lured across one is a tactic to weigh. Costs are per query (`NavCosts`), so it is a table the
-  asker chooses. Haste also weighs manners less: a lower `squeeze_past` and `personal_space` (D145),
-  so an urgent actor presses past where a calm one goes round. No marsh or bog exists yet. *Gate:*
-  the first combat chunk that moves actors.
 - **X125** Seams beside obstacles: each precinct's mesh is built from its own geometry alone, so an
   obstacle just across a seam does not narrow this side's mesh, and a route along the seam may pass
   within the agent's radius of it. *Gate:* a route seen clipping an obstacle across a seam.
@@ -493,15 +419,6 @@ dropped, not deferred. Numbers are never reused.
   `SceneryAnimation` are reflected field by field); and a field the file leaves out taking its
   container's `Default`. Report both upstream while the deserializer is still being shaped; X98 is
   the editor's side. *Gate:* `bevy_reflect2` gains a deserializer.
-- **X142** A wounded character's walk: `Idle` (D123) covers standing only, and a limp or stagger
-  while moving is a gait, chosen by D48's motion states, that a formula would have to select.
-  *Gate:* PAN111, once actors have health.
-- **X143** Showing a state field on an exemplar as the value an instance starts with, not a switch:
-  a container's `open` on `Proto.Container` reads as if it would open every container. The panel
-  knows a scripted aspect's state fields from its declaration, so they could sit under a heading
-  such as "Starts" after its config rows; a native aspect needs an annotation to match (D107), as
-  `Lock.locked` does. Little reason to look at a prototype once it is set up. *Gate:* PAN28e, once
-  instances show their own values beside their exemplars'.
 - **X144** Enums in SAGA: a formula reading a component's or scripted aspect's enum field, comparing
   it against a variant (`self.door.state == DoorState::Open`) and matching on it, and a scripted
   aspect declaring a field of a host enum. Today an enum field is unreadable (D124). A fieldless
@@ -675,15 +592,6 @@ dropped, not deferred. Numbers are never reused.
   declarations, as TypeScript's `.d.ts` files are, so a script compiles or validates without the
   game. It needs the language to declare intrinsics, and every host type to be expressible in SAGA.
   *Gate:* a need to compile or validate scripts offline.
-- **X180** Every actor's weapon state, drawn by the attack that needs it rather than by a goal's
-  `Equip`, as a work tool is: each attack names its weapon, or none (a claw, a bite), and one whose
-  weapon is not in hand starts with drawing it, or switching to it, which takes time. So a creature
-  with one weapon draws it at its first attack and keeps it through every attack after; one with
-  several switches only for an ability that needs the other, the switch's time counted against that
-  ability in PAN171's choice. Putting it away is an act too: a goal that stands down after the
-  fight, or `Converse`'s `Unequip`. The player's key toggles it, and opening a door or a chest
-  leaves it as it was. Instant until PAN223's clips, then played with them. Open: whether talking
-  puts the player's away, as NPCs' `Converse` does. *Gate:* PAN111a's Attack.
 - **X181** Support roles: henchmen outside the circle who act on the fight rather than on the hero
   (grappler, weapon passer, blocker, and the rest of [combat.md](combat.md)'s Support roles), each a
   chunk of its own, with the tactics that choose it (PAN171). *Gate:* the author judges basic combat
@@ -961,12 +869,6 @@ dropped, not deferred. Numbers are never reused.
   (PAN199), and the player down but not dead while followers fight on, to be revived by one who
   survives. While the player is down, beats pass by themselves until the fight is settled. *Gate:*
   PAN172 for the followers, PAN199 for the cutscene; either may go first.
-- **X242** A plan of many battles, beyond `plans/combat.py`: encounters of different makeup (a pair,
-  a crowd past the circle, a swarm, a brute with help), each one of the arena's trials (D206), begun
-  by name in turn, and fought by a simple policy through the bar. It looks for what the simulator
-  (PAN168) cannot see, having no map: foes that never close, places never filled, a fight that never
-  ends. A fight does not repeat exactly, so it asserts outcomes, not places or counts. Slow, so run
-  when combat changes, not at every chunk's end. *Gate:* PAN239 has landed.
 - **X243** The player sleeps: lying in a bed passes the night and restores all health
   ([combat.md](combat.md), Healing). Open: where else one may sleep (an inn's room for a price, a
   camp), and whether a bed's owner objects. *Gate:* PAN121's clock and PAN143a's beds.
@@ -974,13 +876,12 @@ dropped, not deferred. Numbers are never reused.
   between him and the hero, one more gap along the ring ([combat.md](combat.md), The circle).
   *Gate:* the first ranged foe.
 - **X245** Strafing: an actor given a route's end facing that steps a short way sideways keeps that
-  facing, as one backs up now, on side-step clips from `artwork/quaternius/` (D197). *Gate:*
-  PAN111f's playtest shows foes turning to sidestep around the hero.
-- **X246** Escalation: host commands for a foe's goals, `self.engage()`, taking a place though none
-  is free, and `self.withdraw()`, giving it up and holding back, so that nearest-first does not hand
-  it straight back ([combat.md](combat.md), The circle). Over-booked, the circle refills only once
-  the places held fall below its size. When to escalate is the goals' call, on damage waking them.
-  *Gate:* PAN187 wakes goals on damage, and the first brute.
+  facing, as one backs up now, on side-step clips from `artwork/quaternius/` (D197). *Gate:* the
+  author sees foes turning to sidestep around the hero.
+- **X246** Escalation: a host command for a foe's goals, `self.engage()`, taking a place though none
+  is free ([combat.md](combat.md), The circle); giving one up is X260's `StandReady`. Over-booked,
+  the circle refills only once the places held fall below its size. When to escalate is the goals'
+  call, on damage waking them. *Gate:* PAN187 wakes goals on damage, and the first brute.
 - **X247** A shield in the off hand, round, a targe or a buckler rather than a heater, which would
   read as medieval: firearms, which drove shields off our battlefields, are absent, and the Highland
   broadsword and targe lasted into the 1740s. With any one-handed weapon it offers a defense of its
@@ -1001,12 +902,6 @@ dropped, not deferred. Numbers are never reused.
   winged boot: it borrows the sidestep's. *Gate:* that icon is drawn.
 - **X250** A pane in the character menu to view the player's skills and choose those on the bar, in
   place of PAN169's plain list. *Gate:* PAN169 has landed.
-- **X251** A test fight for each enemy armature (dabori, reshari, kreekin, canine and the rest, and
-  each the author adds): one of the arena's trials (D206) against one, checking that he closes, that
-  each of his moves plays a clip his armature has and lands, that he can be struck, and that he
-  dies. One plan with a stage for each, so that a new armature is a line, one can be run alone
-  (`STAGES`), and all share a launch; a check fails while an armature with combat moves has no
-  stage. *Gate:* PAN239 has landed; an armature joins as its first foe gains combat moves.
 - **X252** What hovering shows in combat, without a pointer: the marks over the foes who would
   strike, a foe's name, PAN218's tooltips. On a gamepad, the bar could have a focused slot, which
   stands for the hovered one and is used by a second button; on a touch screen, a press held on a
@@ -1041,3 +936,21 @@ dropped, not deferred. Numbers are never reused.
   behind the hero. Foes close again, so it buys about the beat Snap Shot does
   ([combat.md](combat.md), The bow), and must earn its place by more than that. *Gate:* PAN241 and
   PAN170e have landed.
+- **X260** `StandReady`, a combat goal: in the fight and in his stance, on the outer ring, but by
+  choice not joining the circle, which passes him over when it gives out places. So a fight is
+  composed by its foes' conditions, later by utility (PAN171), and not by a fixed sequence, and
+  adapts when the player upsets the order: a brute stands ready while his allies fight. The circle
+  still makes foes who all want in wait their turn. A foe with a place who turns to it frees the
+  place. Open: foes who each wait for the others, so a condition should count only allies not
+  standing ready, and the circle perhaps takes the nearest if nobody else will come; and what times
+  a rest between foes, which is the fight's pacing and no one foe's. *Gate:* the first fight more
+  complex than a few like foes, as one with a brute, or PAN171 starts.
+- **X261** Eyes adapting between realms. Seen through a portal from outside, an `Interior` realm is
+  as bright as day, with a sunlit floor past the arch wall's shadow, since the cutaway view has no
+  ceiling. From outside, that realm's sun is off and its portal camera's `Exposure` low; stepping
+  in, the primary camera starts at that exposure, and it and the sun ease up over a second or two,
+  to somewhat less than daylight. Stepping out does the reverse; Go To does not fade. Both are
+  needed: exposure alone only dims the lit floor and the shadow alike, and the sun alone leaves the
+  ambient light, which outweighs it and is one value for all realms. Water's body color ignores
+  exposure and must be scaled too. The look underground: a little more gothic, still painterly.
+  *Gate:* PAN75 starts, which lights the same interiors.

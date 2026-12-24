@@ -1,0 +1,19 @@
+# Later
+
+Work worth considering once the game is more complete, waiting on nothing in particular. Read it
+once, after the first playable (PAN6): each entry then becomes a chunk in [roadmap.md](roadmap.md)
+or is dropped. Work waiting on an event is in [deferred.md](deferred.md), whose counter numbers
+these entries too.
+
+- **X15** Merge each parcel's flora into a few meshes, as its ground is, trunks by vertex color and
+  leaves by texture. Flora costs about 1.5 ms at distance 20 and 5 ms at 40 ([notes.md](notes.md)),
+  nearly all of it for the number of entities.
+- **X50** NPCs steering apart as they travel (R23, R86): a push that grows as the time to collision
+  shrinks (Karamouzas, Skinner and Guy, Physical Review Letters, 2014), so that two meeting head-on
+  swerve early and two walking abreast do not push. PAN90's push by distance stays for those at rest.
+- **X119** Simulate the precincts within 8 m of each active portal's target, as faery did, so that
+  actors seen through a portal move (R8).
+- **X124** Area costs by haste, faery's `hurry`: an actor rushing an enemy cuts across a lawn, and
+  presses past others where a calm one goes round (`NavCosts`, D145).
+- **X142** A wounded character's walk, a limp or stagger: a gait among D48's motion states that a
+  formula selects, where `Idle` (D123) covers standing only.

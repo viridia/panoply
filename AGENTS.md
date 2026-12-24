@@ -10,11 +10,11 @@ Panoply is a semi-procedural RPG on Bevy main.
 3. Read `docs/issues.md`: findings not yet routed.
 
 The other ledgers, read by entry when cited: `docs/decisions.md` (`D<n>`, why things are as they
-are), `docs/deferred.md` (`X<n>`, work put off, each with its gate), `docs/actor-requirements.md`
-(`R<n>`), `docs/notes.md` (measurements, Bevy's observed behaviour, recipes) and `docs/changelog.md`
-(what has landed); `docs/art.md` holds the author's own tasks, kept out of issues. Print an entry by
-its id rather than reading the file: `scripts/show.py D24 PAN3` (`--toc D` lists one prefix's
-entries).
+are), `docs/deferred.md` (`X<n>`, work put off, each with its gate), `docs/later.md` (`X<n>` too,
+work for a more complete game, with no gate), `docs/actor-requirements.md` (`R<n>`), `docs/notes.md`
+(measurements, Bevy's observed behaviour, recipes) and `docs/changelog.md` (what has landed);
+`docs/art.md` holds the author's own tasks, kept out of issues. Print an entry by its id rather than
+reading the file: `scripts/show.py D24 PAN3` (`--toc D` lists one prefix's entries).
 
 The rest of `docs/` are design docs, each owning one subsystem's design and cited by section
 (`saga.md`, `modding.md`, `combat.md`), and references, which map something outside Panoply
@@ -77,8 +77,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 - One chunk at a time. When it lands, in the same chunk: delete its roadmap entry, add its
   changelog line (the instructions are in a comment at the top of the file), and record new
   decisions, deferrals and issues.
-- Every open item has a destination: a chunk in the roadmap, a deferral with a gate, or an
-  issue.
+- Every open item has a destination: a chunk in the roadmap, a deferral whose gate it really waits
+  for, a line in `docs/later.md`, or an issue.
 - Propose structural changes (new dependencies, replacing a subsystem) with a recommendation
   before writing code.
 - Prefer Bevy's built-in replacements over third-party crates where one exists. Check the

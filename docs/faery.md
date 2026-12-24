@@ -175,7 +175,7 @@ Migration scripts below), `artwork/`.
 - `game/src/sim/`: combat (Combat, below), and two registries scripts called: `predicates.ts`
   (`isFollowing`) and `sideEffects.ts` (`shop`, `rewardCoin`, `rewardItem`, `startFollowing`), as
   host functions and host commands are in SAGA.
-- `game/src/systems/`: `GameClock`, `RealmLighting` (see X12), `MusicSystem`, `OceanSounds`,
+- `game/src/systems/`: `GameClock`, `RealmLighting` (see PAN121), `MusicSystem`, `OceanSounds`,
   `ParticleDamage`, `PlayerDeath`.
 - `design/`: `combat.md`, `dialog.md`, `items.md`, `game-save.md`, `Scripting.md`,
   `scripting/predicates.md`, `Particles.md`, `UI.md`, `Bootstrapping.md`, `missing.md`;
