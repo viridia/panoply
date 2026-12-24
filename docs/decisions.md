@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D206.**
+**Next: D207.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1725,3 +1725,11 @@ never reused.
   beats, but Guard now carries much of the defense, which D203 gives to Sidestep alone
   ([combat.md](combat.md), What the prototype found). Reversing it means the exposed beat and no
   cooldown, which are numbers in the skill's asset. (PAN111f)
+- **D206** The arena's fights, its trials, are SAGA effects calling host commands (`begin_trial`,
+  `spawn_foe`), not a catalog entry listing foes, so a trial can later do whatever a script can, as
+  waves and conditions, with no field added for each. "Trial" rather than "bout", which is a level
+  of lethality ([combat.md](combat.md), Lethality). A trial's seed fixes what its foes draw, given
+  the same order of draws, and no more: route searches stop on a budget of real time and goals wake
+  on frame time, so where foes stand varies, and with it the fight. Given up: a fight that repeats
+  exactly, which needs an engine in lockstep. Reversing it means a catalog entry, and an editor pane
+  for it. (PAN234a)

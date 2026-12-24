@@ -7,8 +7,8 @@ use bevy::{picking::hover::Hovered, prelude::*};
 
 use crate::{
     player_skills::skill_at, ActiveCombatRules, AppliedStatus, BarSlot, CombatClock, CombatSkill,
-    Engaged, HealthState, PlayerActor, PlayerTarget, SkillBook, SkillEffect, SkillPrice,
-    SkillTarget, SlotState, Wielding, WindUp,
+    Engaged, FightOrder, HealthState, PlayerActor, PlayerTarget, SkillBook, SkillEffect,
+    SkillPrice, SkillTarget, SlotState, Wielding, WindUp,
 };
 
 /// For each foe, given in how many beats his blow lands, the share of it that would, or `None` if it
@@ -81,7 +81,7 @@ pub(crate) fn forecast_hovered_skill(
     clock: Res<CombatClock>,
     target: Res<PlayerTarget>,
     player: Query<Option<&Wielding>, With<PlayerActor>>,
-    foes: Query<(Entity, &WindUp, Option<&HealthState>), With<Engaged>>,
+    foes: Query<(Entity, &WindUp, Option<&HealthState>, Option<&FightOrder>), With<Engaged>>,
     mut forecast: ResMut<HoverForecast>,
 ) {
     let hovered = slots
@@ -99,7 +99,7 @@ pub(crate) fn forecast_hovered_skill(
                 .filter(|_| matches!(skill.target, SkillTarget::Foe { .. }));
             let mut coming: Vec<(Entity, &CombatSkill, u32)> = foes
                 .iter()
-                .filter(|(foe, _, health)| {
+                .filter(|(foe, _, health, _)| {
                     let left = health.map_or(f32::INFINITY, |health| health.current);
                     let dealt = if struck == Some(*foe) {
                         skill.damage()
@@ -108,7 +108,7 @@ pub(crate) fn forecast_hovered_skill(
                     };
                     left > dealt
                 })
-                .filter_map(|(foe, wind_up, _)| {
+                .filter_map(|(foe, wind_up, ..)| {
                     let beats = wind_up.beats_left().checked_sub(wait)?;
                     (beats > 0 && wind_up.skill.foe_reach().is_some()).then_some((
                         foe,
@@ -117,7 +117,11 @@ pub(crate) fn forecast_hovered_skill(
                     ))
                 })
                 .collect();
-            coming.sort_by_key(|(foe, ..)| *foe);
+            // As the fight takes them.
+            coming.sort_by_key(|&(foe, ..)| {
+                let order = foes.get(foe).ok().and_then(|(.., order)| order.copied());
+                (order, foe)
+            });
             let beats: Vec<u32> = coming.iter().map(|(.., beats)| *beats).collect();
             let shares = forecast_blows(skill, &book, &beats);
             coming

@@ -23,6 +23,9 @@
 - Starting over: a dead player cannot walk, and F5 puts the fight back as it began. Checked by eye:
   the gauge on the player's portrait has a little liquid in `barely_alive.png`, and none in
   `dead.png`.
+- The arena, in the same precinct: the master of ceremonies' dialogue puts foes in the ring, who
+  fight once the player walks in; he offers no other trial until they are dead, and their bodies
+  stay until the next. Checked by eye in `trial.png`: two henchmen in the ring, facing the player.
 
 Which moves come is a draw, so it reads the counts rather than expecting any.
 """
@@ -54,6 +57,13 @@ PLAY_CLIP = "panoply_actors::actor_animation::PlayClip"
 # him for E.
 PLACED = [[110.0, 0.0, 244.0], [112.0, 0.0, 244.0], [110.0, 0.0, 246.0], [112.0, 0.0, 246.0]]
 START = [110.0, 0.2, 239.0]
+# Before the master of ceremonies, who faces -z, within the interaction probe's 1.5 m of him; and in
+# the ring's near side behind him, out of its foes' aggro radius.
+BEFORE_MASTER = [85.54, 0.2, 206.3]
+RINGSIDE = [87.5, 0.2, 209.5]
+TRIAL_FOE = "panoply_actors::trial::TrialFoe"
+INTERACTION_DISABLED = "bevy_ui::interaction_states::InteractionDisabled"
+TEXT = "bevy_ui::widget::text::Text"
 # How many the circle holds.
 PLACES = 2
 # The player's health and a henchman's.
@@ -264,14 +274,37 @@ def start_fight(driver):
     assert not idle, f"engaged, yet committed to no move: {idle}"
 
 
+def how_target_is(driver):
+    """The player's target, and each henchman's distance from their center to his body, which a
+    Strike must reach, to print."""
+    stood, radius = player_position(driver), body_radius(driver)
+    gaps = [
+        f"{foe['entity']}{' engaged' if engaged(foe) else ''}"
+        f" {flat_distance(position(foe), stood) - radius:.2f} m"
+        for foe in foes(driver)
+    ]
+    target = newtype(driver.get_resource(PLAYER_TARGET))
+    return f"target {target} of {gaps}, {player_health(driver)} health, {clock(driver)}"
+
+
+def use_slot(driver, key):
+    """Presses a slot's key as the player stands, and checks that its skill was used: it is under
+    way, or a beat has passed, as none does otherwise. A guard lasts only to the end of the beat it
+    is used in, which the walk before may have left nearly over."""
+    beat = clock(driver)["beat"]
+    driver.key(key)
+    driver.frames(3)
+    found = clock(driver)
+    acting = found["action_left"] > 0.0 or found["held_by"] not in (None, "None")
+    assert acting or found["beat"] > beat, f"{key} did not start: {how_target_is(driver)}"
+
+
 def strike(driver):
     """Strikes the target, and checks the one beat it passes against the counts before it."""
     heal_all(driver)
     before, beat = foes(driver), clock(driver)["beat"]
     due = sum(damage(wind_up(foe)) for foe in due_in(driver, 1))
-    driver.key("Digit1")
-    driver.frames(3)
-    assert clock(driver)["action_left"] > 0.0, "the Strike did not start"
+    use_slot(driver, "Digit1")
     wait_played_out(driver)
     assert clock(driver)["beat"] == beat + 1, f"beat {beat} to {clock(driver)['beat']}"
     lost = FULL - player_health(driver)
@@ -383,11 +416,7 @@ def use_defense(driver, key):
     it played out."""
     heal_all(driver)
     beat = clock(driver)["beat"]
-    driver.key(key)
-    driver.frames(3)
-    found = clock(driver)
-    acting = found["action_left"] > 0.0 or found["held_by"] not in (None, "None")
-    assert acting, f"{key} did not start: {found}"
+    use_slot(driver, key)
     wait_played_out(driver)
     return FULL - player_health(driver), clock(driver)["beat"] - beat
 
@@ -542,3 +571,95 @@ def check_start_over(driver):
     assert 3.0 < gap < 4.2, f"the player {gap} m off, not where combat began"
     assert clock(driver)["beat"] == 0, f"{clock(driver)} after F5"
     assert newtype(driver.get_resource(PLAYER_TARGET)) in (None, "None"), "a target after F5"
+
+
+def trial_foes(driver):
+    return by_name(driver, "Actor:", [MOTION, HEALTH_STATE, THREAT], with_=[TRIAL_FOE])
+
+
+def wait_trial_foes(driver, count):
+    """Waits for the trial to have `count` foes, all living, and returns them."""
+
+    def check():
+        health = [foe["components"].get(HEALTH_STATE) for foe in trial_foes(driver)]
+        living = [found for found in health if found and found["current"] > 0.0]
+        return len(health) == len(living) == count, lambda: f"{health}"
+
+    driver.wait(check, f"{count} living foes in the ring", WAIT)
+    return trial_foes(driver)
+
+
+def ask_master(driver):
+    """Stands the player before the master of ceremonies, facing him, and talks to him."""
+    motion = driver.get("Actor", MOTION)
+    driver.set("Actor", MOTION, motion | {"facing": 0.0})
+    put_player(driver, BEFORE_MASTER)
+
+    def offered():
+        caption = driver.get("InteractionPromptCaption", TEXT)
+        return caption == "Talk", lambda: f"{caption!r}"
+
+    driver.wait(offered, "the prompt to offer Talk")
+    driver.key("KeyE")
+    driver.present("Conversation")
+
+
+def choose(driver, option):
+    """Chooses an option once it takes input, and waits for the conversation to end."""
+    driver.present(option)
+
+    def enabled():
+        found = driver.call(
+            "world.get_components",
+            {
+                "entity": driver.select(option)[0],
+                "components": [INTERACTION_DISABLED],
+                "strict": False,
+            },
+        )
+        return INTERACTION_DISABLED not in found["components"], "disabled"
+
+    driver.wait(enabled, f"{option} to take input")
+    driver.click(option)
+    driver.absent("Conversation", {"seconds": 10})
+
+
+@stage
+def check_arena(driver):
+    """A trial of two, begun in conversation, is fought in the ring, and the next clears it."""
+    driver.mode("Edit")
+    driver.goto(BEFORE_MASTER, 12.0, azimuth=0.0)
+    put_player(driver, BEFORE_MASTER)
+    driver.mode("Play")
+    heal_all(driver)
+    ask_master(driver)
+    choose(driver, "Option1")
+    pair = {foe["entity"] for foe in wait_trial_foes(driver, 2)}
+    assert not newtype(driver.get_resource(COMBAT_MODE)), "in combat outside the ring"
+
+    # While it is on, he sends the player to the ring and offers nothing.
+    ask_master(driver)
+    driver.absent("Conversation", {"seconds": 10})
+    assert {foe["entity"] for foe in trial_foes(driver)} == pair, "another trial began"
+
+    put_player(driver, RINGSIDE)
+    driver.screenshot("trial")
+
+    def fighting():
+        noticed = [THREAT in foe["components"] for foe in trial_foes(driver)]
+        return newtype(driver.get_resource(COMBAT_MODE)), lambda: f"threat {noticed}"
+
+    walk_until(driver, fighting, "combat to start in the ring")
+    for foe in pair:
+        set_health(driver, foe, 0.0)
+
+    def over():
+        return not newtype(driver.get_resource(COMBAT_MODE)), "in combat"
+
+    driver.wait(over, "combat to end with the foes dead", {"seconds": 5})
+    assert {foe["entity"] for foe in trial_foes(driver)} == pair, "the bodies did not stay"
+
+    ask_master(driver)
+    choose(driver, "Option0")
+    # One, so the bodies have gone.
+    wait_trial_foes(driver, 1)

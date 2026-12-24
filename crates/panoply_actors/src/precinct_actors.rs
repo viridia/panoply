@@ -76,6 +76,11 @@ impl PlacedAs {
         &self.exemplar
     }
 
+    /// Where the actor was placed, in the world.
+    pub fn position(&self) -> Vec3 {
+        self.position
+    }
+
     fn of(data: &ActorInstanceData) -> Self {
         Self {
             iid: data.iid.clone(),
@@ -119,6 +124,35 @@ pub(crate) fn put_back_actor(
             heading: facing,
             speed: 0.0,
         });
+}
+
+/// An actor owned by the precinct `home`, standing at `position` in the world, `facing` in radians.
+/// Its body and the rest come from its aspects, once they are applied.
+pub(crate) fn actor_bundle(
+    name: &str,
+    exemplar: Handle<Exemplar>,
+    home: (Entity, &Precinct),
+    position: Vec3,
+    facing: f32,
+) -> impl Bundle {
+    let (entity, precinct) = home;
+    (
+        Name::new(format!("Actor:{name}")),
+        Actor {
+            exemplar,
+            realm: precinct.realm,
+        },
+        HomePrecinct(entity),
+        // Without an intent, an actor would turn to heading 0.
+        ActorIntent {
+            heading: facing,
+            speed: 0.0,
+        },
+        ActorRebuildAspects,
+        Transform::from_translation(position).with_rotation(Quat::from_rotation_y(facing)),
+        Visibility::default(),
+        Propagate(precinct.render_layer.clone()),
+    )
 }
 
 /// Spawns a marked precinct's actors once their exemplar catalogs have loaded. When the asset
@@ -171,24 +205,9 @@ pub(crate) fn spawn_precinct_actors(
             });
             let key = data.iid.key();
             let mut actor = commands.spawn((
-                Name::new(format!("Actor:{name}")),
-                Actor {
-                    exemplar,
-                    realm: precinct.realm,
-                },
-                HomePrecinct(entity),
+                actor_bundle(name, exemplar, (entity, precinct), data.position, facing),
                 placement,
-                // Without an intent, an actor would turn to heading 0.
-                ActorIntent {
-                    heading: facing,
-                    speed: 0.0,
-                },
                 data.aspects.clone(),
-                ActorRebuildAspects,
-                Transform::from_translation(data.position)
-                    .with_rotation(Quat::from_rotation_y(facing)),
-                Visibility::default(),
-                Propagate(precinct.render_layer.clone()),
             ));
             if let Some(key) = key {
                 actor.insert(key);

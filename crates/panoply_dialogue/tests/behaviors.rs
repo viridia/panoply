@@ -51,6 +51,7 @@ fn game_host() -> HostState {
     host.add_goal::<panoply_dialogue::Conversation>("Conversation");
     host.add_goal::<panoply_dialogue::Speak>("Speak");
     panoply_actors::add_talk(&mut host);
+    panoply_actors::add_trial_commands(&mut host);
     host.add_global_prop("player", read_player, ExprType::Entity);
     // `Conversant`'s Talk interaction.
     panoply_exemplar::add_interaction_fields(&mut host);

@@ -962,10 +962,11 @@ dropped, not deferred. Numbers are never reused.
   survives. While the player is down, beats pass by themselves until the fight is settled. *Gate:*
   PAN172 for the followers, PAN199 for the cutscene; either may go first.
 - **X242** A plan of many battles, beyond `plans/combat.py`: encounters of different makeup (a pair,
-  a crowd past the circle, a swarm, a brute with help), each a bout of PAN234a's ring, begun by name
-  in turn, and fought by a simple policy through the bar. It looks for what the simulator (PAN168)
-  cannot see, having no map: foes that never close, places never filled, a fight that never ends.
-  Slow, so run when combat changes, not at every chunk's end. *Gate:* PAN234a has landed.
+  a crowd past the circle, a swarm, a brute with help), each one of the arena's trials (D206), begun
+  by name in turn, and fought by a simple policy through the bar. It looks for what the simulator
+  (PAN168) cannot see, having no map: foes that never close, places never filled, a fight that never
+  ends. A fight does not repeat exactly, so it asserts outcomes, not places or counts. Slow, so run
+  when combat changes, not at every chunk's end. *Gate:* PAN239 has landed.
 - **X243** The player sleeps: lying in a bed passes the night and restores all health
   ([combat.md](combat.md), Healing). Open: where else one may sleep (an inn's room for a price, a
   camp), and whether a bed's owner objects. *Gate:* PAN121's clock and PAN143a's beds.
@@ -1001,11 +1002,11 @@ dropped, not deferred. Numbers are never reused.
 - **X250** A pane in the character menu to view the player's skills and choose those on the bar, in
   place of PAN169's plain list. *Gate:* PAN169 has landed.
 - **X251** A test fight for each enemy armature (dabori, reshari, kreekin, canine and the rest, and
-  each the author adds): a bout of PAN234a's ring against one, checking that he closes, that each of
-  his moves plays a clip his armature has and lands, that he can be struck, and that he dies. One
-  plan with a stage for each, so that a new armature is a line, one can be run alone (`STAGES`), and
-  all share a launch; a check fails while an armature with combat moves has no stage. *Gate:*
-  PAN234a has landed; an armature joins as its first foe gains combat moves.
+  each the author adds): one of the arena's trials (D206) against one, checking that he closes, that
+  each of his moves plays a clip his armature has and lands, that he can be struck, and that he
+  dies. One plan with a stage for each, so that a new armature is a line, one can be run alone
+  (`STAGES`), and all share a launch; a check fails while an armature with combat moves has no
+  stage. *Gate:* PAN239 has landed; an armature joins as its first foe gains combat moves.
 - **X252** What hovering shows in combat, without a pointer: the marks over the foes who would
   strike, a foe's name, PAN218's tooltips. On a gamepad, the bar could have a focused slot, which
   stands for the hovered one and is used by a second button; on a touch screen, a press held on a

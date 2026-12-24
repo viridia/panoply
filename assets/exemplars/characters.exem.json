@@ -1940,5 +1940,55 @@
         "Loincloth": "#8E5425"
       }
     }
+  },
+  "MartinVale": {
+    "kind": "Actor",
+    "display_name": "Doctor Martin Vale",
+    "extends": "#Proto.HumanMaleLongCoat",
+    "aspects": {
+      "Features": {
+        "FacialHairMustache": true,
+        "FacialHairMuttonChops": true,
+        "HairMediumCutLock": true
+      },
+      "Colors": {
+        "Boots": "#1A1313",
+        "Coat": "#1A1313",
+        "CoatTrim": "#494646",
+        "FacialHair": "#756A59",
+        "Hair": "#968D80",
+        "Legs": "#6B5A53",
+        "Shirt": "#764745",
+        "Tunic": "#36324F"
+      }
+    }
+  },
+  "ArenaMaster": {
+    "kind": "Actor",
+    "display_name": "Master of Ceremonies",
+    "extends": "#Proto.HumanMaleLongCoat",
+    "aspects": {
+      "Features": {
+        "FacialHairMustache": true,
+        "FacialHairMuttonChops": true,
+        "HairMediumCutLock": true
+      },
+      "Colors": {
+        "Boots": "#1A1313",
+        "Coat": "#B91010",
+        "CoatTrim": "#494646",
+        "FacialHair": "#756A59",
+        "Hair": "#968D80",
+        "Legs": "#6B5A53",
+        "Shirt": "#764745",
+        "Tunic": "#36324F"
+      },
+      "Dialogues": {
+        "sets": [
+          "dialogue/playground.dialogue.md#ArenaMaster"
+        ]
+      },
+      "behaviors::standard::Conversant": {}
+    }
   }
 }

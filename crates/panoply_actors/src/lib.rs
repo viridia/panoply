@@ -59,6 +59,7 @@ mod skill_forecast;
 mod talk;
 mod target;
 mod threat;
+mod trial;
 mod world_pick;
 
 pub use action_bar::{
@@ -113,6 +114,7 @@ pub use skill_forecast::{forecast_blows, BlowMark, HoverForecast};
 pub use talk::{add_talk, Talk};
 pub use target::{ClearTarget, PlayerTarget, TargetControl, ATTACK_INTERACTION, TARGET_RANGE};
 pub use threat::{CombatMode, PlayerThreat, THREAT_FAR, THREAT_NEAR};
+pub use trial::{add_trial_commands, ArenaTrial, FightOrder, TrialFoe};
 pub use world_pick::WorldCursors;
 
 use self::actor_animation::{animate_actor_state, bind_actor_skeleton, build_actor_graph};
@@ -356,6 +358,7 @@ impl Plugin for ActorsPlugin {
             target::TargetPlugin,
             action_bar::ActionBarPlugin,
             threat::ThreatPlugin,
+            trial::TrialPlugin,
             nameplate::NameplatePlugin,
             health_gauge::HealthGaugePlugin,
             character_menu::CharacterMenuPlugin,
@@ -372,6 +375,7 @@ impl Plugin for ActorsPlugin {
         player_skills::add_strike_command(host);
         target::add_target_commands(host);
         threat::add_threat_commands(host);
+        trial::add_trial_commands(host);
         container_screen::add_show_contents(host);
         talk::add_talk(host);
     }

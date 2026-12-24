@@ -8,8 +8,8 @@ use bevy::prelude::*;
 
 use crate::{
     actor_physics::capsule, heading_toward, ActiveCombatRules, Actor, ActorMotion, ActorScale,
-    CircleRules, CollisionSize, CombatClock, CombatMode, CombatMoves, HealthState, PlayerActor,
-    PlayerThreat, SkillBook,
+    CircleRules, CollisionSize, CombatClock, CombatMode, CombatMoves, FightOrder, HealthState,
+    PlayerActor, PlayerThreat, SkillBook,
 };
 
 /// How far inside his shortest reach an engaged foe stands, in m, so that the player's next small
@@ -50,6 +50,7 @@ impl CircleStand {
 /// A foe in the circle's reckoning.
 struct Foe {
     entity: Entity,
+    order: Option<FightOrder>,
     position: Vec3,
     /// His share of the places.
     share: f32,
@@ -90,6 +91,7 @@ pub(crate) fn order_circle(
             Has<PlayerThreat>,
             Has<Engaged>,
             Option<&CircleStand>,
+            Option<&FightOrder>,
         ),
         Without<PlayerActor>,
     >,
@@ -101,7 +103,7 @@ pub(crate) fn order_circle(
     let player_dead = health.is_some_and(HealthState::dead);
     let hero = motion.position;
     let mut fight = Vec::new();
-    for (entity, actor, motion, moves, health, threat, engaged, stand) in &foes {
+    for (entity, actor, motion, moves, health, threat, engaged, stand, order) in &foes {
         let in_fight = threat
             && !player_dead
             && actor.realm == player.realm
@@ -114,6 +116,7 @@ pub(crate) fn order_circle(
         }
         fight.push(Foe {
             entity,
+            order: order.copied(),
             position: motion.position,
             share: moves.places,
             reach: moves.reaches(&book).unwrap_or_default(),
@@ -122,8 +125,8 @@ pub(crate) fn order_circle(
             bearing: stand.map(|stand| stand.bearing),
         });
     }
-    // In order of their entities, so that a seed gives the same fight.
-    fight.sort_by_key(|foe| foe.entity);
+    // So that a seed gives the same draws.
+    fight.sort_by_key(|foe| (foe.order, foe.entity));
 
     let circle = &rules.circle;
     fill_places(&mut fight, hero, circle.places);
@@ -303,6 +306,7 @@ mod tests {
     fn foe(index: u32, at: Vec3, engaged: bool) -> Foe {
         Foe {
             entity: Entity::from_raw_u32(index + 1).unwrap(),
+            order: None,
             position: at,
             share: 1.0,
             reach: (1.5, 1.5),

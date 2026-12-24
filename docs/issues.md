@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I172.**
+**Next: I173.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -250,3 +250,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   follow cuts it off as it starts, so one who plays fast never sees himself dodge. Candidate: start
   the swing early enough to connect on the beat, which the clock can foretell while an action plays
   out, though not while the player walks.
+- **I172** How long a body lies where it fell is undecided. PAN198 makes bodies lootable, and an
+  actor its precinct did not place goes when the precinct does (R7), but nothing says whether one
+  goes sooner, once looted or after a time. The arena's stay until its next fight, or until the
+  player leaves. Raised by the author (PAN234a).

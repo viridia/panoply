@@ -14,9 +14,9 @@ use crate::{
     player_skills::{start_queued_skill, turn_to},
     target::{ATTACK_INTERACTION, TARGET_INTERACTION},
     ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, AppliedStatus, CollisionSize,
-    CombatMode, CombatMoves, CombatRng, CombatSkill, Damage, DamageCause, Engaged, HealthState,
-    LandedBlow, PlayClip, PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat, SkillBook,
-    SkillClip, SkillEffect, SkillTarget, WindUp,
+    CombatMode, CombatMoves, CombatRng, CombatSkill, Damage, DamageCause, Engaged, FightOrder,
+    HealthState, LandedBlow, PlayClip, PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat,
+    SkillBook, SkillClip, SkillEffect, SkillTarget, WindUp,
 };
 
 /// How far short of its length a beat counts as passed, in seconds: many ticks summed come out a
@@ -188,19 +188,19 @@ fn player_in_realm(world: &mut World) -> Option<(Entity, Entity)> {
     Some((player, actor.realm))
 }
 
-/// The living foes in `realm` with threat toward the player and a place in their circle, in order of
-/// their entities, so that a seed gives the same fight.
+/// The living foes in `realm` with threat toward the player and a place in their circle, by their
+/// [`FightOrder`] and then their entities, so that a seed gives the same draws.
 fn foes_in_fight(world: &mut World, realm: Entity) -> Vec<Entity> {
-    let mut foes: Vec<Entity> = world
-        .query_filtered::<(Entity, &Actor, Option<&HealthState>), (With<PlayerThreat>, With<CombatMoves>, With<Engaged>)>()
+    let mut foes: Vec<(Option<FightOrder>, Entity)> = world
+        .query_filtered::<(Entity, &Actor, Option<&HealthState>, Option<&FightOrder>), (With<PlayerThreat>, With<CombatMoves>, With<Engaged>)>()
         .iter(world)
-        .filter(|(_, actor, health)| {
+        .filter(|(_, actor, health, _)| {
             actor.realm == realm && !health.is_some_and(HealthState::dead)
         })
-        .map(|(foe, ..)| foe)
+        .map(|(foe, .., order)| (order.copied(), foe))
         .collect();
     foes.sort();
-    foes
+    foes.into_iter().map(|(_, foe)| foe).collect()
 }
 
 /// Has each foe in the fight who has committed to no move commit to one.
@@ -1060,6 +1060,46 @@ mod tests {
         fight.world.get_mut::<Actor>(elsewhere).unwrap().realm = Entity::PLACEHOLDER;
         fight.act(3);
         assert_eq!(fight.health(), 50.0);
+    }
+
+    /// Foes spawned again, as a trial's are, draw as they did, though their entities come in another
+    /// order.
+    #[test]
+    fn a_seed_gives_foes_the_same_draws_by_their_fight_order() {
+        let mut fight = Fight::new();
+        let mut draws = |reversed: bool| {
+            fight.world.insert_resource(CombatRng::seeded(5));
+            let mut foes = [fight.foe(NEAR, 1, 0.0), fight.foe(NEAR, 1, 0.0)];
+            foes.sort();
+            if reversed {
+                foes.reverse();
+            }
+            for (order, &foe) in foes.iter().enumerate() {
+                let mut book = fight.world.resource_mut::<SkillBook>();
+                let moves = [2, 3, 4, 5].map(|beats| CombatMove {
+                    skill: book.add_skill(&format!("{beats}"), blow(beats, 0.0, 1.5)),
+                    weight: 1.0,
+                });
+                let mut entity = fight.world.entity_mut(foe);
+                entity.insert(FightOrder(order as u32));
+                entity.get_mut::<CombatMoves>().unwrap().moves = moves.to_vec();
+            }
+            let mut drawn = Vec::new();
+            for _ in 0..30 {
+                fight.act(1);
+                drawn.push(foes.map(|foe| {
+                    let wind_up = fight.world.get::<WindUp>(foe);
+                    wind_up.map(|wind_up| (wind_up.skill.beats_to_count(), wind_up.count))
+                }));
+            }
+            for foe in foes {
+                fight.world.despawn(foe);
+            }
+            drawn
+        };
+        let first = draws(false);
+        assert!(first.iter().any(|[a, b]| a != b), "they draw apart");
+        assert_eq!(first, draws(true));
     }
 
     #[test]

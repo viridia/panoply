@@ -99,3 +99,45 @@ note: a placeholder, for the author to rewrite
 More expeditioners on the road this morning. Grave robbers, the lot of them.
 
 They go poking in the old tombs, and it's us who'll pay for what they let out.
+
+# Master of Ceremonies {#ArenaMaster}
+
+## @intro
+
+```
+when: in_trial()
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+Your opponents are waiting. The ring is behind me.
+
+## @intro
+
+```
+note: a placeholder, for the author to rewrite
+```
+
+Welcome to the arena! Whom will you face?
+
+## @start
+
+> One henchman.
+
+```
+effect: begin_trial(self, 1); spawn_foe(self, "exemplars/characters.exem.json#Henchman", 2.0, 7.0)
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+One henchman it is. Step into the ring when you're ready.
+
+> A pair of henchmen.
+
+```
+effect: begin_trial(self, 2); spawn_foe(self, "exemplars/characters.exem.json#Henchman", 0.5, 7.0); spawn_foe(self, "exemplars/characters.exem.json#Henchman", 3.5, 7.0)
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+A pair of them! Step into the ring when you're ready.

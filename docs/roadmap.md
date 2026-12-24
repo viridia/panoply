@@ -11,7 +11,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN239.**
+**Next: PAN241.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -893,11 +893,12 @@ whose steps are in [goals.md](goals.md). It needs no combat, so the quest path (
 stages, inventory) is proved before "Up in Arms". The parts that grew from it but belong to no quest
 are the Dialogue thread's.
 
-- **PAN120b Quest language.** A quest as a SAGA module, after [saga.md](saga.md)'s sketch: the
-  `quest` declaration, its title, an optional description and its stages, each with an optional
-  hint, an `on enter` hook, and the stages it leads to, each with its condition; final stages marked
-  as completing or failing. A stage with no hint shows the quest's description, and having neither
-  is an error. Its state is its stage's index ([instances.md](instances.md), Quest state).
+- **PAN120b Quest language.** *Needs:* PAN239. A quest as a SAGA module, after [saga.md](saga.md)'s
+  sketch: the `quest` declaration, its title, an optional description and its stages, each with an
+  optional hint, an `on enter` hook, and the stages it leads to, each with its condition; final
+  stages marked as completing or failing. A stage with no hint shows the quest's description, and
+  having neither is an error. Its state is its stage's index ([instances.md](instances.md), Quest
+  state).
   - A condition is any reactive formula, so an item held, a place reached or an enemy dead needs a
     host function, never a kind of transition.
   - Stages are private to the quest, which exports `derived` facts and `action`s (D198).
@@ -907,8 +908,6 @@ are the Dialogue thread's.
     (D199), though only quests take the first two yet (X238). Actions and hooks are one kind of
     member underneath, which whichever of this and PAN104d lands first builds. Settled in the chunk:
     how much of an aspect's state and accessor code a quest shares.
-  - A module-level `pub action` is a function with effects, for helpers quests share, such as
-    `reward` ([saga.md](saga.md), Formulas and effects).
   - Not yet: roles (X123), map markers (PAN120r), subquests, restarting, parameters (X239).
   - Proved by `cargo test`: a quest advances by a formula and by an action, its facts follow, it
     runs each entry effect once, one of them calling an imported action, and completes; a formula
@@ -996,18 +995,19 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN234a Arena.** Fights spawned rather than placed, the same each time. A host command spawns a
-  foe at a spot, transient (R7) and allied with its group, and a scripted ring in the playground
-  calls it: its bouts are a list in SAGA, each naming its foes and their spots and the order and the
-  rests in which they step into the circle, begun by name, and cleared when the hero wins, falls or
-  leaves. A bout also sets the seed that combat draws from (D136 seeds goals by the clock), so the
-  foes commit to the same moves in each run. The ring has a place of its own, and PAN111b's placed
-  henchmen stay where they are, as a set piece. A master of ceremonies stands by the ring, and each
-  bout is an option in his dialogue, whose `effect:` begins it by the same host command the plans
-  call; he is no combatant, and offers nothing while a bout is on. Not a cutscene, which takes the
-  player's control and pauses other actors' goals, though one may call the command, to bring on a
-  fight it ends with. Proved in `plans/combat.py`: a bout fought twice with the same inputs goes the
-  same way, one of the two begun through his dialogue.
+- **PAN240 Combat log.** A record of a fight, for finding out why one went as it did: each skill
+  used, or refused and why; each move drawn; each blow, with what each status took off it; places
+  taken, targets and deaths, each with its beat and time. Off by default, a list in memory that a
+  plan switches on and reads, with no screen in the game; a plan that fails prints its last few
+  beats. Proved by `cargo test`, and by `plans/combat.py` reading a guarded blow from it.
+- **PAN239 SAGA actions.** A module-level `pub action`, a function with effects ([saga.md](saga.md),
+  Formulas and effects), for the arena's trials and for helpers quests share, such as `reward`. A
+  dialogue's `effect:` may call one, amending D162, which allows host commands only. The master of
+  ceremonies' trials move from his dialogue into a module, an action each, and a plan can begin one
+  by name. Proved by `cargo test`, where a formula calling an action is a compile error, and by
+  `plans/combat.py`, whose trial is begun by name.
+- **PAN234c Entrances.** *Needs:* PAN239. A trial says in what order its foes step into the circle,
+  and how many beats each rests first, so that a fight can build in waves. Proved by `cargo test`.
 - **PAN237 The approach.** A fight's start stutters for a hero who creeps up: combat begins as a foe
   notices him, 4 m off, and from then on foes turn and walk only in the ticks he walks in
   (`hold_to_beats`), so each tap of a key moves them a little. Instead the approach runs in real
@@ -1034,15 +1034,19 @@ playing the arena. The arena's plan is `plans/combat.py`.
   `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
   Shift-Tab goes counterclockwise. E and the slots need the target in reach, so a hero slightly too
   far has to step up first: an attack on a target out of reach should walk him into it and then
-  strike, the walk costing beats as any does, and so should a click on a foe (R92). Proved in
+  strike, the walk costing beats as any does, and so should a click on a foe (R92). In combat, E
+  chooses a foe not by the interaction probe, a box 0.2 m wide that misses one standing beside the
+  hero, but from a wide arc ahead, by distance and angle: one touching him counts at almost any
+  angle, and one out of reach is only targeted. Doors, signs and chests keep the probe, whose
+  narrowness tells close things apart. A debug view draws the probe and the arc. Proved in
   `plans/actors.py`, with a second combatant placed beside the skirmisher: Tab goes from one to the
   other and back, Shift-Tab the other way.
-- **PAN234b Encounters.** *Needs:* PAN234a. Random fights in the world, after faery's `encounter.ts`
-  and `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
+- **PAN234b Encounters.** Random fights in the world, after faery's `encounter.ts` and
+  `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
   fixture naming a table, how many, a radius and a cooldown. The player coming within the radius
-  spawns a group drawn from the table, by PAN234a's command, at reachable spots out of view, where
-  faery's appeared in sight; the cooldown runs once all are dead. Proved by `cargo test`, for the
-  draw and the cooldown, and one walk into a radius in `plans/combat.py`.
+  spawns a group drawn from the table, as the arena's trials spawn theirs, at reachable spots out of
+  view, where faery's appeared in sight; the cooldown runs once all are dead. Proved by
+  `cargo test`, for the draw and the cooldown, and one walk into a radius in `plans/combat.py`.
 - **PAN187 Hit reactions.** R33's take damage: a one-shot clip on each hit that lands, and taking
   damage re-evaluating goals (R37), so a struck henchman reacts. Dying and dead came with health
   (PAN111a). Played from an event the damage fires once applied, which threat also listens for

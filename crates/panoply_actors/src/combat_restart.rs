@@ -4,10 +4,10 @@
 use bevy::prelude::*;
 
 use crate::{
-    actor_aspect::WieldedItems, precinct_actors::put_back_actor, Actor, ActorIntent, ActorMotion,
-    CircleStand, CombatClock, CombatMode, CombatMoves, Engaged, HealthMax, HealthState, PlacedAs,
-    PlayClip, PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat, RouteTo, Statuses, TravelTo,
-    TurnTo, WindUp,
+    actor_aspect::WieldedItems, precinct_actors::put_back_actor, trial::clear_trial, Actor,
+    ActorIntent, ActorMotion, CircleStand, CombatClock, CombatMode, CombatMoves, Engaged,
+    HealthMax, HealthState, PlacedAs, PlayClip, PlayerActor, PlayerSkills, PlayerTarget,
+    PlayerThreat, RouteTo, Statuses, TravelTo, TurnTo, WindUp,
 };
 
 /// Where the player stood as combat last began.
@@ -30,7 +30,7 @@ pub(crate) fn note_where_combat_begins(
 /// Puts each foe in the player's realm back where it was placed, and the player where they stood as
 /// combat last began, all in full health and with no threat, target or beats counted. Where a foe
 /// noticed the player, that is within his aggro radius still, so the fight is on at once, its clock
-/// standing until the player moves.
+/// standing until the player moves. A trial is cleared instead, for its host to begin again.
 pub fn start_fight_over(
     mut commands: Commands,
     began: Res<CombatBeganAt>,
@@ -61,6 +61,7 @@ pub fn start_fight_over(
         return;
     };
     let realm = actor.realm;
+    commands.queue(clear_trial);
     clock.set_if_neq(CombatClock::default());
     skills.set_if_neq(PlayerSkills::default());
     target.set_if_neq(PlayerTarget(None));
