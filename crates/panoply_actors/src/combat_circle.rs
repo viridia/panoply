@@ -7,9 +7,9 @@ use std::f32::consts::{PI, TAU};
 use bevy::prelude::*;
 
 use crate::{
-    actor_physics::capsule, heading_toward, ActiveCombatRules, Actor, ActorMotion, ActorScale,
-    CircleRules, CollisionSize, CombatClock, CombatMode, CombatMoves, FightOrder, HealthState,
-    PlayerActor, PlayerThreat, SkillBook,
+    actor_physics::capsule, combat_log::log_combat, heading_toward, ActiveCombatRules, Actor,
+    ActorMotion, ActorScale, CircleRules, CollisionSize, CombatClock, CombatEvent, CombatMode,
+    CombatMoves, FightOrder, HealthState, LoggedActor, PlayerActor, PlayerThreat, SkillBook,
 };
 
 /// How far inside his shortest reach an engaged foe stands, in m, so that the player's next small
@@ -151,6 +151,12 @@ pub(crate) fn order_circle(
         // Places are only ever taken here, or by the fight's end.
         if foe.engaged && !foe.was_engaged {
             entity.insert(Engaged);
+            let foe = foe.entity;
+            commands.queue(move |world: &mut World| {
+                log_combat(world, |world| CombatEvent::PlaceTaken {
+                    foe: LoggedActor::new(world, foe),
+                });
+            });
         }
     }
 }

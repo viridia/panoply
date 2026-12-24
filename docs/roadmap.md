@@ -995,11 +995,6 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN240 Combat log.** A record of a fight, for finding out why one went as it did: each skill
-  used, or refused and why; each move drawn; each blow, with what each status took off it; places
-  taken, targets and deaths, each with its beat and time. Off by default, a list in memory that a
-  plan switches on and reads, with no screen in the game; a plan that fails prints its last few
-  beats. Proved by `cargo test`, and by `plans/combat.py` reading a guarded blow from it.
 - **PAN239 SAGA actions.** A module-level `pub action`, a function with effects ([saga.md](saga.md),
   Formulas and effects), for the arena's trials and for helpers quests share, such as `reward`. A
   dialogue's `effect:` may call one, amending D162, which allows host commands only. The master of

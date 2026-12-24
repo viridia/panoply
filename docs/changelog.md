@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN240** A combat log for plans: each skill used or refused, blow, place and death, by the beat.
 - **PAN234a** An arena: its master of ceremonies offers fights, whose foes appear in the ring.
 - **PAN238** The combat prototype plays the game's own skills, and shared tests keep the two alike.
 - **PAN111f** Guard and Dodge join the bar; hovering one marks the foes who would strike.

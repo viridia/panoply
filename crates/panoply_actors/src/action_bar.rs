@@ -20,7 +20,7 @@ use panoply_saga::SagaHost;
 
 use crate::{
     combat_clock::player_can_use,
-    player_skills::{can_use, press_slot, skill_at},
+    player_skills::{log_attack_refused, press_slot, skill_at, skill_refusal},
     skill_forecast::forecast_hovered_skill,
     ActiveCombatRules, CombatClock, CombatMode, Engaged, HealthState, PlayerActor, PlayerSkills,
     PlayerTarget, QueuedSkill, SkillBook, Wielding, ATTACK_INTERACTION,
@@ -626,8 +626,9 @@ fn use_bar_slots(
             let (named, skill) = skill_at(&rules, &book, wielding, slot.index)?;
             Some((player, named, skill))
         });
-        let usable =
-            found.is_some_and(|(player, _, skill)| can_use(ecs, player, skill, foe, foe_engaged));
+        let usable = found.is_some_and(|(player, _, skill)| {
+            skill_refusal(ecs, player, skill, foe, foe_engaged).is_none()
+        });
         let recovers = found.is_none_or(|(_, named, _)| skills.recovers(named, &clock));
         let state = SlotState::of(usable, recovers, skills.in_use == Some(slot.index), &clock);
         let queued = skills.queued.is_some_and(|press| press.slot == slot.index);
@@ -678,6 +679,9 @@ pub(crate) fn perform_interaction(
     entity: Entity,
 ) {
     if !player_can_use(world, interaction.name()) {
+        if interaction.name() == ATTACK_INTERACTION {
+            log_attack_refused(world);
+        }
         return;
     }
     let host = world.resource::<SagaHost>().clone();

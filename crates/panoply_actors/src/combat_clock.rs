@@ -8,15 +8,17 @@ use crate::{
     actor_control::angle_between,
     actor_physics::capsule,
     applied_status::{apply_status, count_down_statuses, will_answer},
+    combat_log::log_combat,
     combat_moves::draw_move,
     combat_skill::draw_clip,
     heading_toward,
     player_skills::{start_queued_skill, turn_to},
     target::{ATTACK_INTERACTION, TARGET_INTERACTION},
     ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, AppliedStatus, CollisionSize,
-    CombatMode, CombatMoves, CombatRng, CombatSkill, Damage, DamageCause, Engaged, FightOrder,
-    HealthState, LandedBlow, PlayClip, PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat,
-    SkillBook, SkillClip, SkillEffect, SkillTarget, WindUp,
+    CombatEvent, CombatMode, CombatMoves, CombatRng, CombatSkill, Damage, DamageCause, Engaged,
+    FightOrder, HealthState, LandedBlow, LoggedActor, PlayClip, PlayerActor, PlayerSkills,
+    PlayerTarget, PlayerThreat, SkillBook, SkillClip, SkillEffect, SkillRefusal, SkillTarget,
+    WindUp,
 };
 
 /// How far short of its length a beat counts as passed, in seconds: many ticks summed come out a
@@ -224,6 +226,12 @@ fn commit_to_move(world: &mut World, foe: Entity, gap: f32) {
         draw_move(world.get::<CombatMoves>(foe)?, book, gap, &mut rng)
     });
     if let Some(skill) = drawn {
+        log_combat(world, |world| CombatEvent::MoveDrawn {
+            foe: LoggedActor::new(world, foe),
+            skill: skill.name.clone(),
+            beats: skill.beats_to_count(),
+            gap,
+        });
         world.entity_mut(foe).insert(WindUp { skill, count: 0 });
     }
 }
@@ -323,21 +331,30 @@ pub(crate) fn hold_to_beats(
     }
 }
 
-/// Does what `skill` does to `target`, whoever uses it, and returns the first status it put there.
+/// Does what `skill`, used by `user`, does to `target`, and returns the first status it put there.
 /// A blow is seen to connect in `connects` seconds.
 pub(crate) fn apply_effects(
     world: &mut World,
+    user: Entity,
     skill: &CombatSkill,
     target: Entity,
     connects: f32,
 ) -> Option<Entity> {
+    log_combat(world, |world| CombatEvent::SkillUsed {
+        user: LoggedActor::new(world, user),
+        skill: skill.name.clone(),
+        target: LoggedActor::new(world, target),
+    });
     let mut first = None;
     for effect in &skill.effects {
         match effect {
             SkillEffect::Damage { amount } => Damage {
                 target,
                 amount: *amount,
-                cause: DamageCause::Blow { connects },
+                cause: DamageCause::Blow {
+                    striker: user,
+                    connects,
+                },
             }
             .apply(world),
             SkillEffect::ApplyStatus { status } => {
@@ -399,11 +416,23 @@ fn take_beat(world: &mut World, foe: Entity, player: Entity, gap: f32) {
     };
     if let Some(mut wind_up) = world.get_mut::<WindUp>(foe) {
         wind_up.count = (wind_up.count + 1).min(wind_up.skill.beats_to_count());
-        let reach = wind_up.skill.foe_reach();
-        if !wind_up.full() || reach.is_some_and(|reach| reach < gap || !faces) {
+        if !wind_up.full() {
             return;
         }
         let skill = wind_up.skill.clone();
+        let held = match skill.foe_reach() {
+            Some(reach) if reach < gap => Some(SkillRefusal::OutOfReach { gap, reach }),
+            Some(_) if !faces => Some(SkillRefusal::FacingAway),
+            _ => None,
+        };
+        if let Some(reason) = held {
+            log_combat(world, |world| CombatEvent::SkillRefused {
+                user: LoggedActor::new(world, foe),
+                skill: skill.name,
+                reason,
+            });
+            return;
+        }
         let at = world.resource::<Time>().elapsed_secs();
         let clip = draw_clip(world, &skill.clips);
         let connects = clip.as_ref().map_or(0.0, SkillClip::secs_to_connect);
@@ -417,13 +446,13 @@ fn take_beat(world: &mut World, foe: Entity, player: Entity, gap: f32) {
         }
         match skill.target {
             SkillTarget::User => {
-                apply_effects(world, &skill, foe, connects);
+                apply_effects(world, foe, &skill, foe, connects);
             }
             SkillTarget::Foe { .. } => {
                 if will_answer(world, player) {
                     turn_to(world, player, foe);
                 }
-                apply_effects(world, &skill, player, connects);
+                apply_effects(world, foe, &skill, player, connects);
                 let mut target = world.resource_mut::<PlayerTarget>();
                 if target.0.is_none() {
                     target.0 = Some(foe);
@@ -443,7 +472,7 @@ mod tests {
         combat_skill::{skill_ref, tests::blow},
         forecast_blows,
         player_skills::press_slot,
-        CombatMove, QueuedSkill, Statuses, TurnTo,
+        CombatLog, CombatLogEntry, CombatMove, QueuedSkill, Statuses, TurnTo,
     };
 
     const TICK: f32 = 1.0 / 64.0;
@@ -1017,7 +1046,7 @@ mod tests {
         let foe = fight.foe(NEAR, 20, 9.0);
         let guard = fight.world.resource::<SkillBook>();
         let guard = guard.skill(&skill_ref("Guard")).unwrap().clone();
-        apply_effects(&mut fight.world, &guard, foe, 0.0);
+        apply_effects(&mut fight.world, foe, &guard, foe, 0.0);
         let health = |fight: &Fight| fight.world.get::<HealthState>(foe).unwrap().current;
         Damage {
             target: foe,
@@ -1109,6 +1138,192 @@ mod tests {
         fight.world.entity_mut(waiting).remove::<Engaged>();
         fight.act(3);
         assert_eq!((fight.count(waiting), fight.health()), (None, 50.0));
+    }
+
+    /// An entry of the log as a line, its actors by name and its numbers rounded.
+    fn told(entry: &CombatLogEntry) -> String {
+        let event = match &entry.event {
+            CombatEvent::SkillUsed {
+                user,
+                skill,
+                target,
+            } => format!("{} uses {skill} on {}", user.name, target.name),
+            CombatEvent::SkillRefused {
+                user,
+                skill,
+                reason,
+            } => {
+                let reason = match reason {
+                    SkillRefusal::OutOfReach { gap, reach } => {
+                        format!("{gap:.1} m off, reaching {reach:.1}")
+                    }
+                    reason => format!("{reason:?}"),
+                };
+                format!("{} refused {skill}: {reason}", user.name)
+            }
+            CombatEvent::MoveDrawn {
+                foe, skill, beats, ..
+            } => format!("{} draws {skill}, {beats} beats", foe.name),
+            CombatEvent::HealthLost {
+                striker,
+                target,
+                amount,
+                softened,
+                health_left,
+            } => {
+                let striker = striker.as_ref().map_or("a script", |actor| &actor.name);
+                let softened: String = softened
+                    .iter()
+                    .map(|by| format!(", less {:.1} {}", by.took, by.status))
+                    .collect();
+                let target = &target.name;
+                format!("{striker} deals {target} {amount:.1}{softened}, leaving {health_left:.1}")
+            }
+            CombatEvent::PlaceTaken { foe } => format!("{} takes a place", foe.name),
+            CombatEvent::TargetChanged { target } => {
+                let target = target.as_ref().map_or("no one", |target| &target.name);
+                format!("target {target}")
+            }
+            CombatEvent::ActorDied { actor } => format!("{} dies", actor.name),
+        };
+        format!("{}: {event}", entry.beat)
+    }
+
+    impl Fight {
+        /// A fight that is logged, in which the player is the hero.
+        fn logged() -> Self {
+            let mut fight = Self::new();
+            fight.world.insert_resource(CombatLog {
+                recording: true,
+                ..default()
+            });
+            fight
+                .world
+                .entity_mut(fight.player)
+                .insert(Name::new("hero"));
+            fight
+        }
+
+        /// A foe called `name`, whose one move is a `Blow`.
+        fn named_foe(&mut self, name: &str, at: Vec3, beats: u32, damage: f32) -> Entity {
+            let foe = self.foe(at, beats, damage);
+            let mut book = self.world.resource_mut::<SkillBook>();
+            let skill = CombatSkill {
+                name: "Blow".into(),
+                ..blow(beats, damage, 1.5)
+            };
+            let skill = book.add_skill(&format!("{name}'s"), skill);
+            let mut entity = self.world.entity_mut(foe);
+            entity.insert(Name::new(name.to_owned()));
+            entity.get_mut::<CombatMoves>().unwrap().moves =
+                vec![CombatMove { skill, weight: 1.0 }];
+            foe
+        }
+
+        /// What has been logged since this was last asked.
+        fn take_log(&mut self) -> Vec<String> {
+            let mut log = self.world.resource_mut::<CombatLog>();
+            let entries = std::mem::take(&mut log.entries);
+            entries.iter().map(told).collect()
+        }
+    }
+
+    #[test]
+    fn the_log_tells_a_guarded_blow() {
+        let mut fight = Fight::logged();
+        let foe = fight.named_foe("foe", NEAR, 2, 10.0);
+        fight.world.entity_mut(foe).remove::<Engaged>();
+        fight
+            .world
+            .run_system_cached(crate::combat_circle::order_circle)
+            .unwrap();
+        fight.tick();
+        fight.use_skill(GUARD, None);
+        assert_eq!(
+            fight.take_log(),
+            [
+                "0: foe takes a place",
+                "0: foe draws Blow, 2 beats",
+                "0: hero uses Guard on hero",
+                "2: foe uses Blow on hero",
+                "2: foe deals hero 10.0, less 6.0 Guarding, leaving 46.0",
+                "2: foe draws Blow, 2 beats",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_log_tells_why_a_skill_was_refused() {
+        let mut fight = Fight::logged();
+        let foe = fight.named_foe("foe", NEAR, 20, 10.0);
+        let far = fight.named_foe("far", NEAR * 4.0, 1, 10.0);
+        fight.tick();
+        fight.take_log();
+        fight.press(STRIKE, None);
+        fight.press(STRIKE, Some(far));
+        fight.press(DODGE, None);
+        assert_eq!(
+            fight.take_log(),
+            [
+                "0: hero refused Punch: NoTarget",
+                "0: hero refused Punch: 4.3 m off, reaching 1.5",
+                "0: hero uses Dodge on hero",
+            ]
+        );
+        // The far foe's count is full, and he cannot reach.
+        while fight.clock().acting() {
+            fight.tick();
+        }
+        fight.press(DODGE, None);
+        let beat_secs = fight.beat_secs();
+        fight
+            .world
+            .resource_mut::<CombatClock>()
+            .spend(3, beat_secs);
+        fight.press(STRIKE, Some(foe));
+        assert_eq!(
+            fight.take_log(),
+            [
+                "1: far refused Blow: 4.3 m off, reaching 1.5",
+                "1: hero refused Dodge: Recovering { beats_left: 4 }",
+                "1: hero refused Punch: Acting",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_log_tells_a_death_once() {
+        let mut fight = Fight::logged();
+        let foe = fight.named_foe("foe", NEAR, 20, 10.0);
+        fight.world.get_mut::<HealthState>(foe).unwrap().current = 10.0;
+        fight.tick();
+        fight.take_log();
+        fight.use_skill(STRIKE, Some(foe));
+        let script = Damage {
+            target: foe,
+            amount: 5.0,
+            cause: DamageCause::Script,
+        };
+        script.apply(&mut fight.world);
+        assert_eq!(
+            fight.take_log(),
+            [
+                "0: hero uses Punch on foe",
+                "0: hero deals foe 10.0, leaving 0.0",
+                "0: foe dies",
+                "1: a script deals foe 5.0, leaving 0.0",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_fight_not_recorded_logs_nothing() {
+        let mut fight = Fight::logged();
+        fight.world.insert_resource(CombatLog::default());
+        fight.named_foe("foe", NEAR, 1, 10.0);
+        fight.act(2);
+        assert_eq!(fight.health(), 30.0);
+        assert!(fight.take_log().is_empty());
     }
 
     /// One of `scripted_fights.json`, which the combat prototype's tests play too, to hold its

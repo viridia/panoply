@@ -6,7 +6,7 @@ use panoply_exemplar::{annotations::AspectIcon, InstanceKind, NativeAspect, Refl
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 use serde::{Deserialize, Serialize};
 
-use crate::applied_status::meet_blow;
+use crate::{applied_status::meet_blow, combat_log::log_combat, CombatEvent, LoggedActor};
 
 /// An actor that can be hurt, and its base max health.
 #[derive(Component, Debug, Reflect, Clone, Serialize, Deserialize)]
@@ -114,6 +114,7 @@ pub struct Damage {
 pub enum DamageCause {
     /// A blow struck by an actor.
     Blow {
+        striker: Entity,
         /// How long until its clip is seen to connect, in seconds, for an answer to be timed by.
         connects: f32,
     },
@@ -125,17 +126,39 @@ impl Command for Damage {
     type Out = ();
 
     fn apply(self, world: &mut World) {
-        let amount = match self.cause {
-            DamageCause::Blow { connects } => meet_blow(world, self.target, self.amount, connects),
-            DamageCause::Script => self.amount,
+        let (amount, softened) = match self.cause {
+            DamageCause::Blow { connects, .. } => {
+                meet_blow(world, self.target, self.amount, connects)
+            }
+            DamageCause::Script => (self.amount, Vec::new()),
         };
-        match world
+        let Some(mut health) = world
             .get_entity_mut(self.target)
             .ok()
             .and_then(|entity| entity.into_mut::<HealthState>())
-        {
-            Some(mut health) => health.current = (health.current - amount).max(0.0),
-            None => error!("damage: {} has no health", self.target),
+        else {
+            error!("damage: {} has no health", self.target);
+            return;
+        };
+        let was_dead = health.dead();
+        health.current = (health.current - amount).max(0.0);
+        let health_left = health.current;
+        let died = health.dead() && !was_dead;
+
+        log_combat(world, |world| CombatEvent::HealthLost {
+            striker: match self.cause {
+                DamageCause::Blow { striker, .. } => Some(LoggedActor::new(world, striker)),
+                DamageCause::Script => None,
+            },
+            target: LoggedActor::new(world, self.target),
+            amount: self.amount,
+            softened,
+            health_left,
+        });
+        if died {
+            log_combat(world, |world| CombatEvent::ActorDied {
+                actor: LoggedActor::new(world, self.target),
+            });
         }
     }
 }
@@ -268,7 +291,10 @@ mod tests {
         Damage {
             target: rock,
             amount: 5.0,
-            cause: DamageCause::Blow { connects: 0.0 },
+            cause: DamageCause::Blow {
+                striker: rock,
+                connects: 0.0,
+            },
         }
         .apply(&mut world);
         assert!(world.get::<HealthState>(rock).is_none());

@@ -18,6 +18,7 @@ READINESS = "panoply.readiness"
 WINDOW = "bevy_window::window::Window"
 WINDOW_EVENT = "bevy_window::event::WindowEvent"
 INSET = "panoply_core::viewport::ViewportInset"
+COMBAT_LOG = "panoply_actors::combat_log::CombatLog"
 
 # Grid cells for a parcel's first pending stage; a ready parcel is `o` when shown, `.` when hidden.
 STAGE_CELLS = {"fx": "f", "ground": "g", "water": "w", "flora": "l", "flora-scenes": "s"}
@@ -86,6 +87,39 @@ class PanoplyDriver(Driver):
             effective = self.get_resource(VIRTUAL, at="context.effective_speed")
             self.set_resource(VIRTUAL, 1.0, at="context.relative_speed")
             print(f"sped up {what}: {time.monotonic() - start:.1f} s at {effective:.2f}×")
+
+    @contextmanager
+    def combat_logged(self, beats=4):
+        """Records combat inside the block (`CombatLog`), for `combat_events` to read. If the block
+        fails, prints what happened in the last `beats` beats that anything did."""
+        # Through `call`, not the steps, so that a failure's report names the step that failed.
+        self._record_combat(True)
+        try:
+            yield
+        except Exception:
+            try:
+                print(combat_tail(self.combat_log(), beats))
+            except Exception as error:
+                print(f"no combat log: {error}")
+            raise
+        self._record_combat(False)
+
+    def _record_combat(self, recording):
+        self.call(
+            "world.mutate_resources",
+            {"resource": COMBAT_LOG, "path": ".recording", "value": recording},
+        )
+
+    def combat_log(self):
+        """The combat log's entries, the oldest first: each a `beat`, a time `at` and an `event`,
+        `{kind: fields}`, whose actors are an `entity` and a `name`."""
+        return self.call("world.get_resources", {"resource": COMBAT_LOG})["value"]["entries"]
+
+    def combat_events(self, kind, since=0):
+        """The fields of each event of `kind` (`CombatEvent`), leaving out the log's first `since`
+        entries."""
+        events = [entry["event"] for entry in self.combat_log()[since:]]
+        return [event[kind] for event in events if kind in event]
 
     def readiness(self):
         """The readiness survey (`panoply.readiness`): the viewpoint, `ready` and `waiting_on`
@@ -171,6 +205,33 @@ def button(driver, window, state):
         {"MouseButtonInput": {"button": "Left", "state": state, "window": window}},
     )
     driver.frames(3)
+
+
+def combat_tail(entries, beats):
+    """The entries of the log's last `beats` beats that have any, as text, a line each."""
+    # A beat's number may come again in the next fight, so the beats are counted by their changes.
+    start, seen = len(entries), 0
+    while start > 0:
+        if start == len(entries) or entries[start - 1]["beat"] != entries[start]["beat"]:
+            seen += 1
+            if seen > beats:
+                break
+        start -= 1
+
+    def shown(value):
+        if isinstance(value, dict):
+            if value.keys() == {"entity", "name"}:
+                return f"{value['name'] or 'unnamed'} ({value['entity']})"
+            return " ".join(f"{key} {shown(field)}" for key, field in value.items())
+        if isinstance(value, list):
+            return f"[{', '.join(map(shown, value))}]"
+        return f"{value:.2f}" if isinstance(value, float) else str(value)
+
+    lines = [
+        f"  beat {entry['beat']}, {entry['at']:.2f} s: {shown(entry['event'])}"
+        for entry in entries[start:]
+    ]
+    return "\n".join(["the last beats of combat:", *(lines or ["  nothing logged"])])
 
 
 def readiness_grid(survey):

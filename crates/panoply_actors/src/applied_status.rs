@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use crate::{intercept_blow, ActorStatus, SkillClip, StatusEnd};
+use crate::{intercept_blow, ActorStatus, BlowSoftening, SkillClip, StatusEnd};
 
 /// The actor a status is on. The status goes with it.
 #[derive(Component, Reflect, Debug)]
@@ -88,26 +88,38 @@ pub(crate) fn will_answer(world: &World, bearer: Entity) -> bool {
 }
 
 /// Has the statuses on `target` meet a blow of `amount`, seen to connect in `connects` seconds, and
-/// returns what is left of it. The first blow one meets has its bearer play its answer.
+/// returns what is left of it, and what each took off. The first blow one meets has its bearer play
+/// its answer.
 ///
-/// Order does not matter while every interceptor takes a share.
-pub(crate) fn meet_blow(world: &mut World, target: Entity, amount: f32, connects: f32) -> f32 {
+/// Order does not matter while every interceptor takes a share, but for what each is said to take.
+pub(crate) fn meet_blow(
+    world: &mut World,
+    target: Entity,
+    amount: f32,
+    connects: f32,
+) -> (f32, Vec<BlowSoftening>) {
     let on_target: Vec<Entity> = world
         .get::<Statuses>(target)
         .map(|statuses| statuses.iter().collect())
         .unwrap_or_default();
     let mut left = amount;
+    let mut softened = Vec::new();
     for entity in on_target {
         let Some(mut applied) = world.get_mut::<AppliedStatus>(entity) else {
             continue;
         };
         let first = !applied.blow_taken;
+        let before = left;
         left = applied.meet_blow(left);
+        softened.push(BlowSoftening {
+            status: applied.status.name.clone(),
+            took: before - left,
+        });
         if let Some(answer) = applied.answer.clone().filter(|_| first) {
             world.entity_mut(target).insert(answer.answer(connects));
         }
     }
-    left
+    (left, softened)
 }
 
 /// Ends the statuses whose time is up, as a beat ends, once every blow of it has landed.

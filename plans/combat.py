@@ -15,6 +15,8 @@
   weapon, or fists, up against the henchman's swing; in `dodge.png`: the player in the air or down
   low as it passes, and the bar's third slot dark, with a 4 on it; and in `recovering.png`: a 3, and
   a quarter of the dark gone, clockwise from the top.
+- The log: it is on throughout, and tells of the guarded blow who struck it and what the guard took
+  off. If the plan fails, its last beats are printed.
 - Screens: the character menu, opened as a Strike plays out, stops the clock.
 - Held blows: a blow whose count fills with the player out of reach waits, and lands once they
   come back into reach. Checked by eye in `held.png`: a full row of notches over the one who waits.
@@ -77,7 +79,8 @@ def run(driver):
     driver.present("PrimaryCamera")
     driver.present("Actor/ActorBody", timeout=WAIT)
     driver.goto(START, 12.0, azimuth=0.0)
-    stage.run(driver)
+    with driver.combat_logged():
+        stage.run(driver)
     # In play, Escape lets go of the target, or opens the system menu.
     driver.mode("Edit")
     driver.exits("Escape")
@@ -444,6 +447,7 @@ def check_defenses(driver):
     state = driver.get("Actor/HumanoidArmature", ANIMATION_STATE)
     assert state == idle, f"the player's skeleton is in {state}, not {idle}"
     stood = [how_he_stands(driver, foe) for foe in foes(driver) if engaged(foe)]
+    logged = len(driver.combat_log())
     lost, passed = use_defense(driver, "Digit2")
     stood += [how_he_stands(driver, foe) for foe in foes(driver) if engaged(foe)]
     # The answer starts with the blow and outlasts the guard, so it is playing still.
@@ -451,6 +455,14 @@ def check_defenses(driver):
     assert clip in ("Parry", "Block"), f"the blow was answered with {clip}"
     assert passed == 1, f"the guard held {passed} beats, not to the blow: {stood}"
     assert abs(lost - 0.4 * whole) < 0.01, f"lost {lost} of {whole}, guarded"
+    # The log tells the same: who struck, and what the guard took off.
+    blows = driver.combat_events("HealthLost", since=logged)
+    strikers = sorted(blow["striker"]["entity"] for blow in blows)
+    assert strikers == sorted(foe["entity"] for foe in due), f"logged {blows}, where {due} struck"
+    for blow in blows:
+        softened = blow["softened"]
+        assert [by["status"] for by in softened] == ["Guarding"], f"logged {blow}"
+        assert abs(softened[0]["took"] - 0.6 * blow["amount"]) < 0.01, f"logged {blow}"
     # As the swing connects.
     driver.seconds(0.3)
     driver.screenshot("parry")

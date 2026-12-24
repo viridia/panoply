@@ -8,10 +8,12 @@ use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 use crate::{
     action_bar::pulse_slot,
     combat_clock::{apply_effects, gap_between, is_dead},
+    combat_log::log_combat,
     combat_skill::draw_clip,
-    heading_toward, ActiveCombatRules, ActorMotion, AppliedStatus, CombatClock, CombatSkill,
-    Engaged, HealthState, Pace, PlayClip, PlayerActor, PlayerThreat, RouteTo, SkillBook, SkillClip,
-    SkillPrice, SkillTarget, TravelTo, TurnTo, Wielding, WindUp,
+    heading_toward, ActiveCombatRules, ActorMotion, AppliedStatus, CombatClock, CombatEvent,
+    CombatSkill, Engaged, HealthState, LoggedActor, Pace, PlayClip, PlayerActor, PlayerThreat,
+    RouteTo, SkillBook, SkillClip, SkillPrice, SkillRefusal, SkillTarget, TravelTo, TurnTo,
+    Wielding, WindUp,
 };
 
 /// The skill the player is using, and the one to follow it, by their places on the bar, and those
@@ -122,7 +124,35 @@ fn ask_for_skill(world: &mut World, press: QueuedSkill) {
         use_skill(world, usable, press);
     } else if clock.takes_press() {
         world.resource_mut::<PlayerSkills>().queued = Some(press);
+    } else {
+        log_refusal(world, usable.player, &usable.skill, SkillRefusal::Acting);
     }
+}
+
+fn log_refusal(world: &mut World, player: Entity, skill: &CombatSkill, reason: SkillRefusal) {
+    log_combat(world, |world| CombatEvent::SkillRefused {
+        user: LoggedActor::new(world, player),
+        skill: skill.name.clone(),
+        reason,
+    });
+}
+
+/// Logs that the player's attack, asked for through a foe's interaction, was turned away before it
+/// got as far as [`ask_for_skill`], as it is from the dead and from one still acting.
+pub(crate) fn log_attack_refused(world: &mut World) {
+    let mut players = world.query_filtered::<(Entity, Option<&Wielding>), With<PlayerActor>>();
+    let Ok((player, wielding)) = players.single(world) else {
+        return;
+    };
+    let Some((_, skill)) = skill_at(world.resource(), world.resource(), wielding, 0) else {
+        return;
+    };
+    let skill = skill.clone();
+    let reason = match is_dead(world, player) {
+        true => SkillRefusal::UserDead,
+        false => SkillRefusal::Acting,
+    };
+    log_refusal(world, player, &skill, reason);
 }
 
 /// Starts the queued skill, if the action under way has ended. One that can no longer be used, its
@@ -147,7 +177,8 @@ struct UsableSkill {
     skill: CombatSkill,
 }
 
-/// The skill `press` asks for, if it can be used, now or once the player is free to act.
+/// The skill `press` asks for, if it can be used, now or once the player is free to act. If not,
+/// why goes in the combat log.
 fn usable_skill(world: &mut World, press: QueuedSkill) -> Option<UsableSkill> {
     let player = world
         .query_filtered::<Entity, With<PlayerActor>>()
@@ -164,35 +195,54 @@ fn usable_skill(world: &mut World, press: QueuedSkill) -> Option<UsableSkill> {
         world.get(player),
         press.slot,
     )?;
-    let recovers = world
-        .resource::<PlayerSkills>()
-        .recovers(named, world.resource());
-    (recovers && can_use(world, player, skill, press.target, foe_engaged)).then(|| UsableSkill {
+    let (named, skill) = (named.clone(), skill.clone());
+    let skills = world.resource::<PlayerSkills>();
+    let refusal = if skills.recovers(&named, world.resource()) {
+        skill_refusal(world, player, &skill, press.target, foe_engaged)
+    } else {
+        Some(SkillRefusal::Recovering {
+            beats_left: skills.cooldown(&named),
+        })
+    };
+    if let Some(reason) = refusal {
+        log_refusal(world, player, &skill, reason);
+        return None;
+    }
+    Some(UsableSkill {
         player,
-        named: named.clone(),
-        skill: skill.clone(),
+        named,
+        skill,
     })
 }
 
-/// Whether `player` could use `skill`, on `target` if it is one for a foe, were they free to act and
-/// it recovered: alive, its triggers holding, and the foe alive and in its reach.
-pub(crate) fn can_use(
+/// Why `player` could not use `skill`, on `target` if it is one for a foe, even were they free to
+/// act and it recovered; or `None` if they could.
+pub(crate) fn skill_refusal(
     world: &World,
     player: Entity,
     skill: &CombatSkill,
     target: Option<Entity>,
     foe_engaged: bool,
-) -> bool {
-    let reaches = match skill.target {
-        SkillTarget::User => true,
-        SkillTarget::Foe { reach } => target.is_some_and(|foe| {
-            world.get_entity(foe).is_ok()
-                && !is_dead(world, foe)
-                // One with no place yet is put somewhere by whoever asks.
-                && gap_between(world, player, foe).is_none_or(|gap| gap <= reach)
-        }),
+) -> Option<SkillRefusal> {
+    if is_dead(world, player) {
+        return Some(SkillRefusal::UserDead);
+    }
+    if !skill.is_lit(foe_engaged) {
+        return Some(SkillRefusal::TriggerClosed);
+    }
+    let SkillTarget::Foe { reach } = skill.target else {
+        return None;
     };
-    reaches && skill.is_lit(foe_engaged) && !is_dead(world, player)
+    let Some(foe) = target else {
+        return Some(SkillRefusal::NoTarget);
+    };
+    if world.get_entity(foe).is_err() || is_dead(world, foe) {
+        return Some(SkillRefusal::TargetDead);
+    }
+    // One with no place yet is put somewhere by whoever asks.
+    gap_between(world, player, foe)
+        .filter(|gap| *gap > reach)
+        .map(|gap| SkillRefusal::OutOfReach { gap, reach })
 }
 
 /// The player uses a skill. What it does happens at once, and its beats pass as it plays out.
@@ -211,7 +261,7 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
     }
     let own_clip = draw_clip(world, &skill.clips);
     let connects = own_clip.as_ref().map_or(0.0, SkillClip::secs_to_connect);
-    let status = apply_effects(world, &skill, foe.unwrap_or(player), connects);
+    let status = apply_effects(world, player, &skill, foe.unwrap_or(player), connects);
     let beat_secs = world.resource::<ActiveCombatRules>().beat_secs;
     let holds_on = status.filter(|_| skill.price == SkillPrice::WhileStatusLasts);
     // One that holds poses for as long as it could: its end takes the clip away.
