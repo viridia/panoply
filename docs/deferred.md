@@ -912,13 +912,6 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   simulation of the three kinds, and in gray, and each fact of [combat.md](combat.md)'s Signals
   still told. To look at first: a ready slot against one with no occasion, red against gray; and
   PAN231's highlight, whose color must not carry its meaning. *Gate:* PAN111d starts.
-- **X254** The feet of the Quaternius combat clips. Theirs lead with the left foot by about 0.39 m,
-  and our stances and swings with the right by 0.70 m, as a lunge does, so going between them
-  shuffles the feet: not ideal, the author found, but not terrible. A plain mirror would have him
-  strike left-handed. So the right hand does the work and the right foot leads: the left-handed
-  `Punch_Jab` mirrored for `Punch`; `Sword_Block`'s upper body on our stance's legs; `Block`, the
-  jump and the crouch mirrored; and each clip's feet eased to our stance at its ends. *Gate:* the
-  shuffle distracts in play, or more clips are retargeted for PAN236.
 - **X256** A skill's own sounds, by what comes of it, as steel on steel for a parry and not for a
   dodge. A clip's sounds, a swing's whoosh or a landing's thud, are timed on the clip already, and
   keep to its speed (D185). *Gate:* the first combat sounds are chosen.

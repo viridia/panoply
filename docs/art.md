@@ -76,3 +76,6 @@ when done; numbers come from issues.md's counter.
 - **I174** The bow's art, for PAN241. `RecurveBow` in `artwork/props/weapons.blend` is a static
   mesh: it needs a string bone and a draw clip. The shared humanoid clips lack the archer's draw,
   aim and release, and there is no arrow model.
+- **I175** `DrawWeapon` made again for PAN223, once PAN247's stance is in `humanoid-armature.blend`:
+  the sword drawn from the hip, ending in the first pose of that stance, the feet planted
+  throughout. The packs' `Sword_Enter` draws from the back, where a sword's missing scabbard shows.

@@ -59,7 +59,7 @@ up to do so.
 
 | Weapon          | Replaces     | With         | Gains and gives up                              |
 | --------------- | ------------ | ------------ | ----------------------------------------------- |
-| Broadsword      | Lunge        | Low Line     | A leg wound that slows, for less damage         |
+| Broadsword      | Thrust       | Low Line     | A leg wound that slows, for less damage         |
 | Sabre, cutlass  | Crescent Cut | Hilt Punch   | Staggers one foe at close quarters, not the arc |
 | Battleaxe       | Cleave       | Rend         | One foe, and the wound keeps bleeding           |
 | Mace, warhammer | Slam         | Kneecapper   | Slows the foe, but does not break a guard       |

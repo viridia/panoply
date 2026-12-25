@@ -557,7 +557,7 @@ the prototype.
 
 | Name                                  | Mechanic                                                                                                                           | Group    |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Swift Justice                         | A beat spent now takes one off the next attack, from its wind-up first; a Lunge then fits between blows. Played: worth its beat.    | prepared |
+| Swift Justice                         | A beat spent now takes one off the next attack, from its wind-up first; a Thrust then fits between blows. Played: worth its beat.   | prepared |
 | → Rough Justice → Poetic Justice      | The quickened attack hits harder; then it deals back the last blow defended, so heavy blows repay the most.                        | prepared |
 | Buy Time → Make Time → Steal Time     | Set a foe's count back a beat; then the next action costs a beat less (near Swift Justice); then take a foe's beat and spend it.    | prepared |
 | Serve Time → Hard Time → Life Sentence | A status on a foe: his next wind-up takes a beat more, then more of his blows do.                                                  | prepared |

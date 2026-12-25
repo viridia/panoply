@@ -119,7 +119,7 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
 
 A web page, `../combat_prototype` beside this repo, plays these rules with no map, against bots that
 play hundreds of fights. Its numbers are starting points. It copies the game's skills, and tests
-hold its rules to the game's.
+hold its rules to the game's. Its Lunge is the broadsword's Thrust (Basic skills, below).
 
 The first six findings are of the game's fight: Cut, Guard and Dodge, against henchmen who jab or
 strike overhead, played by a searching bot that looks three actions ahead, 300 fights a figure. The
@@ -621,7 +621,7 @@ from behind say, would make it the other half of Guard and riposte.
   each blow taken, kills rats; a share of each blow sent back would kill brutes. A fixed amount is
   also a cliff, where it reaches a common blow.
 - **What a status counts in changes which actions are good.** A poison ticking each beat treats a
-  Lunge and three Cuts alike; one ticking each action spares the Lunge.
+  Thrust and two Cuts alike; one ticking each action spares the Thrust.
 - **A vector lets a defense be partial.** Armor that stops a broadsword but not poison or an ice
   storm is an interceptor matching edge, with nothing more to build.
 
@@ -665,7 +665,7 @@ be worth the thought.
 
 | Weapon                 | Regular | Special      | Defense    | Gap      |
 | ---------------------- | ------- | ------------ | ---------- | -------- |
-| Broadsword, shortsword | Cut     | Lunge        | Parry      | crowd    |
+| Broadsword, shortsword | Cut     | Thrust       | Parry      | crowd    |
 | Sabre, cutlass         | Slash   | Crescent Cut | Beat Aside | hard hit |
 | Dagger                 | Stab    | Backstab     | Bind       | crowd    |
 | Battleaxe              | Chop    | Cleave       | Hook       | hard hit |
@@ -675,7 +675,7 @@ be worth the thought.
 
 | Special      | Meets    | Does                                                   |
 | ------------ | -------- | ------------------------------------------------------ |
-| Lunge        | hard hit | Extra reach                                            |
+| Thrust       | hard hit | Extra reach                                            |
 | Backstab     | hard hit | Hits hard from behind                                  |
 | Slam         | hard hit | Breaks a guard                                         |
 | Throw        | hard hit | Moves the foe                                          |
@@ -730,9 +730,9 @@ own among the hero's equipment and no basic skills (D207).
   melee weapon's, or bare hands'.
 - **The skill used last decides what is in hand.** Shoot brings out the bow, and any melee skill the
   melee weapon, at no price in beats. So nobody parries with a bow: Parry draws the sword.
-- **Any blow taken undefended interrupts it,** where only a heavy one interrupts Lunge. It winds up
+- **Any blow taken undefended interrupts it,** where only a heavy one interrupts Thrust. It winds up
   for some beats, so a foe in reach usually spoils it, with no rule about distance. In a gap between
-  slow blows it can be done, and Lunge should be the better choice.
+  slow blows it can be done, and Thrust should be the better choice.
 - **It hurts a henchman badly and kills only the weak,** or those already hurt. One foe fewer is
   worth so much (What the prototype found) that an opener sure to kill would be on every bar.
 - **Arrows are not counted.** The slot and the beats are its price.
@@ -742,16 +742,16 @@ own among the hero's equipment and no basic skills (D207).
 
 ### Notes
 
-- **Cost to build.** The humanoid skeleton has `Punch`, `Lunge`, `SlashHorizontal` and
-  `SlashVertical`; the bow has no clips, and no weapon has one for its defense. Shove and Throw need
-  displacement (PAN170e). Shove has a dramatic clip of its own, and shares with the bump of walking
-  into someone (D102) at most the controller's sweep of the actor pushed.
+- **Cost to build.** The Quaternius packs (D197) have clips for the sword, bare hands and the bow
+  (PAN186 says what they lack). Shove and Throw need displacement (PAN170e). Shove has a dramatic
+  clip of its own, and shares with the bump of walking into someone (D102) at most the controller's
+  sweep of the actor pushed.
 - **Aimed Shot's close-up**, down the arrow's shaft to the archer's eye in bullet time, is kept for
   a shot that kills or turns the fight, as time scale follows significance, if it survives the
   overhead camera at all.
-- **Upgrades.** A trainer swaps a basic skill for a variant in the same slot (a lunge for a low
-  thrust that slows), a choice rather than a pure gain. A talent modifies whichever is there: after
-  a parry, the next hard hit has no wind-up.
+- **Upgrades.** A trainer swaps a basic skill for a variant in the same slot (Thrust for a low one
+  that slows), a choice rather than a pure gain. A talent modifies whichever is there: after a
+  parry, the next hard hit has no wind-up.
 - **Names.** WoW's plain verbs suit (Slam, Rend, Sap, Overpower); its coined names (Kidney Shot,
   Slice and Dice) read as borrowed.
 

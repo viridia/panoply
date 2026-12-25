@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN246.**
+**Next: PAN248.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -176,8 +176,8 @@ options.
   faery's `genmap-cli` drew `holm-overland.map.png` from faery's map data, which Panoply no longer
   has; the image's colours are then remapped for an antique look. Its language is proposed in the
   chunk. Checked by eye against faery's image of `holm-overland`.
-- **PAN165 Map dialog.** *Needs:* PAN167. The map, opened from play with M and closed by M or
-  Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
+- **PAN165 Map dialog.** *Needs:* PAN167, PAN246. The map, opened from play with M and closed by M
+  or Escape, as faery's `MapDialog.tsx`: the realm's image (PAN167) scrolled to the player, a marker
   for the player, and each nav point visited (R97) with an `icon` drawn at its place (faery's
   village, town, keep, cave, ruin and camp, in `game-ui/src/icons/map-icons/`). Each realm names its
   map, so realms can differ; `holm-underground` names `holm-overland`'s, as faery's did, and a realm
@@ -739,17 +739,20 @@ D111.
   into it. The four readers that take a handle from `named_animations` (`actor_animation.rs`,
   `clip_sounds.rs`, `animation_aspect.rs`) take `animations[i].clip`, and whatever else the bump
   breaks is fixed with it.
-- **PAN223 Drawing and sheathing.** *Needs:* PAN221, PAN222. `Equip` plays the actor's draw clip
-  where its `ClipNames` has one (`DrawWeapon`, in `humanoid-armature.blend`), the item riding its
-  carry bone (`sheath`, `sheathback`) until the clip's `handoff` marker moves it to its slot's bone,
-  and is satisfied as the clip ends; `Unequip` plays a sheathe clip, the item moving the other way
-  at its marker. An actor without the clip stays instant, as a `Pose` stands for a clip its species
-  lacks. Markers load from `GltfAnimation::extras` beside the clips. faery played a placeholder and
-  attached the item at the clip's end (`Equip.ts`). Settled in the chunk: where an item names its
-  carry bone (beside `EquipSlot`'s, likely), whether the clip is named by the item or by that bone
-  (a sword at the hip, a staff on the back), whether a put-away item stays on it or goes, and
-  whether sheathing is a clip of its own or `DrawWeapon` played backward. Proved in
-  `plans/actors.py`: an actor draws, the sword at the hip before the marker and in hand after.
+- **PAN223 Drawing and sheathing.** *Needs:* PAN221, PAN222, I175. `Equip` plays the actor's draw
+  clip where its `ClipNames` has one (`DrawWeapon`, in `humanoid-armature.blend`), the item riding
+  its carry bone (`sheath`, `sheathback`) until the clip's `handoff` marker moves it to its slot's
+  bone, and is satisfied as the clip ends; `Unequip` plays a sheathe clip, the item moving the other
+  way at its marker. An actor without the clip stays instant, as a `Pose` stands for a clip its
+  species lacks. Markers load from `GltfAnimation::extras` beside the clips. faery played a
+  placeholder and attached the item at the clip's end (`Equip.ts`). The clip goes by the carry bone.
+  A sword is drawn from the hip by the author's new `DrawWeapon` (I175), since on the back it would
+  show that it has no scabbard. A staff or an axe is drawn from the back by the packs' `Sword_Enter`
+  and put away by `Sword_Exit`; at 1.3 s each, over two beats, they may need speeding up for a
+  switch within a fight (PAN244). Settled in the chunk: where an item names its carry bone (beside
+  `EquipSlot`'s, likely), whether a put-away item stays on it or goes, and whether sheathing at the
+  hip is a clip of its own or `DrawWeapon` played backward. Proved in `plans/actors.py`: an actor
+  draws, the sword at the hip before the marker and in hand after.
 - **PAN24 Clip audit.** A script in `scripts/`, as `outlines.py`, lists clips whose bones' roll
   strays far from their mirror or from `Stand`, as the hand-keyed `Punch` had until a Quaternius
   punch replaced it, its right arm rolled about 140°. What it finds is repaired or replaced. The
@@ -763,7 +766,7 @@ D111.
   for a dagger or a staff, nor a sweep, a trip, a throw, a hook or a shove. Their zombie set (idle,
   walks and runs, a bite, a scratch, a rise) would suit a rusalka, once the author models one. The
   dabori need a clip to rise with after `Knockdown`, perhaps `LayToIdle`. Then a trial on a reshari,
-  a `Lunge`: its upper body retargeted and its digitigrade legs kept in their own `CombatStance`,
+  a `Thrust`: its upper body retargeted and its digitigrade legs kept in their own `CombatStance`,
   taking only the hips' shift and the feet's placement from the clip. Deaths and sleep on the
   reshari stay hand-keyed. The kreekin, insects that fight with teeth and claws, need only a jump,
   taking damage and falling down; they have `TakeDamage` and `Dying`.
@@ -1001,21 +1004,50 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN233 Player death.** A lost fight ends as R97 has it, for a player alone: a short pause on the
-  aftermath, a slow fade to black, and a fade in on the player getting up at the nearest safe point
-  visited. The black holds until the ground there has loaded, and is where the first death's
-  cutscene will go (X241). The fade is a host command, which PAN199 reuses. Safe is a flag on a nav
-  point, and visited is play state, set on coming near one and kept by a save (PAN82). Proved in
-  `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a nearer one
-  never seen. The rest of R97 is X241.
-- **PAN236 The weapon's skills.** The bar's basic group comes from the weapon in hand, or bare hands
-  ([combat.md](combat.md), Basic skills), and changes with it, so the combat rules' two lists,
-  `armed_skills` and `unarmed_skills`, move to the weapons. Proved with the broadsword's Lunge, the
-  hero's first slow attack: it lands after its wind-up, a new field beside a skill's price, and a
-  heavy blow taken undefended meanwhile interrupts it. The weapon fills two slots and Dodge the
-  third (D203); Guard becomes the broadsword's Parry, the defense its class offers. The other
-  weapons follow as assets, each with its clips. For bare hands the author picked `Melee_Hook`,
-  strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs.
+- **PAN246 Safe points.** Which nav points the player has visited, and which of them are safe to
+  return to (R97). `NavPoint` gains `safe`, off by default, set in `world.locations.json` by hand
+  until PAN28q. Every nav point can be visited, since the map shows more than the safe ones
+  (PAN165): one is when the player, not the camera, comes within about 30 m of it in its realm.
+  Visits are play state, a set of names and the last safe point visited, kept by a save (PAN82).
+  - One lookup gives where to return: the nearest visited safe point in the realm, or else the last
+    visited anywhere, or else, with none visited, where the game started the player.
+  - A few points in the playground are marked safe, one near the arena; those in Holm are the
+    author's to choose, its towns and villages first, where faery revived the player.
+  - Proved by `cargo test`, for the lookup, and by one walk up to a point in `plans/actors.py`.
+- **PAN233 Player death.** *Needs:* PAN246. A lost fight ends as R97 has it, for a player alone: a
+  short pause on the aftermath, a slow fade to black, and a fade in on the player getting up, at
+  full health, at the safe point PAN246 finds. The black holds until the ground there has loaded,
+  and is where the first death's cutscene will go (X241). The fade is a host command, which PAN199
+  reuses. Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point,
+  not to a nearer one never seen. The rest of R97 is X241.
+- **PAN247 Quaternius stance and swings.** The humanoid's combat stance and sword clips are
+  retargeted from the packs (D197) in place of the hand-keyed ones, so that every combat clip leads
+  with the left foot, as the punch, the block and the dodges from the packs do already, and none
+  shuffles the feet.
+  - The leading choices: `Sword_Idle` for the stance, armed and unarmed (`CombatStanceUnarmed` goes,
+    since `CombatStance` stands in for it); `Sword_Attack`, or `Sword_Attack_Standing`, whose feet
+    stay planted, for Cut; `Sword_Heavy_D` for the henchmen's overhead; `Sword_Block` for the parry,
+    as now.
+  - First a trial, since clips this quick cannot be judged in a viewer: the candidates retargeted
+    under their packs' names, `Sword_Regular_A` and `Sword_Heavy_A` among them, each joined to its
+    recovery (`_Rec`), and tried in the arena by changing a skill's clip as the game runs. Only
+    those chosen are saved in the `.blend`.
+  - The chosen take the names they replace, which the dabori's and the reshari's own clips share, so
+    the skills still name clips every species has. A skill's `connects` is one for all of them, so
+    `Sword_Heavy_D`, which connects at about 0.62 s, is trimmed at its start to connect near 0.42,
+    as `SlashVertical` does. The dodges' leads count back from it, so are only checked by eye.
+  - The dabori try the same clips, their armature being the humanoid's with shorter legs; the
+    reshari keep theirs (PAN186).
+- **PAN236 The weapon's skills.** *Needs:* PAN247. The bar's basic group comes from the weapon in
+  hand, or bare hands ([combat.md](combat.md), Basic skills), and changes with it, so the combat
+  rules' two lists, `armed_skills` and `unarmed_skills`, move to the weapons. Proved with the
+  broadsword's Thrust, the hero's first slow attack: it lands after its wind-up, a new field beside
+  a skill's price, and a heavy blow taken undefended meanwhile interrupts it. Its clip is
+  `Sword_Light_D`, the packs' one blow with the point, whose first pose may be held as the wind-up,
+  if it reads as one. The weapon fills two slots and Dodge the third (D203); Guard becomes the
+  broadsword's Parry, the defense its class offers. The other weapons follow as assets, each with
+  its clips. For bare hands the author picked `Melee_Hook`, strong, `Melee_Knee` and
+  `Melee_Uppercut`, from the Quaternius packs.
 - **PAN244 Weapons drawn to attack.** *Needs:* PAN236. Every actor's weapon state, drawn by the
   attack that needs it rather than by a goal's `Equip`, as a work tool is: each attack names its
   weapon, or none (a claw, a bite), and one whose weapon is not in hand starts with drawing it, or

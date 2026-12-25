@@ -45,7 +45,7 @@ How a trick arrives is a choice apart from what it does. Most can come either wa
 - **Hardening** (StS, Malleable): each hit takes less than the last, until he strikes. _Answer:_
   turn to another foe and come back.
 - **Small wounds** (StS, Intangible): for some beats, no hit takes more than a little. _Answer:_
-  Cuts and bleeds, the Lunge saved. The stance's opposite.
+  Cuts and bleeds, the Thrust saved. The stance's opposite.
 
 ## Should I hit him now?
 
@@ -101,7 +101,7 @@ How a trick arrives is a choice apart from what it does. Most can come either wa
 ## What does the clock do for him?
 
 - **Pick: Counting your moves** (StS, Time Warp): every eighth action of the hero's, whatever its
-  beats, he strikes at once. _Answer:_ long actions count once, so a Guard held or a Lunge gains on
+  beats, he strikes at once. _Answer:_ long actions count once, so a Guard held or a Thrust gains on
   him; the number on his icon says when to have a defense up.
 - **Building up** (StS, Ritual): he hits harder every few beats. _Answer:_ he goes first.
 - **Hurried** (the mirror of Slow): his next few wind-ups are a beat shorter. _Answer:_ defend now,
