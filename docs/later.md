@@ -17,3 +17,9 @@ these entries too.
   presses past others where a calm one goes round (`NavCosts`, D145).
 - **X142** A wounded character's walk, a limp or stagger: a gait among D48's motion states that a
   formula selects, where `Idle` (D123) covers standing only.
+- **X262** A loot distribution and rebalancing pass: what containers and actors hold across the
+  game, including whatever of faery's ([faery.md](faery.md), Inventories) is not yet placed.
+- **X263** Spring bones: hair and hanging bits that swing, by a small simulation of chosen bone
+  chains, run after the animation poses the rest. First slice: the humanoid's existing `hair` bone,
+  with no new art. Then chains of two or three bones, for a rusalka's hair (PAN186), braids and
+  sashes; skirts and cloaks last, since they need colliders on the legs.

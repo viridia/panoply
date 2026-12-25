@@ -416,8 +416,8 @@ Panoply will not carry over because it has a better way; which is which is undec
 - Scenery instance props: `Group` and `PortalTarget` are kept (Panoply registers neither yet);
   per-instance aspects (`triggerGroup`, `wall:directDoor`, `wall:flipFlopDoor`,
   `playground:spearTrap2`, `playground:proximityDoor`), `inventory` (4 containers; with the actors',
-  test stock, listed below and to become `StartingContents`, PAN200) and per-instance `facing` are
-  dropped, as are the `properties` other than `portalTarget`: `source` (logic wiring, 10),
+  test stock, listed below; what is worth keeping is placed by hand, X262) and per-instance `facing`
+  are dropped, as are the `properties` other than `portalTarget`: `source` (logic wiring, 10),
   `open: true` (3), `content` (11 signs, naming regional text), the spawners' `spawnTable`,
   `spawnCount`, `spawnCountMax`, `cooldown`, `radius` and `spawn`, the music regions' `track`, and
   `takeable` (1). The regions' `halfSizeX`, `halfSizeZ` and `radius` and the `waypoints` were

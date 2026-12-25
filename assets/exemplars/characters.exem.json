@@ -1990,5 +1990,58 @@
       },
       "behaviors::standard::Conversant": {}
     }
+  },
+  "Proto.HumanFemaleCraftApron": {
+    "kind": "Actor",
+    "abstract": true,
+    "extends": "#Proto.HumanoidFemale",
+    "aspects": {
+      "Skin": "characters/humanoid-female.glb#WithCraftApron"
+    }
+  },
+  "FionaCooper": {
+    "kind": "Actor",
+    "display_name": "Fiona Cooper",
+    "extends": "#Proto.HumanFemaleCraftApron",
+    "aspects": {
+      "Features": {
+        "HairPonyTail": true
+      },
+      "Colors": {
+        "Arms": "#C8AB95",
+        "Belt": "#1E140B",
+        "Boots": "#3A2626",
+        "Gauntlets": "#796252",
+        "Hair": "#8E350D",
+        "Legs": "#A68F80",
+        "Petticoat": "#1E140B",
+        "Shirt": "#DDD6C2",
+        "Tunic": "#4F3931"
+      }
+    }
+  },
+  "ClydeHardy": {
+    "kind": "Actor",
+    "display_name": "Clyde Hardy",
+    "extends": "#Proto.HumanMaleTunic",
+    "aspects": {
+      "Colors": {
+        "Arms": "#BE8C63",
+        "Belt": "#645235",
+        "Boots": "#48442E",
+        "Face": "#CE9B75",
+        "Gauntlets": "#7A6A53",
+        "Hair": "#7B572F",
+        "Legs": "#7D6A5A",
+        "Tunic": "#AF9E7E",
+        "TunicTrim": "#75621C"
+      },
+      "Features": {
+        "HairMediumCut": true
+      },
+      "Health": {
+        "max": 50
+      }
+    }
   }
 }

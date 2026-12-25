@@ -855,10 +855,6 @@ D111.
 Items (PAN150) put to use: the player's inventory, chests and bodies. [items.md](items.md) owns
 their design.
 
-- **PAN200 Faery's inventories.** What faery's actors and containers carried ([faery.md](faery.md),
-  Inventories) becomes `StartingContents` on the instances Panoply has of them, so the playground's
-  chests and Holm's townsfolk hold their items. Settled in the chunk: whether a script writes them
-  into the precincts or the author enters them in the editor's dialog.
 - **PAN106b Lid follows the screen.** *Needs:* PAN125a. `Container`'s `open` becomes a `derived`
   field, `showing(self)`, a native memo true while the screen shows this container, so the lid stays
   open as long as the screen does, the screen never writes a script's field, as faery's wrote the
