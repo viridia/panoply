@@ -9,7 +9,8 @@ cutscenes PAN199's.
 
 faery's dialogue is a hub of menus (`dialogueset.schema.json`), and Panoply keeps it:
 
-- **States** each list the player's options.
+- **States** each list the player's options, generally six at most: more are grouped into states of
+  their own, as submenus.
 - **An option** has a caption, a reply of one or more lines shown in turn, its conditions and
   effects, and a `next` state: absent, the conversation stays in the state; `@end`, it ends.
 - **Intros** are the options of the reserved state `@intro`, the answers to the unstated question

@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN249.**
+**Next: PAN250.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1063,12 +1063,18 @@ playing the arena. The arena's plan is `plans/combat.py`.
   having no map: foes that never close, places never filled, a fight that never ends. A fight does
   not repeat exactly, so they assert outcomes, not places or counts. Slow, so run when combat
   changes, not at every chunk's end.
-- **PAN243 A test fight for each armature.** One of the arena's trials (D206) against a foe of each
-  enemy armature, the reshari and the kreekin first, then the dabori, the canine and the rest, and
-  each the author adds. It checks that he closes, that each of his moves plays a clip his armature
-  has and lands, that he can be struck, and that he dies. One plan with a stage for each, so that a
-  new armature is a line, one can be run alone (`STAGES`), and all share a launch; a check fails
-  while an armature with combat moves has no stage.
+- **PAN249 Territorial.** faery's `territorialAspect`, which its kreekin had (R93): an aspect that
+  gives threat toward a player who comes within a distance (13 m in faery), only while its actor is
+  within 3 m of home, clears it past 20 m from home, and sends him home, to within 2 m, whenever he
+  has none. Today nothing but death or leaving play clears threat, so a foe follows the player for
+  good, and no goal travels home, where the precinct placed him or the trial spawned him. A foe who
+  loses his threat gives up his place, his count and his stand in the circle. Settled in the chunk:
+  whether its distance replaces `CombatMoves`' `aggro_radius` or that one serves; and whether one
+  walking home ignores a player beside him, as faery's did until he was back, or only one who does
+  not strike him; and, if kreekin placed as scenery should not attack, whether they get exemplars of
+  their own or a passive goal that overrides combat. On `Proto.Kreekin`. Proved in
+  `plans/combat.py`: a kreekin led past the leash turns back, combat ends, and he stands at home
+  again.
 - **PAN187 Hit reactions.** R33's take damage: a one-shot clip on each hit that lands, and taking
   damage re-evaluating goals (R37), so a struck henchman reacts. Dying and dead came with health
   (PAN111a). Played from an event the damage fires once applied, which threat also listens for

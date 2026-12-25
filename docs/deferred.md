@@ -914,7 +914,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   PAN231's highlight, whose color must not carry its meaning. *Gate:* PAN111d starts.
 - **X256** A skill's own sounds, by what comes of it, as steel on steel for a parry and not for a
   dodge. A clip's sounds, a swing's whoosh or a landing's thud, are timed on the clip already, and
-  keep to its speed (D185): `Parry` has a stand-in clang, the smith's anvil. *Gate:* the first
+  keep to its speed (D185): `Parry` has a stand-in clang, the smith's anvil, which sounds even when
+  the blow parried is a kreekin's claw. So the sound goes by what struck, too. *Gate:* the first
   combat sounds are chosen.
 - **X257** Keys that target farther than E's reach and Tab's `TARGET_RANGE`, for ranged attacks, and
   which foe they pick first. *Gate:* the hero's first ranged attack.

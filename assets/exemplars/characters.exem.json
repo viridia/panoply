@@ -904,7 +904,21 @@
       "CollisionSize": {
         "height": 1.6482031,
         "radius": 0.5
-      }
+      },
+      "CombatMoves": {
+        "aggro_radius": 4,
+        "moves": [
+          {
+            "skill": "catalog/skills.skill.json#KreekinClaw",
+            "weight": 2
+          },
+          {
+            "skill": "catalog/skills.skill.json#KreekinBite",
+            "weight": 1
+          }
+        ]
+      },
+      "behaviors::combat::Henchman": {}
     },
     "extends": "#Proto.Monster"
   },
@@ -2045,6 +2059,140 @@
       "Health": {
         "max": 50
       }
+    }
+  },
+  "DaboriForgesworn": {
+    "kind": "Actor",
+    "display_name": "Dabori Forgesworn",
+    "extends": "#Proto.DaboriArmored",
+    "aspects": {
+      "Features": {
+        "FacialHairMuttonChops": true,
+        "HairMohawk": true,
+        "HairTwinMohawk": true
+      },
+      "Colors": {
+        "Armor": "#561B14",
+        "Fur": "#7E4827",
+        "Hair": "#5E3013"
+      },
+      "Health": {
+        "max": 80
+      },
+      "scripts::combatant::Combatant": {},
+      "WieldedItems": [
+        "exemplars/weapons.exem.json#Broadsword"
+      ],
+      "CombatMoves": {
+        "aggro_radius": 4,
+        "moves": [
+          {
+            "skill": "catalog/skills.skill.json#Jab",
+            "weight": 2
+          },
+          {
+            "skill": "catalog/skills.skill.json#Overhead",
+            "weight": 1
+          }
+        ]
+      },
+      "behaviors::combat::Henchman": {}
+    }
+  },
+  "DaboriForgesworn2": {
+    "kind": "Actor",
+    "display_name": "Dabori Forgesworn",
+    "extends": "#DaboriForgesworn",
+    "aspects": {
+      "Features": {
+        "FacialHairSoul": true,
+        "HairTwinMohawk": true
+      },
+      "Colors": {
+        "Armor": "#401202",
+        "Fur": "#96694D",
+        "Hair": "#703515"
+      },
+      "WieldedItems": [
+        "exemplars/weapons.exem.json#WarHammer"
+      ]
+    }
+  },
+  "DaboriForgesworn3": {
+    "kind": "Actor",
+    "display_name": "Dabori Forgesworn",
+    "extends": "#DaboriForgesworn",
+    "aspects": {
+      "Features": {
+        "FacialHairVanDyke": true
+      },
+      "Colors": {
+        "Armor": "#3A1912",
+        "Fur": "#B2754D",
+        "Hair": "#312816"
+      },
+      "WieldedItems": [
+        "exemplars/weapons.exem.json#Mace"
+      ]
+    }
+  },
+  "ReshariAmbusher": {
+    "kind": "Actor",
+    "display_name": "Reshari Ambusher",
+    "extends": "#Proto.Reshari",
+    "aspects": {
+      "Health": {
+        "max": 40
+      },
+      "scripts::combatant::Combatant": {},
+      "Colors": {
+        "Fur": "#F5F1EE",
+        "Tunic": "#5C5942"
+      },
+      "WieldedItems": [
+        "exemplars/weapons.exem.json#Sabre"
+      ],
+      "CombatMoves": {
+        "aggro_radius": 4,
+        "moves": [
+          {
+            "skill": "catalog/skills.skill.json#Jab",
+            "weight": 2
+          },
+          {
+            "skill": "catalog/skills.skill.json#Overhead",
+            "weight": 1
+          }
+        ]
+      },
+      "behaviors::combat::Henchman": {}
+    }
+  },
+  "ReshariAmbusher2": {
+    "kind": "Actor",
+    "extends": "#ReshariAmbusher",
+    "aspects": {
+      "Colors": {
+        "Fur": "#D3CECB",
+        "Tunic": "#484632"
+      },
+      "WieldedItems": [
+        "exemplars/weapons.exem.json#Cutlass"
+      ]
+    }
+  },
+  "ReshariAmbusher3": {
+    "kind": "Actor",
+    "extends": "#ReshariAmbusher",
+    "aspects": {
+      "Colors": {
+        "Fur": "#E2D4CA",
+        "Greaves": "#373027",
+        "Tunic": "#665D4A"
+      },
+      "WieldedItems": [
+        "exemplars/weapons.exem.json#BattleAxe"
+      ]
     }
   }
 }

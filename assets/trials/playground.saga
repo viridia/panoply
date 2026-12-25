@@ -10,3 +10,26 @@ pub action two_henchmen() {
     spawn_foe(self, "exemplars/characters.exem.json#Henchman", 0.5, 7.0);
     spawn_foe(self, "exemplars/characters.exem.json#Henchman", 3.5, 7.0);
 }
+
+// Threes stand in an arc, so that whoever walks up to the middle one is noticed by all.
+
+pub action three_reshari() {
+    begin_trial(self, 3);
+    spawn_foe(self, "exemplars/characters.exem.json#ReshariAmbusher", 2.0, 7.2);
+    spawn_foe(self, "exemplars/characters.exem.json#ReshariAmbusher2", 0.7, 7.0);
+    spawn_foe(self, "exemplars/characters.exem.json#ReshariAmbusher3", 3.3, 7.0);
+}
+
+pub action three_kreekin() {
+    begin_trial(self, 4);
+    spawn_foe(self, "exemplars/characters.exem.json#KreekinGreen", 2.0, 7.2);
+    spawn_foe(self, "exemplars/characters.exem.json#KreekinGreen2", 0.7, 7.0);
+    spawn_foe(self, "exemplars/characters.exem.json#KreekinGreen3", 3.3, 7.0);
+}
+
+pub action three_dabori() {
+    begin_trial(self, 5);
+    spawn_foe(self, "exemplars/characters.exem.json#DaboriForgesworn", 2.0, 7.2);
+    spawn_foe(self, "exemplars/characters.exem.json#DaboriForgesworn2", 0.7, 7.0);
+    spawn_foe(self, "exemplars/characters.exem.json#DaboriForgesworn3", 3.3, 7.0);
+}

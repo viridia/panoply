@@ -80,3 +80,6 @@ when done; numbers come from issues.md's counter.
 - **I175** `DrawWeapon` made again for PAN223: the sword drawn from the hip, ending in the first
   pose of `CombatStance`, the feet planted throughout. The packs' `Sword_Enter` draws from the back,
   where a sword's missing scabbard shows.
+- **I176** The battle axe has the wrong model. The `BattleAxe` exemplar names the object of that
+  name in `weapons.glb`, so the fix is in `artwork/props/weapons.blend`.
+- **I177** Weapons look small in the dabori's hand, and its weapon bone is slightly off position.

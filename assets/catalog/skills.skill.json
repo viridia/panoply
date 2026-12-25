@@ -193,5 +193,55 @@
         }
       }
     ]
+  },
+  "KreekinClaw": {
+    "name": "Claw",
+    "icon": "icons/skills/swing.png",
+    "clips": [
+      {
+        "clip": "ClawAttack",
+        "connects": 0.39
+      }
+    ],
+    "price": {
+      "Beats": 2
+    },
+    "target": {
+      "Foe": {
+        "reach": 1.5
+      }
+    },
+    "effects": [
+      {
+        "Damage": {
+          "amount": 7
+        }
+      }
+    ]
+  },
+  "KreekinBite": {
+    "name": "Bite",
+    "icon": "icons/skills/swing.png",
+    "clips": [
+      {
+        "clip": "BiteAttack",
+        "connects": 0.31
+      }
+    ],
+    "price": {
+      "Beats": 3
+    },
+    "target": {
+      "Foe": {
+        "reach": 1.5
+      }
+    },
+    "effects": [
+      {
+        "Damage": {
+          "amount": 14
+        }
+      }
+    ]
   }
 }

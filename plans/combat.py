@@ -34,10 +34,18 @@
   their bodies stay until the next, begun in conversation. Checked by eye in `trial.png`: two
   henchmen in the ring, facing the player.
 
+- Armatures: a trial of three against each armature that has combat moves, a stage apiece
+  (`ARMATURES`), run alone as `STAGES=kreekin`. They come up to the player, who stands still; each of
+  their moves lands; one is struck, and dies. Checked by eye in `reshari.png` and so on: two of them
+  before the player, on guard, weapons in hand if they have any. Before the launch's first stage, it
+  fails if an armature with moves is not in the list.
+
 Which moves come is a draw, so it reads the counts rather than expecting any.
 """
 
+import json
 import math
+from pathlib import Path
 
 from _editor import MOTION, NAME, UI_GLOBAL, by_name
 from _panoply_driver import PanoplyDriver, Stages, move_pointer, view_points
@@ -58,6 +66,7 @@ ACTOR_SCALE = "panoply_actors::actor_aspect::ActorScale"
 TURN_TO = "panoply_actors::actor_travel::TurnTo"
 IDLE = "panoply_actors::actor_animation::ActorIdle"
 ANIMATION_STATE = "panoply_actors::actor_animation::ActorAnimationState"
+CHILD_OF = "bevy_ecs::hierarchy::ChildOf"
 PLAY_CLIP = "panoply_actors::actor_animation::PlayClip"
 # Where the henchmen are placed, two in front and two behind, and the player south of the waypoint,
 # out of their aggro radius (4 m) and in line with the nearer west one, so that walking north faces
@@ -79,11 +88,22 @@ FULL = 50.0
 # What the checks give the player instead, more than two Overheads at once take, 80.
 HARDY = 200.0
 WAIT = {"seconds": 30}
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+CHARACTERS = "exemplars/characters.exem.json"
+# The clips file of each armature with combat moves, and the stage that fights it, which begins the
+# trial `three_<stage>`; none for the henchmen's, whom the other stages fight.
+ARMATURES = {
+    "characters/humanoid-armature.glb": None,
+    "characters/reshari.glb": "reshari",
+    "characters/kreekin.glb": "kreekin",
+    "characters/dabori.glb": "dabori",
+}
 
 stage = Stages()
 
 
 def run(driver):
+    check_armatures_listed()
     driver.present("PrimaryCamera")
     driver.present("Actor/ActorBody", timeout=WAIT)
     driver.goto(START, 12.0, azimuth=0.0)
@@ -132,11 +152,12 @@ def how_he_stands(driver, foe):
     return f"{beats_left(foe)} beats left, {reach_gap(driver, foe, stood):.2f} m, {off:.0f}° off"
 
 
-def face_engaged(driver):
-    """Turns the player in place to face the nearest engaged henchman, as the game turns actors."""
+def face_engaged(driver, rows=None):
+    """Turns the player in place to face the nearest engaged henchman, or the nearest engaged of
+    `rows`, as the game turns actors."""
     stood = player_position(driver)
     foe = min(
-        (foe for foe in foes(driver) if engaged(foe)),
+        (foe for foe in rows or foes(driver) if engaged(foe)),
         key=lambda foe: flat_distance(position(foe), stood),
     )
     at = position(foe)
@@ -638,7 +659,7 @@ def check_start_over(driver):
 
 
 def trial_foes(driver):
-    return by_name(driver, "Actor:", [MOTION, HEALTH_STATE, THREAT], with_=[TRIAL_FOE])
+    return by_name(driver, "Actor:", [MOTION, HEALTH_STATE, THREAT, ENGAGED], with_=[TRIAL_FOE])
 
 
 def wait_trial_foes(driver, count):
@@ -728,3 +749,150 @@ def check_arena(driver):
     choose(driver, "Option0")
     # One, so the bodies have gone.
     wait_trial_foes(driver, 1)
+
+
+def character_aspect(characters, label, name):
+    """The aspect `name` of the character `label`, its own or the nearest it inherits, or `None`."""
+    while label is not None:
+        entry = characters[label]
+        if name in entry.get("aspects", {}):
+            return entry["aspects"][name]
+        # All in one file.
+        label = entry["extends"].removeprefix("#") if "extends" in entry else None
+    return None
+
+
+def check_armatures_listed():
+    """Every armature that some character with combat moves has is in `ARMATURES`."""
+    characters = json.loads((ASSETS / CHARACTERS).read_text())
+    found = {}
+    for label, entry in characters.items():
+        moves = character_aspect(characters, label, "CombatMoves")
+        if entry.get("abstract") or not moves or not moves.get("moves"):
+            continue
+        armature = character_aspect(characters, label, "Armature") or {}
+        skin = character_aspect(characters, label, "Skin")
+        found.setdefault(armature.get("clips", skin.partition("#")[0]), label)
+    missing = {clips: label for clips, label in found.items() if clips not in ARMATURES}
+    assert not missing, f"armatures with combat moves but no test fight, and who has them: {missing}"
+
+
+def moves_of(name):
+    """The names of the moves that the actor named `name` ever uses, from its exemplar."""
+    characters = json.loads((ASSETS / CHARACTERS).read_text())
+    moves = character_aspect(characters, name.removeprefix("Actor:"), "CombatMoves")["moves"]
+    names = set()
+    for move in moves:
+        file, _, label = move["skill"].partition("#")
+        if move.get("weight", 1) > 0:
+            names.add(json.loads((ASSETS / file).read_text())[label]["name"])
+    return names
+
+
+def skeleton_states(driver, actor, selector):
+    """What each skeleton that `selector` matches plays, of those under `actor`: actors placed
+    elsewhere in the playground share the ring's foes' names."""
+
+    def components(entity, *names):
+        asked = {"entity": entity, "components": list(names), "strict": False}
+        return driver.call("world.get_components", asked)["components"]
+
+    states = []
+    for skeleton in driver.select(selector):
+        above = skeleton
+        while above is not None and above != actor:
+            above = components(above, CHILD_OF).get(CHILD_OF)
+        if above == actor:
+            states.append(components(skeleton, ANIMATION_STATE).get(ANIMATION_STATE))
+    return states
+
+
+def check_armature(driver, species):
+    """Three foes of one armature come up to the player, land each of their moves, are struck, and
+    die."""
+    driver.mode("Edit")
+    driver.goto(BEFORE_MASTER, 12.0, azimuth=0.0)
+    put_player(driver, BEFORE_MASTER)
+    driver.mode("Play")
+    heal_all(driver)
+    driver.present(MASTER, timeout=WAIT)
+    action = f"package::trials::playground::three_{species}"
+    driver.run_action(driver.select(MASTER)[0], action)
+    ring = {foe["entity"]: foe["components"][NAME] for foe in wait_trial_foes(driver, 3)}
+    put_player(driver, RINGSIDE)
+
+    def noticed():
+        threat = [THREAT in foe["components"] for foe in trial_foes(driver)]
+        return all(threat), lambda: f"threat {threat}"
+
+    walk_until(driver, noticed, "all three to notice the player")
+    stood = player_position(driver)
+
+    def closed():
+        gaps = [reach_gap(driver, foe, stood) for foe in trial_foes(driver) if engaged(foe)]
+        return min(gaps, default=math.inf) < 1.4, lambda: f"the engaged {gaps} m off"
+
+    driver.wait(closed, "a foe to come up to the player, who stands still", {"seconds": 10})
+    driver.seconds(1.0)
+    driver.screenshot(species)
+
+    def heal():
+        set_health(driver, driver.select("Actor")[0], HARDY)
+        for foe in ring:
+            set_health(driver, foe, FULL)
+
+    face_engaged(driver, trial_foes(driver))
+    driver.key("KeyE")
+    driver.frames(3)
+    target = newtype(driver.get_resource(PLAYER_TARGET))
+    assert target in ring, f"E targeted {target}, none of {ring}"
+
+    logged = len(driver.combat_log())
+    wanted = set().union(*map(moves_of, ring.values()))
+    landed = set()
+    for _ in range(40):
+        wait_foes_still(driver)
+        heal()
+        use_slot(driver, "Digit1")
+        wait_played_out(driver)
+        used = driver.combat_events("SkillUsed", since=logged)
+        landed = {use["skill"] for use in used if use["user"]["entity"] in ring}
+        if landed == wanted:
+            break
+    assert landed == wanted, f"in 40 Strikes, {landed} landed of {wanted}"
+    blows = driver.combat_events("HealthLost", since=logged)
+    assert any(blow["target"]["entity"] == target for blow in blows), f"{target} was never struck"
+    hurt = [blow for blow in blows if blow["striker"] and blow["striker"]["entity"] in ring]
+    assert hurt and all(blow["amount"] > 0 for blow in hurt), f"blows that did no harm: {hurt}"
+
+    # One is felled by a Strike, and the rest go with it.
+    wait_foes_still(driver)
+    heal()
+    set_health(driver, target, 1.0)
+    use_slot(driver, "Digit1")
+    for foe in ring:
+        if foe != target:
+            set_health(driver, foe, 0.0)
+
+    def lies_dead():
+        states = skeleton_states(driver, target, f"{ring[target]}/Armature")
+        return states == ["Dead"], lambda: f"{states}"
+
+    driver.wait(lies_dead, f"{ring[target]} to fall and lie dead", {"seconds": 5})
+
+    def over():
+        return not newtype(driver.get_resource(COMBAT_MODE)), "in combat"
+
+    driver.wait(over, "combat to end with the foes dead", {"seconds": 5})
+
+
+def add_armature_stage(species):
+    def check(driver):
+        check_armature(driver, species)
+
+    check.__name__ = f"check_{species}"
+    stage(check)
+
+
+for fought in filter(None, ARMATURES.values()):
+    add_armature_stage(fought)

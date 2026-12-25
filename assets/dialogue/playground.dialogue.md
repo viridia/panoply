@@ -141,3 +141,33 @@ note: a placeholder, for the author to rewrite
 ```
 
 A pair of them! Step into the ring when you're ready.
+
+> Three reshari.
+
+```
+effect: package::trials::playground::three_reshari()
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+Three ambushers, then. Step into the ring when you're ready.
+
+> Three kreekin.
+
+```
+effect: package::trials::playground::three_kreekin()
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+Mind the claws. Step into the ring when you're ready.
+
+> Three dabori.
+
+```
+effect: package::trials::playground::three_dabori()
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+Three of the Forgesworn! Step into the ring when you're ready.

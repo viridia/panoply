@@ -17,7 +17,8 @@ catalog
 transition's sound. An empty path names no file. An `extends` must resolve as a
 precinct's exemplar does. An exemplar with an `Armature` and a `Skin`, its own or inherited, needs
 the armature in the Skin's file: the one `Armature.node` names, or else the file's only one; and
-its clips file, `Armature.clips` or else the Skin's file, must hold clips. An exemplar's own
+its clips file, `Armature.clips` or else the Skin's file, must hold clips, among them those that the
+skills of its `CombatMoves` play, by the names its `ClipNames` give them. An exemplar's own
 `Features` may turn on only the Skin's file's feature scenes (those named after a node whose extras
 set `feature`), and its own `Colors` name only color slots (materials whose extras set `color_slot`)
 that the Skin's scene or a feature scene uses.
@@ -151,7 +152,7 @@ class Assets:
         return self.catalogs[path]
 
     def model(self, path):
-        """The scene names, node names, armature names and clip count of the `.glb` at `path`, or
+        """The scene names, node names, armature names and clip names of the `.glb` at `path`, or
         a reason it has none. An armature is a node, not a bone itself, holding a skin's root
         bone."""
         if path not in self.models:
@@ -169,7 +170,7 @@ class Assets:
                         for i, node in enumerate(nodes)
                         if i not in bones and bones & set(node.get("children", []))
                     }
-                    clips = len(gltf.get("animations", []))
+                    clips = names("animations")
                     self.models[path] = (names("scenes"), names("nodes"), armatures, clips)
                 except ValueError as e:
                     self.models[path] = f"unreadable: {e}"
@@ -241,9 +242,16 @@ class Assets:
         clips = self.model(clips_file)
         if isinstance(clips, str):
             return f"{clips_file}: {clips}"
-        if clips[3] == 0:
+        if not clips[3]:
             return f"no clips in {clips_file}"
         return None
+
+    def move_clips(self, reference):
+        """The clips that the skill `reference` has its user play, by the engine's names."""
+        file, _, label = reference.partition("#")
+        entries = self.catalog(file)
+        skill = entries.get(label, {}) if isinstance(entries, dict) else {}
+        return [clip["clip"] for clip in skill.get("clips", [])]
 
     def slots(self, path):
         """The feature scenes of the character file at `path`, and the color slot materials each of
@@ -485,8 +493,26 @@ def check_exemplars(assets, report):
                 clips_file = armature.get("clips", skin_file)
                 reference = f"{skin_file}#{node or '(its armature)'}, clips {clips_file}"
                 report(where, reference, assets.armature_problem(skin_file, node, clips_file))
+                check_move_clips(assets, report, where, entry, source, clips_file)
             if skin is not None and ("Features" in aspects or "Colors" in aspects):
                 check_slots(assets, report, where, skin, aspects)
+
+
+def check_move_clips(assets, report, where, entry, source, clips_file):
+    """Each clip an exemplar's `CombatMoves`, its own or inherited, have it play must be in its clips
+    file, under the name its `ClipNames` give it if they do: without it, the actor strikes standing
+    still."""
+    clips = assets.model(clips_file)
+    if isinstance(clips, str):
+        return  # The armature's own check reports the file.
+    renamed = assets.aspect(entry, source, "ClipNames") or {}
+    moves = assets.aspect(entry, source, "CombatMoves") or {}
+    for move in moves.get("moves", []):
+        skill = move.get("skill", "")
+        for clip in assets.move_clips(skill):
+            name = renamed.get(clip, clip)
+            problem = None if name in clips[3] else f"no clip {name} in {clips_file}"
+            report(where, f"{skill}, clip {clip}", problem)
 
 
 def entry_values(extension, keys):
