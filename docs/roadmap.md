@@ -1001,13 +1001,6 @@ Placeholder clips are enough to judge the decisions; whether players accept enem
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
 playing the arena. The arena's plan is `plans/combat.py`.
 
-- **PAN237 The approach.** A fight's start stutters for a hero who creeps up: combat begins as a foe
-  notices him, 4 m off, and from then on foes turn and walk only in the ticks he walks in
-  (`hold_to_beats`), so each tap of a key moves them a little. Instead the approach runs in real
-  time, foes turning and closing freely and no beat passing, until the first engaged foe reaches his
-  stand or the hero acts; then the clock takes over, every count at nothing. Proved in
-  `plans/combat.py`: the player, noticed and standing still, is met by two foes with no beat passed
-  and no health lost.
 - **PAN233 Player death.** A lost fight ends as R97 has it, for a player alone: a short pause on the
   aftermath, a slow fade to black, and a fade in on the player getting up at the nearest safe point
   visited. The black holds until the ground there has loaded, and is where the first death's
@@ -1085,7 +1078,7 @@ playing the arena. The arena's plan is `plans/combat.py`.
   of combat and by the beat in it; a second potion replaces the first's. Proved in
   `plans/combat.py`: a potion drunk in a fight heals as beats pass, and not while they stand still.
   Sleep is X243.
-- **PAN241 Shoot.** *Needs:* PAN169, PAN182, PAN236, PAN237, I174. The hero's first ranged attack
+- **PAN241 Shoot.** *Needs:* PAN169, PAN182, PAN236, I174. The hero's first ranged attack
   ([combat.md](combat.md), The bow): a prepared skill, dark while the ranged slot is empty, that
   brings out the bow, winds up, is interrupted by any blow taken undefended, and looses an arrow
   that flies to its target. The bow's draw clip plays in step with the archer's, the arrow held on

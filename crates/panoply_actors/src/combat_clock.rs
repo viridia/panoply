@@ -14,11 +14,11 @@ use crate::{
     heading_toward,
     player_skills::{start_queued_skill, turn_to},
     target::{ATTACK_INTERACTION, TARGET_INTERACTION},
-    ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, AppliedStatus, CollisionSize,
-    CombatEvent, CombatMode, CombatMoves, CombatRng, CombatSkill, Damage, DamageCause, Engaged,
-    FightOrder, HealthState, LandedBlow, LoggedActor, PlayClip, PlayerActor, PlayerSkills,
-    PlayerTarget, PlayerThreat, SkillBook, SkillClip, SkillEffect, SkillRefusal, SkillTarget,
-    WindUp,
+    ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, AppliedStatus, CircleStand,
+    CollisionSize, CombatEvent, CombatMode, CombatMoves, CombatRng, CombatSkill, Damage,
+    DamageCause, Engaged, FightOrder, HealthState, LandedBlow, LoggedActor, PlayClip, PlayerActor,
+    PlayerSkills, PlayerTarget, PlayerThreat, SkillBook, SkillClip, SkillEffect, SkillRefusal,
+    SkillTarget, WindUp,
 };
 
 /// How far short of its length a beat counts as passed, in seconds: many ticks summed come out a
@@ -50,6 +50,14 @@ pub struct CombatClock {
     beat_secs: f32,
     /// Its time ran in the last tick.
     running: bool,
+    /// The approach is over: walking costs beats.
+    begun: bool,
+    /// How much longer foes may move, in seconds.
+    foe_secs: f32,
+    /// Foes have been given the time of the beat under way.
+    beat_lent: bool,
+    /// Foes may move in this tick, the approach over.
+    foes_released: bool,
 }
 
 impl CombatClock {
@@ -60,6 +68,26 @@ impl CombatClock {
 
     pub fn running(&self) -> bool {
         self.running
+    }
+
+    /// Whether foes in combat may move: freely in the approach, and then for a whole beat as soon as
+    /// any of it runs, finishing it while the player stands, so that a tap of a key does not jerk
+    /// them.
+    pub(crate) fn foes_move(&self) -> bool {
+        self.foes_released || !self.begun
+    }
+
+    /// Settles whether foes may move in a tick of `dt` seconds, in which `beats` passed.
+    fn time_foes(&mut self, dt: f32, beats: u32, beat_secs: f32) {
+        if self.running && !self.beat_lent {
+            self.foe_secs += beat_secs;
+            self.beat_lent = true;
+        }
+        if beats > 0 {
+            self.beat_lent = false;
+        }
+        self.foes_released = self.foe_secs > BEAT_TOLERANCE;
+        self.foe_secs = (self.foe_secs - dt).max(0.0);
     }
 
     /// Begins an action that takes `price` beats, at least one, so that no turn is free. The beats
@@ -102,9 +130,11 @@ impl CombatClock {
     }
 
     /// Runs for a tick of `dt` seconds, if the player is `walking` or acting, and returns how many
-    /// beats passed.
+    /// beats passed. An action ends the approach, during which walking is free.
     fn run(&mut self, dt: f32, walking: bool, beat_secs: f32) -> u32 {
         let acting = self.acting();
+        self.begun |= acting;
+        let walking = walking && self.begun;
         self.running = acting || walking;
         if self.held_by.is_some() {
             self.elapsed += dt;
@@ -125,7 +155,29 @@ impl CombatClock {
             self.elapsed = (self.elapsed - beat_secs).max(0.0);
             beats += 1;
         }
+        self.time_foes(dt, beats, beat_secs);
         beats
+    }
+}
+
+/// Ends the approach as the first engaged foe arrives, with the player in his shortest reach and
+/// before him.
+pub(crate) fn end_approach(
+    combat: Res<CombatMode>,
+    mut clock: ResMut<CombatClock>,
+    player: Query<&ActorMotion, With<PlayerActor>>,
+    engaged: Query<(&ActorMotion, &CircleStand), With<Engaged>>,
+) {
+    let Ok(player) = player.single() else {
+        return;
+    };
+    if combat.0
+        && !clock.begun
+        && engaged.iter().any(|(motion, stand)| {
+            !stand.must_close && faces_within(motion, player.position, TURN_ARC)
+        })
+    {
+        clock.begun = true;
     }
 }
 
@@ -274,8 +326,8 @@ pub fn pass_beat(world: &mut World) {
 }
 
 /// What the beats allow actors to do, over what their own body actions asked of them this tick, which
-/// carry on once they may: foes in combat move only while the clock runs; one swinging stands his
-/// ground, turning to face the player, as does one who could strike on the next beat but for facing
+/// carry on once they may: foes in combat move only when the clock lets them; one swinging stands
+/// his ground, turning to face the player, as does one who could strike on the next beat but for facing
 /// away, though any other counting toward a blow follows them; and the player does not walk while an
 /// action of theirs plays out, or the walking would be free.
 pub(crate) fn hold_to_beats(
@@ -317,7 +369,7 @@ pub(crate) fn hold_to_beats(
         let turning_to_strike = wind_up.is_some_and(|wind_up| {
             wind_up.beats_left() <= 1 && wind_up.skill.foe_reach().is_some_and(|reach| gap <= reach)
         }) && !faces_within(motion, player.position, TURN_ARC);
-        if !clock.running() {
+        if !clock.foes_move() {
             *intent = ActorIntent {
                 heading: motion.facing,
                 speed: 0.0,
@@ -492,7 +544,11 @@ mod tests {
     impl Fight {
         fn new() -> Self {
             let mut world = World::new();
-            world.init_resource::<CombatClock>();
+            // The approach over, unless a test is of that.
+            world.insert_resource(CombatClock {
+                begun: true,
+                ..default()
+            });
             world.init_resource::<PlayerSkills>();
             world.init_resource::<ActiveCombatRules>();
             world.init_resource::<PlayerTarget>();
@@ -672,6 +728,84 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Two foes 4 m off notice the player, and one has him in reach before the other.
+    #[test]
+    fn an_approach_costs_no_beats_until_a_foe_arrives() {
+        let mut fight = Fight::new();
+        fight.world.insert_resource(CombatClock::default());
+        let far = Vec3::X * 4.0;
+        let foes = [fight.foe(far, 1, 9.0), fight.foe(-far, 1, 9.0)];
+        // Asked to walk, each keeps his speed only while he may move.
+        let moving = |fight: &mut Fight| {
+            for foe in foes {
+                let motion = fight.world.get::<ActorMotion>(foe).unwrap();
+                let intent = ActorIntent {
+                    heading: motion.facing,
+                    speed: 3.0,
+                };
+                fight.world.entity_mut(foe).insert(intent);
+            }
+            let world = &mut fight.world;
+            world
+                .run_system_cached(crate::combat_circle::order_circle)
+                .unwrap();
+            world.run_system_cached(end_approach).unwrap();
+            world.run_system_cached(run_combat_clock).unwrap();
+            world.run_system_cached(hold_to_beats).unwrap();
+            foes.map(|foe| world.get::<ActorIntent>(foe).unwrap().speed > 0.0)
+        };
+        fight.intend(3.0);
+        for _ in 0..200 {
+            assert_eq!(moving(&mut fight), [true, true]);
+        }
+        fight.intend(0.0);
+        assert_eq!((fight.clock().beat, fight.clock().elapsed), (0, 0.0));
+        let put = |fight: &mut Fight, facing: f32| {
+            let motion = ActorMotion::standing_at(NEAR, facing);
+            fight.world.entity_mut(foes[0]).insert(motion);
+        };
+        // Near but turned away, he has yet to arrive.
+        let toward = heading_toward(NEAR, Vec3::ZERO);
+        put(&mut fight, toward + std::f32::consts::PI);
+        assert!(moving(&mut fight)[1]);
+        put(&mut fight, toward);
+        assert_eq!(moving(&mut fight), [false, false]);
+        assert_eq!(fight.count(foes[0]), Some(0));
+        // From here walking costs beats.
+        fight.walk(fight.beat_secs() + TICK);
+        assert_eq!(fight.clock().beat, 1);
+    }
+
+    #[test]
+    fn an_action_ends_the_approach() {
+        let mut fight = Fight::new();
+        fight.world.insert_resource(CombatClock::default());
+        fight.foe(Vec3::X * 4.0, 5, 9.0);
+        fight.tick();
+        assert!(fight.clock().foes_move());
+        fight.act(1);
+        fight.tick();
+        assert!(!fight.clock().foes_move());
+    }
+
+    /// A tap of a key, then standing, then walking on into the next beat: how many ticks foes move
+    /// in each. A beat is 38.4 ticks.
+    #[test]
+    fn foes_move_by_whole_beats() {
+        let mut fight = Fight::new();
+        let found = [(3.0, 3), (0.0, 200), (3.0, 39)].map(|(speed, ticks)| {
+            fight.intend(speed);
+            let moved = (0..ticks).filter(|_| {
+                fight.tick();
+                fight.clock().foes_move()
+            });
+            moved.count() as i32
+        });
+        let expected = [3, 36, 3];
+        let near = found.iter().zip(expected).all(|(a, b)| (a - b).abs() <= 1);
+        assert!(near, "{found:?}, not {expected:?}");
     }
 
     #[test]

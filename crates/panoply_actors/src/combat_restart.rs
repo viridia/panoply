@@ -29,8 +29,8 @@ pub(crate) fn note_where_combat_begins(
 
 /// Puts each foe in the player's realm back where it was placed, and the player where they stood as
 /// combat last began, all in full health and with no threat, target or beats counted. Where a foe
-/// noticed the player, that is within his aggro radius still, so the fight is on at once, its clock
-/// standing until the player moves. A trial is cleared instead, for its host to begin again.
+/// noticed the player, that is within his aggro radius still, so the fight is on at once, from its
+/// approach. A trial is cleared instead, for its host to begin again.
 pub fn start_fight_over(
     mut commands: Commands,
     began: Res<CombatBeganAt>,

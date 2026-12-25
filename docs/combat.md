@@ -67,6 +67,9 @@ which looks down on the action from a fixed distance as Ultima's did.
 
 A fight has one clock, which counts whole beats, and only the hero moves it (D200).
 
+- **The approach is free** (D209). From when a foe notices the hero, everyone moves in real time and
+  no beat passes, until the first engaged enemy has the hero in reach and faces him, or the hero
+  uses a skill. Then the clock takes over, every count at nothing.
 - **An action has a price in beats**, at least one, so that no turn is free, beside what it does. A
   heavy blow hits harder and gives the enemies longer; a weak, quick one can be the right one.
 - **An enemy pays before he acts.** He commits to a move as he takes a place, even while the clock
@@ -78,6 +81,9 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
 - **Walking costs the time it takes.** A beat has a length in seconds, and each beat's worth of
   walking is counted as it is walked; what is left over carries to the next walk, so short steps are
   not free.
+- **Enemies move by whole beats** (D209). As soon as any of a beat is walked, they have all of it to
+  move in, and finish their step though the hero stops; then they stand until the next begins. Their
+  blows still wait for the beat to pass.
 - **Nothing of the hero's recovers in real time during a fight,** since waiting is safe. Recovery
   follows beats (Healing, below).
 - **With the hero down, beats pass by themselves,** so that followers still standing can finish the
@@ -91,7 +97,8 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
 
 - **A full count waits.** An enemy closes on the hero as he counts, and a blow whose count fills out
   of his reach, or while his back is to him, is held, ready, until the hero is in reach on a beat
-  and he faces him: he stands and turns if that is all he lacks. Walking away only puts it off, and
+  and he faces him: he stands and turns if that is all he lacks. An enemy keeps up with a hero who
+  backs away, and strikes; turning and walking off outpaces him, but only puts the blow off, and
   coming back meets every blow held. He stands his ground only for the swing, so no blow is thrown
   at air. In the arena, a blow that missed a hero out of reach let him kill both henchmen untouched,
   backing off as each count began.

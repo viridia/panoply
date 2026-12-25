@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D209.**
+**Next: D210.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1749,3 +1749,11 @@ never reused.
   too (D199). Given up: `fn` as Rust means it, which authors who know Rust must unlearn, helped by
   the compile error. Reversing it means rewriting each `action` in every module, mods' among them.
   (PAN239)
+- **D209** A fight opens with an approach in real time, which the first engaged foe to arrive ends
+  for all, as does the hero's first skill. From then on foes borrow: any part of a beat run gives
+  them all of it to move in (amends D200; [combat.md](combat.md), Tempo). Moving only in the ticks
+  the hero walked in, they stuttered at each tap of a key. Played in the arena, borrowing felt
+  better than that, and waiting until a whole beat had been walked felt wrong. Each foe approaching
+  until he himself arrives was tried too, and showed no gain. Given up: the second foe stops short,
+  wherever he is as the first arrives, and foes move for up to a beat while the hero stands.
+  Reversing it is a change to `CombatClock` alone. (PAN237)

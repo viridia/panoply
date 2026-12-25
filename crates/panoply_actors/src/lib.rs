@@ -141,7 +141,7 @@ use self::actor_route::{
 use self::actor_travel::{travel_actors, turn_actors};
 use self::actor_wield::{attach_wielded_items, take_up_wielded_items};
 use self::clip_sounds::{load_clip_sounds, play_clip_sound, set_clip_sounds};
-use self::combat_clock::{hold_to_beats, run_combat_clock};
+use self::combat_clock::{end_approach, hold_to_beats, run_combat_clock};
 use self::combat_rules::{follow_combat_rules, load_combat_rules};
 use self::combat_skill::{follow_skills, load_skills};
 use self::precinct_actors::{
@@ -208,7 +208,7 @@ impl Plugin for ActorsPlugin {
             // Only in play, which a screen's state implies, and with no screen open.
             .add_systems(
                 FixedUpdate,
-                (combat_circle::order_circle, run_combat_clock)
+                (combat_circle::order_circle, end_approach, run_combat_clock)
                     .chain()
                     .before(replan_blocked)
                     .run_if(in_state(GameScreen::None)),

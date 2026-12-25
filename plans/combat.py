@@ -3,7 +3,8 @@
     bevy-remote-driver plans/combat.py
 
 - Aggro: walking within a henchman's aggro radius gives him threat, which starts combat.
-- Standing: nothing moves, counts or loses health while the player stands.
+- Standing: nothing counts or loses health while the player stands, and nothing moves once the foes
+  have finished the beat under way.
 - The circle: two henchmen are engaged at a time, and only they count beats.
 - Beats: each Strike passes one beat, and the player loses health exactly when a count fills, by
   its move's damage. Each count shows as notches. Checked by eye in `notches.png`: over each
@@ -25,6 +26,9 @@
 - Starting over: a dead player cannot walk, and F5 puts the fight back as it began. Checked by eye:
   the gauge on the player's portrait has a little liquid in `barely_alive.png`, and none in
   `dead.png`.
+- The approach: after F5 the player stands still, and two henchmen come up to them with no beat
+  passed and no health lost. Checked by eye in `approach.png`: one henchman before the player, and
+  another at most a few steps short.
 - The arena, in the same precinct: a trial, begun by its action's name, puts foes in the ring, who
   fight once the player walks in; the master of ceremonies offers no other until they are dead, and
   their bodies stay until the next, begun in conversation. Checked by eye in `trial.png`: two
@@ -72,6 +76,8 @@ TEXT = "bevy_ui::widget::text::Text"
 PLACES = 2
 # The player's health and a henchman's.
 FULL = 50.0
+# What the checks give the player instead, more than two Overheads at once take, 80.
+HARDY = 200.0
 WAIT = {"seconds": 30}
 
 stage = Stages()
@@ -214,8 +220,9 @@ def set_health(driver, entity, current):
 
 def heal_all(driver):
     """So that the fight lasts as long as the checks do."""
-    for entity in [driver.select("Actor")[0], *(foe["entity"] for foe in foes(driver))]:
-        set_health(driver, entity, FULL)
+    set_health(driver, driver.select("Actor")[0], HARDY)
+    for foe in foes(driver):
+        set_health(driver, foe["entity"], FULL)
 
 
 def clock(driver):
@@ -235,6 +242,18 @@ def wait_played_out(driver):
         return found["action_left"] <= 0.0 and not held, lambda: f"{found}"
 
     driver.wait(check, "the player's action to play out", {"seconds": 5})
+    driver.frames(3)
+
+
+def wait_foes_still(driver):
+    """Waits until the foes have moved for all of the beat under way, as they do past the player's
+    stopping, so that none comes into reach unseen."""
+
+    def check():
+        found = clock(driver)
+        return found["foe_secs"] <= 0.0, lambda: f"{found}"
+
+    driver.wait(check, "the foes to finish their beat", {"seconds": 5})
     driver.frames(3)
 
 
@@ -306,13 +325,14 @@ def use_slot(driver, key):
 
 def strike(driver):
     """Strikes the target, and checks the one beat it passes against the counts before it."""
+    wait_foes_still(driver)
     heal_all(driver)
     before, beat = foes(driver), clock(driver)["beat"]
     due = sum(damage(wind_up(foe)) for foe in due_in(driver, 1))
     use_slot(driver, "Digit1")
     wait_played_out(driver)
     assert clock(driver)["beat"] == beat + 1, f"beat {beat} to {clock(driver)['beat']}"
-    lost = FULL - player_health(driver)
+    lost = HARDY - player_health(driver)
     assert lost == due, f"lost {lost}, where the filled counts deal {due}: {before}"
     check_circle(foes(driver))
     return lost
@@ -327,7 +347,8 @@ def beats_left(foe):
 def check_fight(driver):
     start_fight(driver)
 
-    # Standing, nothing happens, once anyone the player walked into has been pushed clear.
+    # Standing, nothing happens, once the foes have finished their beat, and anyone the player walked
+    # into has been pushed clear.
     driver.seconds(1.0)
     before, beat, health = foes(driver), clock(driver), player_health(driver)
     driver.seconds(2.0)
@@ -381,7 +402,7 @@ def check_fight(driver):
         return beats_left(now_due()) == 0, lambda: f"{now_due()}"
 
     walk_until(driver, ready, "the count to fill out of reach")
-    assert player_health(driver) == FULL, f"hit out of reach: {player_health(driver)} health"
+    assert player_health(driver) == HARDY, f"hit out of reach: {player_health(driver)} health"
     assert now_due()["components"].get(LANDED) == landed, "swung out of reach"
     driver.screenshot("held")
 
@@ -395,12 +416,13 @@ def check_fight(driver):
         driver.wait(landed_now, "the held blow to land", {"seconds": 10})
     finally:
         driver.release("KeyS")
-    assert player_health(driver) < FULL, "the held blow landed without harm"
+    assert player_health(driver) < HARDY, "the held blow landed without harm"
 
 
 def strike_until_due(driver):
     """Strikes until some blow is due on the next beat, and none on the one after."""
     for _ in range(30):
+        wait_foes_still(driver)
         if (due := due_in(driver, 1)) and not due_in(driver, 2):
             return due
         strike(driver)
@@ -423,7 +445,7 @@ def use_defense(driver, key):
     beat = clock(driver)["beat"]
     use_slot(driver, key)
     wait_played_out(driver)
-    return FULL - player_health(driver), clock(driver)["beat"] - beat
+    return HARDY - player_health(driver), clock(driver)["beat"] - beat
 
 
 @stage
@@ -522,7 +544,7 @@ def check_kiting(driver):
     began = clock(driver)["beat"]
 
     def walked():
-        # Healed as it goes, since blows held land as the engaged catch up.
+        # Healed as it goes, since the engaged keep up with a walk backward, and strike.
         heal_all(driver)
         beats = clock(driver)["beat"] - began
         return beats >= 6, lambda: f"{beats} beats walked"
@@ -555,7 +577,8 @@ def check_kiting(driver):
 
 @stage
 def check_start_over(driver):
-    """Dead, the player does not walk. F5 puts the fight back as it began, standing."""
+    """Dead, the player does not walk. F5 puts the fight back as it began, and in the approach two
+    henchmen come up to the player, who stands still, at no cost."""
     player = driver.select("Actor")[0]
     set_health(driver, player, 1.0)
     # Until the loss has drained.
@@ -572,19 +595,45 @@ def check_start_over(driver):
     assert moved < 0.05, f"walked {moved} m, dead"
 
     driver.key("F5")
-    driver.seconds(0.5)
+    driver.frames(5)
+    rows = foes(driver)
     assert player_health(driver) == FULL, f"{player_health(driver)} health after F5"
-    for foe in foes(driver):
+    for foe in rows:
         assert foe["components"][HEALTH_STATE]["current"] == FULL, f"not healed: {foe}"
         # One who notices the player again at once has committed to a new move.
         wind = wind_up(foe)
         assert wind is None or wind["count"] == 0, f"still counting: {foe}"
         off = min(flat_distance(position(foe), placed) for placed in PLACED)
-        assert off < 0.05, f"{off} m from where he is placed: {foe}"
+        # Noticing the player again, he may have set out already.
+        assert off < 0.4, f"{off} m from where he is placed: {foe}"
     gap = min(flat_distance(player_position(driver), placed) for placed in PLACED)
     assert 3.0 < gap < 4.2, f"the player {gap} m off, not where combat began"
     assert clock(driver)["beat"] == 0, f"{clock(driver)} after F5"
     assert newtype(driver.get_resource(PLAYER_TARGET)) in (None, "None"), "a target after F5"
+
+    # Where the two in front both notice the player, and neither of those behind.
+    put_player(driver, [111.0, 0.2, 240.5])
+    driver.frames(5)
+    stood = player_position(driver)
+
+    def gaps():
+        return sorted(reach_gap(driver, foe, stood) for foe in foes(driver) if engaged(foe))
+
+    began = gaps()
+    assert len(began) == PLACES, f"{len(began)} engaged, noticing the player as they stand"
+    driver.wait(
+        lambda: (min(gaps(), default=math.inf) < 1.4, lambda: f"the engaged {gaps()} m off"),
+        "an engaged henchman to come up to the player, who stands still",
+        {"seconds": 10},
+    )
+    # The first to arrive holds the other to the clock, wherever he has got to.
+    driver.seconds(1.0)
+    met = gaps()
+    assert len(met) == PLACES and met[1] < began[1] - 0.4, f"the engaged {began} m off, then {met}"
+    driver.screenshot("approach")
+    found = clock(driver)
+    assert (found["beat"], found["elapsed"]) == (0, 0.0), f"the approach cost beats: {found}"
+    assert player_health(driver) == FULL, f"{player_health(driver)} health after the approach"
 
 
 def trial_foes(driver):

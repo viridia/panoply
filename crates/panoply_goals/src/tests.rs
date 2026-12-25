@@ -2172,6 +2172,7 @@ fn maneuver_stops_once_its_stand_is_gone() {
         bearing: 0.0,
         point: Vec3::X * 3.0,
         must_close: false,
+        player_velocity: Vec3::ZERO,
     };
     app.world_mut().entity_mut(actor).insert((
         ActorMotion::standing_at(Vec3::ZERO, 0.0),
@@ -2204,6 +2205,7 @@ fn maneuver_does_not_rest_out_of_reach() {
         bearing: 0.0,
         point: Vec3::ZERO,
         must_close: false,
+        player_velocity: Vec3::ZERO,
     };
     app.world_mut().entity_mut(actor).insert((
         ActorMotion::standing_at(Vec3::ZERO, 0.0),
@@ -2222,6 +2224,115 @@ fn maneuver_does_not_rest_out_of_reach() {
         app.world().get::<RouteTo>(actor).map(|route| route.goal),
         Some(stand.point)
     );
+}
+
+/// A foe at the origin, and a player who has him in reach, or nearly, and backs away.
+struct Kiting {
+    app: App,
+    foe: Entity,
+    player: f32,
+}
+
+impl Kiting {
+    const TICK: f32 = 1.0 / 64.0;
+    /// How far from the player the foe stands, and how far off he can strike them.
+    const STAND: f32 = 1.5;
+    const REACH: f32 = 1.75;
+
+    fn new(player: f32) -> Self {
+        let (mut app, foe) = world_with_actor(GameMode::Play);
+        stand_at(&mut app, foe, Vec3::ZERO);
+        app.world_mut()
+            .entity_mut(foe)
+            .insert(ActorIntent::default());
+        let mut kiting = Self { app, foe, player };
+        kiting.place_stand(0.0);
+        root(&mut kiting.app, foe, bsn! { Maneuver });
+        kiting
+    }
+
+    fn foe_at(&self) -> Vec3 {
+        self.app
+            .world()
+            .get::<ActorMotion>(self.foe)
+            .unwrap()
+            .position
+    }
+
+    fn place_stand(&mut self, speed: f32) {
+        let stand = CircleStand {
+            bearing: std::f32::consts::PI,
+            point: Vec3::X * (self.player - Self::STAND),
+            must_close: self.player - self.foe_at().x > Self::REACH,
+            player_velocity: Vec3::X * speed,
+        };
+        self.app.world_mut().entity_mut(self.foe).insert(stand);
+    }
+
+    /// The player walks away at `speed` for `secs`, the foe's body following his route in a
+    /// straight line. Returns his speed in each tick.
+    fn walk(&mut self, speed: f32, secs: f32) -> Vec<f32> {
+        (0..(secs / Self::TICK) as u32)
+            .map(|_| {
+                self.player += speed * Self::TICK;
+                self.place_stand(speed);
+                advance(&mut self.app, f64::from(Self::TICK));
+                let Some(route) = self.app.world().get::<RouteTo>(self.foe).cloned() else {
+                    return 0.0;
+                };
+                let at = self.foe_at();
+                let left = route.goal - at;
+                if left.length() <= route.reach {
+                    end_route(&mut self.app, self.foe, |entity, world| {
+                        world.trigger(ActionFinished { entity });
+                    });
+                    return 0.0;
+                }
+                let step = left.normalize() * route.speed * Self::TICK;
+                stand_at(&mut self.app, self.foe, at + step);
+                route.speed
+            })
+            .collect()
+    }
+}
+
+/// Once he has seen a player backing away or walking off, a foe follows without stopping, even for a
+/// tick, which would flicker his gait; and once they stop, so does he, with them in reach.
+#[test]
+fn maneuver_follows_a_retreating_player_without_stopping() {
+    for player in [1.5, 1.7, 2.0, 2.6, 4.0] {
+        for speed in [Pace::Walk.speed(), Pace::Trot.speed()] {
+            let mut kiting = Kiting::new(player);
+            let speeds = kiting.walk(speed, 8.0);
+            let set_out = speeds.iter().position(|&speed| speed > 0.0).unwrap();
+            // From his first look at them moving: until then he may end the route he was on.
+            let looked = set_out + (LOOK as f32 / Kiting::TICK).ceil() as usize;
+            let stops: Vec<usize> = (looked..speeds.len())
+                .filter(|&tick| speeds[tick] == 0.0)
+                .collect();
+            let changes = speeds[looked..]
+                .windows(2)
+                .filter(|pair| pair[0] != pair[1])
+                .count();
+            assert!(
+                stops.is_empty(),
+                "stood in ticks {stops:?}, from {player} m at {speed} m/s"
+            );
+            assert!(changes <= 2, "{changes} changes of pace, from {player} m");
+            let gap = kiting.player - kiting.foe_at().x;
+            // One who trots after a trotting player falls no farther behind.
+            assert!(
+                (1.0..=player.max(3.0) + 0.1).contains(&gap),
+                "{gap} m behind"
+            );
+
+            let stopping = kiting.walk(0.0, 3.0);
+            let still = stopping.iter().rev().take_while(|&&speed| speed == 0.0);
+            assert!(still.count() > 64, "still moving after they stopped");
+            let gap = kiting.player - kiting.foe_at().x;
+            assert!((1.0..=Kiting::REACH).contains(&gap), "stopped {gap} m off");
+        }
+    }
 }
 
 fn end_turn(app: &mut App, actor: Entity) {

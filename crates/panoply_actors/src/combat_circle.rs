@@ -37,6 +37,9 @@ pub struct CircleStand {
     /// He is engaged, and the player is beyond his shortest reach: he may not rest where he is,
     /// however near the point.
     pub must_close: bool,
+    /// The player's, in m/s, over the last fixed tick, and so the stand's, but for its bearing's
+    /// turning.
+    pub player_velocity: Vec3,
 }
 
 impl CircleStand {
@@ -64,7 +67,7 @@ struct Foe {
 
 /// Takes places from foes who died, lost threat or left the realm, then gives free ones to the
 /// nearest waiting foes whose share fits; and sets where each foe stands. Bearings move only while
-/// the foes may: out of combat, or with the clock running.
+/// the foes may: out of combat, or when the clock lets them.
 pub(crate) fn order_circle(
     time: Res<Time>,
     rules: Res<ActiveCombatRules>,
@@ -102,6 +105,7 @@ pub(crate) fn order_circle(
     };
     let player_dead = health.is_some_and(HealthState::dead);
     let hero = motion.position;
+    let player_velocity = (hero - motion.previous) / time.delta_secs().max(1e-6);
     let mut fight = Vec::new();
     for (entity, actor, motion, moves, health, threat, engaged, stand, order) in &foes {
         let in_fight = threat
@@ -131,7 +135,7 @@ pub(crate) fn order_circle(
     let circle = &rules.circle;
     fill_places(&mut fight, hero, circle.places);
 
-    let moving = !combat.0 || clock.running();
+    let moving = !combat.0 || clock.foes_move();
     let body = capsule(size, scale).radius;
     let rings = Rings::new(&fight, body, circle);
     let lag = if moving {
@@ -147,6 +151,7 @@ pub(crate) fn order_circle(
             bearing,
             point,
             must_close: rings.must_close(foe, hero),
+            player_velocity,
         });
         // Places are only ever taken here, or by the fight's end.
         if foe.engaged && !foe.was_engaged {
@@ -457,6 +462,7 @@ mod tests {
                 bearing,
                 point,
                 must_close: false,
+                player_velocity: Vec3::ZERO,
             };
             let toward = heading_toward(point, hero);
             assert!(wrap(stand.facing() - toward).abs() < 1e-4, "{bearing}");

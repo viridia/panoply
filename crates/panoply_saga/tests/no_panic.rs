@@ -33,10 +33,7 @@ fn module(src: &str) -> Result<ScriptModule, CompilationError> {
 
 #[test]
 fn unsupported_features_are_errors() {
-    let formulas = [
-        "let a: [i32] = 1; 0",
-        "let a: Entity::Kind = 1; 0",
-    ];
+    let formulas = ["let a: [i32] = 1; 0", "let a: Entity::Kind = 1; 0"];
     for src in formulas {
         match formula(src) {
             Err(CompilationError::Unsupported(..)) => {}
