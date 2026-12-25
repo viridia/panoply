@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN251.**
+**Next: PAN255.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1039,6 +1039,15 @@ playing the arena. The arena's plan is `plans/combat.py`.
   down after the fight, or `Converse`'s `Unequip`. The player's key toggles it, and opening a door
   or a chest leaves it as it was. Instant until PAN223's clips, then played with them. Open: whether
   talking puts the player's away, as NPCs' `Converse` does.
+- **PAN251 Foes' weapons differ.** *Needs:* PAN236. What a foe holds changes how he fights, so the
+  player reads the weapon and answers it. Today it is only looks: every armed foe has the same Jab
+  and Overhead, whether he carries a sabre or a warhammer. His moves come from his weapon's class,
+  as the hero's do ([combat.md](combat.md), Basic skills), and differ in what the player can act on:
+  the beats they take, how hard they hit, the line they come on, and what they do besides damage, as
+  a Slam breaks a guard. Settled in the chunk: whether foes use the hero's skills as they are, whose
+  Cut takes one beat where a Jab takes two, or variants of them (D151); and what an axe's or a
+  sabre's special, made for crowds, does to a hero alone. Proved in the arena with the weapons
+  carried there now: broadsword, warhammer, mace, sabre, cutlass and battle axe.
 - **PAN220 Tab targeting.** Tab targets the next living combatant in the player's realm within
   `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
   Shift-Tab goes counterclockwise. E and the slots need the target in reach, so a hero slightly too
@@ -1158,6 +1167,31 @@ playing the arena. The arena's plan is `plans/combat.py`.
   - Coordination: a tactic scores lower when allies already hold it (two in melee, one healing), as
     _F.E.A.R._'s squads did, so the chosen tactic is state on its node that other actors' formulas
     read.
+- **PAN252 Reshari in combat.** *Needs:* PAN171, PAN251, I178. Abilities and tactics of the
+  reshari's own, so that fighting them is a different problem from fighting henchmen, whose moves
+  and goal they borrow now. The first: three of them fit in the circle, where two henchmen do, each
+  taking two thirds of a place (`CombatMoves`' `places`, 0.667). In the prototype a third henchman
+  engaged cut the bot's wins from 80% to 30% ([combat.md](combat.md), The circle), so each reshari
+  is weaker than a henchman to match, in health or in blows, tuned in play. The others are the
+  author's to settle as the chunk starts, with [foe-tricks.md](foe-tricks.md) to draw from for an
+  elite. Proved on the Reshari Ambushers' trial, all three engaged at once.
+- **PAN253 Dabori in combat.** *Needs:* PAN171, PAN251. The same for the dabori, proved on the
+  Dabori Forgesworn's trial.
+
+PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then the tactics.
+
+- **PAN254a Venomous bite.** The kreekin's Bite poisons, as faery's did (`KreekinBiteAttack` in
+  `game/src/sim/skills.ts`: 20 piercing, then 50 of venom over 20 s). The first status that harms as
+  beats pass, where statuses now only soften blows ([stats.md](stats.md), Statuses). A bite avoided
+  does not poison. The player is shown that he is poisoned (X249). Settled in the chunk: whether a
+  guarded bite poisons; whether several kreekin's venoms add up, as [stats.md](stats.md) has it, or
+  a new bite only refreshes the first, as in faery; whether venom can kill; and what it does out of
+  combat, where no beats pass. Anti-venom is X258's. Proved by `cargo test`, and by a bite in
+  `plans/combat.py`'s kreekin stage.
+- **PAN254b Kreekin tactics.** *Needs:* PAN171, PAN254a. Tactics and any further abilities of the
+  kreekin's own, settled with the author as the chunk starts. Candidates: they swarm, each taking
+  half a place in the circle (`CombatMoves`' `places`); and they bite a hero not yet poisoned, then
+  claw. Proved on the kreekin's trial.
 - **PAN172 Followers fight.** *Needs:* PAN171. One follower, placed in the arena, fights by the same
   utility choice, as Dragon Age's party did: AI unless the player steps in. It commits to its next
   move a beat ahead and chooses again only when the move stops making sense (its target falls or
