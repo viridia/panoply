@@ -196,13 +196,14 @@ pub fn attach_wielded_items(
         if body.is_empty() {
             continue;
         }
+        // Whatever its case: the dabori's rig has `weapon.r` for the others' `weapon.R`.
         let bone = body
             .iter()
             .flat_map(|body| actors.iter_descendants(*body))
             .find(|entity| {
                 names
                     .get(*entity)
-                    .is_ok_and(|name| name.as_str() == source.slot.slot)
+                    .is_ok_and(|name| name.eq_ignore_ascii_case(&source.slot.slot))
             });
         let Some(bone) = bone else {
             error!(

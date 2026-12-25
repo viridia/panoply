@@ -245,8 +245,8 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I169** The first actor placed in a precinct that has no file yet is not placed: the click shows
   nothing, and the next click places one as usual, so two clicks gave one actor in `p001-p003`. Seen
   once, through the driver, placing the arena's henchmen; not looked into (PAN111b).
-- **I171** A foe's swing starts on the beat its blow lands, and connects about 0.42 s later, so the
-  player's answer, a parry or a dodge, plays after the beat it was used on. An action queued to
+- **I171** A foe's swing starts on the beat its blow lands, and connects 0.24 to 0.42 s later, so
+  the player's answer, a parry or a dodge, plays after the beat it was used on. An action queued to
   follow cuts it off as it starts, so one who plays fast never sees himself dodge. Candidate: start
   the swing early enough to connect on the beat, which the clock can foretell while an action plays
   out, though not while the player walks.

@@ -890,13 +890,13 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   shield bash in place of the riposte. The model is authored, unused. *Gate:* PAN236 builds the
   weapon classes.
 - **X248** Sidestep, an advanced skill, which must offer something Dodge does not (D205), enough to
-  pay for looking two beats ahead ([combat.md](combat.md), Basic skills). A step aside that ends
-  back where it began, on Quaternius's `Dodge_Left` and `Dodge_Right` at about twice their speed.
+  pay for looking two beats ahead ([combat.md](combat.md), Basic skills). Dodge has the step aside
+  that ends back where it began (`SidestepLeft`, `SidestepRight`), so it needs a look of its own.
   PAN111f's first Sidestep moved the hero 1 m around his target, to the side with more room from the
   other foes, and the author judged it slow, and moving him unasked a thing not to do lightly. Also
-  for a showier evade: `BackFlip`, "a wonderful evasion clip". The blow may choose Dodge's clip, a
-  low sweep jumped and a high one ducked, by a tag on each attack. *Gate:* PAN236 gives the bar
-  skills beyond the basic group.
+  for a showier evade: `BackFlip`, "a wonderful evasion clip". The blow's `line` chooses Dodge's
+  clip, across or down; a low sweep jumped and a high one ducked would be more lines. *Gate:* PAN236
+  gives the bar skills beyond the basic group.
 - **X249** Status icons beside the portrait, on the player's and the target's, so a status gains an
   icon; PAN218's tooltip names each. The author has drawn some, and Dodge's is to come, perhaps a
   winged boot: it borrows the sidestep's. *Gate:* that icon is drawn.
@@ -914,7 +914,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   PAN231's highlight, whose color must not carry its meaning. *Gate:* PAN111d starts.
 - **X256** A skill's own sounds, by what comes of it, as steel on steel for a parry and not for a
   dodge. A clip's sounds, a swing's whoosh or a landing's thud, are timed on the clip already, and
-  keep to its speed (D185). *Gate:* the first combat sounds are chosen.
+  keep to its speed (D185): `Parry` has a stand-in clang, the smith's anvil. *Gate:* the first
+  combat sounds are chosen.
 - **X257** Keys that target farther than E's reach and Tab's `TARGET_RANGE`, for ranged attacks, and
   which foe they pick first. *Gate:* the hero's first ranged attack.
 - **X258** Recipes: ingredients an alchemist makes into potions, when his stock is not enough

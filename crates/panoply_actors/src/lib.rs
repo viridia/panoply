@@ -97,8 +97,8 @@ pub use combat_moves::{CombatMove, CombatMoves, CombatRng, LandedBlow, WindUp};
 pub use combat_restart::start_fight_over;
 pub use combat_rules::{ActiveCombatRules, CircleRules, CombatRules};
 pub use combat_skill::{
-    intercept_blow, ActorStatus, BlowInterceptor, CombatSkill, SkillBook, SkillClip, SkillEffect,
-    SkillPrice, SkillTarget, SkillTrigger, StatusEnd,
+    intercept_blow, ActorStatus, BlowInterceptor, BlowLine, BlowSwing, CombatSkill, SkillBook,
+    SkillClip, SkillEffect, SkillPrice, SkillTarget, SkillTrigger, StatusEnd,
 };
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
 pub use health::{Damage, DamageCause, Health, HealthMax, HealthState};

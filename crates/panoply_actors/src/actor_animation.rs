@@ -47,7 +47,6 @@ const LANDING_RISE_SPEED: f32 = 1.5;
 pub enum ActorAnimationState {
     Stand,
     CombatStance,
-    CombatStanceUnarmed,
     Turn,
     /// Pushed aside by another actor (R28).
     Stumble,
@@ -74,7 +73,6 @@ pub enum ActorIdle {
     #[default]
     Stand,
     CombatStance,
-    CombatStanceUnarmed,
 }
 
 impl From<ActorIdle> for ActorAnimationState {
@@ -82,7 +80,6 @@ impl From<ActorIdle> for ActorAnimationState {
         match idle {
             ActorIdle::Stand => Self::Stand,
             ActorIdle::CombatStance => Self::CombatStance,
-            ActorIdle::CombatStanceUnarmed => Self::CombatStanceUnarmed,
         }
     }
 }
@@ -104,10 +101,9 @@ const fn looping(clips: &'static [&'static str], fade_ms: u64) -> StateClips {
 }
 
 impl ActorAnimationState {
-    const ALL: [Self; 13] = [
+    const ALL: [Self; 12] = [
         Self::Stand,
         Self::CombatStance,
-        Self::CombatStanceUnarmed,
         Self::Turn,
         Self::Stumble,
         Self::Blocked,
@@ -124,9 +120,6 @@ impl ActorAnimationState {
         match self {
             Self::Stand => looping(&["Stand"], 300),
             Self::CombatStance => looping(&["CombatStance", "Stand"], 300),
-            Self::CombatStanceUnarmed => {
-                looping(&["CombatStanceUnarmed", "CombatStance", "Stand"], 300)
-            }
             Self::Turn => looping(&["Turn", "Stand"], 100),
             Self::Stumble => looping(&["Stumble", "Turn", "Stand"], 100),
             // As faery's: no clip of its own.

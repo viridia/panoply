@@ -6,6 +6,10 @@
       {
         "clip": "SlashHorizontal",
         "connects": 0.42
+      },
+      {
+        "clip": "SlashDiagonal",
+        "connects": 0.24
       }
     ],
     "price": {
@@ -54,7 +58,9 @@
     "icon": "icons/skills/parry.png",
     "answer_clips": [
       {
-        "clip": "Parry"
+        "clip": "Parry",
+        "fade": 0.1,
+        "lead": 0.17
       }
     ],
     "price": "WhileStatusLasts",
@@ -98,13 +104,27 @@
       {
         "clip": "DodgeJump",
         "fade": 0.1,
-        "lead": 0.14
+        "lead": 0.14,
+        "suits": "Across"
       },
       {
         "clip": "CrouchIdle",
         "fade": 0.1,
         "hold": 0.5,
-        "lead": 0.06
+        "lead": 0.06,
+        "suits": "Across"
+      },
+      {
+        "clip": "SidestepLeft",
+        "fade": 0.1,
+        "lead": 0.22,
+        "suits": "Down"
+      },
+      {
+        "clip": "SidestepRight",
+        "fade": 0.1,
+        "lead": 0.22,
+        "suits": "Down"
       }
     ],
     "price": {
@@ -128,8 +148,8 @@
     "icon": "icons/skills/swing.png",
     "clips": [
       {
-        "clip": "SlashHorizontal",
-        "connects": 0.42
+        "clip": "SlashDiagonal",
+        "connects": 0.24
       }
     ],
     "price": {
@@ -154,7 +174,8 @@
     "clips": [
       {
         "clip": "SlashVertical",
-        "connects": 0.42
+        "connects": 0.42,
+        "line": "Down"
       }
     ],
     "price": {

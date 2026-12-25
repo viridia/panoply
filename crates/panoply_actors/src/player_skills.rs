@@ -260,8 +260,8 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
         turn_to(world, player, foe);
     }
     let own_clip = draw_clip(world, &skill.clips);
-    let connects = own_clip.as_ref().map_or(0.0, SkillClip::secs_to_connect);
-    let status = apply_effects(world, player, &skill, foe.unwrap_or(player), connects);
+    let swing = own_clip.as_ref().map(SkillClip::swing).unwrap_or_default();
+    let status = apply_effects(world, player, &skill, foe.unwrap_or(player), swing);
     let beat_secs = world.resource::<ActiveCombatRules>().beat_secs;
     let holds_on = status.filter(|_| skill.price == SkillPrice::WhileStatusLasts);
     // One that holds poses for as long as it could: its end takes the clip away.
@@ -290,7 +290,7 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
     let answer = status
         .filter(|_| holds_on.is_none() && skill.target == SkillTarget::User)
         .filter(|_| !blow_due(world, player, skill.beats_to_count()))
-        .and_then(|status| world.get::<AppliedStatus>(status)?.answer.clone());
+        .and_then(|_| draw_clip(world, &skill.answer_clips));
     let clip = own_clip.or(answer);
     let mut actor = world.entity_mut(player);
     actor.remove::<(RouteTo, TravelTo)>();

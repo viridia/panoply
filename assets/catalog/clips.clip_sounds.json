@@ -7,6 +7,15 @@
       }
     ]
   },
+  "Parry": {
+    "sounds": [
+      {
+        "asset": "sfx/anvil-strike.ogg",
+        "time": 0.17,
+        "volume": 0.6
+      }
+    ]
+  },
   "WorkAnvil": {
     "sounds": [
       {

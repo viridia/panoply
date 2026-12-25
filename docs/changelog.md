@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN247** New stance and sword swings; Dodge steps aside from an overhead blow; a parry clangs.
 - **PAN237** Foes who notice you come up in real time, and keep up smoothly if you back away.
 - **PAN239** SAGA modules declare actions, functions that change the world; dialogue can call them.
 - **PAN240** A combat log for plans: each skill used or refused, blow, place and death, by the beat.

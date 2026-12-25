@@ -111,8 +111,9 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
   arena the author began to play it by reflex, where Sidestep was a spreadsheet to consult between
   actions. The player reacts to the next beat, and plans past what he can foresee: whether to spend
   the dodge or keep it. In tandem with Guard, whose waiting recovers it, he sometimes has to take a
-  hit. It meets every heavy blow of one foe, 5 beats apart, but not every jab. A jump or a duck, as
-  the blow comes, or at once if none is due, brings him down where he began.
+  hit. It meets every heavy blow of one foe, 5 beats apart, but not every jab. A jump or a duck from
+  a blow that comes across, or a step aside from one that comes down, as it comes, or at once if
+  none is due, brings him back where he began.
 - **The game moves the hero unasked only for good reason.** Where he stands is the player's.
 
 ### What the prototype found

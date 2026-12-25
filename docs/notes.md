@@ -462,21 +462,23 @@ calls for work becomes an issue in [issues.md](issues.md).
   entities with `ThemedText` (`HierarchyPropagatePlugin::<TextFont, With<ThemedText>>`, locked
   commit's `bevy_feathers/src/lib.rs`): a `Text` under a plain `Node` gets Bevy's default font. Keep
   labels direct children of the body, as `text_entry.rs` does (2026-12-14).
-- The humanoid's combat clips, in seconds at their own speed (2026-12-22); at another, divide by it.
+- The humanoid's combat clips, in seconds at their own speed (2026-12-24); at another, divide by it.
   "Fastest" is when the right hand moves fastest, "forward" when it is farthest forward. A beat is
   0.6 s, and a blow's swing starts on the beat it lands (I171), so an answer should be at its height
   as the swing connects.
 
   | Clip              | Length | Fastest | Forward | Also                                                    |
   | ----------------- | ------ | ------- | ------- | ------------------------------------------------------- |
-  | `SlashHorizontal` | 0.83   | 0.42    | 0.72    | connects at about 0.42                                  |
-  | `SlashVertical`   | 0.83   | 0.40    | 0.45    | connects at 0.40 to 0.45                                |
+  | `SlashHorizontal` | 1.53   | 0.39    | 0.43    | connects at about 0.42                                  |
+  | `SlashDiagonal`   | 1.43   | 0.24    | 0.23    | connects at about 0.24                                  |
+  | `SlashVertical`   | 2.17   | 0.41    | 0.42    | connects at 0.42; the point rests on the ground to 1.25 |
   | `Punch`           | 1.00   | 0.18    | 0.30    | connects by 0.30, sooner than a slash                   |
   | `Lunge`           | 1.63   | 0.82    | 0.82    | connects at 0.82                                        |
   | `Parry`           | 1.23   | 0.07    | 0.17    |                                                         |
   | `Block`           | 0.67   | 0.13    | 0.20    |                                                         |
   | `DodgeJump`       | 1.13   |         |         | both feet up 0.08 to 0.75, highest at 0.40              |
   | `CrouchIdle`      | 2.93   |         |         | loops; low once faded in, over 0.10 for Dodge           |
+  | `SidestepLeft`    | 1.23   |         |         | out 0.66 m at 0.20, held to 1.07; so is `SidestepRight` |
 
   A duck is that idle faded into, not `Crouch_Enter` and `Crouch_Exit`, which at 0.83 each are over
   before they show. Started with the swing, both dodges looked early: one in the nick of time is the
@@ -485,4 +487,9 @@ calls for work becomes an issue in [issues.md](issues.md).
   the legs, their hips staying at standing height, so ours has a rise of 0.45 m added (`retarget`'s
   `rise`). The Quaternius clips the jump is cut from, whole: `NinjaJump_Start` 0.97 and
   `NinjaJump_Land` 1.27; and not used, `Jump_Start` 1.33 and `Jump_Land` 1.27, `BackFlip` 1.93,
-  `Roll` 1.47, `Dodge_Left` and `Dodge_Right` 1.30.
+  `Roll` 1.47, `Dodge_Left` and `Dodge_Right` 1.30, a leap that looks weird in place.
+
+  What a clip's `source` property leaves out, to make it again with `retarget`: both sidesteps have
+  `keep_travel=True, bridge=0.13, pause=0.75`, the pause so that he steps back as the overhead's
+  point leaves the ground; and the dabori's `SlashHorizontal` and `SlashVertical` have
+  `ground_hands=-0.09`, without which the sword is buried to the hilt.

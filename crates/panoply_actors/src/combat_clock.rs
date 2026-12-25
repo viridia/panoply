@@ -14,11 +14,11 @@ use crate::{
     heading_toward,
     player_skills::{start_queued_skill, turn_to},
     target::{ATTACK_INTERACTION, TARGET_INTERACTION},
-    ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, AppliedStatus, CircleStand,
-    CollisionSize, CombatEvent, CombatMode, CombatMoves, CombatRng, CombatSkill, Damage,
-    DamageCause, Engaged, FightOrder, HealthState, LandedBlow, LoggedActor, PlayClip, PlayerActor,
-    PlayerSkills, PlayerTarget, PlayerThreat, SkillBook, SkillClip, SkillEffect, SkillRefusal,
-    SkillTarget, WindUp,
+    ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, AppliedStatus, BlowSwing,
+    CircleStand, CollisionSize, CombatEvent, CombatMode, CombatMoves, CombatRng, CombatSkill,
+    Damage, DamageCause, Engaged, FightOrder, HealthState, LandedBlow, LoggedActor, PlayClip,
+    PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat, SkillBook, SkillClip, SkillEffect,
+    SkillRefusal, SkillTarget, WindUp,
 };
 
 /// How far short of its length a beat counts as passed, in seconds: many ticks summed come out a
@@ -307,7 +307,7 @@ pub fn pass_beat(world: &mut World) {
     let held_by = world.resource::<CombatClock>().held_by;
     let answered = held_by
         .and_then(|status| world.get::<AppliedStatus>(status))
-        .is_some_and(|applied| applied.blow_taken && applied.answer.is_some());
+        .is_some_and(|applied| applied.blow_taken && !applied.answers.is_empty());
     count_down_statuses(world);
     if !world.resource::<PlayerSkills>().cooldowns.is_empty() {
         world.resource_mut::<PlayerSkills>().end_beat();
@@ -384,13 +384,13 @@ pub(crate) fn hold_to_beats(
 }
 
 /// Does what `skill`, used by `user`, does to `target`, and returns the first status it put there.
-/// A blow is seen to connect in `connects` seconds.
+/// A blow is seen as `swing`.
 pub(crate) fn apply_effects(
     world: &mut World,
     user: Entity,
     skill: &CombatSkill,
     target: Entity,
-    connects: f32,
+    swing: BlowSwing,
 ) -> Option<Entity> {
     log_combat(world, |world| CombatEvent::SkillUsed {
         user: LoggedActor::new(world, user),
@@ -405,15 +405,15 @@ pub(crate) fn apply_effects(
                 amount: *amount,
                 cause: DamageCause::Blow {
                     striker: user,
-                    connects,
+                    swing,
                 },
             }
             .apply(world),
             SkillEffect::ApplyStatus { status } => {
                 match world.resource::<SkillBook>().status(status).cloned() {
                     Some(status) => {
-                        let answer = draw_clip(world, &skill.answer_clips);
-                        let applied = apply_status(world, target, status, answer);
+                        let answers = skill.answer_clips.clone();
+                        let applied = apply_status(world, target, status, answers);
                         first.get_or_insert(applied);
                     }
                     None => error!("{}: no status {status:?}", skill.name),
@@ -487,7 +487,7 @@ fn take_beat(world: &mut World, foe: Entity, player: Entity, gap: f32) {
         }
         let at = world.resource::<Time>().elapsed_secs();
         let clip = draw_clip(world, &skill.clips);
-        let connects = clip.as_ref().map_or(0.0, SkillClip::secs_to_connect);
+        let swing = clip.as_ref().map(SkillClip::swing).unwrap_or_default();
         let mut striker = world.entity_mut(foe);
         striker.remove::<WindUp>().insert(LandedBlow {
             beats: skill.beats_to_count(),
@@ -498,13 +498,13 @@ fn take_beat(world: &mut World, foe: Entity, player: Entity, gap: f32) {
         }
         match skill.target {
             SkillTarget::User => {
-                apply_effects(world, foe, &skill, foe, connects);
+                apply_effects(world, foe, &skill, foe, swing);
             }
             SkillTarget::Foe { .. } => {
                 if will_answer(world, player) {
                     turn_to(world, player, foe);
                 }
-                apply_effects(world, foe, &skill, player, connects);
+                apply_effects(world, foe, &skill, player, swing);
                 let mut target = world.resource_mut::<PlayerTarget>();
                 if target.0.is_none() {
                     target.0 = Some(foe);
@@ -1180,7 +1180,7 @@ mod tests {
         let foe = fight.foe(NEAR, 20, 9.0);
         let guard = fight.world.resource::<SkillBook>();
         let guard = guard.skill(&skill_ref("Guard")).unwrap().clone();
-        apply_effects(&mut fight.world, foe, &guard, foe, 0.0);
+        apply_effects(&mut fight.world, foe, &guard, foe, BlowSwing::default());
         let health = |fight: &Fight| fight.world.get::<HealthState>(foe).unwrap().current;
         Damage {
             target: foe,

@@ -494,7 +494,8 @@ def check_defenses(driver):
     due = strike_until_due(driver)
     lost, passed = use_defense(driver, "Digit3")
     clip = driver.get("Actor", PLAY_CLIP)["clip"]
-    assert clip in ("DodgeJump", "CrouchIdle"), f"the blow was answered with {clip}"
+    dodges = ("DodgeJump", "CrouchIdle", "SidestepLeft", "SidestepRight")
+    assert clip in dodges, f"the blow was answered with {clip}"
     assert (lost, passed) == (0.0, 1), f"lost {lost} over {passed} beats, dodging {due}"
     driver.seconds(0.3)
     driver.screenshot("dodge")

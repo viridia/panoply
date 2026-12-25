@@ -3,7 +3,10 @@
 
 use bevy::prelude::*;
 
-use crate::{intercept_blow, ActorStatus, BlowSoftening, SkillClip, StatusEnd};
+use crate::{
+    combat_skill::draw_answer, intercept_blow, ActorStatus, BlowSoftening, BlowSwing, SkillClip,
+    StatusEnd,
+};
 
 /// The actor a status is on. The status goes with it.
 #[derive(Component, Reflect, Debug)]
@@ -26,8 +29,8 @@ pub struct AppliedStatus {
     pub beats_left: u32,
     /// A blow has landed on its bearer since it began.
     pub blow_taken: bool,
-    /// What its bearer plays as the first blow meets it.
-    pub answer: Option<SkillClip>,
+    /// Its bearer plays one of these as the first blow meets it.
+    pub answers: Vec<SkillClip>,
 }
 
 /// The fight runs these on the statuses actors have, and a forecast on copies of its own.
@@ -36,7 +39,7 @@ impl AppliedStatus {
         Self {
             beats_left: status.beats,
             blow_taken: false,
-            answer: None,
+            answers: Vec::new(),
             status,
         }
     }
@@ -58,19 +61,19 @@ impl AppliedStatus {
     }
 }
 
-/// Puts `status` on `bearer`, who plays `answer` as a blow meets it, and returns its entity.
+/// Puts `status` on `bearer`, who plays one of `answers` as a blow meets it, and returns its entity.
 pub(crate) fn apply_status(
     world: &mut World,
     bearer: Entity,
     status: ActorStatus,
-    answer: Option<SkillClip>,
+    answers: Vec<SkillClip>,
 ) -> Entity {
     world
         .spawn((
             Name::new(format!("Status:{}", status.name)),
             StatusOf(bearer),
             AppliedStatus {
-                answer,
+                answers,
                 ..AppliedStatus::new(status)
             },
         ))
@@ -83,20 +86,20 @@ pub(crate) fn will_answer(world: &World, bearer: Entity) -> bool {
         statuses
             .iter()
             .filter_map(|status| world.get::<AppliedStatus>(status))
-            .any(|applied| !applied.blow_taken && applied.answer.is_some())
+            .any(|applied| !applied.blow_taken && !applied.answers.is_empty())
     })
 }
 
-/// Has the statuses on `target` meet a blow of `amount`, seen to connect in `connects` seconds, and
-/// returns what is left of it, and what each took off. The first blow one meets has its bearer play
-/// its answer.
+/// Has the statuses on `target` meet a blow of `amount`, seen as `swing`, and returns what is left
+/// of it, and what each took off. The first blow one meets has its bearer play an answer that suits
+/// it.
 ///
 /// Order does not matter while every interceptor takes a share, but for what each is said to take.
 pub(crate) fn meet_blow(
     world: &mut World,
     target: Entity,
     amount: f32,
-    connects: f32,
+    swing: BlowSwing,
 ) -> (f32, Vec<BlowSoftening>) {
     let on_target: Vec<Entity> = world
         .get::<Statuses>(target)
@@ -115,8 +118,13 @@ pub(crate) fn meet_blow(
             status: applied.status.name.clone(),
             took: before - left,
         });
-        if let Some(answer) = applied.answer.clone().filter(|_| first) {
-            world.entity_mut(target).insert(answer.answer(connects));
+        if first {
+            let answers = applied.answers.clone();
+            if let Some(answer) = draw_answer(world, &answers, swing.line) {
+                world
+                    .entity_mut(target)
+                    .insert(answer.answer(swing.connects));
+            }
         }
     }
     (left, softened)

@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN248.**
+**Next: PAN249.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -763,7 +763,8 @@ D111.
   talking and leaning poses, farm work. Each is a line of `retarget_quaternius.py`, checked in style
   against the hand-keyed clips, and committed in batches, since each commit stores the `.blend`
   again. Layering in the animation graph (D44, R39) cuts how many are needed. The packs name nothing
-  for a dagger or a staff, nor a sweep, a trip, a throw, a hook or a shove. Their zombie set (idle,
+  for a dagger or a staff, nor a sweep, a trip, a throw, a hook or a shove, though `Sword_Heavy_A`
+  swings so wide that it should strike each foe in reach, as a Sweep does. Their zombie set (idle,
   walks and runs, a bite, a scratch, a rise) would suit a rusalka, once the author models one. The
   dabori need a clip to rise with after `Knockdown`, perhaps `LayToIdle`. Then a trial on a reshari,
   a `Thrust`: its upper body retargeted and its digitigrade legs kept in their own `CombatStance`,
@@ -1020,34 +1021,15 @@ playing the arena. The arena's plan is `plans/combat.py`.
   and is where the first death's cutscene will go (X241). The fade is a host command, which PAN199
   reuses. Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point,
   not to a nearer one never seen. The rest of R97 is X241.
-- **PAN247 Quaternius stance and swings.** The humanoid's combat stance and sword clips are
-  retargeted from the packs (D197) in place of the hand-keyed ones, so that every combat clip leads
-  with the left foot, as the punch, the block and the dodges from the packs do already, and none
-  shuffles the feet.
-  - The leading choices: `Sword_Idle` for the stance, armed and unarmed (`CombatStanceUnarmed` goes,
-    since `CombatStance` stands in for it); `Sword_Attack`, or `Sword_Attack_Standing`, whose feet
-    stay planted, for Cut; `Sword_Heavy_D` for the henchmen's overhead; `Sword_Block` for the parry,
-    as now.
-  - First a trial, since clips this quick cannot be judged in a viewer: the candidates retargeted
-    under their packs' names, `Sword_Regular_A` and `Sword_Heavy_A` among them, each joined to its
-    recovery (`_Rec`), and tried in the arena by changing a skill's clip as the game runs. Only
-    those chosen are saved in the `.blend`.
-  - The chosen take the names they replace, which the dabori's and the reshari's own clips share, so
-    the skills still name clips every species has. A skill's `connects` is one for all of them, so
-    `Sword_Heavy_D`, which connects at about 0.62 s, is trimmed at its start to connect near 0.42,
-    as `SlashVertical` does. The dodges' leads count back from it, so are only checked by eye.
-  - The dabori try the same clips, their armature being the humanoid's with shorter legs; the
-    reshari keep theirs (PAN186).
-- **PAN236 The weapon's skills.** *Needs:* PAN247. The bar's basic group comes from the weapon in
-  hand, or bare hands ([combat.md](combat.md), Basic skills), and changes with it, so the combat
-  rules' two lists, `armed_skills` and `unarmed_skills`, move to the weapons. Proved with the
-  broadsword's Thrust, the hero's first slow attack: it lands after its wind-up, a new field beside
-  a skill's price, and a heavy blow taken undefended meanwhile interrupts it. Its clip is
-  `Sword_Light_D`, the packs' one blow with the point, whose first pose may be held as the wind-up,
-  if it reads as one. The weapon fills two slots and Dodge the third (D203); Guard becomes the
-  broadsword's Parry, the defense its class offers. The other weapons follow as assets, each with
-  its clips. For bare hands the author picked `Melee_Hook`, strong, `Melee_Knee` and
-  `Melee_Uppercut`, from the Quaternius packs.
+- **PAN236 The weapon's skills.** The bar's basic group comes from the weapon in hand, or bare hands
+  ([combat.md](combat.md), Basic skills), and changes with it, so the combat rules' two lists,
+  `armed_skills` and `unarmed_skills`, move to the weapons. Proved with the broadsword's Thrust, the
+  hero's first slow attack: it lands after its wind-up, a new field beside a skill's price, and a
+  heavy blow taken undefended meanwhile interrupts it. Its clip is `Sword_Light_D`, the packs' one
+  blow with the point, whose first pose may be held as the wind-up, if it reads as one. The weapon
+  fills two slots and Dodge the third (D203); Guard becomes the broadsword's Parry, the defense its
+  class offers. The other weapons follow as assets, each with its clips. For bare hands the author
+  picked `Melee_Hook`, strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs.
 - **PAN244 Weapons drawn to attack.** *Needs:* PAN236. Every actor's weapon state, drawn by the
   attack that needs it rather than by a goal's `Equip`, as a work tool is: each attack names its
   weapon, or none (a claw, a bite), and one whose weapon is not in hand starts with drawing it, or
@@ -1093,9 +1075,19 @@ playing the arena. The arena's plan is `plans/combat.py`.
   (X149). No actor should react the same way to every hit, from few clips. The leaning: a small pool
   per species, chosen by the side the blow came from and never the same twice running, and over it a
   procedural flinch, the torso turned away from the blow by its weight, which repeats nothing and
-  needs no clip. The humanoid's pool is `TakeDamage` and the packs' `Hit_*` clips (PAN186);
-  `Knockdown` and the `LiftAir` clips are kept for special actions. Proved in `plans/combat.py`: a
-  henchman struck twice plays two different clips.
+  needs no clip. The humanoid's pool is the packs' `Hit_Chest`, `Hit_Head`, `Hit_Stomach`,
+  `Hit_Shoulder_L` and `Hit_Shoulder_R`, whose feet stay planted in the combat stance; `TakeDamage`
+  goes, since its feet do not. The upper body does not quite match the stance, so whether a hit
+  drops the sword's guard is judged by eye. `Knockdown` and the `LiftAir` clips are kept for special
+  actions. All that shows a blow waits until it is seen to connect (`BlowSwing::connects`): the
+  reaction, the fall of one killed, and the health bar and gauge, which drop as the swing starts
+  now. The rules still land it on the beat. Proved in `plans/combat.py`: a henchman struck twice
+  plays two different clips.
+- **PAN248 A parry turns the blade.** A parried swing passes through the one who parried. As it
+  connects, the attacker's clip stops and rebounds, played backward for a moment or faded to his
+  stance, with a spark where the blades would meet, and the parry's clang, already in time with it.
+  The blades will not touch exactly. A dodged blow plays out. Proved in `plans/combat.py`: a parried
+  foe leaves his swing as it connects.
 - **PAN111d The look of a wind-up.** *Needs:* PAN231. In place of PAN111b's notches, the gems,
   posture, the highlight PAN231 chose and a sound, a heavy blow told from a light one
   ([combat.md](combat.md), Wind-ups). Proved by the author, who wins as often as with the notches.

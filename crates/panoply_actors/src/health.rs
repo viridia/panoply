@@ -6,7 +6,9 @@ use panoply_exemplar::{annotations::AspectIcon, InstanceKind, NativeAspect, Refl
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 use serde::{Deserialize, Serialize};
 
-use crate::{applied_status::meet_blow, combat_log::log_combat, CombatEvent, LoggedActor};
+use crate::{
+    applied_status::meet_blow, combat_log::log_combat, BlowSwing, CombatEvent, LoggedActor,
+};
 
 /// An actor that can be hurt, and its base max health.
 #[derive(Component, Debug, Reflect, Clone, Serialize, Deserialize)]
@@ -113,11 +115,7 @@ pub struct Damage {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DamageCause {
     /// A blow struck by an actor.
-    Blow {
-        striker: Entity,
-        /// How long until its clip is seen to connect, in seconds, for an answer to be timed by.
-        connects: f32,
-    },
+    Blow { striker: Entity, swing: BlowSwing },
     /// A script's effect. Nothing lessens it.
     Script,
 }
@@ -127,9 +125,7 @@ impl Command for Damage {
 
     fn apply(self, world: &mut World) {
         let (amount, softened) = match self.cause {
-            DamageCause::Blow { connects, .. } => {
-                meet_blow(world, self.target, self.amount, connects)
-            }
+            DamageCause::Blow { swing, .. } => meet_blow(world, self.target, self.amount, swing),
             DamageCause::Script => (self.amount, Vec::new()),
         };
         let Some(mut health) = world
@@ -293,7 +289,7 @@ mod tests {
             amount: 5.0,
             cause: DamageCause::Blow {
                 striker: rock,
-                connects: 0.0,
+                swing: BlowSwing::default(),
             },
         }
         .apply(&mut world);

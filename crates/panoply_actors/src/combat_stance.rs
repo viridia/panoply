@@ -1,11 +1,11 @@
-//! How actors stand while they fight (R38): on guard, their weapon before them or their fists up,
-//! whenever nothing else moves them.
+//! How actors stand while they fight (R38): on guard, armed or not, whenever nothing else moves
+//! them.
 
 // TODO(PAN125b): an `Idle` that reads combat takes this one's place.
 
 use bevy::prelude::*;
 
-use crate::{ActorIdle, CombatMode, HealthState, PlayerActor, PlayerThreat, Wielding};
+use crate::{ActorIdle, CombatMode, HealthState, PlayerActor, PlayerThreat};
 
 /// Puts the player and each foe with threat toward them on guard while they are in combat, and has
 /// them stand as usual once it is over. The dead lie as they fell.
@@ -17,21 +17,18 @@ pub(crate) fn take_combat_stance(
             Entity,
             Option<&ActorIdle>,
             Option<&HealthState>,
-            Option<&Wielding>,
             Has<PlayerActor>,
             Has<PlayerThreat>,
         ),
         Or<(With<PlayerActor>, With<PlayerThreat>, With<ActorIdle>)>,
     >,
 ) {
-    for (entity, idle, health, wielding, player, threat) in &actors {
+    for (entity, idle, health, player, threat) in &actors {
         let fights = combat.0 && (player || threat) && !health.is_some_and(HealthState::dead);
         let stance = if !fights {
             ActorIdle::Stand
-        } else if wielding.is_some_and(|items| !items.is_empty()) {
-            ActorIdle::CombatStance
         } else {
-            ActorIdle::CombatStanceUnarmed
+            ActorIdle::CombatStance
         };
         if idle.copied().unwrap_or_default() != stance {
             commands.entity(entity).insert(stance);
@@ -58,7 +55,7 @@ mod tests {
             [player, foe, dead, bystander]
                 .map(|actor| world.get::<ActorIdle>(actor).copied().unwrap_or_default())
         };
-        let (stand, guard) = (ActorIdle::Stand, ActorIdle::CombatStanceUnarmed);
+        let (stand, guard) = (ActorIdle::Stand, ActorIdle::CombatStance);
         assert_eq!(idles(&mut world), [guard, guard, stand, stand]);
         world.insert_resource(CombatMode(false));
         assert_eq!(idles(&mut world), [stand; 4]);

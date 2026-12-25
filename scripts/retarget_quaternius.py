@@ -26,7 +26,18 @@ of the new clip, in seconds. The packs' jumps only tuck the legs, their hips sta
 height, since a game's physics is to lift them.
 
 The packs are the `_RM` files, whose root bone carries the clip's travel over the ground. It is
-taken out, since the engine moves an actor; `travel` in the result says how far it went.
+taken out, since the engine moves an actor; `travel` in the result says how far it went. With
+`keep_travel`, the body carries it instead, on from part to part, while the actor stays where it is:
+only for a clip that ends where it began, as a step aside and back does.
+
+`bridge`, in seconds, is how much of the clip around each join between parts is replaced by a move,
+eased, from the pose before it to the pose after. `pause` makes that move longer by so many seconds,
+for a wait between parts in which the body settles.
+
+`ground_hands` is for a rig whose arms have no IK and are long for its legs, as the dabori's are, in
+a clip that brings a weapon to the ground. As a hand comes low, its arm is raised at the shoulder
+until the hand is as high as the source's, plus `ground_hands` metres, so that a blade held at the
+same angle meets the ground as the source's does.
 
 A clip is turned 180 degrees about Z: the pack faces -Y, our rigs +Y. The torso, head and feet take
 the source's turn away from its rest pose; the limbs and hands also take its direction, since the
@@ -53,6 +64,10 @@ KINDS = ("objects", "actions", "armatures", "meshes", "materials", "images", "co
 # The source's curl over all a finger's joints in a fist, in radians.
 FINGER_FIST = 4.08
 THUMB_FIST = 2.16
+
+# The heights of the source's hand, in metres, between which `ground_hands` comes in.
+GROUND_FROM = 0.9
+GROUND_BY = 0.35
 
 # The rigs, whose torso bones share their names. `{}` in a name is the side, `sides` left then
 # right. `arm_ik` is the arms' IK target and pole, or None where the forearm is posed directly.
@@ -176,7 +191,17 @@ def _source_action(coll, clip):
     return bpy.data.actions[names[0]]
 
 
-def retarget(clip, name, forward=0.0, rig="humanoid", rise=None):
+def retarget(
+    clip,
+    name,
+    forward=0.0,
+    rig="humanoid",
+    rise=None,
+    keep_travel=False,
+    bridge=0.0,
+    pause=0.0,
+    ground_hands=None,
+):
     rig = RIGS[rig]
     fk = fk_bones(rig)
     scene = bpy.context.scene
@@ -197,7 +222,10 @@ def retarget(clip, name, forward=0.0, rig="humanoid", rise=None):
     fps = scene.render.fps / scene.render.fps_base
     step = round(fps / SOURCE_FPS)
     frames = []
+    # The index of each part's first frame.
+    joins = []
     for part, start, end in parts:
+        joins.append(len(frames))
         source = _source_action(coll, part)
         first, last = (round(f) for f in source.frame_range)
         if end is not None:
@@ -279,19 +307,26 @@ def retarget(clip, name, forward=0.0, rig="humanoid", rise=None):
     check = {"leg_stretch": 0.0, "arm_stretch": 0.0, "knee_off": 0.0, "elbow_off": 0.0,
              "heel_z_min": math.inf, "hips_z_min": math.inf}
     travel = Vector()
+    # How far the parts before this one went, and where this one's root began.
+    carried, began, moved = Vector(), Vector(), Vector()
     for i, (source, f) in enumerate(frames):
         if src.animation_data.action != source:
             src.animation_data.action = source
             src.animation_data.action_slot = source.slots[0]
         scene.frame_set(f)
-        moved = turn @ (SP["root"].matrix.translation - root_rest.translation)
+        before, moved = moved, turn @ (SP["root"].matrix.translation - root_rest.translation)
         travel = max(travel, moved, key=lambda v: v.length)
+        if i in joins:
+            carried, began = carried + before - began, moved
         for pb in PB:
             pb.matrix_basis = Matrix.Identity(4)
         R = {o: posed(s).to_3x3() @ C[o] for o, s, _ in fk}
         # Ours keeps its own place over its feet at rest; the source's motion is added to it.
         shift = spot("pelvis", posed) - spot("pelvis", at_rest)
         place = OB["hips"].head_local + s_hips * shift + Vector((0, forward, 0))
+        if keep_travel:
+            # Scaled as the legs are, so that a planted foot stays planted.
+            place += s_leg * (carried + moved - began)
         place.z += rig["lying_lift"] * max(0, 1 - place.z / (OB["hips"].head_local.z / 2))
         if rise:
             height, start, end = rise
@@ -300,8 +335,27 @@ def retarget(clip, name, forward=0.0, rig="humanoid", rise=None):
         pose = {"hips": at(place, R["hips"])}
         check["hips_z_min"] = min(check["hips_z_min"], pose["hips"].translation.z)
         out = {"hips": basis("hips", pose["hips"])}
+        uppers = {rig["upper_arm"].format(s): (s, q) for s, q in zip(rig["sides"], "lr")}
         for b, p in posed_chain(rig):
             pose[b] = at((pose[p] @ rest_rel(b)).translation, R[b])
+            if ground_hands is not None and rig["arm_ik"] is None and b in uppers:
+                s, q = uppers[b]
+                fore, hand = rig["forearm"].format(s), rig["hand"].format(s)
+                shoulder = pose[b].translation
+                elbow = at((pose[b] @ rest_rel(fore)).translation, R[fore])
+                arm = (elbow @ rest_rel(hand)).translation - shoulder
+                theirs = spot(f"hand_{q}", posed).z
+                # None of it above GROUND_FROM, all of it below GROUND_BY.
+                low = min(max((GROUND_FROM - theirs) / (GROUND_FROM - GROUND_BY), 0), 1)
+                low = low * low * (3 - 2 * low)
+                lift = low * max(theirs + ground_hands - (shoulder + arm).z, 0)
+                across = Vector((arm.x, arm.y, 0))
+                if lift > 0 and across.length > 1e-4:
+                    z = min(arm.z + lift, 0.95 * arm.length)
+                    across *= math.sqrt(arm.length_squared - z * z) / across.length
+                    raised = arm.rotation_difference(across + Vector((0, 0, z))).to_matrix()
+                    R[b], R[fore] = raised @ R[b], raised @ R[fore]
+                    pose[b] = at(shoulder, R[b])
             out[b] = basis(b, pose[b], pose[p])
         mids = {}
         for s, q in zip(rig["sides"], "lr"):
@@ -365,6 +419,25 @@ def retarget(clip, name, forward=0.0, rig="humanoid", rise=None):
                 rot = q.to_euler(pb.rotation_mode, *([prev] if prev is not None else []))
             baked[pb.name].append((pb.location.copy(), rot))
 
+    half = round(bridge * fps / step / 2)
+    # The last first, since a pause moves the joins after it.
+    for join in reversed(joins[1:]) if half else []:
+        first, last = max(join - half, 0), min(join + half, len(frames) - 1)
+        steps = last - first + round(pause * fps / step)
+        for poses in baked.values():
+            (loc_a, rot_a), (loc_b, rot_b) = poses[first], poses[last]
+            between = []
+            for i in range(1, steps):
+                t = i / steps
+                t = t * t * (3 - 2 * t)
+                if isinstance(rot_a, Quaternion):
+                    rot = rot_a.slerp(rot_b, t)
+                else:
+                    rot = Euler([a + t * (b - a) for a, b in zip(rot_a, rot_b)], rot_a.order)
+                between.append((loc_a.lerp(loc_b, t), rot))
+            poses[first + 1 : last] = between
+    count = len(baked["hips"])
+
     action = bpy.data.actions.new(f"{name}Action")
     action.use_fake_user = True
     named = [part if end is None else f"{part} {start}-{end} s" for part, start, end in parts]
@@ -393,7 +466,7 @@ def retarget(clip, name, forward=0.0, rig="humanoid", rise=None):
     # that leaves it out.
     for side in rig["sides"] if rig["arm_ik"] else "":
         bone = rig["forearm"].format(side)
-        key(f'pose.bones["{bone}"].constraints["IK"].influence', 0, [1.0] * len(frames))
+        key(f'pose.bones["{bone}"].constraints["IK"].influence', 0, [1.0] * count)
 
     for pb in PB:
         pb.matrix_basis = Matrix.Identity(4)
@@ -410,7 +483,7 @@ def retarget(clip, name, forward=0.0, rig="humanoid", rise=None):
     return {
         "track": track.name,
         "source": action["source"],
-        "seconds": round((len(frames) - 1) * step / fps, 2),
+        "seconds": round((count - 1) * step / fps, 2),
         "strip": [strip.frame_start, strip.frame_end],
         "travel": [round(x, 2) for x in travel],
         "scales": [round(x, 3) for x in (s_hips, s_leg, s_arm)],

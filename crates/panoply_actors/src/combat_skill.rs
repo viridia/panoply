@@ -68,6 +68,30 @@ pub struct SkillClip {
     /// attacker's clip, or with the swing if that is later. Without one, it starts with the swing.
     #[reflect(@DisplayName("Lead"), @Step(0.02), @ValueRange(0.0..=1.0))]
     pub lead: Option<f32>,
+    /// The way its blow comes.
+    #[reflect(@DisplayName("Line"))]
+    pub line: BlowLine,
+    /// For an answer, the one line of blow it gets out of the way of. Without one, it suits any.
+    #[reflect(@DisplayName("Suits"))]
+    pub suits: Option<BlowLine>,
+}
+
+/// The way a blow comes at its target. It decides only what the answer looks like: a duck under an
+/// overhead blow meets the blade.
+#[derive(Reflect, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[reflect(Default)]
+pub enum BlowLine {
+    #[default]
+    Across,
+    Down,
+}
+
+/// What can be seen of a blow, for an answer to be chosen and timed by.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BlowSwing {
+    /// How long until it is seen to connect, in seconds.
+    pub connects: f32,
+    pub line: BlowLine,
 }
 
 impl Default for SkillClip {
@@ -86,6 +110,8 @@ impl Default for SkillClip {
             hold,
             connects: 0.0,
             lead: None,
+            line: BlowLine::default(),
+            suits: None,
         }
     }
 }
@@ -109,10 +135,27 @@ impl SkillClip {
         }
     }
 
-    /// How long after it starts its blow connects, in seconds.
-    pub(crate) fn secs_to_connect(&self) -> f32 {
-        self.connects / self.speed.max(0.01)
+    /// Its blow, as the clip starts.
+    pub(crate) fn swing(&self) -> BlowSwing {
+        BlowSwing {
+            connects: self.connects / self.speed.max(0.01),
+            line: self.line,
+        }
     }
+}
+
+/// Draws one of `answers` that suits a blow coming along `line`, or one of them all if none does.
+pub(crate) fn draw_answer(
+    world: &mut World,
+    answers: &[SkillClip],
+    line: BlowLine,
+) -> Option<SkillClip> {
+    let suited: Vec<SkillClip> = answers
+        .iter()
+        .filter(|answer| answer.suits.is_none_or(|suits| suits == line))
+        .cloned()
+        .collect();
+    draw_clip(world, if suited.is_empty() { answers } else { &suited })
 }
 
 /// Draws one of `clips` at random, without long streaks, or `None` if there are none.
@@ -470,8 +513,43 @@ pub(crate) mod tests {
             (swing(0.1, 1.0), Some(0.3), 0.0),
             (swing(0.4, 1.0), None, 0.0),
         ] {
-            let played = answer(lead).answer(swing.secs_to_connect());
+            let played = answer(lead).answer(swing.swing().connects);
             assert!((played.delay - delay).abs() < 1e-5, "{swing:?}, {lead:?}");
+        }
+    }
+
+    #[test]
+    fn an_answer_suits_the_line_of_its_blow() {
+        let answer = |clip: &str, suits| SkillClip {
+            clip: clip.into(),
+            suits,
+            ..default()
+        };
+        let duck = answer("duck", Some(BlowLine::Across));
+        let sidestep = answer("sidestep", Some(BlowLine::Down));
+        let block = answer("block", None);
+        let mut world = World::new();
+        world.insert_resource(CombatRng::seeded(1));
+        for (answers, line, fitting) in [
+            (vec![&duck, &sidestep], BlowLine::Down, vec!["sidestep"]),
+            (vec![&duck, &sidestep], BlowLine::Across, vec!["duck"]),
+            (
+                vec![&duck, &sidestep, &block],
+                BlowLine::Down,
+                vec!["block", "sidestep"],
+            ),
+            // Better the wrong answer than none.
+            (vec![&duck], BlowLine::Down, vec!["duck"]),
+            (vec![], BlowLine::Down, vec![]),
+        ] {
+            let answers: Vec<SkillClip> = answers.into_iter().cloned().collect();
+            let mut drawn: Vec<String> = (0..20)
+                .filter_map(|_| draw_answer(&mut world, &answers, line))
+                .map(|clip| clip.clip)
+                .collect();
+            drawn.sort();
+            drawn.dedup();
+            assert_eq!(drawn, fitting, "{line:?}");
         }
     }
 
