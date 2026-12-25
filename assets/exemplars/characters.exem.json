@@ -510,7 +510,8 @@
         "Legs": "#73563b",
         "Shirt": "#e5a42b",
         "Tunic": "#724d41"
-      }
+      },
+      "Ally": "guard"
     },
     "extends": "#Proto.CityGuardMale"
   },
@@ -593,7 +594,8 @@
       "Features": {
         "FacialHairMuttonChops": true,
         "HatCap": true
-      }
+      },
+      "Ally": "crimson"
     },
     "extends": "#Proto.HumanMaleLongCoat"
   },
@@ -767,7 +769,8 @@
       "Features": {
         "HairShortLocks": true
       },
-      "scripts::combatant::Combatant": {}
+      "scripts::combatant::Combatant": {},
+      "Ally": "crimson"
     },
     "extends": "#Proto.HumanFemaleLightArmor"
   },
@@ -900,6 +903,7 @@
         "aim": [0, -0.16, 0],
         "distance": 3.5
       },
+      "Ally": "kreekin",
       "scripts::combatant::Combatant": {},
       "CollisionSize": {
         "height": 1.6482031,
@@ -935,7 +939,8 @@
         "Walk": "WalkMale",
         "WalkFast": "WalkFastMale"
       },
-      "Skin": "characters/skeleton.glb#Skeleton"
+      "Skin": "characters/skeleton.glb#Skeleton",
+      "Ally": "undead"
     },
     "extends": "#Proto.Monster"
   },
@@ -981,7 +986,8 @@
         ]
       },
       "scripts::combatant::Combatant": {},
-      "behaviors::combat::Henchman": {}
+      "behaviors::combat::Henchman": {},
+      "Ally": "goons"
     },
     "extends": "#Bandit1"
   },
@@ -1133,7 +1139,9 @@
     "kind": "Actor",
     "abstract": true,
     "display_name": "Feral Dog",
-    "aspects": {},
+    "aspects": {
+      "Ally": "wolf"
+    },
     "extends": "#Proto.Canine"
   },
   "FeralDog1": {
@@ -2096,7 +2104,8 @@
           }
         ]
       },
-      "behaviors::combat::Henchman": {}
+      "behaviors::combat::Henchman": {},
+      "Ally": "forgesworn"
     }
   },
   "DaboriForgesworn2": {
@@ -2165,7 +2174,8 @@
           }
         ]
       },
-      "behaviors::combat::Henchman": {}
+      "behaviors::combat::Henchman": {},
+      "Ally": "tools"
     }
   },
   "ReshariAmbusher2": {

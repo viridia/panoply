@@ -68,7 +68,7 @@ pub use action_bar::{
     UseBarSlot1, UseBarSlot2, UseBarSlot3,
 };
 pub use actor_animation::{ActorAnimationState, ActorArmature, ActorIdle, PlayClip};
-pub use actor_aspect::{ActorScale, ClipsFile, CollisionSize, Skin};
+pub use actor_aspect::{ActorScale, Ally, ClipsFile, CollisionSize, Skin};
 pub use actor_bump::{actor_weight, ActorFooting};
 pub use actor_control::{
     angle_between, ActorIntent, Pace, PlayerActor, PlayerControl, PlayerFast, PlayerInteract,
@@ -235,6 +235,7 @@ impl Plugin for ActorsPlugin {
             .register_type::<ActorIdle>()
             .register_type::<Colors>()
             .register_type::<Features>()
+            .register_type::<Ally>()
             .register_type::<WieldedItems>()
             .register_type::<Health>()
             .register_type::<HealthMax>()

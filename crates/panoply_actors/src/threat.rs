@@ -1,22 +1,24 @@
 //! Threat toward the player, and the combat it puts the player in (R62): combat starts when an
 //! actor with threat is within [`THREAT_NEAR`] and ends when none is within [`THREAT_FAR`]. The
 //! player's attack gives its target threat, much as faery's damage gave threat toward its source;
-//! so does coming within a foe's aggro radius, and a script's `provoke(self)`. An actor loses it
-//! when it dies.
+//! so does coming within a foe's aggro radius, and a script's `provoke(self)`. Each brings in the
+//! foe's allies near it ([`give_threat`]). An actor loses it when it dies.
 
 use bevy::prelude::*;
 use panoply_core::GameMode;
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 
 use crate::{
-    Actor, ActorMotion, AppliedStatus, CircleStand, CombatClock, CombatMoves, Engaged, HealthState,
-    PlayerActor, PlayerSkills, WindUp,
+    Actor, ActorMotion, Ally, AppliedStatus, CircleStand, CombatClock, CombatMoves, Engaged,
+    HealthState, PlayerActor, PlayerSkills, WindUp,
 };
 
 /// Within this, in meters, an actor with threat starts combat.
 pub const THREAT_NEAR: f32 = 4.0;
 /// Beyond this, in meters, an actor with threat no longer keeps combat going.
 pub const THREAT_FAR: f32 = 10.0;
+/// Within this, in meters, of an actor given threat, its allies join it.
+const ALLY_RANGE: f32 = 12.0;
 
 /// An actor's threat toward the player.
 #[derive(Component, Reflect, Debug, Default, Clone, Copy)]
@@ -76,11 +78,50 @@ fn in_combat_now(ctx: &mut InvocationContext) -> Result<(), VMError> {
 
 fn provoke(ctx: &mut InvocationContext) -> Result<(), VMError> {
     let actor: Entity = ctx.arg()?;
-    ctx.queue(move |world: &mut World| {
-        if let Ok(mut actor) = world.get_entity_mut(actor) {
-            actor.insert(PlayerThreat);
-        }
-    })
+    ctx.queue(move |world: &mut World| give_threat(world, actor))
+}
+
+/// Gives `foe` threat toward the player, and with it each living [`Ally`] near it that can fight.
+/// Their own allies do not follow, so one foe does not bring in a whole camp; but a foe who has
+/// threat already still brings in those near it, as when the player strikes an ally who joined.
+pub(crate) fn give_threat(world: &mut World, foe: Entity) {
+    let Ok(mut provoked) = world.get_entity_mut(foe) else {
+        return;
+    };
+    provoked.insert(PlayerThreat);
+    let (Some(ally), Some(actor), Some(at)) = (
+        provoked.get::<Ally>().filter(|ally| !ally.0.is_empty()),
+        provoked.get::<Actor>(),
+        provoked.get::<GlobalTransform>(),
+    ) else {
+        return;
+    };
+    let (ally, realm, at) = (ally.clone(), actor.realm, at.translation());
+    let joining: Vec<Entity> = world
+        .query_filtered::<(
+            Entity,
+            &Ally,
+            &Actor,
+            &GlobalTransform,
+            Option<&HealthState>,
+        ), (
+            With<CombatMoves>,
+            With<ActorMotion>,
+            Without<PlayerThreat>,
+            Without<PlayerActor>,
+        )>()
+        .iter(world)
+        .filter(|(_, other, actor, other_at, health)| {
+            **other == ally
+                && actor.realm == realm
+                && other_at.translation().distance(at) <= ALLY_RANGE
+                && !health.is_some_and(HealthState::dead)
+        })
+        .map(|(entity, ..)| entity)
+        .collect();
+    for entity in joining {
+        world.entity_mut(entity).insert(PlayerThreat);
+    }
 }
 
 /// Whether an actor with threat `distance` away puts the player in combat, given whether they were
@@ -125,7 +166,7 @@ fn draw_aggro(
             && distance <= moves.aggro_radius
             && !health.is_some_and(HealthState::dead)
         {
-            commands.entity(entity).insert(PlayerThreat);
+            commands.queue(move |world: &mut World| give_threat(world, entity));
         }
     }
 }
@@ -199,5 +240,70 @@ mod tests {
         assert!(!in_combat(true, 11.0, 0.0));
         // One that turns on the player from farther off starts it from there.
         assert!(in_combat(false, 6.0, 7.0));
+    }
+
+    /// Spawns a foe that can fight, `x` meters along, allied by `ally` if it is given.
+    fn spawn_foe(world: &mut World, realm: Entity, x: f32, ally: Option<&str>) -> Entity {
+        let at = Vec3::new(x, 0.0, 0.0);
+        let mut foe = world.spawn((
+            Actor {
+                exemplar: Handle::default(),
+                realm,
+            },
+            GlobalTransform::from_translation(at),
+            ActorMotion::standing_at(at, 0.0),
+            CombatMoves::default(),
+            HealthState { current: 10.0 },
+        ));
+        if let Some(ally) = ally {
+            foe.insert(Ally(ally.into()));
+        }
+        foe.id()
+    }
+
+    #[test]
+    fn allies_near_a_foe_given_threat_join_it() {
+        let mut world = World::new();
+        let realm = world.spawn_empty().id();
+        let elsewhere = world.spawn_empty().id();
+        let struck = spawn_foe(&mut world, realm, 0.0, Some("kreekin"));
+        let near = spawn_foe(&mut world, realm, 10.0, Some("kreekin"));
+        let beyond = spawn_foe(&mut world, realm, 20.0, Some("kreekin"));
+        let others = [
+            spawn_foe(&mut world, realm, 1.0, Some("undead")),
+            spawn_foe(&mut world, realm, 1.0, None),
+            spawn_foe(&mut world, elsewhere, 1.0, Some("kreekin")),
+        ];
+        let dead = spawn_foe(&mut world, realm, 1.0, Some("kreekin"));
+        world.entity_mut(dead).insert(HealthState { current: 0.0 });
+        let unarmed = spawn_foe(&mut world, realm, 1.0, Some("kreekin"));
+        world.entity_mut(unarmed).remove::<CombatMoves>();
+        let threatens = |world: &World, foe| world.get::<PlayerThreat>(foe).is_some();
+
+        give_threat(&mut world, struck);
+        assert!(threatens(&world, struck));
+        assert!(threatens(&world, near));
+        // In reach of the ally who joined, but not of the one struck.
+        assert!(!threatens(&world, beyond));
+        for foe in others.into_iter().chain([dead, unarmed]) {
+            assert!(!threatens(&world, foe));
+        }
+
+        // The ally has threat already, and struck in turn brings in the one near it.
+        give_threat(&mut world, near);
+        assert!(threatens(&world, beyond));
+    }
+
+    #[test]
+    fn foes_with_no_ally_or_an_empty_one_fight_alone() {
+        for ally in [None, Some("")] {
+            let mut world = World::new();
+            let realm = world.spawn_empty().id();
+            let struck = spawn_foe(&mut world, realm, 0.0, ally);
+            let beside = spawn_foe(&mut world, realm, 1.0, ally);
+            give_threat(&mut world, struck);
+            assert!(world.get::<PlayerThreat>(struck).is_some());
+            assert!(world.get::<PlayerThreat>(beside).is_none());
+        }
     }
 }

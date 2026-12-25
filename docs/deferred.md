@@ -456,8 +456,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   at spawn with a seed the save keeps, so the combinations are never enumerated; an exemplar stays
   one per kit (an Orc Shaman), not one per adjective. The name joins adjective and exemplar through
   a localized pattern (X77). Camping's other half, pulling one at a time, is answered by allies that
-  join a neighbor's fight (PAN171), not by adjectives. *Gate:* the first enemies spawned from a
-  spawn table rather than placed.
+  join a neighbor's fight (D210), not by adjectives. *Gate:* the first enemies spawned from a spawn
+  table rather than placed.
 - **X149** The rest of the combat pipeline, past the statuses' interceptors of blows (D204).
   Interceptors on equipment, as armor's, and on skill use, as an area spell's buff that slows every
   skill used under it. Damage with its source, typed entries and resist tags, as faery's damage

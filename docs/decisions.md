@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D210.**
+**Next: D211.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1757,3 +1757,9 @@ never reused.
   until he himself arrives was tried too, and showed no gain. Given up: the second foe stops short,
   wherever he is as the first arrives, and foes move for up to a beat while the hero stands.
   Reversing it is a change to `CombatClock` alone. (PAN237)
+- **D210** Who comes to whose aid is one string, `Ally`, as in faery: actors with the same one are
+  allies, a kind by its exemplar's, a faction by its instances' own. Provoking a foe brings in the
+  allies near him but not theirs, or one foe would bring in a whole camp. It happens at every
+  provocation, not only the first, so an ally who joined, once struck, brings in those near him.
+  Given up: one-way and partial alliances, and belonging to two groups, so a group linked by a
+  string of its own no longer aids its kind. Reversing it means a table of factions. (PAN250)

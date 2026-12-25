@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN250.**
+**Next: PAN251.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1054,8 +1054,9 @@ playing the arena. The arena's plan is `plans/combat.py`.
   `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
   fixture naming a table, how many, a radius and a cooldown. The player coming within the radius
   spawns a group drawn from the table, as the arena's trials spawn theirs, at reachable spots out of
-  view, where faery's appeared in sight; the cooldown runs once all are dead. Proved by
-  `cargo test`, for the draw and the cooldown, and one walk into a radius in `plans/combat.py`.
+  view, where faery's appeared in sight; the cooldown runs once all are dead. The group is linked by
+  an `Ally` of its own, as faery's was, whatever kinds were drawn. Proved by `cargo test`, for the
+  draw and the cooldown, and one walk into a radius in `plans/combat.py`.
 - **PAN242 Test battles.** A plan of many battles, beyond `plans/combat.py`, whose list grows as the
   plans do, a battle added for whatever needs one. Each is one of the arena's trials (D206), begun
   by name and fought by a simple policy through the bar. The first differ in makeup: a pair, a crowd
@@ -1161,8 +1162,10 @@ playing the arena. The arena's plan is `plans/combat.py`.
   utility choice, as Dragon Age's party did: AI unless the player steps in. It commits to its next
   move a beat ahead and chooses again only when the move stops making sense (its target falls or
   leaves reach), as an enemy's wind-up commits. It is the first combatant not hostile, so
-  disposition (X146) comes with it, and targeting it shows no action bar. A follower who travels
-  with the party is X131's.
+  disposition (X146) comes with it, and targeting it shows no action bar. With two to attack, a foe
+  must choose, so what threat is gets designed here: faery's was an amount, which set whom a foe
+  targeted, where ours is only whether a foe is after the player. A follower who travels with the
+  party is X131's.
 - **PAN173 Follower intent.** *Needs:* PAN172. A follower's committed move shows, so the player can
   plan around it ([combat.md](combat.md), Followers): a decal under its target with a symbol for the
   kind of move, an area move's whole footprint before it lands, and the follower turned to face its

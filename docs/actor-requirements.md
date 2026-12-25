@@ -344,8 +344,8 @@ fireplace with a spoon, Poul alternating between the anvil and the forge.
   visited, at the last one visited anywhere. The foes left alive heal too. Safe points are places on
   the map, which shows only those visited, so dying never takes the player somewhere new. Respawning
   is part of the story: the first death plays a cutscene that tells how it is possible.
-- **R68** Allies share a group, mainly so monsters do not attack their own kind. Allies also
-  keep more distance when steering (R23).
+- **R68** Allies share a group, so that monsters do not attack their own kind and join a fight near
+  them. Allies also keep more distance when steering (R23).
 - **R69** An actor can be attacked if its interactions offer attack.
 
 ## Interaction and queries

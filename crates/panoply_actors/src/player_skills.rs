@@ -10,10 +10,11 @@ use crate::{
     combat_clock::{apply_effects, gap_between, is_dead},
     combat_log::log_combat,
     combat_skill::draw_clip,
-    heading_toward, ActiveCombatRules, ActorMotion, AppliedStatus, CombatClock, CombatEvent,
-    CombatSkill, Engaged, HealthState, LoggedActor, Pace, PlayClip, PlayerActor, PlayerThreat,
-    RouteTo, SkillBook, SkillClip, SkillPrice, SkillRefusal, SkillTarget, TravelTo, TurnTo,
-    Wielding, WindUp,
+    heading_toward,
+    threat::give_threat,
+    ActiveCombatRules, ActorMotion, AppliedStatus, CombatClock, CombatEvent, CombatSkill, Engaged,
+    HealthState, LoggedActor, Pace, PlayClip, PlayerActor, RouteTo, SkillBook, SkillClip,
+    SkillPrice, SkillRefusal, SkillTarget, TravelTo, TurnTo, Wielding, WindUp,
 };
 
 /// The skill the player is using, and the one to follow it, by their places on the bar, and those
@@ -256,7 +257,7 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
         .target
         .filter(|_| matches!(skill.target, SkillTarget::Foe { .. }));
     if let Some(foe) = foe {
-        world.entity_mut(foe).insert(PlayerThreat);
+        give_threat(world, foe);
         turn_to(world, player, foe);
     }
     let own_clip = draw_clip(world, &skill.clips);

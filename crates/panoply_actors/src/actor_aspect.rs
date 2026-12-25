@@ -197,6 +197,26 @@ impl NativeAspect for Features {
     }
 }
 
+/// Who the actor's allies are: those of the same name, who join a fight near them (`give_threat`).
+/// On an exemplar it allies a whole kind; an instance's own sets it apart, in a faction. An empty
+/// name allies it with no one.
+#[derive(Component, Debug, Reflect, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[reflect(Aspect, Default, Serialize, Deserialize)]
+#[reflect(@AspectIcon("editor/icons/lucide/handshake.png"))]
+pub struct Ally(pub String);
+
+impl NativeAspect for Ally {
+    type Config = Self;
+
+    fn config(&self) -> Self {
+        self.clone()
+    }
+
+    fn can_attach(&self, kind: InstanceKind) -> bool {
+        kind == InstanceKind::Actor
+    }
+}
+
 /// Items the actor holds as it is placed, as item exemplar paths, each shown on the bone its
 /// `EquipSlot` names: taken up as the aspect is applied, and again as leaving play puts the actor
 /// back.
