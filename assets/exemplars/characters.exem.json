@@ -2163,6 +2163,7 @@
       ],
       "CombatMoves": {
         "aggro_radius": 4,
+        "places": 0.6,
         "moves": [
           {
             "skill": "catalog/skills.skill.json#Jab",
