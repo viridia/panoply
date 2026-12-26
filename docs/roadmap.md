@@ -93,22 +93,49 @@ reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes t
 
 The engine's design, seen whole, and what follows from it.
 
-- **PAN109 Engine review.** A de novo review of the engine's design: about 50,000 lines of Rust,
-  which fit no one context, so map, then reduce. The map is distillation by a cheap model, file by
-  file, as `local_sweep.py` does now: a fixed set of factual questions (what a file defines, the
-  systems it runs and where they are scheduled, the components, resources and events it reads and
-  writes, what it cites from the ledgers), answered with line citations and never judgments, since a
-  weaker model drifts and invents sooner. It gains a DeepSeek backend beside Ollama's, the author's
-  choice over a week of Claude's tokens; sending the source to a hosted API is the author's to
-  approve, and a local DeepSeek through Ollama is the other way. A checker, `sweep_check.py`, tests
-  each citation mechanically: the lines exist and hold the identifier the claim names, so drift is
-  caught before anything builds on it. Then Claude reduces: per crate, a brief from its files'
-  answers (responsibilities, data flow, public surface, dependencies, where it disagrees with the
-  decisions it cites, and what looks accidental: duplication, faery-shaped structure, D23, dead
-  ends); then one pass over the briefs with the ledgers and design docs, for what no crate shows
-  alone: layering, which code owns which fact, identity and lifetime, systems' order across crates.
-  Findings go to [issues.md](issues.md) for the author to route; any acted on is read at the source
-  first.
+- **PAN109 Engine review.** A de novo review of the engine and its editor, about 107,000 lines of
+  Rust, for what would make them simpler, easier to understand and easier to maintain. Its output is
+  a refactoring plan for the author to approve; it changes no code. Claude subagents read the source
+  itself, each phase fed by the last:
+  1. **Units.** One fresh agent for each unit below, which reads all of it. It returns a brief
+     (responsibilities, data flow, public surface, dependencies, systems and their schedules) and
+     its findings: duplication, structure that is faery's or not ECS (D23), dead code, needless
+     indirection, disagreement with a decision the code cites. No findings is a good answer.
+  2. **Themes.** One agent for each, over all the briefs and then the source, for what no unit shows
+     alone: helpers written more than once; layering and crate boundaries; which code owns which
+     fact, with identity and lifetime; systems' order across crates; code that Bevy now replaces.
+  3. **Refutation.** Another agent reads each finding at the source, with its callers and the
+     decisions it touches, and argues for leaving the code alone. What it refutes is dropped.
+  4. **Plan.** The lead merges what survives into `docs/engine-review.md`: at most 15 refactors,
+     ranked by what they save against their risk, each a diff the author can review in one sitting,
+     moves apart from changes in logic. An editor refactor ranks below an engine one unless it eases
+     a chunk in this file. Lesser findings are a line each after them.
+
+  A finding names its files and lines, what is deleted or merged, the lines it saves, its risk, the
+  test or plan that would catch a break, and any decision it reverses. Style is out of scope, and a
+  new abstraction must remove more than it adds. The author approves each refactor or not: the
+  approved become chunks here, lesser findings worth keeping go to [issues.md](issues.md), and
+  `engine-review.md` is deleted once every finding is routed.
+
+  The units, 5,000 to 8,000 lines each. The nav unit goes first, alone through phases 1 and 3, and
+  the prompts are corrected from it before the rest run. `src/editor` is left out, being reference
+  code for PAN95b.
+  - `panoply_saga`, the front: `syntax`, `sema`.
+  - `panoply_saga`, the rest: `codegen`, `vm`, `host`, the crate's root, its tests.
+  - `panoply_exemplar`, `panoply_items`.
+  - `panoply_precinct`, `panoply_portals`, `panoply_particles`, `panoply_overlays`, `panoply_core`.
+  - `panoply_terrain`, `panoply_render`, the game's own `src/`.
+  - `panoply_scenery`.
+  - `panoply_nav`.
+  - `panoply_goals`.
+  - `panoply_dialogue`, `panoply_game_ui`.
+  - `panoply_actors`, combat: `combat_*`, skills, targets, threat, health, hit reactions.
+  - `panoply_actors`, bodies: the other `actor_*`, clip sounds, the crate's root.
+  - `panoply_actors`, UI: action bar, portraits, nameplates, meters, menus, `world_pick`.
+  - `panoply_editor`, properties: `properties`, `scenery_properties`, exemplar edits, text entry.
+  - `panoply_editor`, tools: `*_tool`, gizmo, placement, selection, paths.
+  - `panoply_editor`, panels: panels, lists, choosers, dialogs, precinct edits, unsaved work.
+  - `panoply_editor`, the rest: shell, modes, terrain and contours, overlays, undo, diagnostics.
 
 ## Aspects
 
