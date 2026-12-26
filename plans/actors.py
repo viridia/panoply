@@ -1005,13 +1005,15 @@ def check_switch(driver):
 @stage
 def check_combatant(driver):
     """Facing the Crimson Watch skirmisher, whose `Combatant` requires `Health`, attached at its
-    defaults (40), the prompt offers Target, and a click on it targets it without attacking, the
+    defaults (40), the prompt offers Target, Tab goes round the combatants near the player
+    (`check_tab`), and a click on it targets it without attacking, the
     ring under it shown and its portrait beside the player's, each with a health gauge, the
     player's following their health down; the prompt then offers Attack, and the action bar shows,
     its Strike usable, but combat has not started, so Escape takes the bar away with the target, and
     E targets it again. Each blow deals 10, plays out for a beat and provokes it, so the first starts combat: the bar's 1
-    key, after which Escape lets go of the target but the bar stays, and a click targets it again;
-    a click on Strike; a second click on it; then E; each pulsing Strike. At zero it is dead, its threat gone with it, so
+    key, from out of reach, which walks the player to it first, after which Escape lets go of the
+    target but the bar stays, and a click targets it again;
+    a click on Strike; a second click on it; then E, from beside it; each pulsing Strike. At zero it is dead, its threat gone with it, so
     combat ends: no prompt, no target, no ring or portrait, no bar, and it plays dying, then dead,
     held. X shows the bar with its slots grayed, and X again hides it. Under the pointer
     its name stands over it, and from the first blow until it is dead, a health bar. Leaving play
@@ -1066,6 +1068,7 @@ def check_combatant(driver):
     driver.present("Nameplate/NameplateName")
     driver.absent("Nameplate/HealthBar")
     assert prompt(driver) == "[E] Target", f"prompt {prompt(driver)!r} before any click"
+    check_tab(driver, skirmisher)
     click_actor(driver, skirmisher)
     assert target(driver) == skirmisher, f"targeting {target(driver)}, not the skirmisher"
     assert driver.get("TargetRingInner", VISIBILITY) == "Inherited", "no ring under the skirmisher"
@@ -1126,7 +1129,18 @@ def check_combatant(driver):
         wait_played_out()
         assert prompt(driver) == "[E] Attack", f"prompt {prompt(driver)!r} at {health()} health"
         if blow == "bar key":
+            # From out of reach, the player walks to him first.
+            place(driver, [stand[0], stand[1], stand[2] - 2.5])
+            driver.expect("Actor", MOTION, {"grounded": True})
             driver.key("Digit1")
+            driver.frames(2)
+            assert driver.get("BarSlot1", BAR_SLOT)["queued"], "Strike not waiting on the walk"
+            assert health() == 40.0, "struck from out of reach"
+            driver.wait(
+                lambda: (health() < 40.0, lambda: f"at {driver.get('Actor', MOTION)['position']}"),
+                "the player to walk to the skirmisher and strike",
+                {"seconds": 10},
+            )
         elif blow == "bar click":
             driver.click("BarSlot1")
         else:
@@ -1150,6 +1164,14 @@ def check_combatant(driver):
             point_at(driver, skirmisher)
             driver.screenshot("health_bar")
     wait_played_out()
+    # In combat E finds him though he is beside the player, who faces north, not only ahead.
+    place(driver, stand)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    motion = driver.get("Actor", MOTION)
+    motion.update(facing=math.pi)
+    driver.set("Actor", MOTION, motion)
+    driver.frames(3)
+    assert prompt(driver) == "[E] Attack", f"prompt {prompt(driver)!r} beside the skirmisher"
     driver.key("KeyE")
     driver.frames(5)
     assert health() == 0.0, f"health {health()} after the last blow"
@@ -1198,6 +1220,41 @@ def check_combatant(driver):
         "world.insert_components",
         {"entity": player, "components": {HEALTH_STATE: {"current": 50.0}}},
     )
+
+
+def check_tab(driver, nearest):
+    """With no target, Tab targets the `nearest` combatant; then it goes clockwise round the player,
+    as seen from above, through the kreekins to the south and back to him, and Shift-Tab goes the
+    other way. Lets go of the target."""
+
+    def turn(actor):
+        """How far clockwise `actor` is from the nearest, round the player."""
+        at = driver.call("world.get_components", {"entity": actor, "components": [MOTION]})
+        x, _, z = at["components"][MOTION]["position"]
+        stood = driver.get("Actor", MOTION)["position"]
+        return math.atan2(z - stood[2], x - stood[0])
+
+    def tab():
+        driver.key("Tab")
+        driver.frames(3)
+        return target(driver)
+
+    first = tab()
+    assert first == nearest, f"Tab targeted {first}, not the nearest, {nearest}"
+    found = [first]
+    while (after := tab()) != nearest:
+        assert after not in found, f"Tab came back to {after} before {nearest}: {found}"
+        found.append(after)
+    assert len(found) > 1, "Tab found no other combatant"
+    turns = [(turn(actor) - turn(nearest)) % math.tau for actor in found]
+    assert turns == sorted(turns), f"Tab did not go clockwise: {turns}"
+    driver.press("ShiftLeft")
+    back = tab()
+    driver.release("ShiftLeft")
+    assert back == found[-1], f"Shift-Tab went to {back}, not {found[-1]}, of {found}"
+    driver.key("Escape")
+    driver.frames(2)
+    assert target(driver) is None, f"targeting {target(driver)} after Escape"
 
 
 def expect_play_portraits(driver, n):

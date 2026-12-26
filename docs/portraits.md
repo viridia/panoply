@@ -19,8 +19,9 @@ hides them all for as long as it runs.
 The top right portrait is the target's. The player has at most one target, an actor:
 
 - **Set** by an actor's interactions, by clicking an actor out of reach of them, by starting a
-  conversation (the target is the speaker), by Tab and Shift-Tab (PAN220), and by being hit while
-  there is no target (the target is the attacker).
+  conversation (the target is the speaker), by Tab and Shift-Tab, which go clockwise and
+  counterclockwise round the player through the combatants in range, the nearest first, and by being
+  hit while there is no target (the target is the attacker).
 - **Cleared** when the target dies or despawns, leaves the realm or goes out of range, or the player
   presses Esc.
 
@@ -28,9 +29,9 @@ What targets is the interaction's to decide, in its script (D195): a click or E 
 first interaction offered. A safe one acts at once, as Talk does. One that harms takes two steps, so
 a stray press starts no fight: a combatant offers Target until it is the target (`targeted(self)`,
 `target(self)`), then Attack. A click on an actor out of reach, or on one offering nothing, only
-targets it, so it always shows a portrait and name: an actor with nothing to say reads as a person
-with nothing to say, not as a click that failed. A target that is not friendly is marked by a
-reticle on the ground.
+targets it, unless it is the target already and can be attacked (D212), so it always shows a
+portrait and name: an actor with nothing to say reads as a person with nothing to say, not as a
+click that failed. A target that is not friendly is marked by a reticle on the ground.
 
 ## Target ring
 

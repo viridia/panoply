@@ -1081,17 +1081,6 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   Cut takes one beat where a Jab takes two, or variants of them (D151); and what an axe's or a
   sabre's special, made for crowds, does to a hero alone. Proved in the arena with the weapons
   carried there now: broadsword, warhammer, mace, sabre, cutlass and battle axe.
-- **PAN220 Tab targeting.** Tab targets the next living combatant in the player's realm within
-  `TARGET_RANGE`, clockwise around the player as the screen shows them, from the current target;
-  Shift-Tab goes counterclockwise. E and the slots need the target in reach, so a hero slightly too
-  far has to step up first: an attack on a target out of reach should walk him into it and then
-  strike, the walk costing beats as any does, and so should a click on a foe (R92). In combat, E
-  chooses a foe not by the interaction probe, a box 0.2 m wide that misses one standing beside the
-  hero, but from a wide arc ahead, by distance and angle: one touching him counts at almost any
-  angle, and one out of reach is only targeted. Doors, signs and chests keep the probe, whose
-  narrowness tells close things apart. A debug view draws the probe and the arc. Proved in
-  `plans/actors.py`, with a second combatant placed beside the skirmisher: Tab goes from one to the
-  other and back, Shift-Tab the other way.
 - **PAN234b Encounters.** Random fights in the world, after faery's `encounter.ts` and
   `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
   fixture naming a table, how many, a radius and a cooldown. The player coming within the radius

@@ -9,7 +9,10 @@ use bevy::{
     settings::{ReflectSettingsGroup, SaveSettingsDeferred, SettingsGroup},
 };
 use bevy_action_map::prelude::*;
-use panoply_actors::{start_fight_over, Actor, ActorMotion, ActorScale, CollisionSize};
+use panoply_actors::{
+    foe_arc_reach, probe_box, start_fight_over, Actor, ActorMotion, ActorScale, CollisionSize,
+    PlayerActor,
+};
 use panoply_core::{
     realm_physics::{collision_groups, group_filter},
     GameMode, RealmPhysics, ToBevy, ToRapier, Viewpoint,
@@ -43,6 +46,9 @@ pub struct DebugViews {
     /// In scenery mode, show each labelled scenery instance's label in the selected precinct
     /// (`instance_labels`).
     pub instance_labels: bool,
+    /// Draw what E finds from where the player stands: the interaction probe's box and, for combat,
+    /// the arc a foe is chosen from.
+    pub probe: bool,
 }
 
 impl Default for DebugViews {
@@ -56,6 +62,7 @@ impl Default for DebugViews {
             portals: false,
             portraits: false,
             instance_labels: false,
+            probe: false,
         }
     }
 }
@@ -132,6 +139,7 @@ impl Plugin for DebugViewsPlugin {
             Update,
             (
                 (toggle_physics, draw_physics).chain(),
+                draw_probe,
                 dump_goals,
                 ask_fight_over.run_if(in_state(GameMode::Play)),
             ),
@@ -255,6 +263,55 @@ fn draw_physics(
     if let Some(hit) = probe.hit {
         gizmos.sphere(Isometry3d::from_translation(hit), 0.25, Color::WHITE);
     }
+}
+
+const PROBE_COLOR: Color = Color::srgb(0.4, 1.0, 0.4);
+const FOE_ARC_COLOR: Color = Color::srgb(1.0, 0.3, 0.3);
+
+/// How far above the player's feet the arc is drawn, clear of the ground, in meters.
+const FOE_ARC_LIFT: f32 = 0.1;
+
+/// Draws the interaction probe's box, and the arc round the player that a foe's body must be in for
+/// E to find him in combat, in combat or not.
+fn draw_probe(
+    views: Res<DebugViews>,
+    viewpoint: Res<Viewpoint>,
+    players: Query<
+        (
+            &Actor,
+            &ActorMotion,
+            &Transform,
+            Option<&CollisionSize>,
+            Option<&ActorScale>,
+        ),
+        With<PlayerActor>,
+    >,
+    mut gizmos: Gizmos<PhysicsGizmos>,
+) {
+    if !views.probe {
+        return;
+    }
+    let Ok((actor, motion, transform, size, scale)) = players.single() else {
+        return;
+    };
+    if viewpoint.realm != Some(actor.realm) {
+        return;
+    }
+    let size = size.cloned().unwrap_or_default().scaled_by(scale);
+    let facing = Quat::from_rotation_y(motion.facing);
+    let (center, extent) = probe_box(&size);
+    gizmos.primitive_3d(
+        &Cuboid::from_size(extent),
+        Isometry3d::new(transform.translation + facing * center, facing),
+        PROBE_COLOR,
+    );
+    // A point each degree, all the way round, from straight behind.
+    let outline = (-180..=180).map(|degrees| {
+        let angle = (degrees as f32).to_radians();
+        let ahead = facing * Quat::from_rotation_y(angle) * Vec3::Z;
+        transform.translation + ahead * foe_arc_reach(angle) + Vec3::Y * FOE_ARC_LIFT
+    });
+    gizmos.linestrip(outline, FOE_ARC_COLOR);
 }
 
 struct GizmoBackend<'a, 'w, 's> {

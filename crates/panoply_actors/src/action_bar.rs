@@ -24,8 +24,8 @@ use crate::{
     combat_clock::player_can_use,
     combat_rules::GROUP_SLOTS,
     player_skills::{
-        aim_skill, fight_occasion, log_attack_refused, press_slot, skill_at, skill_refusal,
-        EngagedFoe,
+        aim_skill, fight_occasion, log_attack_refused, press_slot, reach_to_walk_into, skill_at,
+        skill_refusal, EngagedFoe, StrikeApproach,
     },
     skill_forecast::forecast_hovered_skill,
     ActiveCombatRules, CombatClock, CombatMode, CombatSkill, Engaged, HealthState, PlayerActor,
@@ -329,7 +329,9 @@ pub struct BarSlot {
     pub state: SlotState,
     /// Whom its skill would strike, usable or not.
     pub strikes: Option<Entity>,
-    /// Its skill follows the action under way.
+    /// He is out of its reach, so using it walks the player to him first.
+    pub walks: bool,
+    /// Its skill follows the action under way, or the walk to its foe.
     pub queued: bool,
     /// The beats until its skill has recovered, and all that it takes to.
     pub recovery: (u32, u32),
@@ -650,6 +652,7 @@ fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize) -> 
                 index,
                 state: SlotState::default(),
                 strikes: None,
+                walks: false,
                 queued: false,
                 recovery: (0, 0),
                 hover: 0.0,
@@ -741,7 +744,7 @@ fn use_bar_slots(
     clock: Res<CombatClock>,
     skills: Res<PlayerSkills>,
     (rules, book): (Res<ActiveCombatRules>, Res<SkillBook>),
-    player: Query<(Entity, Option<&Wielding>), With<PlayerActor>>,
+    player: Query<(Entity, Option<&Wielding>, Option<&StrikeApproach>), With<PlayerActor>>,
     engaged: Query<EngagedFoe<'static>, With<Engaged>>,
     actors: Query<&OwnedAspects>,
     slots: Query<(Entity, &BarSlot)>,
@@ -760,29 +763,42 @@ fn use_bar_slots(
     });
     let occasion = fight_occasion(engaged.iter(), &clock);
     for (entity, slot) in &slots {
-        let found = player.single().ok().and_then(|(player, wielding)| {
+        let found = player.single().ok().and_then(|(player, wielding, _)| {
             let (named, skill) = skill_at(&rules, &book, wielding, slot.index)?;
             Some((player, named, skill))
         });
         let strikes =
             found.and_then(|(player, _, skill)| aim_skill(ecs, player, skill, foe, &occasion));
-        let usable = found.is_some_and(|(player, _, skill)| {
-            skill_refusal(ecs, player, skill, strikes, &occasion).is_none()
+        let (usable, walks) = found.map_or((false, false), |(player, _, skill)| {
+            let refusal = skill_refusal(ecs, player, skill, strikes, &occasion);
+            let walks = reach_to_walk_into(skill, refusal.as_ref()).is_some();
+            (refusal.is_none() || walks, walks)
         });
         let recovers = found.is_none_or(|(_, named, _)| skills.recovers(named, &clock));
         let state = SlotState::of(usable, recovers, skills.in_use == Some(slot.index), &clock);
-        let queued = skills.queued.is_some_and(|press| press.slot == slot.index);
+        let approach = player.single().ok().and_then(|(.., approach)| approach);
+        let queued = [skills.queued, approach.map(|approach| approach.press)]
+            .into_iter()
+            .flatten()
+            .any(|press| press.slot == slot.index);
         let recovery = found
             // While it is under way its own beats are counted too, and not shown.
             .map(|(_, named, skill)| (skills.cooldown(named).min(skill.cooldown), skill.cooldown))
             .filter(|(left, _)| *left > 0)
             .unwrap_or_default();
-        let drawn = (slot.state, slot.strikes, slot.queued, slot.recovery);
-        if drawn != (state, strikes, queued, recovery) {
+        let drawn = (
+            slot.state,
+            slot.strikes,
+            slot.walks,
+            slot.queued,
+            slot.recovery,
+        );
+        if drawn != (state, strikes, walks, queued, recovery) {
             commands.queue(move |world: &mut World| {
                 if let Some(mut slot) = world.get_mut::<BarSlot>(entity) {
                     slot.state = state;
                     slot.strikes = strikes;
+                    slot.walks = walks;
                     slot.queued = queued;
                     slot.recovery = recovery;
                 }

@@ -69,6 +69,7 @@ pub struct BlowMark {
 }
 
 /// Forecasts the skill hovered, if it can be used now or next. A foe it would fell strikes no more.
+/// Not one the player would walk to a foe with, whose beats on the way nobody knows.
 pub(crate) fn forecast_hovered_skill(
     slots: Query<(&BarSlot, &Hovered)>,
     rules: Res<ActiveCombatRules>,
@@ -81,7 +82,9 @@ pub(crate) fn forecast_hovered_skill(
     let hovered = slots
         .iter()
         .find(|(slot, hovered)| {
-            hovered.get() && !matches!(slot.state, SlotState::NoOccasion | SlotState::Recovering)
+            hovered.get()
+                && !slot.walks
+                && !matches!(slot.state, SlotState::NoOccasion | SlotState::Recovering)
         })
         .and_then(|(slot, _)| {
             let (_, skill) = skill_at(&rules, &book, player.single().ok()?, slot.index)?;

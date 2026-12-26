@@ -552,8 +552,8 @@ mod tests {
     use crate::{
         combat_skill::{skill_ref, tests::blow},
         forecast_blows,
-        player_skills::press_slot,
-        CombatLog, CombatLogEntry, CombatMove, QueuedSkill, Statuses, TurnTo,
+        player_skills::{follow_foe_approached, press_slot, StrikeApproach},
+        CombatLog, CombatLogEntry, CombatMove, QueuedSkill, RouteTo, Statuses, TurnTo,
     };
 
     const TICK: f32 = 1.0 / 64.0;
@@ -1290,6 +1290,86 @@ mod tests {
         assert_eq!(fight.skills().queued, None);
     }
 
+    /// Targets a foe 4.8 m off and strikes at him, which sets the player walking there.
+    fn approaching() -> (Fight, Entity) {
+        let mut fight = Fight::new();
+        let foe = fight.foe(NEAR * 4.0, 20, 9.0);
+        fight.world.resource_mut::<PlayerTarget>().0 = Some(foe);
+        fight.press(STRIKE, Some(foe));
+        (fight, foe)
+    }
+
+    fn follow(fight: &mut Fight) {
+        follow_foe_approached(&mut fight.world);
+        fight.world.flush();
+    }
+
+    fn route(fight: &Fight) -> Option<RouteTo> {
+        fight.world.get::<RouteTo>(fight.player).cloned()
+    }
+
+    fn put(fight: &mut Fight, actor: Entity, at: Vec3) {
+        fight.world.get_mut::<ActorMotion>(actor).unwrap().position = at;
+    }
+
+    #[test]
+    fn a_strike_out_of_reach_walks_to_the_foe_and_lands_once_he_is_in_it() {
+        let (mut fight, foe) = approaching();
+        let health = |fight: &Fight| fight.world.get::<HealthState>(foe).unwrap().current;
+        assert!(!fight.clock().acting(), "struck out of reach");
+        assert_eq!(route(&fight).unwrap().goal, NEAR * 4.0);
+        follow(&mut fight);
+        assert_eq!(health(&fight), 50.0);
+        // He goes off, and the route with him.
+        put(&mut fight, foe, NEAR * 5.0);
+        follow(&mut fight);
+        assert_eq!(route(&fight).unwrap().goal, NEAR * 5.0);
+        let player = fight.player;
+        put(&mut fight, player, NEAR * 4.0);
+        follow(&mut fight);
+        assert!(fight.clock().acting());
+        assert_eq!((health(&fight), route(&fight)), (40.0, None));
+        assert!(fight.world.get::<StrikeApproach>(player).is_none());
+    }
+
+    #[test]
+    fn whatever_ends_the_walk_to_a_foe_gives_up_the_strike() {
+        type Ends = fn(&mut Fight, Entity);
+        let ends: [(&str, Ends); 4] = [
+            ("walking", |fight, _| {
+                fight.world.entity_mut(fight.player).remove::<RouteTo>();
+            }),
+            ("another target", |fight, _| {
+                fight.world.resource_mut::<PlayerTarget>().0 = None;
+            }),
+            ("his death", |fight, foe| {
+                fight.world.get_mut::<HealthState>(foe).unwrap().current = 0.0;
+            }),
+            ("the same press", |fight, foe| {
+                fight.press(STRIKE, Some(foe));
+            }),
+        ];
+        for (what, end) in ends {
+            let (mut fight, foe) = approaching();
+            end(&mut fight, foe);
+            follow(&mut fight);
+            assert_eq!(route(&fight), None, "{what}");
+            let player = fight.player;
+            put(&mut fight, player, NEAR * 3.0);
+            follow(&mut fight);
+            assert!(!fight.clock().acting(), "struck after {what}");
+        }
+        // A click elsewhere has its own route, which goes on.
+        let (mut fight, _) = approaching();
+        let elsewhere = RouteTo::new(-NEAR, 0.2, 3.0);
+        fight
+            .world
+            .entity_mut(fight.player)
+            .insert(elsewhere.clone());
+        follow(&mut fight);
+        assert_eq!(route(&fight), Some(elsewhere));
+    }
+
     /// Whatever the skill, and however many beats off the blow is, a fight takes what was forecast.
     #[test]
     fn a_fight_goes_as_forecast() {
@@ -1535,17 +1615,15 @@ mod tests {
     fn the_log_tells_why_a_skill_was_refused() {
         let mut fight = Fight::logged();
         let foe = fight.named_foe("foe", NEAR, 20, 10.0);
-        let far = fight.named_foe("far", NEAR * 4.0, 1, 10.0);
+        fight.named_foe("far", NEAR * 4.0, 1, 10.0);
         fight.tick();
         fight.take_log();
         fight.press(STRIKE, None);
-        fight.press(STRIKE, Some(far));
         fight.press(DODGE, None);
         assert_eq!(
             fight.take_log(),
             [
                 "0: hero refused Punch: NoTarget",
-                "0: hero refused Punch: 4.3 m off, reaching 1.5",
                 "0: hero uses Dodge on hero",
             ]
         );

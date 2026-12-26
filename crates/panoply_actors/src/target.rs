@@ -1,5 +1,5 @@
 //! The player's target ([portraits.md](../../../docs/portraits.md), Targeting): one actor, set by a
-//! click on it or by a conversation with it, and cleared when it dies or despawns, leaves the
+//! click on it, by Tab, or by a conversation with it, and cleared when it dies or despawns, leaves the
 //! player's realm or [`TARGET_RANGE`], when play ends, or by Escape. A target that can be attacked
 //! is marked by a pulsing ring on the ground, as faery's `TargetingCircle`.
 
@@ -10,7 +10,7 @@ use bevy::{
     prelude::*,
 };
 use bevy_action_map::prelude::*;
-use panoply_core::{GameMode, Realm};
+use panoply_core::{GameMode, GameScreen, Realm};
 use panoply_exemplar::{first_enabled, interactions_of, OwnedAspects};
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, SagaHost, VMError};
 
@@ -47,6 +47,22 @@ pub struct ClearTarget;
 #[context(path = "target", tick = Render, priority = 20)]
 pub struct TargetControl;
 
+/// Targets the next combatant clockwise around the player.
+#[derive(InputAction)]
+#[action(path = "target.next", output = bool, intent = Button)]
+pub struct TargetNext;
+
+/// Targets the next combatant counterclockwise.
+#[derive(InputAction)]
+#[action(path = "target.previous", output = bool, intent = Button)]
+pub struct TargetPrevious;
+
+/// The keys that choose a target, in play with no screen open. They consume Tab, which would
+/// otherwise move focus into the editor's panel.
+#[derive(InputContext)]
+#[context(path = "target.choice", tick = Render)]
+pub struct TargetChoice;
+
 /// One of the two rings marking a target.
 #[derive(Component)]
 struct TargetRing {
@@ -68,8 +84,25 @@ impl Plugin for TargetPlugin {
                 context.active_if(targeting);
                 context.bind::<ClearTarget>(KeyCode::Escape).consume();
             })
+            .add_context::<TargetChoice>(|context| {
+                context.active_in_state(GameScreen::None);
+                context.bind::<TargetNext>(KeyCode::Tab).press().consume();
+                context
+                    .bind::<TargetPrevious>(KeyCode::Tab)
+                    .with(ModifierKey::Shift)
+                    .press()
+                    .consume();
+            })
             .add_systems(Startup, (spawn_target_control, spawn_target_rings))
-            .add_systems(Update, (keep_target, show_target_ring).chain())
+            .add_systems(
+                Update,
+                (
+                    choose_target.run_if(in_state(GameScreen::None)),
+                    keep_target,
+                    show_target_ring,
+                )
+                    .chain(),
+            )
             .add_systems(OnExit(GameMode::Play), forget_target)
             .add_observer(target_clicked);
     }
@@ -114,12 +147,87 @@ fn targeting(mode: Option<Res<State<GameMode>>>, target: Res<PlayerTarget>) -> b
 
 fn spawn_target_control(mut commands: Commands) {
     commands.spawn((Name::new("TargetControl"), TargetControl));
+    commands.spawn((Name::new("TargetChoice"), TargetChoice));
+}
+
+/// Whether an actor can be fought: it declares an [`ATTACK_INTERACTION`], offered or not.
+pub(crate) fn is_combatant(aspects: &OwnedAspects) -> bool {
+    interactions_of(aspects).any(|interaction| interaction.name() == ATTACK_INTERACTION)
+}
+
+/// The next of `around`, each at an offset from the player, clockwise from `current` as seen from
+/// above, or counterclockwise. Those in one direction go by their distance. With no current target,
+/// or one that is not `around`, the nearest.
+fn next_around(
+    mut around: Vec<(Entity, Vec2)>,
+    current: Option<Entity>,
+    clockwise: bool,
+) -> Option<Entity> {
+    let from = current.and_then(|current| {
+        // From above, with z down the page as x goes right, a growing angle turns clockwise.
+        around.sort_by(|(a, a_at), (b, b_at)| {
+            (a_at.to_angle().total_cmp(&b_at.to_angle()))
+                .then(a_at.length().total_cmp(&b_at.length()))
+                .then(a.cmp(b))
+        });
+        around.iter().position(|(entity, _)| *entity == current)
+    });
+    let Some(from) = from else {
+        return around
+            .iter()
+            .min_by(|(_, a), (_, b)| a.length().total_cmp(&b.length()))
+            .map(|(entity, _)| *entity);
+    };
+    let step = if clockwise { 1 } else { around.len() - 1 };
+    Some(around[(from + step) % around.len()].0)
+}
+
+/// Targets the next living combatant near the player on Tab, and the one before on Shift-Tab.
+fn choose_target(
+    input: ContextActions<TargetChoice>,
+    mut target: ResMut<PlayerTarget>,
+    actors: Query<
+        (
+            Entity,
+            &Actor,
+            &GlobalTransform,
+            &OwnedAspects,
+            Option<&HealthState>,
+        ),
+        Without<PlayerActor>,
+    >,
+    player: Query<(&Actor, &GlobalTransform, Option<&HealthState>), With<PlayerActor>>,
+) {
+    let clockwise = input.fired::<TargetNext>();
+    if !clockwise && !input.fired::<TargetPrevious>() {
+        return;
+    }
+    let Ok((player, player_at, health)) = player.single() else {
+        return;
+    };
+    if health.is_some_and(HealthState::dead) {
+        return;
+    }
+    let player_at = player_at.translation();
+    let around = actors
+        .iter()
+        .filter(|(_, actor, at, aspects, health)| {
+            let dead = health.is_some_and(HealthState::dead);
+            keeps(actor.realm, at.translation(), dead, player.realm, player_at)
+                && is_combatant(aspects)
+        })
+        .map(|(entity, _, at, ..)| (entity, (at.translation() - player_at).xz()))
+        .collect();
+    if let Some(next) = next_around(around, target.0, clockwise) {
+        target.set_if_neq(PlayerTarget(Some(next)));
+    }
 }
 
 /// A click on an actor in play performs the first interaction it offers within reach of the
 /// player's body, as E does at the probe, so that its interactions decide whether the click targets
-/// it, harms it or talks to it; out of reach, or offering nothing, it only targets the actor. The
-/// player's own actor is never reported by the pick, so it is never clicked.
+/// it, harms it or talks to it; out of reach, or offering nothing, it targets the actor, and if it
+/// is the target already, attacks it, which walks the player to it first. The player's own actor is
+/// never reported by the pick, so it is never clicked.
 fn target_clicked(
     mut click: On<PointerClick>,
     mode: Res<State<GameMode>>,
@@ -150,7 +258,13 @@ fn click_actor(world: &mut World, actor: Entity) {
         let radius = capsule(entity.get::<CollisionSize>(), entity.get::<ActorScale>()).radius;
         let gap = from.xz().distance(to.xz()) - radius;
         let aspects = entity.get::<OwnedAspects>()?;
-        let interaction = first_enabled(aspects, gap, world, host.get(), actor)?;
+        // An attack is offered only on the target.
+        let interaction = first_enabled(aspects, gap, world, host.get(), actor).or_else(|| {
+            interactions_of(aspects).find(|interaction| {
+                interaction.name() == ATTACK_INTERACTION
+                    && interaction.enabled(world, host.get(), actor)
+            })
+        })?;
         Some((player, interaction, heading_toward(from, to)))
     });
     let Some((player, interaction, heading)) = offered else {
@@ -262,9 +376,7 @@ fn show_target_ring(
     let shown = target
         .0
         .and_then(|entity| actors.get(entity).ok())
-        .filter(|(_, _, aspects)| {
-            interactions_of(aspects).any(|interaction| interaction.name() == ATTACK_INTERACTION)
-        })
+        .filter(|(_, _, aspects)| is_combatant(aspects))
         .and_then(|(actor, at, _)| Some((at.translation(), &realms.get(actor.realm).ok()?.layer)));
     let t = time.elapsed_secs();
     for (ring, mut transform, mut visibility, mut layers, material) in &mut rings {
@@ -305,5 +417,31 @@ mod tests {
         assert!(!keeps(realm, near, true, realm, Vec3::ZERO));
         assert!(!keeps(realm, far, false, realm, Vec3::ZERO));
         assert!(!keeps(other, near, false, realm, Vec3::ZERO));
+    }
+
+    /// Facing -z, away from a camera to the south, +x is to the right.
+    #[test]
+    fn tab_goes_clockwise_round_the_player() {
+        let [ahead, right, right_far, behind, left] =
+            [1, 2, 3, 4, 5].map(|index| Entity::from_raw_u32(index).unwrap());
+        let around = vec![
+            (behind, Vec2::new(0.0, 2.0)),
+            (right_far, Vec2::new(6.0, 0.0)),
+            (left, Vec2::new(-4.0, 0.0)),
+            (ahead, Vec2::new(0.0, -3.0)),
+            (right, Vec2::new(3.0, 0.0)),
+        ];
+        let order = [ahead, right, right_far, behind, left];
+        for (index, &from) in order.iter().enumerate() {
+            let next = order[(index + 1) % order.len()];
+            assert_eq!(next_around(around.clone(), Some(from), true), Some(next));
+            assert_eq!(next_around(around.clone(), Some(next), false), Some(from));
+        }
+        // From nobody, the nearest.
+        assert_eq!(next_around(around, None, true), Some(behind));
+        // The only one stays the target.
+        let alone = vec![(left, Vec2::X)];
+        assert_eq!(next_around(alone, Some(left), false), Some(left));
+        assert_eq!(next_around(Vec::new(), Some(left), true), None);
     }
 }

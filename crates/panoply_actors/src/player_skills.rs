@@ -7,15 +7,16 @@ use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 
 use crate::{
     action_bar::pulse_slot,
+    actor_physics::capsule,
     combat_clock::{apply_effects, gap_between, is_dead},
     combat_log::log_combat,
     combat_skill::draw_clip,
     heading_toward,
     threat::give_threat,
     ActiveCombatRules, ActorMotion, AppliedStatus, CombatClock, CombatEvent, CombatSkill, Engaged,
-    FightOccasion, HealthState, LeftOpen, LoggedActor, Pace, PlayClip, PlayerActor, RouteTo,
-    SkillBook, SkillClip, SkillPrice, SkillRefusal, SkillTarget, TravelTo, TurnTo, Wielding,
-    WindUp,
+    FightOccasion, HealthState, LeftOpen, LoggedActor, Pace, PlayClip, PlayerActor, PlayerTarget,
+    RouteTo, SkillBook, SkillClip, SkillPrice, SkillRefusal, SkillTarget, TravelTo, TurnTo,
+    Wielding, WindUp,
 };
 
 /// The skill the player is using, and the one to follow it, by their places on the bar, and those
@@ -142,8 +143,18 @@ pub(crate) fn add_strike_command(host: &mut HostState) {
 }
 
 /// A press of the bar's slot: as [`ask_for_skill`], but the same press again takes back a queued
-/// one.
+/// one, or one the player is walking to a foe with.
 pub(crate) fn press_slot(world: &mut World, press: QueuedSkill) {
+    let mut approaches = world.query_filtered::<(Entity, &StrikeApproach), With<PlayerActor>>();
+    let walking = approaches
+        .single(world)
+        .is_ok_and(|(_, approach)| approach.press == press);
+    if walking {
+        if let Ok((player, _)) = approaches.single(world) {
+            end_approach_to_foe(world, player);
+        }
+        return;
+    }
     let mut skills = world.resource_mut::<PlayerSkills>();
     if skills
         .queued
@@ -163,7 +174,7 @@ fn ask_for_skill(world: &mut World, press: QueuedSkill) {
     };
     let clock = *world.resource::<CombatClock>();
     if !clock.acting() {
-        use_skill(world, usable, press);
+        start_skill(world, usable, press);
     } else if clock.takes_press() {
         world.resource_mut::<PlayerSkills>().queued = Some(press);
     } else {
@@ -206,9 +217,91 @@ pub(crate) fn start_queued_skill(world: &mut World) {
     match usable_skill(world, press) {
         None => world.resource_mut::<PlayerSkills>().queued = None,
         Some(usable) if !world.resource::<CombatClock>().acting() => {
-            use_skill(world, usable, press);
+            start_skill(world, usable, press);
         }
         Some(_) => {}
+    }
+}
+
+/// How far inside a skill's reach the player's walk to a foe leads, in meters, and how far the foe
+/// goes from where it leads before it leads elsewhere. The skill is used as soon as he is in reach.
+const APPROACH_SLACK: f32 = 0.25;
+
+/// The player is walking to a foe out of their skill's reach, to use it on him once he is in it. The
+/// walk is a [`RouteTo`], and whatever ends that or replaces it gives up the skill too.
+#[derive(Component, Debug)]
+pub(crate) struct StrikeApproach {
+    pub(crate) press: QueuedSkill,
+    /// Where its route goes: where the foe was.
+    goal: Vec3,
+}
+
+/// Uses a skill, or, if its foe is out of reach, first walks to him.
+fn start_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
+    match (usable.foe, usable.short_of) {
+        (Some(foe), Some(reach)) => {
+            world.resource_mut::<PlayerSkills>().queued = None;
+            walk_into_reach(world, usable.player, foe, reach, press);
+        }
+        _ => use_skill(world, usable, press),
+    }
+}
+
+fn walk_into_reach(world: &mut World, player: Entity, foe: Entity, reach: f32, press: QueuedSkill) {
+    let Some(goal) = world.get::<ActorMotion>(foe).map(|motion| motion.position) else {
+        return;
+    };
+    let body = capsule(world.get(foe), world.get(foe)).radius;
+    let stop = (reach - APPROACH_SLACK).max(reach * 0.5) + body;
+    world
+        .entity_mut(player)
+        .remove::<(TravelTo, TurnTo, PlayClip)>()
+        .insert((
+            RouteTo {
+                must_reach: true,
+                ..RouteTo::new(goal, stop, Pace::Trot.speed())
+            },
+            StrikeApproach { press, goal },
+        ));
+}
+
+/// Stops the player's walk to a foe, if they are on one.
+fn end_approach_to_foe(world: &mut World, player: Entity) {
+    let Some(approach) = world.entity_mut(player).take::<StrikeApproach>() else {
+        return;
+    };
+    // Not a route that has replaced its own.
+    if world
+        .get::<RouteTo>(player)
+        .is_some_and(|route| route.goal == approach.goal)
+    {
+        world.entity_mut(player).remove::<RouteTo>();
+    }
+}
+
+/// Uses the skill the player is walking to a foe with once he is in reach, and follows him if he
+/// moves. The walk is over if its route is, or if he is no longer the target.
+pub(crate) fn follow_foe_approached(world: &mut World) {
+    let mut approaches =
+        world.query_filtered::<(Entity, &StrikeApproach, Option<&RouteTo>), With<PlayerActor>>();
+    let Ok((player, approach, route)) = approaches.single(world) else {
+        return;
+    };
+    let (press, goal) = (approach.press, approach.goal);
+    let on_its_way = route.is_some_and(|route| route.goal == goal)
+        && world.resource::<PlayerTarget>().0 == press.target
+        && !world.resource::<CombatClock>().acting();
+    let usable = on_its_way.then(|| usable_skill(world, press)).flatten();
+    let Some(usable) = usable else {
+        end_approach_to_foe(world, player);
+        return;
+    };
+    let moved = press
+        .target
+        .and_then(|foe| world.get::<ActorMotion>(foe))
+        .is_some_and(|motion| motion.position.xz().distance(goal.xz()) >= APPROACH_SLACK);
+    if usable.short_of.is_none() || moved {
+        start_skill(world, usable, press);
     }
 }
 
@@ -219,10 +312,24 @@ struct UsableSkill {
     skill: CombatSkill,
     /// Whom it strikes, if it is one for a foe.
     foe: Option<Entity>,
+    /// Its reach, if the foe is beyond it, so that the player must walk to him first.
+    short_of: Option<f32>,
 }
 
-/// The skill `press` asks for, if it can be used, now or once the player is free to act. If not,
-/// why goes in the combat log.
+/// The reach that `refusal` says the foe is beyond, if walking to him would let the player use
+/// `skill`. Not one that needs an opening, which would close as a beat passed on the way.
+pub(crate) fn reach_to_walk_into(
+    skill: &CombatSkill,
+    refusal: Option<&SkillRefusal>,
+) -> Option<f32> {
+    match refusal {
+        Some(SkillRefusal::OutOfReach { reach, .. }) if !skill.needs_open_foe() => Some(*reach),
+        _ => None,
+    }
+}
+
+/// The skill `press` asks for, if it can be used, now, once the player is free to act or after
+/// walking to its foe. If not, why goes in the combat log.
 fn usable_skill(world: &mut World, press: QueuedSkill) -> Option<UsableSkill> {
     let player = world
         .query_filtered::<Entity, With<PlayerActor>>()
@@ -246,7 +353,8 @@ fn usable_skill(world: &mut World, press: QueuedSkill) -> Option<UsableSkill> {
             beats_left: skills.cooldown(&named),
         })
     };
-    if let Some(reason) = refusal {
+    let short_of = reach_to_walk_into(&skill, refusal.as_ref());
+    if let Some(reason) = refusal.filter(|_| short_of.is_none()) {
         log_refusal(world, player, &skill, reason);
         return None;
     }
@@ -255,6 +363,7 @@ fn usable_skill(world: &mut World, press: QueuedSkill) -> Option<UsableSkill> {
         named,
         skill,
         foe,
+        short_of,
     })
 }
 
@@ -295,6 +404,7 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
         named,
         skill,
         foe,
+        ..
     } = usable;
     if let Some(foe) = foe {
         give_threat(world, foe);
@@ -334,7 +444,7 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
         .and_then(|_| draw_clip(world, &skill.answer_clips));
     let clip = own_clip.or(answer);
     let mut actor = world.entity_mut(player);
-    actor.remove::<(RouteTo, TravelTo)>();
+    actor.remove::<(RouteTo, TravelTo, StrikeApproach)>();
     if let Some(clip) = clip {
         actor.insert(PlayClip {
             hold: hold.or(clip.hold),

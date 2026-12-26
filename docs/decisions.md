@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D212.**
+**Next: D213.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1774,3 +1774,11 @@ never reused.
   species' clips. Given up: for up to 0.42 s the rules and the screen disagree, so a foe who still
   stands may be dead, and cannot be struck. Reversing it means starting swings early enough to
   connect on the beat (I171). (PAN187)
+- **D212** A skill used on a target out of reach walks the hero to him and is used as he comes into
+  reach, by a slot's key, by a click on the slot or by one on the foe. The walk costs beats as any
+  does, and whatever ends it gives up the skill: W or S, a click elsewhere, another target or none,
+  or the same slot again. Not a skill that needs an opening, which the walk would close. E does not
+  walk: in combat it takes the foe from an arc ahead, wide for one touching the hero, and one out of
+  reach is only targeted. Given up: a gray slot no longer says that the target is out of reach, and
+  a press meant for a foe nearby may set off a walk. Reversing it is a change to `player_skills.rs`
+  and the bar. (PAN220)

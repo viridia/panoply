@@ -1,6 +1,8 @@
 //! The interaction probe: sweeps ahead of the player's actor for something it can interact with,
 //! shows that interaction's caption as a prompt, and performs it on E.
 
+use std::f32::consts::{FRAC_PI_3, FRAC_PI_6};
+
 use bevy::prelude::*;
 use bevy_action_map::prelude::*;
 use panoply_core::{
@@ -9,7 +11,7 @@ use panoply_core::{
     GAME_UI_FONT, PROMPT_HEIGHT,
 };
 use panoply_exemplar::{
-    first_enabled, OwnedAspects, ScriptedInteraction, DEFAULT_INTERACTION_CURSOR,
+    first_enabled, interactions_of, OwnedAspects, ScriptedInteraction, DEFAULT_INTERACTION_CURSOR,
 };
 use panoply_saga::SagaHost;
 use rapier3d::{
@@ -20,12 +22,14 @@ use rapier3d::{
 use crate::{
     action_bar::perform_interaction,
     actor_animation::GESTURE_HOLD,
-    actor_control::{PlayerControl, PlayerInteract},
+    actor_control::{angle_between, PlayerControl, PlayerInteract},
     actor_physics::capsule,
+    combat_clock::gap_between,
     heading_toward,
+    target::{is_combatant, TARGET_INTERACTION},
     world_pick::cursor_image,
-    Actor, ActorMotion, ActorScale, CollisionSize, CombatClock, HealthState, PlayClip, PlayerActor,
-    TurnTo,
+    Actor, ActorMotion, ActorScale, CollisionSize, CombatClock, CombatMode, HealthState, PlayClip,
+    PlayerActor, TurnTo, TARGET_RANGE,
 };
 
 /// How far the probe reaches from the actor's axis: the default interaction distance (R92).
@@ -34,6 +38,55 @@ const PROBE_REACH: f32 = 1.5;
 /// Half the width and half the depth of the box the probe sweeps.
 const PROBE_HALF_WIDTH: f32 = 0.1;
 const PROBE_HALF_DEPTH: f32 = 0.02;
+
+/// How far to either side of the way the player faces, in radians, E finds a foe in combat at any
+/// distance, and how far one touching the player.
+const FOE_ARC: f32 = FRAC_PI_3;
+const TOUCHING_ARC: f32 = 5.0 * FRAC_PI_6;
+
+/// How far from the player's axis the body of a foe touching them may be, in meters.
+const TOUCHING_GAP: f32 = 0.6;
+
+/// How much farther a foe may be than one a radian nearer to straight ahead, in meters, and be as
+/// good a choice.
+const METERS_PER_RADIAN: f32 = 1.0;
+
+/// How near the player a foe's body must be for E to find him in combat, in meters, `angle` radians
+/// to either side of the way they face.
+pub fn foe_arc_reach(angle: f32) -> f32 {
+    let angle = angle.abs();
+    if angle <= FOE_ARC {
+        TARGET_RANGE
+    } else if angle <= TOUCHING_ARC {
+        let beside = (angle - FOE_ARC) / (TOUCHING_ARC - FOE_ARC);
+        PROBE_REACH.lerp(TOUCHING_GAP, beside)
+    } else {
+        0.0
+    }
+}
+
+/// The box that the probe of an actor `size` tall and wide sweeps through, standing at the origin
+/// and facing +z: its center and its size.
+pub fn probe_box(size: &CollisionSize) -> (Vec3, Vec3) {
+    let height = size.height.max(2.0 * size.radius);
+    (
+        Vec3::new(0.0, height * 0.5, PROBE_REACH * 0.5),
+        Vec3::new(
+            2.0 * PROBE_HALF_WIDTH,
+            height,
+            PROBE_REACH + 2.0 * PROBE_HALF_DEPTH,
+        ),
+    )
+}
+
+/// The foe E would act on in combat, of `foes`, each with how far off his body is and his angle from
+/// the way the player faces: by distance and angle, within [`foe_arc_reach`].
+fn choose_foe(foes: impl Iterator<Item = (Entity, f32, f32)>) -> Option<(Entity, f32)> {
+    let cost = |gap: f32, angle: f32| gap + METERS_PER_RADIAN * angle.abs();
+    foes.filter(|&(_, gap, angle)| gap <= foe_arc_reach(angle))
+        .min_by(|a, b| cost(a.1, a.2).total_cmp(&cost(b.1, b.2)))
+        .map(|(foe, gap, _)| (foe, gap))
+}
 
 /// Height of the keycap behind the key's name, and its least width, in pixels.
 const KEYCAP_SIZE: f32 = 32.;
@@ -84,6 +137,10 @@ pub(crate) struct InteractionPromptCaption;
 /// the canopy is passed through (D39). Other actors stop it, and the player's own capsule, which
 /// the box starts inside, is passed through. Performing an interaction that names a gesture plays
 /// it, the actor turning to face the collider it hit.
+///
+/// In combat the box finds no combatant, being too narrow for one beside the player. The foe comes
+/// from [`choose_foe`] instead: before what the box finds if he is in reach, and after it if he is
+/// not, when he is only targeted.
 pub(crate) fn probe_interaction(
     input: ContextActions<PlayerControl>,
     players: Query<
@@ -100,8 +157,18 @@ pub(crate) fn probe_interaction(
     >,
     realms: Query<&RealmPhysics>,
     aspects: Query<&OwnedAspects>,
+    foes: Query<
+        (
+            Entity,
+            &Actor,
+            &ActorMotion,
+            &OwnedAspects,
+            Option<&HealthState>,
+        ),
+        Without<PlayerActor>,
+    >,
     probed: Res<ProbedInteraction>,
-    clock: Res<CombatClock>,
+    (clock, combat): (Res<CombatClock>, Res<CombatMode>),
     host: Res<SagaHost>,
     // Read for the interactions' `when`, so what is probed is written through commands.
     ecs: &World,
@@ -143,6 +210,9 @@ pub(crate) fn probe_interaction(
         let collider = &world.colliders[handle];
         let target = Entity::try_from_bits(collider.user_data as u64)?;
         let aspects = aspects.get(target).ok()?;
+        if combat.0 && is_combatant(aspects) {
+            return None;
+        }
         let interaction = first_enabled(aspects, hit.time_of_impact, ecs, host, target)?;
         let probed = Probed {
             target,
@@ -150,9 +220,40 @@ pub(crate) fn probe_interaction(
         };
         Some((probed, collider.position().translation.to_bevy()))
     });
-    let (found, hit_center) = match found {
-        Some((probed, center)) => (Some(probed), Some(center)),
-        None => (None, None),
+    // The foe, and whether he is in reach of what he offers.
+    let foe = player.filter(|_| combat.0).and_then(|player| {
+        let (entity, actor, motion, ..) = player;
+        let around = foes
+            .iter()
+            .filter(|(_, other, _, aspects, health)| {
+                other.realm == actor.realm
+                    && !health.is_some_and(HealthState::dead)
+                    && is_combatant(aspects)
+            })
+            .filter_map(|(foe, _, at, ..)| {
+                let heading = heading_toward(motion.position, at.position);
+                let gap = gap_between(ecs, entity, foe)?;
+                Some((foe, gap, angle_between(motion.facing, heading)))
+            });
+        let (target, gap) = choose_foe(around)?;
+        let aspects = aspects.get(target).ok()?;
+        let near = first_enabled(aspects, gap, ecs, host, target);
+        let in_reach = near.is_some();
+        let interaction = near.or_else(|| {
+            interactions_of(aspects).find(|interaction| {
+                interaction.name() == TARGET_INTERACTION && interaction.enabled(ecs, host, target)
+            })
+        })?;
+        let probed = Probed {
+            target,
+            interaction,
+        };
+        Some((probed, in_reach))
+    });
+    let (found, hit_center) = match (foe, found) {
+        (Some((foe, true)), _) | (Some((foe, false)), None) => (Some(foe), None),
+        (_, Some((probed, center))) => (Some(probed), Some(center)),
+        (None, None) => (None, None),
     };
     if input.fired::<PlayerInteract>() {
         if let Some(Probed {
@@ -364,4 +465,26 @@ pub(crate) fn update_interaction_prompt(
         false => Display::Flex,
     };
     caption.0 = shown_caption;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_foe_is_chosen_by_distance_and_angle() {
+        let [a, b] = [1, 2].map(|index| Entity::from_raw_u32(index).unwrap());
+        let chosen =
+            |foes: &[(Entity, f32, f32)]| choose_foe(foes.iter().copied()).map(|(foe, _)| foe);
+        // Touching the player, even well behind their shoulder, but not at their back.
+        assert_eq!(chosen(&[(a, 0.4, 2.3)]), Some(a));
+        assert_eq!(chosen(&[(a, 0.4, 3.0)]), None);
+        // Farther off, only ahead, and only so far.
+        assert_eq!(chosen(&[(a, 1.4, -2.3)]), None);
+        assert_eq!(chosen(&[(a, 8.0, -0.9)]), Some(a));
+        assert_eq!(chosen(&[(a, TARGET_RANGE + 0.1, 0.0)]), None);
+        // The one ahead over a nearer one beside, and the nearer of two ahead.
+        assert_eq!(chosen(&[(a, 0.5, 1.5), (b, 1.2, 0.1)]), Some(b));
+        assert_eq!(chosen(&[(a, 3.0, 0.1), (b, 1.2, 0.3)]), Some(b));
+    }
 }

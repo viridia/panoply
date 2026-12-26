@@ -80,6 +80,7 @@ pub use actor_doors::{DoorWork, RouteSteps};
 pub use actor_features::ActorFeature;
 pub use actor_model::*;
 pub use actor_physics::{capsule, ActorHeld, ActorMotion, ActorResting};
+pub use actor_probe::{foe_arc_reach, probe_box};
 pub use actor_route::RouteTo;
 pub use actor_travel::{
     faces, heading_toward, rounded, ActionFailed, ActionFinished, TravelTo, TurnTo, FACING_DISTANCE,
@@ -121,7 +122,10 @@ pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
 pub use skill_forecast::{forecast_blows, BlowMark, HoverForecast};
 pub use talk::{add_talk, Talk};
-pub use target::{ClearTarget, PlayerTarget, TargetControl, ATTACK_INTERACTION, TARGET_RANGE};
+pub use target::{
+    ClearTarget, PlayerTarget, TargetChoice, TargetControl, TargetNext, TargetPrevious,
+    ATTACK_INTERACTION, TARGET_RANGE,
+};
 pub use threat::{CombatMode, PlayerThreat, THREAT_FAR, THREAT_NEAR};
 pub use trial::{add_trial_commands, ArenaTrial, FightOrder, TrialFoe};
 pub use world_pick::WorldCursors;
@@ -215,7 +219,13 @@ impl Plugin for ActorsPlugin {
             // Only in play, which a screen's state implies, and with no screen open.
             .add_systems(
                 FixedUpdate,
-                (combat_circle::order_circle, end_approach, run_combat_clock)
+                (
+                    combat_circle::order_circle,
+                    end_approach,
+                    run_combat_clock,
+                    player_skills::follow_foe_approached
+                        .run_if(any_with_component::<player_skills::StrikeApproach>),
+                )
                     .chain()
                     .before(replan_blocked)
                     .run_if(in_state(GameScreen::None)),

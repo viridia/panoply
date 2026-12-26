@@ -569,8 +569,10 @@ An action plays out beat by beat, and the bar shows three waits that must not lo
   others are used, as Dodge does. A recovering slot is dark, and a clockwise sweep uncovers it one
   wedge a beat, with the beats left as a digit. The sweep moves only as beats pass, so it stands
   still while the player thinks.
-- **One slot has no occasion:** its trigger does not hold, or nothing is in reach. It is gray, with
-  no sweep, since no count of beats will bring it back.
+- **One slot has no occasion:** its trigger does not hold, or it has no target. It is gray, with no
+  sweep, since no count of beats will bring it back. A target out of reach does not gray it: using
+  it walks the hero there first (D212), its slot rimmed until he strikes. Only a skill that needs an
+  opening is gray then, since the walk would close it.
 
 **The last beat takes the next action.** When an action's last beat begins, the bar brightens, which
 says that a press now counts. The action pressed is rimmed, and starts as the other ends, so that
