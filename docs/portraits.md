@@ -122,6 +122,13 @@ shows at the bottom; and only the dead's glass is empty. Its values are in `Heal
 on the [Health Gauge Bench](https://claude.ai/artifact/VkYuskztrp89731FK8rtWy), which draws it on
 portraits from play.
 
+Proposed, for an absorb ([combat.md](combat.md), Conventions that are mechanics): a band of another
+color resting on the health, as thick as the absorb is large. Where there is no room above the
+health, the band's top stops at the full line and it lies over the red, translucent, so that the
+health's surface still shows through. A loss opens above the band. Its waves are calmer than the
+health's, so that color is not the only cue, and it is not gold, which is pride's (X233); a pale,
+cold blue is the first to try.
+
 ## Names
 
 The nameplate holds the actor's display name, the nearest up its exemplar chain, in the game UI's

@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN258.**
+**Next: PAN261.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -209,6 +209,20 @@ options.
 
 ## Interaction
 
+- **PAN260 Hovering under a hidden cursor.** An actor or a slot that moves under the hidden cursor,
+  as when the camera turns, lights up or shows its name as if pointed at. The rule: while the cursor
+  is hidden, nothing becomes hovered, and what was hovered stays so for as long as it is under the
+  pointer, so a name being read does not vanish.
+  - One system, between Bevy's `generate_hovermap` and `update_interactions`: while the cursor is
+    hidden, it drops from the mouse's `HoverMap` whatever `PreviousHoverMap` lacks. `Hovered`, the
+    pointer events and `EntityCursor` all follow from that map, so none needs a case of its own.
+  - Whether the cursor is hidden stays `hide_idle_cursor`'s decision alone, and it never hides it
+    while a `GameScreen` is open, a conversation or a menu, where hovering is as in any UI. It moves
+    to `PreUpdate`, before picking, so that a click or a movement shows the cursor before what is
+    under it is worked out, and a click with the cursor hidden still lands.
+  - Proved by `cargo test`: an actor moving under a hidden cursor is not hovered until the pointer
+    moves; one already hovered stays so until it leaves, and does not come back; and with a screen
+    open the cursor shows.
 - **PAN125a Derived fields.** A scripted aspect's `derived` field
   (`derived staggering: bool = hurt > 0.6`) is a formula recomputed as what it reads changes, a cell
   per attached aspect (PAN105), named bare inside its aspect and read through its accessor, never
@@ -1034,16 +1048,36 @@ playing the arena. The arena's plan is `plans/combat.py`; each species' fight is
   and is where the first death's cutscene will go (X241). The fade is a host command, which PAN199
   reuses. Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point,
   not to a nearer one never seen. The rest of R97 is X241.
-- **PAN236 The weapon's skills.** The bar's basic group comes from the weapon in hand, or bare hands
-  ([combat.md](combat.md), Basic skills), and changes with it, so the combat rules' two lists,
-  `armed_skills` and `unarmed_skills`, move to the weapons. Proved with the broadsword's Thrust, the
-  hero's first slow attack: it lands after its wind-up, a new field beside a skill's price, and a
-  heavy blow taken undefended meanwhile interrupts it. Its clip is `Sword_Light_D`, the packs' one
-  blow with the point, whose first pose may be held as the wind-up, if it reads as one. The weapon
-  fills two slots and Dodge the third (D203); Guard becomes the broadsword's Parry, the defense its
-  class offers. The other weapons follow as assets, each with its clips. For bare hands the author
-  picked `Melee_Hook`, strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs.
-- **PAN244 Weapons drawn to attack.** *Needs:* PAN236. Every actor's weapon state, drawn by the
+
+PAN236, The weapon's skills, in two parts: what each weapon's special is, then the building of it.
+
+- **PAN236a Weapon specials planned.** Design, with the author, in the prototype, and no game code:
+  for each weapon class a mechanic of its own, roughly as good as the others'. The specials in
+  [combat.md](combat.md), Basic skills, are older than Dodge and were never measured, so they are
+  candidates and no more. Thrust is the yardstick, the prototype's Lunge, the one special whose
+  worth is known.
+  - Each candidate takes Lunge's place on a bar otherwise the same, and the searching bot plays it
+    through the same set of fights: a duel, a brute and a henchman, two, three and four henchmen,
+    and a swarm. Wins and health kept are compared with Lunge's.
+  - Roughly as good means close over the whole set, not in each fight: a class should be the best
+    choice somewhere and hopeless nowhere. Its regular attack may be tuned too.
+  - The author plays those that pass, since the bots miss some skills' worth (Flurry), and a
+    mechanic must feel unlike the others as well as measure like them.
+  - Each one kept is written down with its numbers, its clip and what it needs that is not built, as
+    displacement (PAN170e) or facing. A class with nothing good yet waits, and does not hold up
+    PAN236b.
+  - Also settled: where Parry, a prepared skill (D203), sits until PAN169 brings the prepared slots.
+    The other classes' defenses wait.
+- **PAN236b Weapon specials built.** *Needs:* PAN236a. The bar's basic group comes from the weapon
+  in hand, or bare hands, and changes with it, so the combat rules' two lists, `armed_skills` and
+  `unarmed_skills`, move to the weapons. The weapon fills two slots and Dodge the third (D203);
+  Guard becomes the broadsword's Parry. Proved with the broadsword's Thrust, the hero's first slow
+  attack: it lands after its wind-up, a new field beside a skill's price, and a heavy blow taken
+  undefended meanwhile interrupts it. Its clip is `Sword_Light_D`, the packs' one blow with the
+  point, whose first pose may be held as the wind-up, if it reads as one. The other specials PAN236a
+  chose follow, each with its clips. For bare hands the author picked `Melee_Hook`, strong,
+  `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs.
+- **PAN244 Weapons drawn to attack.** *Needs:* PAN236b. Every actor's weapon state, drawn by the
   attack that needs it rather than by a goal's `Equip`, as a work tool is: each attack names its
   weapon, or none (a claw, a bite), and one whose weapon is not in hand starts with drawing it, or
   switching to it, which takes time. So a creature with one weapon draws it at its first attack and
@@ -1052,7 +1086,7 @@ playing the arena. The arena's plan is `plans/combat.py`; each species' fight is
   down after the fight, or `Converse`'s `Unequip`. The player's key toggles it, and opening a door
   or a chest leaves it as it was. Instant until PAN223's clips, then played with them. Open: whether
   talking puts the player's away, as NPCs' `Converse` does.
-- **PAN251 Foes' weapons differ.** *Needs:* PAN236. What a foe holds changes how he fights, so the
+- **PAN251 Foes' weapons differ.** *Needs:* PAN236b. What a foe holds changes how he fights, so the
   player reads the weapon and answers it. Today it is only looks: every armed foe has the same Jab
   and Overhead, whether he carries a sabre or a warhammer. His moves come from his weapon's class,
   as the hero's do ([combat.md](combat.md), Basic skills), and differ in what the player can act on:
@@ -1117,6 +1151,21 @@ playing the arena. The arena's plan is `plans/combat.py`; each species' fight is
 - **PAN111d The look of a wind-up.** *Needs:* PAN231. In place of PAN111b's notches, the gems,
   posture, the highlight PAN231 chose and a sound, a heavy blow told from a light one
   ([combat.md](combat.md), Wind-ups). Proved by the author, who wins as often as with the notches.
+- **PAN258 A wasted Dodge dims.** An experiment: while no blow would land during it, Dodge's icon
+  alone dims, its slot as bright as ever, to say that it can be used but would gain nothing. It
+  still works if pressed. Quieter than the gray of a slot with no occasion, or the bar would flash
+  as blows come and go ([combat.md](combat.md), During an action). Settled by the author's play:
+  whether it reads, whether it is still too busy, and whether Dodge becomes a button to press
+  whenever it lights. Kept or taken out in the same chunk.
+  - Either way, the marks over foes while a slot is hovered go (`HoverForecast`, `BlowMark`): the
+    author, playing by the keys, never sees them, and the notches already say who strikes next. The
+    forecast behind them, `forecast_blows`, serves the dimming. X252, [combat.md](combat.md)
+    (Signals, Wind-ups) and the hover check in `plans/combat.py` change to match.
+- **PAN259 Bars on the engaged.** Every foe with a place in the circle has a health bar, hurt or
+  not, so the player can weigh whom to kill first and see who counts. A waiting foe has one only if
+  wounded, dimmer than the engaged foes'. Revises D192, which gave up a bar on the unhurt. Proved by
+  `cargo test`. Open: a full bar looks the same on a rat and a brute; two or three widths, by max
+  health, would tell them apart.
 - **PAN169 Opportunity actions.** D194's prepared group: triggers, windows, slots that light up in
   place, and the group chosen before the fight from a plain list. The bar grows as combat.md's The
   action bar says: its slots part, and the new one slides in; and a dingbat parts the second group
@@ -1128,7 +1177,7 @@ playing the arena. The arena's plan is `plans/combat.py`; each species' fight is
   of combat and by the beat in it; a second potion replaces the first's. Proved in
   `plans/combat.py`: a potion drunk in a fight heals as beats pass, and not while they stand still.
   Sleep is X243.
-- **PAN241 Shoot.** *Needs:* PAN169, PAN182, PAN236, I174. The hero's first ranged attack
+- **PAN241 Shoot.** *Needs:* PAN169, PAN182, PAN236b, I174. The hero's first ranged attack
   ([combat.md](combat.md), The bow): a prepared skill, dark while the ranged slot is empty, that
   brings out the bow, winds up, is interrupted by any blow taken undefended, and looses an arrow
   that flies to its target. The bow's draw clip plays in step with the archer's, the arrow held on
@@ -1245,9 +1294,10 @@ gave it.
 - **PAN170h Copied techniques.** *Needs:* PAN170a. A technique seen used becomes one the copier can
   use, for the rest of the fight.
 - **PAN170i Pools.** *Needs:* PAN170a. A value, the triggers that fill and drain it, and what
-  overflow and empty do. Pride in a bout (X230) needs one, and followers' (X182) may. The hero's
-  Resolve is a count, his winds ([combat.md](combat.md), The comeback), and is built here, once
-  tried in the prototype.
+  overflow and empty do. Pride in a bout (X230) needs one, and followers' (X182) may. An absorb is
+  one, drawn on before health, and the hero's winds, a count (his Resolve), each give him one
+  ([combat.md](combat.md), Conventions that are mechanics). Both are built here, once tried in the
+  prototype, with the absorb's band in the gauge ([portraits.md](portraits.md), Health gauge).
 
 ## First playable
 

@@ -38,8 +38,8 @@ which looks down on the action from a fixed distance as Ultima's did.
   with a rope"), so the player chooses whether to deal with them rather than reacting.
 - **The comeback,** proposed as _winds,_ not tried in the prototype. The health bar is what the hero
   thinks he has, not all he has. When a blow empties it and he has a wind left, he gets up: the rest
-  of that blow is lost, a short cinematic plays (a flashback, his theme, a stance change), and he
-  has part of the bar back, perhaps half.
+  of that beat's blows are lost, a short cinematic plays (a flashback, his theme, a stance change),
+  and he has a sliver of health and an absorb (below) of perhaps half the bar.
   - It happens by itself, with no slot on the bar and nothing to press, and costs no beats.
   - The player's choice comes after. For a few beats the hero hits harder or faster, to press the
     attack or to drink a potion. Without that, a wind is only a longer health bar.
@@ -48,9 +48,17 @@ which looks down on the action from a fixed distance as Ultima's did.
     are tuned for them. Being few, they do not reward being hit.
   - The first comes unannounced, in a fight the player thinks is lost.
   - They show as marks or gems on the outer rim of the health gauge: a setting for each he has
-    earned, empty once spent, and of another shape than the notches of a foe's wind-up.
-  - Open: whether the health a wind gives outlasts the fight. If it does, a hero nearly dead can let
-    a rat bring him back to half.
+    earned, empty once spent, and of another shape than the notches of a foe's wind-up. None shows
+    before the first wind, which it would give away.
+  - The gauge empties completely, as only the dead's does, and holds there a moment before a gem
+    goes out and the absorb fills it.
+  - A wind's absorb lasts until the fight ends, so a hero nearly dead cannot let a rat bring him
+    back to half. A potion drunk meanwhile restores health beneath it, which he keeps.
+- **Absorbs,** proposed: a pool of temporary health, as WoW's damage shields are, which damage draws
+  on before health. It goes when the fight ends, and some kinds after a number of beats.
+  - The one soonest to expire is drawn on first, and a second of the same kind replaces the first.
+  - Together they are at most the hero's max health, which the gauge can show
+    ([portraits.md](portraits.md), Health gauge).
 - **The stand-off.** Before the fight, taunts and intimidation are actions. Their outcome sets
   initiative, morale, and whether henchmen run.
 - **Props.** Arenas hold objects (ladders, chairs, chains, oil drums) that offer contextual actions,
@@ -116,6 +124,13 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
   a blow that comes across, or a step aside from one that comes down, as it comes, or at once if
   none is due, brings him back where he began.
 - **The game moves the hero unasked only for good reason.** Where he stands is the player's.
+
+Open: whether damage varies by chance, by about 20%. Fights feel to the author more like chess than
+a melee, his own mistakes the main chance in them, most made from impatience at defending again and
+again. The skills that make openings (PAN236, PAN169) may answer that, so judge after them. Against
+it: the player counts the blows a foe has left, and where his health is an exact multiple of a
+common blow, a roll decides whether one more is needed. Foes' blows alone could vary, since the hero
+takes many and the rolls average out.
 
 ### What the prototype found
 
@@ -670,6 +685,9 @@ prepared still has one.
 A basic skill asks only about this beat and the next, so that it can become a reflex, as Dodge did
 and Sidestep did not. One that asks the player to look further is advanced, and pays enough more to
 be worth the thought.
+
+The specials and defenses below are older than Dodge. Only Thrust and Parry have been measured; the
+rest are candidates (PAN236a).
 
 | Weapon                 | Regular | Special      | Defense    | Gap      |
 | ---------------------- | ------- | ------------ | ---------- | -------- |

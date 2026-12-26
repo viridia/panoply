@@ -225,9 +225,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   parcels two away, where a parcel now knows only its neighbors (`Parcel::contours`). Rivers beside
   land not yet filled in, which is contour 0 too, stay rough until it is filled. PAN212 changes the
   foam too. Raised by the author; the cause read, not run.
-- **I161** A name pops up over an actor that moves under the hidden cursor, as when the camera
-  turns, which confuses. D192's remedy: a name appears only while the cursor shows, and stays once
-  it has. Raised by the author in play.
 - **I163** The editor shows no asset's load errors: a dialogue file's, a SAGA module's or a
   catalog's reach only the console, so an author working in the editor misses them. A place for
   them, such as a list of the files that failed, each error clickable to its line, or a toast as one
