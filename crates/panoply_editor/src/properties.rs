@@ -14,9 +14,10 @@
 //! or the value's `PropertySummary`; adding a row from one expands it. A map with string keys is a row per entry, in key order: a
 //! text input for its key, its value's widget beside it, and a ×; a key committed empty or
 //! another entry's is put back. A map whose type gives the keys it may hold (`PropertyMapKeys`:
-//! an actor's features and colors) is a row per key instead, in their order, and no other key: a
+//! an actor's features and colors) is a row per key instead, in their order: a
 //! checkbox each for a map of booleans, else the value's widget with a ×, or a "not set" button
-//! while the key has no entry; collapsed, it counts the keys set. An empty list or map says "No
+//! while the key has no entry; then a row marked "unused", with a ×, per entry of any other key;
+//! collapsed, it counts the keys set and the unused. An empty list or map says "No
 //! items" or "No entries" in place of rows. Any other newtype shows its one field's row. An `Option` is its
 //! value's row, with a × that removes the value, or no row while it is `None`: a struct's heading
 //! has a menu of its absent fields, which adds one with its type's default. Every other field is a
@@ -71,7 +72,7 @@ use bevy::{
         attributes::CustomAttributes,
         enums::{DynamicEnum, DynamicVariant, Enum, VariantInfo, VariantType},
         list::DynamicList,
-        map::DynamicMap,
+        map::{DynamicMap, Map, MapInfo},
         std_traits::ReflectDefault,
         structs::DynamicStruct,
         tuple::DynamicTuple,
@@ -718,7 +719,11 @@ impl Rows<'_> {
                 .filter_map(|key| map.get(key))
                 .filter(|value| value.try_downcast_ref::<bool>() != Some(&false))
                 .count();
-            return Some(format!("{set} of {}", keys.len()));
+            let total = keys.len();
+            return Some(match unused_keys(map, keys).len() {
+                0 => format!("{set} of {total}"),
+                unused => format!("{set} of {total}, {unused} unused"),
+            });
         }
         match inner.reflect_ref() {
             ReflectRef::List(list) => {
@@ -1413,12 +1418,9 @@ impl Rows<'_> {
         }
     }
 
-    /// The rows of `value`, a map at `path`, one per key of [`Rows::keys`], in their order; keys
-    /// outside them are not shown. A map of `bool`s is a checkbox per key, named and captioned
-    /// with it: checking writes `true`, adding the entry if there is none, and unchecking removes
-    /// the entry. Any other map has a row per key, named and captioned with it: its value's
-    /// widget, in a row named `value`, with a × that removes the entry; or, while it has no entry,
-    /// a "not set" button, named `unset`, adding one with its value type's default.
+    /// The rows of `value`, a map at `path`, one per key of [`Rows::keys`], in their order: a
+    /// checkbox each for a map of `bool`s, else a row each; then a row per entry whose key is not
+    /// among them.
     fn keyed(&mut self, ui: &mut Imm<CapsPanel>, value: &dyn PartialReflect, path: &ParsedPath) {
         let (ReflectRef::Map(map), Some(TypeInfo::Map(info))) =
             (value.reflect_ref(), value.get_represented_type_info())
@@ -1433,12 +1435,55 @@ impl Rows<'_> {
         if keys.is_empty() {
             ui.ch_id("No slots")
                 .on_spawn_apply_scene(|| placeholder("No slots"));
-            return;
-        }
-        if info.value_ty().is::<bool>() {
+        } else if info.value_ty().is::<bool>() {
             self.key_checkboxes(ui, map, keys, path);
-            return;
+        } else {
+            self.key_rows(ui, map, info, keys, path);
         }
+        self.unused_rows(ui, map, keys, path);
+    }
+
+    /// A row per entry of `map`, at `path`, whose key is not among `keys`, as one left from
+    /// another skin: named and captioned with its key, marked "unused", with a × that removes it.
+    fn unused_rows(
+        &mut self,
+        ui: &mut Imm<CapsPanel>,
+        map: &dyn Map,
+        keys: &[String],
+        path: &ParsedPath,
+    ) {
+        let width = self.caption_width();
+        for key in unused_keys(map, keys) {
+            let name = key.to_string();
+            let mut remove = false;
+            // Keyed apart from a slot's row, so a key that becomes a slot gets a new row.
+            ui.ch_id(("unused", key.to_string()))
+                .on_spawn_insert(move || (Name::new(name.clone()), widget_line()))
+                .add(|ui| {
+                    caption_cell(ui, key.to_string(), width);
+                    ui.ch().on_spawn_apply_scene(|| placeholder("unused"));
+                    ui.ch().on_spawn_insert(spacer);
+                    remove_button(ui, Some(&mut remove));
+                });
+            if remove {
+                self.edits
+                    .remove_entry(self.root, path.clone(), key.to_string());
+            }
+        }
+    }
+
+    /// A row per key of `keys` for `map`, a map of type `info` at `path`, named and captioned with
+    /// the key: its value's widget, in a row named `value`, with a × that removes the entry; or,
+    /// while it has no entry, a "not set" button, named `unset`, adding one with its value type's
+    /// default.
+    fn key_rows(
+        &mut self,
+        ui: &mut Imm<CapsPanel>,
+        map: &dyn Map,
+        info: &MapInfo,
+        keys: &[String],
+        path: &ParsedPath,
+    ) {
         let width = self.caption_width();
         let (mut removed, mut added) = (None, None);
         for key in keys {
@@ -1504,12 +1549,13 @@ impl Rows<'_> {
         }
     }
 
-    /// A checkbox per key of `keys` for `map`, a map of `bool`s at `path`, in two columns, in a
-    /// node named `checkboxes`.
+    /// A checkbox per key of `keys` for `map`, a map of `bool`s at `path`, named and captioned with
+    /// the key, in two columns, in a node named `checkboxes`. Checking writes `true`, adding the
+    /// entry if there is none, and unchecking removes the entry.
     fn key_checkboxes(
         &mut self,
         ui: &mut Imm<CapsPanel>,
-        map: &dyn bevy::reflect::map::Map,
+        map: &dyn Map,
         keys: &[String],
         path: &ParsedPath,
     ) {
@@ -2096,6 +2142,18 @@ fn has_map_keys(registry: &TypeRegistry, value: &dyn PartialReflect) -> bool {
             .get_type_data::<ReflectPropertyMapKeys>(info.type_id())
             .is_some()
     })
+}
+
+/// The keys of `map`'s entries, a map with string keys, that are not among `keys`, in order.
+fn unused_keys<'a>(map: &'a dyn Map, keys: &[String]) -> Vec<&'a str> {
+    let mut unused: Vec<&str> = map
+        .iter()
+        .filter_map(|(key, _)| key.try_downcast_ref::<String>())
+        .filter(|key| !keys.contains(key))
+        .map(String::as_str)
+        .collect();
+    unused.sort_unstable();
+    unused
 }
 
 /// The checkbox of a map key, captioned and named with it.
@@ -3028,7 +3086,22 @@ mod tests {
 
     use bevy::{math::Vec3, reflect::TypeRegistry};
 
-    use super::{caption_width, file_edit, new_value, FileEdit, CAPTION_WIDTH, INDENT};
+    use super::{
+        caption_width, file_edit, new_value, unused_keys, FileEdit, CAPTION_WIDTH, INDENT,
+    };
+
+    #[test]
+    fn entries_of_keys_that_are_no_slot_are_unused() {
+        let colors: BTreeMap<String, f32> = ["Tunic", "Hair", "Boots"]
+            .map(|key| (key.to_string(), 1.0))
+            .into();
+        let slots = ["Face", "Hair"].map(String::from);
+        assert_eq!(unused_keys(&colors, &slots), ["Boots", "Tunic"]);
+        // With no slots, as when the skin has none, every entry is.
+        assert_eq!(unused_keys(&colors, &[]), ["Boots", "Hair", "Tunic"]);
+        let all = ["Boots", "Hair", "Tunic"].map(String::from);
+        assert!(unused_keys(&colors, &all).is_empty());
+    }
 
     #[test]
     fn a_list_or_map_with_no_default_is_new_and_empty() {

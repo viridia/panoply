@@ -79,9 +79,9 @@ pub struct AspectIcon(pub &'static str);
 #[derive(Clone, Copy, Debug, Reflect)]
 pub struct Multiline;
 
-/// The keys a map aspect may hold: the panel shows a row for each and no other key, such as one
-/// per slot of an actor's `Features`. Registered with `#[reflect(PropertyMapKeys)]`; a map without
-/// it shows its entries, each key typed.
+/// The keys a map aspect may hold, such as one per slot of an actor's `Features`: the panel shows a
+/// row for each, then marks any other key the map holds as unused. Registered with
+/// `#[reflect(PropertyMapKeys)]`; a map without it shows its entries, each key typed.
 #[reflect_trait]
 pub trait PropertyMapKeys {
     /// The keys for the aspect as `exemplar` holds it, its chain and what it names read in

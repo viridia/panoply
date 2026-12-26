@@ -410,9 +410,8 @@ mod tests {
         let silent = add(None, Some(base.clone()));
         let chest = add(Some(InstanceKind::Fixture), Some(silent.clone()));
         let wall = add(Some(InstanceKind::Wall), Some(silent.clone()));
-        let other_kind = |exemplar: &Handle<Exemplar>| {
-            Exemplar::extends_other_kind(&exemplars, exemplar.id())
-        };
+        let other_kind =
+            |exemplar: &Handle<Exemplar>| Exemplar::extends_other_kind(&exemplars, exemplar.id());
         assert_eq!(other_kind(&base), None);
         assert_eq!(other_kind(&silent), None);
         assert_eq!(other_kind(&chest), None);

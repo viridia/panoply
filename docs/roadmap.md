@@ -419,13 +419,6 @@ set an edit is one of (`EditKind`).
   gizmos to PAN188a's lines, gaining the underlay, and D66 is amended.
 - **PAN188c Points and billboards.** *Needs:* PAN188a. The last two variants: points, a pixel wide
   as lines are, and billboards, for a sized dot.
-- **PAN193 Unused slot keys.** The property panel shows a map whose type gives its keys
-  (`PropertyMapKeys`) as a row per given key only, so `Colors` and `Features` keys naming no slot of
-  the actor's skin go unseen. Changing an exemplar's prototype to one with another skin keeps the
-  old skin's keys, which is right, since it keeps the work, but nothing shows them; only
-  `asset_xref.py` does, later. They become rows after the slots, marked as unused, each with a ×
-  that removes it. To make some: color a follower's tunic, then extend another prototype whose skin
-  has no `Tunic` slot. `cargo test` checks the rows; no plan.
 - **PAN224 Inherited inputs look disabled.** An inherited aspect's text inputs are read-only
   (`disable_inherited_rows`) but drawn as editable ones: feathers dims a disabled input's text only
   when the input holds `InheritableThemeTextColor`, which `text_field` gives its container, for the
