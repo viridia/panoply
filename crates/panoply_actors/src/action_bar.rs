@@ -27,7 +27,6 @@ use crate::{
         aim_skill, fight_occasion, log_attack_refused, press_slot, reach_to_walk_into, skill_at,
         skill_refusal, EngagedFoe, StrikeApproach,
     },
-    skill_forecast::forecast_hovered_skill,
     ActiveCombatRules, CombatClock, CombatMode, CombatSkill, Engaged, HealthState, PlayerActor,
     PlayerSkills, PlayerTarget, QueuedSkill, SkillBook, Wielding, ATTACK_INTERACTION,
 };
@@ -327,10 +326,6 @@ pub struct BarSlot {
     /// Its place on the bar, from 0.
     pub index: usize,
     pub state: SlotState,
-    /// Whom its skill would strike, usable or not.
-    pub strikes: Option<Entity>,
-    /// He is out of its reach, so using it walks the player to him first.
-    pub walks: bool,
     /// Its skill follows the action under way, or the walk to its foe.
     pub queued: bool,
     /// The beats until its skill has recovered, and all that it takes to.
@@ -421,7 +416,6 @@ impl Plugin for ActionBarPlugin {
                     label_bar_keys.run_if(resource_changed::<PromptGeneration>),
                     peek_at_bar.run_if(in_state(GameMode::Play)),
                     use_bar_slots,
-                    forecast_hovered_skill,
                     fill_bar_slots,
                     slide_action_bar,
                     draw_bar_slots,
@@ -651,8 +645,6 @@ fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize) -> 
             BarSlot {
                 index,
                 state: SlotState::default(),
-                strikes: None,
-                walks: false,
                 queued: false,
                 recovery: (0, 0),
                 hover: 0.0,
@@ -767,12 +759,11 @@ fn use_bar_slots(
             let (named, skill) = skill_at(&rules, &book, wielding, slot.index)?;
             Some((player, named, skill))
         });
-        let strikes =
-            found.and_then(|(player, _, skill)| aim_skill(ecs, player, skill, foe, &occasion));
-        let (usable, walks) = found.map_or((false, false), |(player, _, skill)| {
-            let refusal = skill_refusal(ecs, player, skill, strikes, &occasion);
-            let walks = reach_to_walk_into(skill, refusal.as_ref()).is_some();
-            (refusal.is_none() || walks, walks)
+        let usable = found.is_some_and(|(player, _, skill)| {
+            let struck = aim_skill(ecs, player, skill, foe, &occasion);
+            let refusal = skill_refusal(ecs, player, skill, struck, &occasion);
+            // Used on one out of its reach, it walks the player to him first.
+            refusal.is_none() || reach_to_walk_into(skill, refusal.as_ref()).is_some()
         });
         let recovers = found.is_none_or(|(_, named, _)| skills.recovers(named, &clock));
         let state = SlotState::of(usable, recovers, skills.in_use == Some(slot.index), &clock);
@@ -786,19 +777,10 @@ fn use_bar_slots(
             .map(|(_, named, skill)| (skills.cooldown(named).min(skill.cooldown), skill.cooldown))
             .filter(|(left, _)| *left > 0)
             .unwrap_or_default();
-        let drawn = (
-            slot.state,
-            slot.strikes,
-            slot.walks,
-            slot.queued,
-            slot.recovery,
-        );
-        if drawn != (state, strikes, walks, queued, recovery) {
+        if (slot.state, slot.queued, slot.recovery) != (state, queued, recovery) {
             commands.queue(move |world: &mut World| {
                 if let Some(mut slot) = world.get_mut::<BarSlot>(entity) {
                     slot.state = state;
-                    slot.strikes = strikes;
-                    slot.walks = walks;
                     slot.queued = queued;
                     slot.recovery = recovery;
                 }

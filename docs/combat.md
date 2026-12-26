@@ -909,12 +909,11 @@ blows as for spells, so the vocabulary is one players know.
 - **Never by the pointer alone.** A console or a phone has no hover, so whatever hovering shows has
   another way to be asked for, or shows unasked (X252).
 - **Exact on demand.** The scene stays cinematic; numbers are the action bar's, when the player
-  asks. Hovering an action marks the enemies who would strike during it: the blow's icon on a red
-  disc if it would land whole, or the action's own, smaller and dim, if the action answers it. While
-  a Guard holds there are no marks, since nobody knows on which beat the next action would begin.
-- **Health is the exception:** a bar of liquid over each of the wounded, with no number, bright at a
-  blow and quiet at rest (D192). How badly someone is hurt is read too often, and too exactly, for a
-  limp or a stagger to carry.
+  asks. Marks over the foes who would strike during a hovered action were built and taken out: the
+  author, playing by the keys, never saw them.
+- **Health is the exception:** a bar of liquid over each of the engaged and the wounded, with no
+  number, bright at a blow and quiet at rest (D192). How badly someone is hurt is read too often,
+  and too exactly, for a limp or a stagger to carry.
 - **Tested by a stranger.** The simulator cannot judge readability. A staged screenshot shown to
   someone who does not know the rules: who strikes next, and which of the hero's moves is cheap now?
   If the picture answers, the channels work.
@@ -925,33 +924,47 @@ How effects are built is [particles.md](particles.md)'s.
 
 What a wind-up must say, and what says it:
 
-| Fact                | Told by                                                      |
-| ------------------- | ------------------------------------------------------------ |
-| How many beats left | Gems over the foe's head                                     |
-| A blow is coming    | Posture, a highlight outside the black outline, a sound      |
-| Heavy or light      | The last gem's shape or size, and posture; never color alone |
-| Would this be safe? | Hovering an action, which marks who strikes during it        |
+| Fact                | Told by                                               |
+| ------------------- | ----------------------------------------------------- |
+| How many beats left | Orbs over the foe's head                              |
+| A blow is coming    | The last orb's glow; posture                          |
+| How dangerous it is | How many orbs the arc has, lit or not                 |
+| What kind it is     | A blow, by posture; a special action, by an icon      |
 
-- **The gems** are an arc above the health bar, one a beat, drawn in `artwork/widgets/healthbar.svg`
-  over a thicker bar than the game's, so they start smaller here: about 7 px, the last 10. They show
-  over an unhurt enemy too, who has no bar (D192), and do not dim with the bar.
-- **Open: a small icon at each end of the health bar.** Perhaps the coming blow's tell on the left
-  and a hint of the defense that answers it on the right; not statuses, of which a foe may have
-  several.
-- **A gem flashes once as it lights,** then holds steady, to be counted. Two lit by one action flash
-  in turn.
-- **The arc is full when the next beat strikes:** a gem lights for each beat counted, and one more,
-  so the player choosing sees a blow about to land as full (What the prototype found). The last gem
-  is larger and of its own shape, perhaps larger again for a heavy blow; it pulses slowly while lit,
-  and flashes brightest as the blow lands.
+- **The orbs** are an arc above the health bar, one a beat, centered on it: glass, with a specular
+  highlight and light scattered inside, dark until lit. The author drew them in
+  `artwork/widgets/healthbar.svg` (the lowest bar; an unlit one is over the topmost), over a thicker
+  bar than the game's, so they are smaller here, about 7 px (`WindUpOrbStyle`). They do not dim with
+  the bar. Cut gems, drawn there too, do not read at this size.
+- **An icon for special actions only,** at the left end of the health bar (X267). A grunt's body can
+  show which blow he winds up for, but what tells one spell from another is too small to see at the
+  camera's distance, so the UI makes up for it. A caster's incantation could tell it too, if the
+  audio can be had. Open: at the right end, a hint of the defense that answers it; not statuses, of
+  which a foe may have several.
+- **An orb flashes once as it lights,** then holds steady, to be counted. Two lit by one action
+  flash in turn.
+- **The arc is full when the next beat strikes:** an orb lights for each beat counted, and one more,
+  so the player choosing sees a blow about to land as full (What the prototype found). The last orb
+  is the size of the others, which keeps the arc symmetrical, but lights amber where they are blue,
+  with a glow around it, so that color is not alone in telling it. The glow pulses slowly, and
+  flashes brightest as the blow lands.
+- **The longer the wind-up, the more dangerous the action.** The author plays by it: of a blow of 2
+  beats and one of 5, he parries the first and saves Dodge for the second. So a foe's moves keep to
+  it, and unlit orbs must be easy to count too. A move that breaks it is a trick, with a tell of its
+  own.
+- **No mark for a heavy blow.** The most dangerous action may be no blow at all, but an area attack
+  or a curse, so heavy or light would say too little. What the player may need is its kind, which
+  decides what answers it.
 - **Posture,** an idea not tried: play the attack's clip to its drawn-back pose, hold it while the
   beats are counted, and release it on the strike. It takes one number per clip, where to hold, and
   clips whose drawn-back pose reads from the camera.
 - **No ring on the ground** under an enemy, where targeting rings stack. No signal may rest on
   telling small colored marks apart.
 
-Open: the highlight's look, which PAN231 settles; whether posture reads at the camera's distance;
-and how a swarm's shared warning looks.
+Open: whether posture reads at the camera's distance; how a swarm's shared warning looks; whether a
+blow about to land needs a sound, and whether that is the foe's own (a grunt, a drawn breath) or a
+prompt; and, if a full arc is missed in play, a bright outline around the health bar, outside its
+black one.
 
 ## Areas
 

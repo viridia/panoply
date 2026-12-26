@@ -87,17 +87,20 @@ pub struct HealthBarStyle {
     #[reflect(@Step(0.1))]
     pub surge_damping: f32,
 
-    /// The bar's opacity once a blow is past.
+    /// The opacity of an engaged foe's bar, once a blow is past.
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
     pub rest_opacity: f32,
-    /// The bar's opacity while the actor is the target, or the pointer is on it. At `rest_opacity`,
-    /// neither changes anything.
+    /// The same of anyone else's: a foe waiting for a place in the circle, or a bystander.
+    #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
+    pub waiting_opacity: f32,
+    /// The bar's opacity while the actor is the target, or the pointer is on it, if it would
+    /// otherwise be less.
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
     pub hover_opacity: f32,
     /// How long a blow keeps the bar at full opacity.
     #[reflect(@Step(0.1))]
     pub bright_hold: f32,
-    /// How long it then takes to dim to `rest_opacity`.
+    /// How long it then takes to dim to rest.
     #[reflect(@Step(0.05))]
     pub dim_time: f32,
     /// How long a dead actor's bar takes to fade, from when its loss starts to drain.
@@ -134,7 +137,8 @@ impl Default for HealthBarStyle {
             surge: 1.5,
             surge_rate: 2.6,
             surge_damping: 1.9,
-            rest_opacity: 0.6,
+            rest_opacity: 0.75,
+            waiting_opacity: 0.4,
             hover_opacity: 1.0,
             bright_hold: 1.5,
             dim_time: 1.0,
@@ -209,10 +213,10 @@ impl HealthMeter {
         self.since_blow
     }
 
-    /// Whether a bar over the actor has anything to show: not for the unhurt, nor for the dead
-    /// once their bar has faded.
-    pub fn shows(&self, style: &HealthBarStyle) -> bool {
-        self.level < 1.0 && self.presence(style) > 0.0
+    /// Whether a bar over the actor has anything to show: not for the unhurt unless `engaged`, nor
+    /// for the dead once their bar has faded.
+    pub fn shows(&self, style: &HealthBarStyle, engaged: bool) -> bool {
+        (engaged || self.level < 1.0) && self.presence(style) > 0.0
     }
 
     /// 1 for the living, falling to 0 as a dead actor's bar fades.
@@ -223,11 +227,13 @@ impl HealthMeter {
         1.0 - ramp(self.since_blow, style.loss_hold, style.death_fade)
     }
 
-    /// The bar's opacity: full after a blow, then dimming to rest. `hover`, from 0 to 1, is how
-    /// far the pointer, or being the target, has brightened it.
-    pub fn opacity(&self, style: &HealthBarStyle, hover: f32) -> f32 {
+    /// The bar's opacity: full after a blow, then dimming to rest. From 0 to 1, `hover` is how far
+    /// the pointer, or being the target, has brightened it, and `engaged` how far from
+    /// `waiting_opacity` to `rest_opacity` its rest is.
+    pub fn opacity(&self, style: &HealthBarStyle, hover: f32, engaged: f32) -> f32 {
         let dimmed = ramp(self.since_blow, style.bright_hold, style.dim_time);
-        let opacity = 1.0.lerp(style.rest_opacity, dimmed);
+        let rest = style.waiting_opacity.lerp(style.rest_opacity, engaged);
+        let opacity = 1.0.lerp(rest, dimmed);
         let hovered = opacity.max(style.hover_opacity);
         opacity.lerp(hovered, hover) * self.presence(style)
     }
@@ -322,11 +328,11 @@ mod tests {
     fn a_blow_drops_the_level_at_once_and_its_loss_holds_then_drains() {
         let style = HealthBarStyle::default();
         let mut meter = HealthMeter::resting(1.0);
-        assert!(meter.settled() && !meter.shows(&style));
+        assert!(meter.settled() && !meter.shows(&style, false));
         meter.set(0.6);
         assert_eq!((meter.level(), meter.loss_level()), (0.6, 1.0));
-        assert!(meter.shows(&style) && !meter.settled());
-        assert_eq!(meter.opacity(&style, 0.0), 1.0);
+        assert!(meter.shows(&style, false) && !meter.settled());
+        assert_eq!(meter.opacity(&style, 0.0, 1.0), 1.0);
         run(&mut meter, &style, style.loss_hold - 0.05);
         assert_eq!(meter.loss_level(), 1.0);
         run(&mut meter, &style, 0.2);
@@ -334,7 +340,8 @@ mod tests {
         run(&mut meter, &style, SETTLED);
         assert!(meter.settled());
         assert_eq!((meter.level(), meter.loss_level()), (0.6, 0.6));
-        assert_eq!(meter.opacity(&style, 0.0), style.rest_opacity);
+        assert_eq!(meter.opacity(&style, 0.0, 1.0), style.rest_opacity);
+        assert_eq!(meter.opacity(&style, 0.0, 0.0), style.waiting_opacity);
         assert_eq!((meter.flash(&style), meter.surge(&style)), (0.0, 0.0));
     }
 
@@ -358,7 +365,7 @@ mod tests {
         meter.set(0.8);
         assert_eq!(meter, HealthMeter::resting(0.8));
         meter.set(1.0);
-        assert!(!meter.shows(&style));
+        assert!(!meter.shows(&style, false) && meter.shows(&style, true));
     }
 
     #[test]
@@ -366,25 +373,25 @@ mod tests {
         let style = HealthBarStyle::default();
         let mut meter = HealthMeter::resting(0.2);
         meter.set(0.0);
-        assert!(meter.shows(&style));
+        assert!(meter.shows(&style, true));
         run(&mut meter, &style, style.loss_hold + style.death_fade * 0.5);
-        let opacity = meter.opacity(&style, 1.0);
+        let opacity = meter.opacity(&style, 1.0, 1.0);
         assert!(opacity > 0.0 && opacity < 1.0, "{opacity}");
         run(&mut meter, &style, style.death_fade);
-        assert!(!meter.shows(&style));
+        assert!(!meter.shows(&style, true));
         // One that was dead when it came into being never had a bar.
-        assert!(!HealthMeter::resting(0.0).shows(&style));
+        assert!(!HealthMeter::resting(0.0).shows(&style, true));
     }
 
     #[test]
     fn hovering_brightens_a_bar_at_rest_and_never_dims_one() {
         let mut style = HealthBarStyle::default();
         let meter = HealthMeter::resting(0.5);
-        assert_eq!(meter.opacity(&style, 1.0), style.hover_opacity);
-        style.hover_opacity = style.rest_opacity;
-        assert_eq!(meter.opacity(&style, 1.0), style.rest_opacity);
+        assert_eq!(meter.opacity(&style, 1.0, 1.0), style.hover_opacity);
+        style.hover_opacity = style.waiting_opacity;
+        assert_eq!(meter.opacity(&style, 1.0, 1.0), style.rest_opacity);
         let mut struck = meter;
         struck.set(0.4);
-        assert_eq!(struck.opacity(&style, 1.0), 1.0);
+        assert_eq!(struck.opacity(&style, 1.0, 1.0), 1.0);
     }
 }

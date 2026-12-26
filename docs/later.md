@@ -24,3 +24,12 @@ these entries too.
   with no new art, and the reshari's `tail`, one bone too, which retargeted clips hold still
   (PAN257). Then chains of two or three bones, for a rusalka's hair (PAN186), braids and sashes;
   skirts and cloaks last, since they need colliders on the legs.
+- **X265** A glow around an actor, outside its black outline, as a special effect. To try first: a
+  second, wider inverted hull on each outlined mesh, alpha-blended and fading as the normals turn
+  edge-on. Its vertex shader pushes its depth back without moving it on screen, so that the body
+  hides the color where a limb crosses it, but not so far that the ground hides it at the feet. To
+  check: split normals, which leave gaps at this width, and parts that overlap and blend twice. If
+  it will not do, a blurred mask of those actors at reduced resolution, an even glow at the cost of
+  extra passes.
+- **X266** Health bars in two or three widths, by max health, so that a full one tells a rat from a
+  brute. The narrowest must still have room for its orbs.

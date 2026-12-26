@@ -8,7 +8,7 @@ pub use materials::{
     BlackMaterialHandle, FlameMaterial, FlameMaterialHandle, FloorNoisyMaterial,
     FloorNoisyMaterialExt, HairMaterial, HealthBarMaterial, HealthGaugeMaterial, MetalMaterial,
     OutlineMaterial, OutlineMaterialHandle, PortraitExtension, PortraitMaskMaterial,
-    PortraitMaterial,
+    PortraitMaterial, WindUpOrbsMaterial, MAX_ORBS,
 };
 pub use models::{MaterialExtrasSystems, ModelsPending};
 

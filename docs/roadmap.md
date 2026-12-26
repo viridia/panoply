@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN261.**
+**Next: PAN263.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -731,18 +731,6 @@ D111.
   lens at a fixed distance: scaling by pixels per meter at the model's origin, which takes in the
   lens and the viewport, rather than by depth alone, would cover them too, and they could drop their
   own width; scaling by depth thins them, and their width is retuned once.
-- **PAN231 Highlight test.** An experiment: a colored highlight around an actor, outside its black
-  outline, for combat's signals ([combat.md](combat.md)); at most six actors have one at a time, and
-  nothing else does. A component on the actor, set from the entity inspector, gives each of its
-  outlined meshes a second, wider inverted hull, and removing it takes them away. The hull's vertex
-  shader pushes its depth back without moving it on screen, so that the body hides the color where a
-  limb crosses it, but not so far that the ground hides the color at the feet. Two looks, compared
-  in play: a solid band, then a glow, alpha-blended and fading as the normals turn edge-on. Color,
-  width, depth push and fade are tuned in the inspector. To check: split normals, which leave gaps
-  at this width, parts that overlap and blend twice, and the frame time on `Aerdra` with six actors
-  highlighted against none. If neither look will do, the next to try is a blurred mask of those
-  actors at reduced resolution, an even glow at the cost of extra passes. It ends with the look
-  chosen, for PAN111d to use, and recorded as a decision.
 - **PAN163a Portrait look.** Spans several sessions, each landing its values in its own commit and
   weighing each change against the choices already made. The author tunes `PortraitStyle` (lights,
   ambient, band, rim, hair shine, grading) in the inspector, on play's portraits and the Show
@@ -1048,17 +1036,6 @@ of the first quest.
 
 ## Combat
 
-PAN111, Combat arena, in lettered parts: the first test of combat's fun, the biggest fun risk
-([goals.md](goals.md)), before PAN6 wraps it in a quest: the hero against a few henchmen in the
-playground (`playground.arena`, in `p001-p003`). Basic combat comes first, with no talents, since it
-is what a player starts with and has to be fun alone; then the opportunity mechanism, then the
-primitives talents are built from (PAN170). Numbers and timings are assets that reload while the
-game runs; their formulas, evaluated per attack from a ruleset asset, come with PAN170's talents.
-Placeholder clips are enough to judge the decisions; whether players accept enemies waiting as a
-convention depends on presentation, and is judged here only roughly. Each part ends with the author
-playing the arena. The arena's plan is `plans/combat.py`; each species' fight is a stage of
-`plans/species.py`.
-
 - **PAN246 Safe points.** Which nav points the player has visited, and which of them are safe to
   return to (R97). `NavPoint` gains `safe`, off by default, set in `world.locations.json` by hand
   until PAN28q. Every nav point can be visited, since the map shows more than the safe ones
@@ -1164,24 +1141,22 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   stance, with a spark where the blades would meet, and the parry's clang, already in time with it.
   The blades will not touch exactly. A dodged blow plays out. Proved in `plans/combat.py`: a parried
   foe leaves his swing as it connects.
-- **PAN111d The look of a wind-up.** *Needs:* PAN231. In place of PAN111b's notches, the gems,
-  posture, the highlight PAN231 chose and a sound, a heavy blow told from a light one
-  ([combat.md](combat.md), Wind-ups). Proved by the author, who wins as often as with the notches.
+- **PAN262 On to the next foe.** When the target dies in a fight, another engaged foe becomes the
+  target, the nearest, so that the player need not choose again for each. None if no foe is engaged,
+  and not when the target is lost any other way, as by Escape or distance. `keep_target` in
+  `target.rs` drops the dead now. Settled in the chunk: whether the ring moves on the beat the blow
+  lands, or as the fall is seen (`UnseenBlows`, D211). [portraits.md](portraits.md), Targeting,
+  changes to match. Proved by `cargo test`.
+- **PAN261 Wind-up posture.** An experiment: a foe holds his attack's drawn-back pose while he
+  counts, and strikes from it ([combat.md](combat.md), Wind-ups). Settled by the author's play:
+  whether the pose reads at the camera's distance, and which clips need replacing. Kept or taken out
+  in the same chunk.
 - **PAN258 A wasted Dodge dims.** An experiment: while no blow would land during it, Dodge's icon
   alone dims, its slot as bright as ever, to say that it can be used but would gain nothing. It
   still works if pressed. Quieter than the gray of a slot with no occasion, or the bar would flash
   as blows come and go ([combat.md](combat.md), During an action). Settled by the author's play:
   whether it reads, whether it is still too busy, and whether Dodge becomes a button to press
-  whenever it lights. Kept or taken out in the same chunk.
-  - Either way, the marks over foes while a slot is hovered go (`HoverForecast`, `BlowMark`): the
-    author, playing by the keys, never sees them, and the notches already say who strikes next. The
-    forecast behind them, `forecast_blows`, serves the dimming. X252, [combat.md](combat.md)
-    (Signals, Wind-ups) and the hover check in `plans/combat.py` change to match.
-- **PAN259 Bars on the engaged.** Every foe with a place in the circle has a health bar, hurt or
-  not, so the player can weigh whom to kill first and see who counts. A waiting foe has one only if
-  wounded, dimmer than the engaged foes'. Revises D192, which gave up a bar on the unhurt. Proved by
-  `cargo test`. Open: a full bar looks the same on a rat and a brute; two or three widths, by max
-  health, would tell them apart.
+  whenever it lights. Kept or taken out in the same chunk; if taken out, `forecast_blows` goes too.
 - **PAN235 Food and potions.** The first healing ([combat.md](combat.md), Healing): one food, eaten
   from its row in the inventory, and one potion, drunk there or from a prepared slot for a price in
   beats. Each is used up and leaves a status that heals in steps (X147), by time out of combat and
@@ -1211,11 +1186,11 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   named set of health, weapon and skills given directly, without waiting for X53's trees. Proved by
   the prototype's fight with two henchmen, whose result should come out about the same, and by the
   Dabori Forgesworn, who beat a starting hero and lose to a mid-game build.
-- **PAN171 Henchman tactics.** *Needs:* PAN111d, PAN138. Combat strategy in goals, faery's weakest
-  area: rush the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band
-  still wins over the bands below it; within a band a utility score decides, a formula computed from
-  the situation (threat, range, health, what is ready), as dual utility (Kevin Dill, _Game AI Pro_)
-  has it, priority the rank and utility the weight. `utility` is a node field as `when` is
+- **PAN171 Henchman tactics.** *Needs:* PAN138. Combat strategy in goals, faery's weakest area: rush
+  the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band still wins
+  over the bands below it; within a band a utility score decides, a formula computed from the
+  situation (threat, range, health, what is ready), as dual utility (Kevin Dill, _Game AI Pro_) has
+  it, priority the rank and utility the weight. `utility` is a node field as `when` is
   ([behavior.md](behavior.md), Format), read by whichever parent chooses: the root, among goals of
   one band, or `Choose`, a composite picking one child, as "kill the player" picks its tactic.
   `Random`'s constant `weight` is the same choice without the formulas. PAN138a builds the
@@ -1316,8 +1291,8 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   faery's `start` (`los-data/meta/scenes.json`), converted: Ivy walks to the player and wakes them,
   then hands them to her conversation. faery's other scenes are not cutscenes: `start-dev` and
   `debug` are starting contents (PAN196), and `player-death` waits for death.
-- **PAN6 Up in Arms.** *Needs:* PAN79, PAN111, PAN120p, PAN120q, PAN125b, PAN143, PAN198, PAN233.
-  The first playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
+- **PAN6 Up in Arms.** *Needs:* PAN79, PAN120p, PAN120q, PAN125b, PAN143, PAN198, PAN233. The first
+  playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
   [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
   presence (D123), with both latches: an actor appears and disappears only out of view, whether its
   presence changes or its precinct is evicted ([instances.md](instances.md), Actors far from home).

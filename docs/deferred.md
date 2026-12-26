@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X265.**
+**Next: X268.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -826,10 +826,10 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   the player does (tempo, PAN111b). She keeps trying to trip the player (Sprawling,
   [combat.md](combat.md)), and calls one who strays a coward. Winning teaches Trip
   ([learned-skills.md](learned-skills.md)), the first combat skill earned; until then, a player who
-  lost or strayed can challenge her again, through dialogue. Needs PAN111d, the first status with
-  the bar of icons that shows the player's statuses, and clips: a leg sweep, a fall into a sprawl,
-  getting up. Open: how pride's gauge looks, so that it is not taken for health. *Gate:* PAN120m and
-  PAN170i have both landed.
+  lost or strayed can challenge her again, through dialogue. Needs the first status with the bar of
+  icons that shows the player's statuses, and clips: a leg sweep, a fall into a sprawl, getting up.
+  Open: how pride's gauge looks, so that it is not taken for health. *Gate:* PAN120m and PAN170i
+  have both landed.
 - **X232** Walkable corner ramps. Navigation takes the top of a walkable collider that blocks the
   ground from its largest upward face (`top_face` in `clipping.rs`), and a corner ramp has two, so
   the ground at the foot of the other would be blocked. It needs a mark under both planes. *Gate:*
@@ -899,16 +899,10 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X250** A pane in the character menu to view the player's skills and choose those on the bar, in
   place of the combat rules' plain list, `prepared_skills`. *Gate:* a second prepared skill lands,
   giving something to choose.
-- **X252** What hovering shows in combat, without a pointer: the marks over the foes who would
-  strike, a foe's name, PAN218's tooltips. On a gamepad, the bar could have a focused slot, which
-  stands for the hovered one and is used by a second button; on a touch screen, a press held on a
-  slot could show its marks, and sliding off it cancel. Or the marks show unasked, for one skill or
-  for all. The marks already come from a skill and not from the pointer (`forecast_blows`), so only
-  what chooses the skill changes. *Gate:* PAN129 binds the gamepad, or PAN218 starts.
-- **X253** Combat's signals checked for color blindness: screenshots of a fight passed through a
-  simulation of the three kinds, and in gray, and each fact of [combat.md](combat.md)'s Signals
-  still told. To look at first: a ready slot against one with no occasion, red against gray; and
-  PAN231's highlight, whose color must not carry its meaning. *Gate:* PAN111d starts.
+- **X252** What hovering shows in combat, without a pointer: a foe's name, PAN218's tooltips. On a
+  gamepad, the bar could have a focused slot, which stands for the hovered one and is used by a
+  second button; on a touch screen, a press held on a slot could show its tooltip, and sliding off
+  it cancel. *Gate:* PAN129 binds the gamepad, or PAN218 starts.
 - **X256** The rest of a blow's sounds. One that takes health sounds by what struck: the weapon's
   `StrikeSound`, else the skill's. One softened has only its answer's clip's (D185), so `Parry`
   clangs even when what it meets is a kreekin's claw, and `Block` is silent. Each sound has one
@@ -950,3 +944,6 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   all. So a voice is the actor's, an aspect on its exemplar, with cries for dying and perhaps for
   being hurt, drawn from a few so that three henchmen do not die alike. `screech1`, 2 s, may suit a
   kreekin. *Gate:* the first death cries are chosen.
+- **X267** An icon by the health bar of a foe winding up a special action, a spell or an area
+  attack, but not a plain blow ([combat.md](combat.md), Wind-ups). A skill has an icon already; what
+  is new is which skills count as special. *Gate:* the first foe with an action that is not a blow.

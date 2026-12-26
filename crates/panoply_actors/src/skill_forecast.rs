@@ -1,15 +1,9 @@
-//! What a skill would do, read from its data before it is used
-//! ([combat.md](../../../docs/combat.md), Signals): which foes would strike during it, and what
-//! would be left of their blows. Hovering a slot of the bar asks this of its skill, for the marks
-//! over the foes' heads.
+//! What a skill would do, read from its data before it is used: which foes would strike during it,
+//! and what would be left of their blows.
+//!
+//! TODO(PAN258): the bar asks this of Dodge, to dim it while it would gain nothing.
 
-use bevy::{picking::hover::Hovered, prelude::*};
-
-use crate::{
-    player_skills::skill_at, ActiveCombatRules, AppliedStatus, BarSlot, CombatClock, CombatSkill,
-    Engaged, FightOrder, HealthState, PlayerActor, SkillBook, SkillPrice, SlotState, Wielding,
-    WindUp,
-};
+use crate::{AppliedStatus, CombatSkill, SkillBook, SkillPrice};
 
 /// For each foe, given in how many beats his blow lands, the share of it that would, or `None` if it
 /// would not come while the player uses `skill`. A foe is asked about one blow, since the next is
@@ -51,89 +45,6 @@ pub fn forecast_blows(
         }
     }
     shares
-}
-
-/// What to mark over the foes who would strike during the skill whose slot is hovered; empty while
-/// none is.
-#[derive(Resource, Reflect, Debug, Default, Clone, PartialEq)]
-#[reflect(Resource)]
-pub struct HoverForecast(pub Vec<(Entity, BlowMark)>);
-
-/// How a coming blow would fare.
-#[derive(Reflect, Debug, Clone, PartialEq)]
-pub struct BlowMark {
-    /// It would land whole.
-    pub lands: bool,
-    /// The blow's own if it lands, the answering skill's if not.
-    pub icon: String,
-}
-
-/// Forecasts the skill hovered, if it can be used now or next. A foe it would fell strikes no more.
-/// Not one the player would walk to a foe with, whose beats on the way nobody knows.
-pub(crate) fn forecast_hovered_skill(
-    slots: Query<(&BarSlot, &Hovered)>,
-    rules: Res<ActiveCombatRules>,
-    book: Res<SkillBook>,
-    clock: Res<CombatClock>,
-    player: Query<Option<&Wielding>, With<PlayerActor>>,
-    foes: Query<(Entity, &WindUp, Option<&HealthState>, Option<&FightOrder>), With<Engaged>>,
-    mut forecast: ResMut<HoverForecast>,
-) {
-    let hovered = slots
-        .iter()
-        .find(|(slot, hovered)| {
-            hovered.get()
-                && !slot.walks
-                && !matches!(slot.state, SlotState::NoOccasion | SlotState::Recovering)
-        })
-        .and_then(|(slot, _)| {
-            let (_, skill) = skill_at(&rules, &book, player.single().ok()?, slot.index)?;
-            Some((skill, slot.strikes))
-        });
-    // While an action holds, nobody knows on which beat the next would begin.
-    let marks = match (hovered, clock.beats_until_free()) {
-        (Some((skill, struck)), Some(wait)) => {
-            let mut coming: Vec<(Entity, &CombatSkill, u32)> = foes
-                .iter()
-                .filter(|(foe, _, health, _)| {
-                    let left = health.map_or(f32::INFINITY, |health| health.current);
-                    let dealt = if struck == Some(*foe) {
-                        skill.damage()
-                    } else {
-                        0.0
-                    };
-                    left > dealt
-                })
-                .filter_map(|(foe, wind_up, ..)| {
-                    let beats = wind_up.beats_left().checked_sub(wait)?;
-                    (beats > 0 && wind_up.skill.foe_reach().is_some()).then_some((
-                        foe,
-                        &wind_up.skill,
-                        beats,
-                    ))
-                })
-                .collect();
-            // As the fight takes them.
-            coming.sort_by_key(|&(foe, ..)| {
-                let order = foes.get(foe).ok().and_then(|(.., order)| order.copied());
-                (order, foe)
-            });
-            let beats: Vec<u32> = coming.iter().map(|(.., beats)| *beats).collect();
-            let shares = forecast_blows(skill, &book, &beats);
-            coming
-                .iter()
-                .zip(shares)
-                .filter_map(|((foe, blow, _), share)| {
-                    let lands = share? >= 1.0;
-                    let icon = if lands { &blow.icon } else { &skill.icon };
-                    let icon = icon.path().to_owned();
-                    Some((*foe, BlowMark { lands, icon }))
-                })
-                .collect()
-        }
-        _ => Vec::new(),
-    };
-    forecast.set_if_neq(HoverForecast(marks));
 }
 
 #[cfg(test)]

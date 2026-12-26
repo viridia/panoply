@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I184.**
+**Next: I185.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -256,3 +256,8 @@ confirmed by running something or only by reading. Numbers are never reused.
   for `perf.py`. The species' fights have since left `combat.py`, now 1 min 42 s, for `species.py`,
   42 s, which runs only when named. First, where those two spend their time, step by step. Run
   (PAN250).
+- **I184** A wounded foe's health bar cannot be read without color: in gray, the red fill is as dark
+  as the empty glass over a dark body, so where it ends does not show, and under simulated
+  protanopia it barely does. A lighter fill, or a bright line at its end, would tell it. The orbs
+  and the action bar's ready slots passed the same check, in gray and all three kinds of color
+  blindness. Run, on one screenshot of a half-full bar (PAN111d).

@@ -10,6 +10,7 @@ mod outline;
 mod portal_glow;
 mod portrait;
 mod portrait_mask;
+mod wind_up_orbs;
 
 pub use flame::FlameMaterial;
 pub use floor_noisy::{FloorNoisyMaterial, FloorNoisyMaterialExt};
@@ -21,6 +22,7 @@ pub use outline::OutlineMaterial;
 pub use portal_glow::PortalGlowMaterial;
 pub use portrait::{PortraitExtension, PortraitMaterial};
 pub use portrait_mask::PortraitMaskMaterial;
+pub use wind_up_orbs::{WindUpOrbsMaterial, MAX_ORBS};
 
 #[derive(Debug, Clone, Resource, Default)]
 pub struct OutlineMaterialHandle(pub Handle<OutlineMaterial>);
@@ -52,6 +54,7 @@ impl Plugin for MaterialsPlugin {
         embedded_asset!(app, "portal_glow.wesl");
         embedded_asset!(app, "portrait.wesl");
         embedded_asset!(app, "portrait_mask.wesl");
+        embedded_asset!(app, "wind_up_orbs.wesl");
         app.init_resource::<OutlineMaterialHandle>()
             .init_resource::<BlackMaterialHandle>()
             .init_resource::<FlameMaterialHandle>()
@@ -67,6 +70,7 @@ impl Plugin for MaterialsPlugin {
             .add_plugins(UiMaterialPlugin::<PortraitMaskMaterial>::default())
             .add_plugins(UiMaterialPlugin::<HealthBarMaterial>::default())
             .add_plugins(UiMaterialPlugin::<HealthGaugeMaterial>::default())
+            .add_plugins(UiMaterialPlugin::<WindUpOrbsMaterial>::default())
             .add_systems(
                 Startup,
                 (

@@ -63,6 +63,7 @@ mod talk;
 mod target;
 mod threat;
 mod trial;
+mod wind_up_orbs;
 mod world_pick;
 
 pub use action_bar::{
@@ -120,7 +121,7 @@ pub use portrait_frame::{corner_node, HaloScheme, PortraitFrame, PortraitFrameSt
 pub use portrait_trial::PortraitTrial;
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
-pub use skill_forecast::{forecast_blows, BlowMark, HoverForecast};
+pub use skill_forecast::forecast_blows;
 pub use talk::{add_talk, Talk};
 pub use target::{
     ClearTarget, PlayerTarget, TargetChoice, TargetControl, TargetNext, TargetPrevious,
@@ -128,6 +129,7 @@ pub use target::{
 };
 pub use threat::{CombatMode, PlayerThreat, THREAT_FAR, THREAT_NEAR};
 pub use trial::{add_trial_commands, ArenaTrial, FightOrder, TrialFoe};
+pub use wind_up_orbs::{OrbGlass, WindUpOrbStyle, WindUpOrbs};
 pub use world_pick::WorldCursors;
 
 use self::actor_animation::{animate_actor_state, bind_actor_skeleton, build_actor_graph};
@@ -211,8 +213,6 @@ impl Plugin for ActorsPlugin {
             .init_resource::<CombatClock>()
             .register_type::<PlayerSkills>()
             .init_resource::<PlayerSkills>()
-            .register_type::<HoverForecast>()
-            .init_resource::<HoverForecast>()
             .init_resource::<CombatRng>()
             .add_systems(Startup, load_combat_rules)
             .add_systems(Update, follow_combat_rules)

@@ -1,22 +1,25 @@
 //! Nameplates over actors in play ([combat.md](../../../docs/combat.md), Signals): a health bar
-//! over each that is wounded and near the player, and the name of the one under the pointer. Never
-//! the player's, whose portrait stands for them.
+//! over each near the player that is wounded or engaged with them, the orbs of its wind-up, and the
+//! name of the one under the pointer. Never the player's, whose portrait stands for them.
 
 use bevy::{
     annotations::{Step, ValueRange},
+    ecs::system::SystemParam,
     picking::hover::Hovered,
     platform::collections::HashMap,
     prelude::*,
 };
 use panoply_core::{GameMode, WorldAnchor, GAME_UI_FONT};
 use panoply_exemplar::Exemplar;
-use panoply_render::HealthBarMaterial;
+use panoply_render::{HealthBarMaterial, WindUpOrbsMaterial};
 
 use crate::{
     actor_physics::pick_capsule,
     health_meter::{follow_health, tick_health_meters},
-    Actor, ActorScale, BlowMark, CollisionSize, HealthBarStyle, HealthMeter, HealthState,
-    HoverForecast, LandedBlow, PlayerActor, PlayerTarget, WindUp, TARGET_RANGE,
+    wind_up_orbs::{arc_height, draw_orbs, spawn_orbs, OrbCount},
+    Actor, ActorScale, CollisionSize, CombatMoves, Engaged, HealthBarStyle, HealthMeter,
+    HealthState, LandedBlow, PlayerActor, PlayerTarget, WindUp, WindUpOrbStyle, WindUpOrbs,
+    TARGET_RANGE,
 };
 
 /// How a nameplate's name looks, tuned live in the inspector. Lengths are logical pixels.
@@ -29,7 +32,7 @@ pub struct NameplateStyle {
     /// A name wider than this wraps between its words, its lines centered.
     #[reflect(@Step(5.0))]
     pub name_width: f32,
-    /// From the name to the bar, or to where the bar would be.
+    /// From the name to the orbs, or to where they would be over one who fights.
     #[reflect(@Step(1.0))]
     pub name_gap: f32,
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
@@ -69,77 +72,30 @@ impl Default for NameplateStyle {
 /// Behind all other UI.
 const NAMEPLATE_Z: i32 = -1;
 
-/// How long the pointer takes to brighten a bar, or to let it dim, in seconds.
-const HOVER_EASE: f32 = 0.15;
+/// How long a bar takes to brighten or dim, as the pointer, the target or the circle's places
+/// change, in seconds.
+const BAR_EASE: f32 = 0.15;
 
 /// How far the liquid's surface leans, as a share of its surge.
 const SURGE_LEAN: f32 = 0.4;
 
-/// The bar's contour, nearly black.
-const INK: Srgba = Srgba::rgb(0.047, 0.035, 0.024);
+/// The line around the bar and the orbs, nearly black.
+pub(crate) const INK: Srgba = Srgba::rgb(0.047, 0.035, 0.024);
 
 /// What a blow turns the liquid toward, and what the loss is paled with.
 const FLASH_CREAM: Srgba = Srgba::rgb(1.0, 0.941, 0.843);
 const LOSS_CREAM: Srgba = Srgba::rgb(1.0, 0.925, 0.804);
 
-/// The UI root over an actor, a [`WorldAnchor`]: a column of whichever of its parts are shown, from
-/// the top.
+/// The UI root over an actor, a [`WorldAnchor`]: the name over the gauges, whichever are shown.
 #[derive(Component, Default)]
 struct Nameplate {
-    mark: Option<(Entity, BlowMark)>,
     name: Option<Entity>,
+    /// A box of one size, whatever is in it, so that the name over it stays where it is as the bar
+    /// and the orbs come and go.
+    gauges: Option<Entity>,
+    /// In `gauges`, as the orbs are.
     bar: Option<Entity>,
-    notches: Option<(Entity, Notches)>,
-}
-
-/// A foe's count toward its blow, as a row of notches, one a beat. They are filled one ahead of the
-/// count, so that a full row is a blow the player's next beat brings, and may still answer.
-///
-/// TODO(PAN111d): the gems, in place of these.
-#[derive(Clone, Copy, PartialEq, Debug)]
-struct Notches {
-    beats: u32,
-    filled: u32,
-}
-
-/// The icon a [`BlowMark`] names, loaded once it is spawned.
-#[derive(Component)]
-struct MarkIcon(String);
-
-/// The disc behind a blow that would land, and its icon.
-const MARK_DISC: f32 = 38.0;
-const MARK_RED: Srgba = Srgba::rgb(0.72, 0.09, 0.06);
-const MARK_LANDS_ICON: f32 = 28.0;
-/// The icon of a skill that answers a blow, with no disc, dimmed.
-const MARK_ANSWERED_ICON: f32 = 22.0;
-const MARK_ANSWERED_OPACITY: f32 = 0.7;
-const MARK_GAP: f32 = 4.0;
-
-/// How long the filled row of a blow that has landed stays, in seconds.
-const LANDED_ROW_SECS: f32 = 0.3;
-
-const NOTCH_SIZE: Vec2 = Vec2::new(9.0, 6.0);
-const NOTCH_GAP: f32 = 3.0;
-const NOTCH_FILLED: Srgba = Srgba::rgb(1.0, 0.82, 0.3);
-const NOTCH_EMPTY: Srgba = Srgba::new(0.1, 0.08, 0.06, 0.7);
-
-impl Notches {
-    /// The row to show at `now`: the blow that has just landed, filled, then the one committed to.
-    fn of(wind_up: Option<&WindUp>, landed: Option<&LandedBlow>, now: f32) -> Option<Self> {
-        if let Some(landed) = landed.filter(|landed| now - landed.at < LANDED_ROW_SECS) {
-            return Some(Self {
-                beats: landed.beats,
-                filled: landed.beats,
-            });
-        }
-        wind_up.map(|wind_up| {
-            let beats = wind_up.skill.beats_to_count();
-            Self {
-                beats,
-                filled: (wind_up.count + 1).min(beats),
-            }
-        })
-    }
+    orbs: Option<Entity>,
 }
 
 /// A nameplate's bar, which shows `actor`'s [`HealthMeter`].
@@ -148,6 +104,9 @@ struct HealthBar {
     actor: Entity,
     /// How far the pointer, or being the target, has brightened the bar, from 0 to 1.
     hover: f32,
+    /// How far it has come from the look of a waiting foe's to that of an engaged one's, from 0 to
+    /// 1.
+    engaged: f32,
 }
 
 pub(crate) struct NameplatePlugin;
@@ -157,16 +116,19 @@ impl Plugin for NameplatePlugin {
         app.register_type::<HealthMeter>()
             .register_type::<HealthBarStyle>()
             .register_type::<NameplateStyle>()
+            .register_type::<WindUpOrbStyle>()
+            .register_type::<WindUpOrbs>()
             .init_resource::<HealthBarStyle>()
             .init_resource::<NameplateStyle>()
+            .init_resource::<WindUpOrbStyle>()
             .add_systems(
                 Update,
                 (
                     follow_health,
                     tick_health_meters,
                     show_nameplates,
-                    load_mark_icons,
                     draw_health_bars,
+                    draw_orbs,
                 )
                     .chain(),
             );
@@ -175,13 +137,113 @@ impl Plugin for NameplatePlugin {
 
 /// What an actor's nameplate shows.
 struct Shown {
-    /// What the skill hovered on the bar would make of its blow.
-    mark: Option<BlowMark>,
     name: Option<String>,
+    /// The box for the bar and the orbs: over anyone who fights, even with neither to show.
+    gauges: bool,
     bar: bool,
-    notches: Option<Notches>,
+    engaged: bool,
+    orbs: bool,
     /// The actor's, in meters.
     height: f32,
+}
+
+/// What nameplates are made with.
+#[derive(SystemParam)]
+struct PlateArt<'w> {
+    style: Res<'w, NameplateStyle>,
+    bar_style: Res<'w, HealthBarStyle>,
+    orb_style: Res<'w, WindUpOrbStyle>,
+    bars: ResMut<'w, Assets<HealthBarMaterial>>,
+    orbs: ResMut<'w, Assets<WindUpOrbsMaterial>>,
+}
+
+impl PlateArt<'_> {
+    fn restyled(&self) -> bool {
+        self.style.is_changed() || self.bar_style.is_changed() || self.orb_style.is_changed()
+    }
+
+    /// Where in the gauges' box the point midway between the bar's ends is.
+    fn gauges_origin(&self) -> Vec2 {
+        let bar = BarBounds::new(&self.bar_style);
+        let above = arc_height(&self.bar_style, &self.orb_style).max(bar.above);
+        Vec2::new(self.bar_style.width * 0.5, above)
+    }
+
+    /// Gives `plate`, whose entity is `root`, over `actor`, the parts in `shown`, and takes away
+    /// the others.
+    fn fit(
+        &mut self,
+        commands: &mut Commands,
+        (root, plate): (Entity, &mut Nameplate),
+        actor: Entity,
+        shown: Shown,
+    ) {
+        if plate.name.is_some() != shown.name.is_some() {
+            if let Some(name) = plate.name.take() {
+                commands.entity(name).try_despawn();
+            } else if let Some(name) = shown.name {
+                let name = spawn_name(commands, name, &self.style);
+                commands.entity(root).insert_children(0, &[name]);
+                plate.name = Some(name);
+            }
+        }
+        if plate.gauges.is_some() != shown.gauges {
+            if let Some(gauges) = plate.gauges.take() {
+                commands.entity(gauges).try_despawn();
+                (plate.bar, plate.orbs) = (None, None);
+            } else {
+                let gauges = self.spawn_gauges(commands);
+                commands.entity(root).add_child(gauges);
+                plate.gauges = Some(gauges);
+            }
+        }
+        let Some(gauges) = plate.gauges else {
+            return;
+        };
+        let origin = self.gauges_origin();
+        if plate.bar.is_some() != shown.bar {
+            if let Some(bar) = plate.bar.take() {
+                commands.entity(bar).try_despawn();
+            } else {
+                let engaged = f32::from(u8::from(shown.engaged));
+                let bar = HealthBar {
+                    actor,
+                    hover: 0.0,
+                    engaged,
+                };
+                let bar = spawn_bar(commands, &mut self.bars, bar, &self.bar_style, origin);
+                // Under the orbs' glow.
+                commands.entity(gauges).insert_children(0, &[bar]);
+                plate.bar = Some(bar);
+            }
+        }
+        if plate.orbs.is_some() != shown.orbs {
+            if let Some(orbs) = plate.orbs.take() {
+                commands.entity(orbs).try_despawn();
+            } else {
+                let (bar, style) = (&self.bar_style, &self.orb_style);
+                let orbs = spawn_orbs(commands, &mut self.orbs, actor, bar, style, origin);
+                commands.entity(gauges).add_child(orbs);
+                plate.orbs = Some(orbs);
+            }
+        }
+    }
+
+    fn spawn_gauges(&self, commands: &mut Commands) -> Entity {
+        let below = BarBounds::new(&self.bar_style).below;
+        commands
+            .spawn((
+                Name::new("NameplateGauges"),
+                Node {
+                    width: px(self.bar_style.width),
+                    height: px(self.gauges_origin().y + below),
+                    flex_shrink: 0.0,
+                    ..default()
+                },
+                Pickable::IGNORE,
+            ))
+            .id()
+    }
 }
 
 /// Keeps a nameplate over each actor that needs one in play, with the parts it needs. A change of
@@ -189,10 +251,8 @@ struct Shown {
 fn show_nameplates(
     mut commands: Commands,
     mode: Option<Res<State<GameMode>>>,
-    bar_style: Res<HealthBarStyle>,
-    style: Res<NameplateStyle>,
+    mut art: PlateArt,
     exemplars: Res<Assets<Exemplar>>,
-    mut materials: ResMut<Assets<HealthBarMaterial>>,
     player: Query<(&Actor, &GlobalTransform), With<PlayerActor>>,
     actors: Query<
         (
@@ -204,11 +264,11 @@ fn show_nameplates(
             Option<&CollisionSize>,
             Option<&ActorScale>,
             (Option<&HealthState>, Option<&WindUp>, Option<&LandedBlow>),
+            (Has<CombatMoves>, Has<Engaged>),
         ),
         Without<PlayerActor>,
     >,
     time: Res<Time>,
-    forecast: Res<HoverForecast>,
     mut plates: Query<(Entity, &WorldAnchor, &mut Nameplate)>,
 ) {
     let playing = mode.is_some_and(|mode| *mode.get() == GameMode::Play);
@@ -221,228 +281,63 @@ fn show_nameplates(
     let mut wanted: HashMap<Entity, Shown> = actors
         .iter()
         .filter(|_| playing)
-        .filter_map(|(entity, actor, at, hovered, meter, size, scale, blows)| {
-            let name = hovered
-                .get()
-                .then(|| Exemplar::display_name_of(&exemplars, &actor.exemplar))
-                .flatten();
-            let bar = meter.is_some_and(|meter| meter.shows(&bar_style)) && near_player(actor, at);
-            let capsule = pick_capsule(size, scale);
-            let height = 2.0 * (capsule.half_height() + capsule.radius);
-            let (health, wind_up, landed) = blows;
-            let notches = Notches::of(wind_up, landed, time.elapsed_secs())
-                .filter(|_| !health.is_some_and(HealthState::dead));
-            let mark = forecast
-                .0
-                .iter()
-                .find(|(foe, _)| *foe == entity)
-                .map(|(_, mark)| mark.clone());
-            let any = mark.is_some() || name.is_some() || bar || notches.is_some();
-            let shown = Shown {
-                mark,
-                name,
-                bar,
-                notches,
-                height,
-            };
-            any.then_some((entity, shown))
-        })
+        .filter_map(
+            |(entity, actor, at, hovered, meter, size, scale, blows, fight)| {
+                let name = hovered
+                    .get()
+                    .then(|| Exemplar::display_name_of(&exemplars, &actor.exemplar))
+                    .flatten();
+                let (fights, engaged) = fight;
+                let bar = meter.is_some_and(|meter| meter.shows(&art.bar_style, engaged))
+                    && near_player(actor, at);
+                let capsule = pick_capsule(size, scale);
+                let height = 2.0 * (capsule.half_height() + capsule.radius);
+                let (health, wind_up, landed) = blows;
+                let orbs = OrbCount::of(wind_up, landed, time.elapsed_secs()).is_some()
+                    && !health.is_some_and(HealthState::dead);
+                let any = name.is_some() || bar || orbs;
+                let shown = Shown {
+                    name,
+                    gauges: fights || bar || orbs,
+                    bar,
+                    engaged,
+                    orbs,
+                    height,
+                };
+                any.then_some((entity, shown))
+            },
+        )
         .collect();
 
-    let restyled = bar_style.is_changed() || style.is_changed();
+    let restyled = art.restyled();
     for (entity, anchor, mut plate) in &mut plates {
         if restyled || !wanted.contains_key(&anchor.target) {
             commands.entity(entity).try_despawn();
             continue;
         }
-        let Some(shown) = wanted.remove(&anchor.target) else {
-            continue;
-        };
-        if plate.mark.as_ref().map(|(_, mark)| mark) != shown.mark.as_ref() {
-            if let Some((mark, _)) = plate.mark.take() {
-                commands.entity(mark).try_despawn();
-            }
-            plate.mark = shown.mark.map(|mark| {
-                let disc = spawn_mark(&mut commands, &mark);
-                commands.entity(entity).insert_children(0, &[disc]);
-                (disc, mark)
-            });
-        }
-        if plate.name.is_some() != shown.name.is_some() {
-            plate.name = match (plate.name, shown.name) {
-                (None, Some(name)) => {
-                    let name = spawn_name(&mut commands, name, &style);
-                    let index = usize::from(plate.mark.is_some());
-                    commands.entity(entity).insert_children(index, &[name]);
-                    Some(name)
-                }
-                (name, _) => {
-                    name.inspect(|name| commands.entity(*name).try_despawn());
-                    None
-                }
-            };
-        }
-        if plate.bar.is_some() != shown.bar {
-            plate.bar = match plate.bar {
-                None => {
-                    let bar = spawn_bar(&mut commands, &mut materials, anchor.target, &bar_style);
-                    // Under the name, over the notches.
-                    let index =
-                        usize::from(plate.mark.is_some()) + usize::from(plate.name.is_some());
-                    commands.entity(entity).insert_children(index, &[bar]);
-                    Some(bar)
-                }
-                Some(bar) => {
-                    commands.entity(bar).try_despawn();
-                    None
-                }
-            };
-        }
-        if plate.notches.map(|(_, notches)| notches) != shown.notches {
-            if let Some((row, _)) = plate.notches {
-                commands.entity(row).try_despawn();
-            }
-            plate.notches = shown.notches.map(|notches| {
-                let row = spawn_notches(&mut commands, notches);
-                commands.entity(entity).add_child(row);
-                (row, notches)
-            });
+        if let Some(shown) = wanted.remove(&anchor.target) {
+            art.fit(&mut commands, (entity, &mut *plate), anchor.target, shown);
         }
     }
 
     for (actor, shown) in wanted {
-        let mark = shown
-            .mark
-            .map(|mark| (spawn_mark(&mut commands, &mark), mark));
-        let name = shown
-            .name
-            .map(|name| spawn_name(&mut commands, name, &style));
-        let bar = shown
-            .bar
-            .then(|| spawn_bar(&mut commands, &mut materials, actor, &bar_style));
-        let notches = shown
-            .notches
-            .map(|notches| (spawn_notches(&mut commands, notches), notches));
-        let row = notches.map(|(row, _)| row);
-        let disc = mark.as_ref().map(|(disc, _)| *disc);
-        let parts: Vec<Entity> = disc.into_iter().chain(name).chain(bar).chain(row).collect();
-        commands
+        let root = commands
             .spawn((
                 Name::new("Nameplate"),
-                Nameplate {
-                    mark,
-                    name,
-                    bar,
-                    notches,
-                },
                 WorldAnchor::over(actor, shown.height),
                 Node {
                     flex_direction: FlexDirection::Column,
                     align_items: AlignItems::Center,
-                    padding: UiRect::bottom(px(bar_style.lift)),
+                    padding: UiRect::bottom(px(art.bar_style.lift)),
                     ..default()
                 },
                 GlobalZIndex(NAMEPLATE_Z),
             ))
-            .add_children(&parts);
+            .id();
+        let mut plate = Nameplate::default();
+        art.fit(&mut commands, (root, &mut plate), actor, shown);
+        commands.entity(root).insert(plate);
     }
-}
-
-/// The mark of a foe who would strike: his blow's icon on a red disc if it would land whole, or,
-/// smaller and with no disc, the icon of the skill that answers it.
-fn spawn_mark(commands: &mut Commands, mark: &BlowMark) -> Entity {
-    let (name, disc, icon, color, opacity) = if mark.lands {
-        (
-            "MarkLands",
-            MARK_DISC,
-            MARK_LANDS_ICON,
-            MARK_RED.into(),
-            1.0,
-        )
-    } else {
-        (
-            "MarkAnswered",
-            MARK_ANSWERED_ICON,
-            MARK_ANSWERED_ICON,
-            Color::NONE,
-            MARK_ANSWERED_OPACITY,
-        )
-    };
-    commands
-        .spawn((
-            Name::new(name),
-            Node {
-                width: px(disc),
-                height: px(disc),
-                margin: UiRect::bottom(px(MARK_GAP)),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                border_radius: BorderRadius::MAX,
-                ..default()
-            },
-            BackgroundColor(color),
-            Pickable::IGNORE,
-        ))
-        .with_children(|disc| {
-            disc.spawn((
-                MarkIcon(mark.icon.clone()),
-                ImageNode {
-                    color: Color::WHITE.with_alpha(opacity),
-                    ..default()
-                },
-                Node {
-                    max_width: px(icon),
-                    max_height: px(icon),
-                    ..default()
-                },
-                Pickable::IGNORE,
-            ));
-        })
-        .id()
-}
-
-fn load_mark_icons(
-    server: Res<AssetServer>,
-    mut icons: Query<(&MarkIcon, &mut ImageNode), Added<MarkIcon>>,
-) {
-    for (icon, mut image) in &mut icons {
-        image.image = server.load(icon.0.clone());
-    }
-}
-
-fn spawn_notches(commands: &mut Commands, notches: Notches) -> Entity {
-    commands
-        .spawn((
-            Name::new("Notches"),
-            Node {
-                column_gap: px(NOTCH_GAP),
-                margin: UiRect::top(px(NOTCH_GAP)),
-                ..default()
-            },
-            Pickable::IGNORE,
-        ))
-        .with_children(|row| {
-            for beat in 0..notches.beats {
-                let (name, color) = if beat < notches.filled {
-                    ("NotchFilled", NOTCH_FILLED)
-                } else {
-                    ("NotchEmpty", NOTCH_EMPTY)
-                };
-                row.spawn((
-                    Name::new(name),
-                    Node {
-                        width: px(NOTCH_SIZE.x),
-                        height: px(NOTCH_SIZE.y),
-                        border: UiRect::all(px(1.0)),
-                        ..default()
-                    },
-                    BackgroundColor(color.into()),
-                    BorderColor::all(INK),
-                    Pickable::IGNORE,
-                ));
-            }
-        })
-        .id()
 }
 
 /// The name, dark behind and around so that it reads over any ground: eight copies of it make the
@@ -546,23 +441,26 @@ impl BarBounds {
 fn spawn_bar(
     commands: &mut Commands,
     materials: &mut Assets<HealthBarMaterial>,
-    actor: Entity,
+    bar: HealthBar,
     style: &HealthBarStyle,
+    origin: Vec2,
 ) -> Entity {
     let bounds = BarBounds::new(style);
     let size = bounds.size(style);
+    let at = origin - bounds.origin(style);
     // Drawn from the meter by `draw_health_bars` in the same frame.
-    let material = materials.add(bar_material(style, &HealthMeter::resting(1.0), 0.0));
+    let material = materials.add(bar_material(style, &HealthMeter::resting(1.0), &bar));
     commands
         .spawn((
             Name::new("HealthBar"),
-            HealthBar { actor, hover: 0.0 },
+            bar,
             MaterialNode(material),
             Node {
+                position_type: PositionType::Absolute,
+                left: px(at.x),
+                top: px(at.y),
                 width: px(size.x),
                 height: px(size.y),
-                flex_shrink: 0.0,
-                margin: UiRect::all(px(-bounds.margin)),
                 ..default()
             },
             Pickable::IGNORE,
@@ -570,8 +468,8 @@ fn spawn_bar(
         .id()
 }
 
-/// The bar as `meter` has it, brightened by the pointer as far as `hover`.
-fn bar_material(style: &HealthBarStyle, meter: &HealthMeter, hover: f32) -> HealthBarMaterial {
+/// `bar` as `meter` has it.
+fn bar_material(style: &HealthBarStyle, meter: &HealthMeter, bar: &HealthBar) -> HealthBarMaterial {
     let bounds = BarBounds::new(style);
     let srgb = |color: Color| color.to_srgba().to_vec4();
     let surge = meter.surge(style);
@@ -606,7 +504,7 @@ fn bar_material(style: &HealthBarStyle, meter: &HealthMeter, hover: f32) -> Heal
         highlight_fade: style.highlight_fade,
         highlight_gap: style.highlight_gap,
         highlight_gap_at: style.highlight_gap_at,
-        opacity: meter.opacity(style, hover),
+        opacity: meter.opacity(style, bar.hover, bar.engaged),
     }
 }
 
@@ -616,24 +514,19 @@ fn draw_health_bars(
     time: Res<Time>,
     style: Res<HealthBarStyle>,
     target: Res<PlayerTarget>,
-    actors: Query<(&HealthMeter, &Hovered)>,
+    actors: Query<(&HealthMeter, &Hovered, Has<Engaged>)>,
     mut materials: ResMut<Assets<HealthBarMaterial>>,
     mut bars: Query<(&mut HealthBar, &MaterialNode<HealthBarMaterial>)>,
 ) {
-    let step = time.delta_secs() / HOVER_EASE;
+    let step = time.delta_secs() / BAR_EASE;
+    let ease = |from: f32, on: bool| (from + if on { step } else { -step }).clamp(0.0, 1.0);
     for (mut bar, node) in &mut bars {
-        let Ok((meter, hovered)) = actors.get(bar.actor) else {
+        let Ok((meter, hovered, engaged)) = actors.get(bar.actor) else {
             continue;
         };
-        let hover = if hovered.get() || target.0 == Some(bar.actor) {
-            (bar.hover + step).min(1.0)
-        } else {
-            (bar.hover - step).max(0.0)
-        };
-        if bar.hover != hover {
-            bar.hover = hover;
-        }
-        let drawn = bar_material(&style, meter, hover);
+        bar.hover = ease(bar.hover, hovered.get() || target.0 == Some(bar.actor));
+        bar.engaged = ease(bar.engaged, engaged);
+        let drawn = bar_material(&style, meter, &bar);
         if materials.get(&node.0) != Some(&drawn) {
             if let Some(mut material) = materials.get_mut(&node.0) {
                 *material = drawn;
@@ -653,9 +546,10 @@ mod tests {
         world.init_resource::<Time>();
         world.init_resource::<HealthBarStyle>();
         world.init_resource::<NameplateStyle>();
-        world.init_resource::<HoverForecast>();
+        world.init_resource::<WindUpOrbStyle>();
         world.init_resource::<Assets<Exemplar>>();
         world.init_resource::<Assets<HealthBarMaterial>>();
+        world.init_resource::<Assets<WindUpOrbsMaterial>>();
         let realm = world.spawn_empty().id();
         world.spawn((actor(realm), PlayerActor, GlobalTransform::IDENTITY));
         (world, realm)
@@ -735,30 +629,56 @@ mod tests {
     }
 
     #[test]
-    fn a_landed_blows_row_stays_filled_a_moment() {
-        let wind_up = WindUp {
-            skill: crate::combat_skill::tests::blow(5, 9.0, 1.5),
-            count: 1,
+    fn an_engaged_foe_has_a_bar_unhurt() {
+        let (mut world, realm) = world();
+        let mut spawn = || {
+            let at = GlobalTransform::IDENTITY;
+            world
+                .spawn((actor(realm), at, HealthMeter::resting(1.0)))
+                .id()
         };
-        let landed = LandedBlow { beats: 2, at: 10.0 };
-        let row = |beats, filled| Some(Notches { beats, filled });
-        assert_eq!(Notches::of(Some(&wind_up), Some(&landed), 10.1), row(2, 2));
-        assert_eq!(Notches::of(Some(&wind_up), Some(&landed), 11.0), row(5, 2));
-        assert_eq!(Notches::of(None, Some(&landed), 11.0), None);
+        let engaged = spawn();
+        spawn();
+        world.entity_mut(engaged).insert(Engaged);
+        assert_eq!(barred(&mut world), [engaged]);
+    }
+
+    /// The names of the parts of the one nameplate, and the heights of its gauges' boxes.
+    fn parts(world: &mut World) -> (Vec<String>, Vec<Val>) {
+        world.run_system_cached(show_nameplates).unwrap();
+        let plate = world.query::<&Nameplate>().single(world).unwrap();
+        let found = [plate.gauges, plate.bar, plate.orbs];
+        let named = |part: &Entity| world.get::<Name>(*part).unwrap().to_string();
+        let boxes = plate.gauges.iter();
+        (
+            found.iter().flatten().map(named).collect(),
+            boxes
+                .map(|gauges| world.get::<Node>(*gauges).unwrap().height)
+                .collect(),
+        )
     }
 
     #[test]
-    fn a_row_is_full_when_the_next_beat_strikes() {
-        // The last count is that of a blow held, with the player out of reach.
-        for (count, filled) in [(0, 1), (1, 2), (2, 3), (3, 3)] {
-            let wind_up = WindUp {
-                skill: crate::combat_skill::tests::blow(3, 9.0, 1.5),
-                count,
-            };
-            let shown = Notches::of(Some(&wind_up), None, 0.0);
-            assert_eq!(shown, Some(Notches { beats: 3, filled }));
-            assert_eq!(filled == 3, wind_up.beats_left() == 1);
-        }
+    fn a_fighters_gauges_take_the_same_room_whatever_shows() {
+        let (mut world, realm) = world();
+        let foe = world
+            .spawn((
+                actor(realm),
+                GlobalTransform::IDENTITY,
+                HealthMeter::resting(0.5),
+                CombatMoves::default(),
+            ))
+            .id();
+        let (with_bar, room) = parts(&mut world);
+        assert_eq!(with_bar, ["NameplateGauges", "HealthBar"]);
+        let skill = crate::combat_skill::tests::blow(3, 9.0, 1.5);
+        world.entity_mut(foe).insert(WindUp { skill, count: 0 });
+        let (with_both, room_for_both) = parts(&mut world);
+        assert_eq!(with_both, ["NameplateGauges", "HealthBar", "WindUpOrbs"]);
+        world.entity_mut(foe).insert(HealthMeter::resting(1.0));
+        let (with_orbs, room_for_orbs) = parts(&mut world);
+        assert_eq!(with_orbs, ["NameplateGauges", "WindUpOrbs"]);
+        assert_eq!((&room, &room), (&room_for_both, &room_for_orbs));
     }
 
     #[test]

@@ -7,15 +7,14 @@
   have finished the beat under way.
 - The circle: two henchmen are engaged at a time, and only they count beats.
 - Beats: each Strike passes one beat, and the player loses health exactly when a count fills, by
-  its move's damage. Each count shows as notches. Checked by eye in `notches.png`: over each
-  henchman who has committed, a row of notches, gold to one past his count.
+  its move's damage. Each engaged henchman has a health bar, though unhurt, and his count shows as
+  orbs over it. Checked by eye in `orbs.png`: an arc of glass orbs along each bar's curve,
+  blue up to one past his count and dark beyond.
 - Hit reactions: a henchman struck twice plays two different hit clips.
 - Defenses: a blow due next is guarded, which takes 60% off it, and another dodged, which avoids
-  it, the dodge then taking some beats to recover. Hovering the slots first marks the foe who would
-  strike. Checked by eye in `mark_lands.png`: over him, a red disc with his blow's icon; in
-  `mark_answered.png`: a smaller, dimmer guard icon, with no disc; in `parry.png`: the player's
+  it, the dodge then taking some beats to recover. Checked by eye in `parry.png`: the player's
   weapon, or fists, up against the henchman's swing, and past the bar's dingbat a fourth slot, orange
-  to red, where `mark_lands.png` has it gray; in `dodge.png`: the player in the air or down
+  to red, where `orbs.png` has it gray; in `dodge.png`: the player in the air or down
   low as it passes, and the bar's third slot dark, with a 4 on it; and in `recovering.png`: a 3, and
   a quarter of the dark gone, clockwise from the top.
 - The riposte: a guarded blow lights it, and it hits one who struck, once.
@@ -23,7 +22,8 @@
   off. If the plan fails, its last beats are printed.
 - Screens: the character menu, opened as a Strike plays out, stops the clock.
 - Held blows: a blow whose count fills with the player out of reach waits, and lands once they
-  come back into reach. Checked by eye in `held.png`: a full row of notches over the one who waits.
+  come back into reach. Checked by eye in `held.png`: a full arc of orbs over the one who waits,
+  the last amber, with a glow.
 - Kiting: walking away, the two engaged follow abreast, and the two waiting stay farther back.
   Checked by eye in `kiting.png`.
 - Starting over: a dead player cannot walk, and F5 puts the fight back as it began. Checked by eye:
@@ -47,8 +47,8 @@ import json
 import math
 from pathlib import Path
 
-from _editor import MOTION, NAME, UI_GLOBAL, by_name
-from _panoply_driver import PanoplyDriver, Stages, move_pointer, view_points
+from _editor import MOTION, NAME, by_name
+from _panoply_driver import PanoplyDriver, Stages
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
@@ -56,6 +56,7 @@ BAR_SLOT = "panoply_actors::action_bar::BarSlot"
 CLOCK = "panoply_actors::combat_clock::CombatClock"
 WIND_UP = "panoply_actors::combat_moves::WindUp"
 LANDED = "panoply_actors::combat_moves::LandedBlow"
+ORBS = "panoply_actors::wind_up_orbs::WindUpOrbs"
 HEALTH_STATE = "panoply_actors::health::HealthState"
 THREAT = "panoply_actors::threat::PlayerThreat"
 ENGAGED = "panoply_actors::combat_circle::Engaged"
@@ -411,6 +412,9 @@ def check_fight(driver):
         assert wind_up(was) == wind_up(now), f"counted while the player stood: {was} to {now}"
         moved = flat_distance(position(was), position(now))
         assert moved < 0.01, f"moved {moved} m while the player stood"
+    # None is hurt yet.
+    bars = len(driver.select("Nameplate/HealthBar"))
+    assert bars == PLACES, f"{bars} health bars over {PLACES} engaged"
 
     # E targets the one faced; the engaged stand to either side, so the player turns to one first.
     # Strikes then pass a beat each, until one has been answered and a count is near its end.
@@ -427,16 +431,18 @@ def check_fight(driver):
     else:
         raise AssertionError(f"25 Strikes, and {lost} health lost")
 
-    # The row of a blow just landed has gone, leaving those committed to.
+    # The arc of a blow just landed has gone, leaving those committed to.
     driver.seconds(0.5)
-    counts = [wind for foe in foes(driver) if (wind := wind_up(foe))]
-    filled = len(driver.select("Nameplate/Notches/NotchFilled"))
-    empty = len(driver.select("Nameplate/Notches/NotchEmpty"))
-    # One ahead of the count, so a row is full when the next beat strikes.
-    expected = sum(min(wind["count"] + 1, beats(wind)) for wind in counts)
-    total = sum(beats(wind) for wind in counts)
-    assert (filled, filled + empty) == (expected, total), f"{filled} + {empty} notches: {counts}"
-    driver.screenshot("notches")
+    # One ahead of the count, so an arc is full when the next beat strikes.
+    expected = {
+        foe["entity"]: (min(wind["count"] + 1, beats(wind)), beats(wind))
+        for foe in foes(driver)
+        if (wind := wind_up(foe))
+    }
+    arcs = [row["components"][ORBS] for row in by_name(driver, "WindUpOrbs", [ORBS])]
+    shown = {arc["actor"]: (len(arc["lit_at"]), arc["beats"]) for arc in arcs}
+    assert shown == expected, f"orbs lit, of how many: {shown}, not {expected}"
+    driver.screenshot("orbs")
 
     # Out of reach of both, walking away: the count fills, and the blow waits.
     heal_all(driver)
@@ -482,15 +488,6 @@ def strike_until_due(driver):
     raise AssertionError(f"no blow due in 30 Strikes: {foes(driver)}")
 
 
-def hover_slot(driver, slot, mark):
-    """Points at a slot of the bar, and waits for `mark` over a foe."""
-    window, scale, _, _ = view_points(driver)
-    # Its center, in physical pixels.
-    x, y = driver.get(slot, UI_GLOBAL)[-2:]
-    move_pointer(driver, window, scale, (x / scale, y / scale))
-    driver.present(f"Nameplate/{mark}")
-
-
 def use_defense(driver, key):
     """Heals everyone, uses the skill on `key`, and returns the health lost and the beats passed as
     it played out."""
@@ -525,7 +522,7 @@ def check_riposte(driver, struck):
 @stage
 def check_defenses(driver):
     """A guard takes 60% off the blow it waits for, and a dodge avoids one, then recovers by the
-    beat, as the marks over the foes foretell."""
+    beat."""
     driver.mode("Edit")
     start_fight(driver)
     face_engaged(driver)
@@ -533,17 +530,11 @@ def check_defenses(driver):
     driver.frames(3)
 
     due = strike_until_due(driver)
-    hover_slot(driver, "BarSlot1", "MarkLands")
-    driver.absent("Nameplate/MarkAnswered")
-    driver.screenshot("mark_lands")
-    hover_slot(driver, "BarSlot2", "MarkAnswered")
-    driver.absent("Nameplate/MarkLands")
-    driver.screenshot("mark_answered")
     whole = sum(damage(wind_up(foe)) for foe in due)
     idle = driver.get("Actor", IDLE)
     assert idle.startswith("CombatStance"), f"the player idles in {idle}, not on guard"
-    state = driver.get("Actor/HumanoidArmature", ANIMATION_STATE)
-    assert state == idle, f"the player's skeleton is in {state}, not {idle}"
+    # Once the last strike's clip has played out.
+    driver.expect("Actor/HumanoidArmature", ANIMATION_STATE, idle)
     stood = [how_he_stands(driver, foe) for foe in foes(driver) if engaged(foe)]
     logged = len(driver.combat_log())
     lost, passed = use_defense(driver, "Digit2")
