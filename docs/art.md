@@ -82,3 +82,7 @@ when done; numbers come from issues.md's counter.
 - **I176** The battle axe has the wrong model. The `BattleAxe` exemplar names the object of that
   name in `weapons.glb`, so the fix is in `artwork/props/weapons.blend`.
 - **I177** Weapons look small in the dabori's hand, and its weapon bone is slightly off position.
+- **I183** The slot color of Wit's skills (`artwork/icons/skills.svg`, Backdrops), revisited once
+  the action bar has its final design, the present one being a placeholder. The 3-stop gold is
+  lighter than the slot's rim, so the rim and the icon's white strokes are lost on it. If `util` and
+  `special` come into use, their 2-stop versions are dark enough to pass for a grayed slot.

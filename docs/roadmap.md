@@ -1171,6 +1171,13 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   action bar says: its slots part, and the new one slides in; and a dingbat parts the second group
   from the first. Proved by the prototype's riposte: guarding a blow leaves that foe open for the
   hero's next action only, and the riposte hits for twice a cut and keeps the guard up, at 60%.
+  - Slots take the colors the author drew in `artwork/icons/skills.svg` (Backdrops): attack or
+    defend by what the skill does, not by its group, the 2-stop gradients for basic skills and the
+    3-stop ones for prepared. Today all are red. The virtues' wait for a virtue's first skill, and
+    the drawing's `util` and `special` have no use yet.
+  - The key's number moves to the top right, clear of the blades' tips, white on a dark translucent
+    box, as the drawing's first slot has it; a little darker, if it is hard to read in play.
+  - The riposte's icon is `assets/icons/skills/riposte.png`.
 - **PAN235 Food and potions.** *Needs:* PAN169. The first healing ([combat.md](combat.md), Healing):
   one food, eaten from its row in the inventory, and one potion, drunk there or from a prepared slot
   for a price in beats. Each is used up and leaves a status that heals in steps (X147), by time out
