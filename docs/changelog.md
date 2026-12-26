@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN159** Black and unlit materials are built as unlit; the asset build prints its warnings.
 - **PAN193** The editor shows colors and features an actor's skin has no slot for, to remove.
 - **PAN152a** The editor remembers Cut and outlines spear traps; a wall extending a fixture errs.
 - **PAN163a** The portraits' look is settled; the trial row of four, for comparing them, is gone.

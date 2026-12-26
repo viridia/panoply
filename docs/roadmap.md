@@ -1426,10 +1426,6 @@ sooner when it bites.
   paths, catalogs extend relative to themselves). An upstream one: the asset server skipping the
   reload of a file it wrote through its own `AssetWriter`
   ([bevy#26572](https://github.com/bevyengine/bevy/issues/26572)); check it first.
-- **PAN159 Unlit extension kept.** `pipeline.ts` sets `KHR_materials_unlit` on `black` and `unlit`
-  materials, but the extension is not registered on the `NodeIO`, so gltf-transform drops it on
-  writing, with a warning the error-only logger hides; those materials work only through their
-  extras at runtime. Register it, and let warnings through.
 
 ## Sweeps
 

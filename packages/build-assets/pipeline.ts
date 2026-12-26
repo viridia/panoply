@@ -2,7 +2,13 @@
 import { directory, target, DirectoryTask, source } from "overrun";
 import { NodeIO, Document, Logger, Primitive } from "@gltf-transform/core";
 import { resample, dedup, unpartition } from "@gltf-transform/functions";
-import { KHRMaterialsUnlit, Unlit } from "@gltf-transform/extensions";
+import {
+  KHRMaterialsClearcoat,
+  KHRMaterialsIOR,
+  KHRMaterialsSpecular,
+  KHRMaterialsUnlit,
+  Unlit,
+} from "@gltf-transform/extensions";
 import path from "path";
 import zlib from "zlib";
 import { PNG } from "pngjs";
@@ -24,8 +30,20 @@ import {
 
 const srcRoot = path.resolve(__dirname, "../../artwork");
 const dstRoot = path.resolve(__dirname, "../../assets");
+
+// Extensions Blender exports that the game's materials were tuned without: Bevy would take a
+// material's reflectance from the specular one.
+const DROPPED_EXTENSIONS = [
+  KHRMaterialsClearcoat,
+  KHRMaterialsIOR,
+  KHRMaterialsSpecular,
+];
+
+// An extension not registered here is lost in reading or writing, with a warning. The dropped ones
+// are registered too, so that a warning means one nobody has decided about.
 const io = new NodeIO();
-io.setLogger(new Logger(Logger.Verbosity.ERROR));
+io.setLogger(new Logger(Logger.Verbosity.WARN));
+io.registerExtensions([KHRMaterialsUnlit, ...DROPPED_EXTENSIONS]);
 
 // How far the crown sits behind the center of the hair, as a fraction of its depth. Characters
 // face -Z in their files, so behind is +Z.
@@ -102,6 +120,10 @@ const modelOpt = async (src: Buffer): Promise<Buffer> => {
   const gltf = await io.readBinary(src);
   await gltf.transform(
     (doc) => {
+      for (const extension of DROPPED_EXTENSIONS) {
+        doc.createExtension(extension).dispose();
+      }
+
       // Split the default scene into separate named scenes
       let unlit: Unlit | undefined = undefined;
       let scene = doc.getRoot().getDefaultScene();
