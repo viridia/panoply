@@ -1619,9 +1619,9 @@ never reused.
   stops the fight while the player thinks, which is when the bars are read. The target's stays
   bright. Not on hover alone, which would show one enemy's health at a time, and not a ring at the
   feet, where the target's ring is. Given up: a bar on a combatant not yet hurt. If area attacks
-  make a crowd of bars, limit them to the engaged, the target and the hovered. If names popping up
-  under the hidden cursor while walking bother players, let a name appear only while the cursor
-  shows, and stay once it has. (PAN166)
+  make a crowd of bars, limit them to the engaged, the target and the hovered. Nothing becomes
+  hovered while the cursor is hidden, so names do not pop up while walking, but one already showing
+  stays until its actor leaves the pointer. (PAN166, PAN260)
 - **D193** The portrait's health gauge reads the bar's `HealthMeter` but has colors of its own
   (`HealthGaugeStyle`): its layers' contrast is what shows a loss, which a bar's single paled loss
   cannot match. Its loss holds as briefly as the bar's, both 0.1 s, since the movement draws the eye

@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN260** Nothing lights up or shows its name by drifting under the hidden cursor.
 - **PAN169** Guard a blow and a Riposte lights up in a fourth slot; slots colored by what they do.
 - **PAN187** Struck actors flinch and react as the blow connects, with sounds; swings whoosh.
 - **PAN250** Provoking a foe brings in its allies nearby, set by the new `Ally` aspect.

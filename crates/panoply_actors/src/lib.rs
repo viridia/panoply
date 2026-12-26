@@ -152,7 +152,7 @@ use self::combat_skill::{follow_skills, load_skills};
 use self::precinct_actors::{
     mark_precinct_actors, put_back_precinct_actors, spawn_precinct_actors,
 };
-use self::world_pick::{hide_idle_cursor, pick_world, spawn_world_backstop};
+use self::world_pick::{pick_world, spawn_world_backstop};
 
 use self::actor_aspect::{Armature, ClipNames, Colors, Features, WieldedItems};
 
@@ -297,7 +297,6 @@ impl Plugin for ActorsPlugin {
                     .in_set(PickingSystems::Backend)
                     .run_if(in_state(GameMode::Play)),
             )
-            .add_systems(Update, hide_idle_cursor)
             .add_systems(
                 PostUpdate,
                 (
@@ -400,6 +399,7 @@ impl Plugin for ActorsPlugin {
             character_menu::CharacterMenuPlugin,
             container_screen::ContainerScreenPlugin,
         ));
+        world_pick::add_cursor_hiding(app);
         script_player::add_script_player(app);
         app.register_type::<Talk>();
         let host = &mut app

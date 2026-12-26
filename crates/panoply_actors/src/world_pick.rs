@@ -5,16 +5,18 @@ use bevy::{
         backend::{ray::RayMap, HitData, PointerHits},
         cursor::EntityCursor,
         events::PointerClick,
-        hover::HoverMap,
+        hover::{generate_hovermap, update_interactions, HoverMap, PreviousHoverMap},
         pointer::{PointerAction, PointerButton, PointerId, PointerInput},
+        PickingSystems,
     },
     platform::collections::HashMap,
     prelude::*,
     window::{CursorOptions, CustomCursor, CustomCursorImage, PrimaryWindow},
 };
 use panoply_core::{
+    no_screen,
     realm_physics::{collision_groups, owner_shown},
-    GameMode, PrimaryCamera, Realm, RealmPhysics, Viewpoint,
+    GameMode, GameScreen, PrimaryCamera, Realm, RealmPhysics, Viewpoint,
 };
 use panoply_exemplar::{hover_cursor, OwnedAspects, DEFAULT_INTERACTION_CURSOR};
 use panoply_saga::SagaHost;
@@ -133,12 +135,47 @@ fn route_to_click(
         .insert(RouteTo::new(goal, CLICK_REACH, Pace::Trot.speed()));
 }
 
+pub(crate) fn add_cursor_hiding(app: &mut App) {
+    app.add_systems(
+        PreUpdate,
+        (
+            // Before picking, so that what a movement or a click is over counts from that frame.
+            hide_idle_cursor.before(PickingSystems::ProcessInput),
+            keep_hidden_cursor_from_hovering
+                .in_set(PickingSystems::Hover)
+                .after(generate_hovermap)
+                .before(update_interactions),
+        ),
+    );
+}
+
+/// While the cursor is hidden, nothing becomes hovered, as when the camera turns and brings an
+/// actor under it. What was hovered as it hid stays so until it leaves the pointer. [`Hovered`]
+/// and the pointer's events are worked out from the [`HoverMap`] after this.
+///
+/// [`Hovered`]: bevy::picking::hover::Hovered
+fn keep_hidden_cursor_from_hovering(
+    options: Single<&CursorOptions, With<PrimaryWindow>>,
+    previous: Res<PreviousHoverMap>,
+    mut hover: ResMut<HoverMap>,
+) {
+    if options.visible {
+        return;
+    }
+    let previous = previous.get(&PointerId::Mouse);
+    if let Some(hovered) = hover.get_mut(&PointerId::Mouse) {
+        hovered.retain(|entity, _| previous.is_some_and(|previous| previous.contains_key(entity)));
+    }
+}
+
 /// Hides the cursor while it rests over the 3D view during play, as it would otherwise sit in the
-/// middle of the scene while the player walks. It stays over the UI.
-pub(crate) fn hide_idle_cursor(
+/// middle of the scene while the player walks. It stays over the UI, and while a screen is open.
+fn hide_idle_cursor(
     mut pointer: MessageReader<PointerInput>,
     time: Res<Time<Real>>,
     mode: Res<State<GameMode>>,
+    screen: Option<Res<State<GameScreen>>>,
+    // As of the last frame.
     hover: Res<HoverMap>,
     ui_nodes: Query<(), With<Node>>,
     mut options: Single<&mut CursorOptions, With<PrimaryWindow>>,
@@ -158,7 +195,8 @@ pub(crate) fn hide_idle_cursor(
         .get(&PointerId::Mouse)
         .is_some_and(|hovered| !hovered.keys().any(|entity| ui_nodes.contains(*entity)));
     let idle = time.elapsed_secs() - *last_active >= CURSOR_IDLE_SECONDS;
-    let visible = !(*mode.get() == GameMode::Play && over_world && idle);
+    let playing = *mode.get() == GameMode::Play && no_screen(screen);
+    let visible = !(playing && over_world && idle);
     if options.visible != visible {
         options.visible = visible;
     }
@@ -261,5 +299,178 @@ pub(crate) fn pick_world(
             vec![(target, hit)],
             camera.order as f32,
         ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use bevy::{
+        camera::RenderTarget,
+        picking::{hover::Hovered, pointer::Location, InteractionPlugin, PickingPlugin},
+        state::app::StatesPlugin,
+    };
+
+    use super::*;
+
+    #[derive(Resource, Default)]
+    struct Clicks(Vec<Entity>);
+
+    struct Fixture {
+        app: App,
+        window: Entity,
+        backstop: Entity,
+        actor: Entity,
+    }
+
+    impl Fixture {
+        /// The pointer has just moved, onto the backstop.
+        fn new() -> Self {
+            let mut app = App::new();
+            app.add_plugins((StatesPlugin, PickingPlugin, InteractionPlugin))
+                .insert_state(GameMode::Play)
+                .add_sub_state::<GameScreen>()
+                .init_resource::<Time<Real>>()
+                .init_resource::<Clicks>()
+                .add_observer(|click: On<PointerClick>, mut clicks: ResMut<Clicks>| {
+                    if click.entity == click.original_event_target() {
+                        clicks.0.push(click.entity);
+                    }
+                });
+            add_cursor_hiding(&mut app);
+            let world = app.world_mut();
+            world.spawn(PointerId::Mouse);
+            let window = world.spawn((Window::default(), PrimaryWindow)).id();
+            let backstop = world.spawn_empty().id();
+            let actor = world.spawn(Hovered::default()).id();
+            let mut fixture = Self {
+                app,
+                window,
+                backstop,
+                actor,
+            };
+            fixture.input(PointerAction::Move { delta: Vec2::ONE });
+            fixture.frame(backstop);
+            fixture
+        }
+
+        fn input(&mut self, action: PointerAction) {
+            let target = RenderTarget::default()
+                .normalize(Some(self.window))
+                .unwrap();
+            let location = Location {
+                target,
+                position: Vec2::ZERO,
+            };
+            self.app.world_mut().write_message(PointerInput::new(
+                PointerId::Mouse,
+                location,
+                action,
+            ));
+        }
+
+        /// Runs a frame with the pointer over `under`.
+        fn frame(&mut self, under: Entity) {
+            let hit = HitData::new(self.window, 0., None, None);
+            self.app.world_mut().write_message(PointerHits::new(
+                PointerId::Mouse,
+                vec![(under, hit)],
+                0.,
+            ));
+            self.app.update();
+        }
+
+        /// Runs a frame after the pointer has rested long enough for the cursor to hide.
+        fn rest(&mut self, under: Entity) {
+            self.app
+                .world_mut()
+                .resource_mut::<Time<Real>>()
+                .advance_by(Duration::from_secs_f32(CURSOR_IDLE_SECONDS * 2.));
+            self.frame(under);
+        }
+
+        fn visible(&self) -> bool {
+            let options = self.app.world().get::<CursorOptions>(self.window);
+            options.unwrap().visible
+        }
+
+        fn hovered(&self, entity: Entity) -> bool {
+            self.app.world().get::<Hovered>(entity).unwrap().get()
+        }
+    }
+
+    #[test]
+    fn what_moves_under_a_hidden_cursor_is_hovered_once_the_pointer_moves() {
+        let mut fixture = Fixture::new();
+        let (backstop, actor) = (fixture.backstop, fixture.actor);
+        let slot = fixture
+            .app
+            .world_mut()
+            .spawn((Node::default(), Hovered::default()))
+            .id();
+        assert!(fixture.visible());
+        fixture.rest(backstop);
+        assert!(!fixture.visible());
+        for under in [slot, actor] {
+            // Twice, as what a frame drops must not count as hovered in the next.
+            for _ in 0..2 {
+                fixture.frame(under);
+                assert!(!fixture.hovered(under));
+                assert!(!fixture.visible());
+            }
+        }
+        fixture.input(PointerAction::Move { delta: Vec2::ONE });
+        fixture.frame(actor);
+        assert!(fixture.visible());
+        assert!(fixture.hovered(actor));
+    }
+
+    #[test]
+    fn what_was_hovered_stays_so_until_it_leaves_a_hidden_cursor() {
+        let mut fixture = Fixture::new();
+        let (backstop, actor) = (fixture.backstop, fixture.actor);
+        fixture.frame(actor);
+        fixture.rest(actor);
+        fixture.frame(actor);
+        assert!(!fixture.visible());
+        assert!(fixture.hovered(actor));
+        fixture.frame(backstop);
+        assert!(!fixture.hovered(actor));
+        fixture.frame(actor);
+        assert!(!fixture.hovered(actor));
+    }
+
+    #[test]
+    fn a_click_with_the_cursor_hidden_lands() {
+        let mut fixture = Fixture::new();
+        let (backstop, actor) = (fixture.backstop, fixture.actor);
+        fixture.rest(backstop);
+        fixture.frame(actor);
+        assert!(!fixture.visible());
+        fixture.input(PointerAction::Press(PointerButton::Primary));
+        fixture.frame(actor);
+        assert!(fixture.visible());
+        fixture.input(PointerAction::Release(PointerButton::Primary));
+        fixture.frame(actor);
+        assert_eq!(fixture.app.world().resource::<Clicks>().0, [actor]);
+    }
+
+    #[test]
+    fn an_open_screen_shows_the_cursor() {
+        let mut fixture = Fixture::new();
+        let (backstop, actor) = (fixture.backstop, fixture.actor);
+        fixture.rest(backstop);
+        assert!(!fixture.visible());
+        fixture
+            .app
+            .world_mut()
+            .resource_mut::<NextState<GameScreen>>()
+            .set(GameScreen::CharacterMenu);
+        // The state changes after picking, so the cursor shows in the frame after.
+        fixture.frame(actor);
+        fixture.rest(actor);
+        assert!(fixture.visible());
+        assert!(fixture.hovered(actor));
     }
 }

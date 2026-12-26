@@ -209,20 +209,6 @@ options.
 
 ## Interaction
 
-- **PAN260 Hovering under a hidden cursor.** An actor or a slot that moves under the hidden cursor,
-  as when the camera turns, lights up or shows its name as if pointed at. The rule: while the cursor
-  is hidden, nothing becomes hovered, and what was hovered stays so for as long as it is under the
-  pointer, so a name being read does not vanish.
-  - One system, between Bevy's `generate_hovermap` and `update_interactions`: while the cursor is
-    hidden, it drops from the mouse's `HoverMap` whatever `PreviousHoverMap` lacks. `Hovered`, the
-    pointer events and `EntityCursor` all follow from that map, so none needs a case of its own.
-  - Whether the cursor is hidden stays `hide_idle_cursor`'s decision alone, and it never hides it
-    while a `GameScreen` is open, a conversation or a menu, where hovering is as in any UI. It moves
-    to `PreUpdate`, before picking, so that a click or a movement shows the cursor before what is
-    under it is worked out, and a click with the cursor hidden still lands.
-  - Proved by `cargo test`: an actor moving under a hidden cursor is not hovered until the pointer
-    moves; one already hovered stays so until it leaves, and does not come back; and with a screen
-    open the cursor shows.
 - **PAN125a Derived fields.** A scripted aspect's `derived` field
   (`derived staggering: bool = hurt > 0.6`) is a formula recomputed as what it reads changes, a cell
   per attached aspect (PAN105), named bare inside its aspect and read through its accessor, never
