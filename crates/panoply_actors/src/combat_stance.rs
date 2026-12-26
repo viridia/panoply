@@ -5,10 +5,14 @@
 
 use bevy::prelude::*;
 
-use crate::{ActorIdle, CombatMode, HealthState, PlayerActor, PlayerThreat};
+use crate::{
+    hit_reaction::shown_dead, ActorIdle, CombatMode, HealthState, PlayerActor, PlayerThreat,
+    UnseenBlows,
+};
 
 /// Puts the player and each foe with threat toward them on guard while they are in combat, and has
-/// them stand as usual once it is over. The dead lie as they fell.
+/// them stand as usual once it is over. The dead lie as they fell, and one about to fall keeps the
+/// stance he was struck in.
 pub(crate) fn take_combat_stance(
     combat: Res<CombatMode>,
     mut commands: Commands,
@@ -17,14 +21,19 @@ pub(crate) fn take_combat_stance(
             Entity,
             Option<&ActorIdle>,
             Option<&HealthState>,
+            Option<&UnseenBlows>,
             Has<PlayerActor>,
             Has<PlayerThreat>,
         ),
         Or<(With<PlayerActor>, With<PlayerThreat>, With<ActorIdle>)>,
     >,
 ) {
-    for (entity, idle, health, player, threat) in &actors {
-        let fights = combat.0 && (player || threat) && !health.is_some_and(HealthState::dead);
+    for (entity, idle, health, unseen, player, threat) in &actors {
+        let dead = health.is_some_and(HealthState::dead);
+        if dead && !health.is_some_and(|health| shown_dead(health, unseen)) {
+            continue;
+        }
+        let fights = combat.0 && (player || threat) && !dead;
         let stance = if !fights {
             ActorIdle::Stand
         } else {

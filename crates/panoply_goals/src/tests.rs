@@ -5,8 +5,8 @@ use bevy::{
     state::{app::StatesPlugin, state::StateTransition},
 };
 use panoply_actors::{
-    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, CircleStand, DoorWork,
-    HomePrecinct, Pace, PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
+    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, BlowSwing, CircleStand,
+    DamageCause, DamageTaken, DoorWork, HomePrecinct, Pace, PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
 };
 use panoply_core::{GameMode, GameScreen, ScreenExempt};
 use panoply_exemplar::{Aspect, ScriptedAspect};
@@ -637,6 +637,42 @@ fn wait_wakes_after_its_delay() {
     advance(&mut app, 1.5);
     assert_eq!(playing(&app, actor), wave());
     assert!(app.world().get::<GoalWake>(actor).is_none(), "a wake left");
+}
+
+/// As the blow connects, or sooner if a goal asked for it; the dead are left alone.
+#[test]
+fn damage_wakes_an_actor_as_the_blow_connects() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(&mut app, actor, bsn! { Wait { delay: 2.0 } });
+    let wake = |app: &App| app.world().get::<GoalWake>(actor).map(|wake| wake.0);
+    let strike = |app: &mut App, connects: f32, died: bool| {
+        let swing = BlowSwing {
+            connects,
+            ..default()
+        };
+        app.world_mut().trigger(DamageTaken {
+            entity: actor,
+            health_lost: 10.0,
+            cause: DamageCause::Blow {
+                striker: actor,
+                swing,
+                skill_sound: default(),
+            },
+            softened: false,
+            died,
+        });
+        app.world_mut().flush();
+    };
+    strike(&mut app, 0.25, true);
+    assert_eq!(wake(&app), Some(2.0));
+    strike(&mut app, 0.25, false);
+    assert_eq!(wake(&app), Some(0.25));
+    // Evaluated, the wait goes on.
+    advance(&mut app, 0.5);
+    assert_eq!(wake(&app), Some(2.0));
+    advance(&mut app, 1.25);
+    strike(&mut app, 0.5, false);
+    assert_eq!(wake(&app), Some(2.0));
 }
 
 #[test]

@@ -37,6 +37,7 @@
         "connects": 0.3
       }
     ],
+    "strike_sound": "sfx/punch-flesh.ogg",
     "price": {
       "Beats": 1
     },
@@ -203,6 +204,7 @@
         "connects": 0.39
       }
     ],
+    "strike_sound": "sfx/pierce-flesh.ogg",
     "price": {
       "Beats": 2
     },
@@ -228,6 +230,7 @@
         "connects": 0.31
       }
     ],
+    "strike_sound": "sfx/pierce-flesh.ogg",
     "price": {
       "Beats": 3
     },

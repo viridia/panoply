@@ -41,6 +41,9 @@ pub struct CircleRules {
     /// Shared by the foes who strike, each taking his exemplar's share.
     #[reflect(@Step(0.5), @ValueRange(0.5..=4.0), @DisplayName("Places"))]
     pub places: f32,
+    /// How many beats the place of a foe who dies stays empty before another takes it.
+    #[reflect(@Step(0.5), @ValueRange(0.0..=8.0), @DisplayName("Vacant beats"))]
+    pub vacant_beats: f32,
     /// How far apart foes keep along a ring, in meters of arc.
     #[reflect(@Step(0.1), @ValueRange(0.0..=4.0), @DisplayName("Gap"))]
     pub stand_gap: f32,
@@ -61,6 +64,7 @@ impl Default for CircleRules {
     fn default() -> Self {
         Self {
             places: 2.0,
+            vacant_beats: 1.0,
             stand_gap: 1.5,
             waiting_margin: 2.5,
             waiting_band: 1.5,

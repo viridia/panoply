@@ -15,7 +15,7 @@ mod starting;
 #[cfg(test)]
 mod tests;
 
-pub use aspects::{EquipSlot, Item, ItemModel, ItemSound, Stackable};
+pub use aspects::{EquipSlot, Item, ItemModel, ItemSound, Stackable, StrikeSound};
 pub use category::ItemCategory;
 pub use definition::{item_definition, ItemDefinition, ItemDefinitions};
 pub use save::{restore_contents, save_contents, EntryExtras, ItemTypeTable, SavedEntry};
@@ -33,6 +33,7 @@ impl Plugin for ItemsPlugin {
             .register_type::<Item>()
             .register_type::<Stackable>()
             .register_type::<ItemSound>()
+            .register_type::<StrikeSound>()
             .register_type::<ItemModel>()
             .register_type::<EquipSlot>()
             .register_type::<ItemType>()

@@ -480,6 +480,12 @@ calls for work becomes an issue in [issues.md](issues.md).
   | `CrouchIdle`      | 2.93   |         |         | loops; low once faded in, over 0.10 for Dodge           |
   | `SidestepLeft`    | 1.23   |         |         | out 0.66 m at 0.20, held to 1.07; so is `SidestepRight` |
 
+  The hit clips, the packs' `Hit_*`, last 0.33 (`HitChest`), 0.43 (`HitHead`), 0.67 (`HitStomach`),
+  0.53 (`HitShoulderLeft`) and 0.50 (`HitShoulderRight`). Their feet stand as `CombatStance`'s do,
+  within 5 cm and at the same angles, which is what keeps a hit from ending as if on a turntable:
+  the old `TakeDamage` had the other foot forward and the hips turned 64° from the stance's, so the
+  fade back swung him round. The reshari's and kreekin's own begin and end in their stances.
+
   A duck is that idle faded into, not `Crouch_Enter` and `Crouch_Exit`, which at 0.83 each are over
   before they show. Started with the swing, both dodges looked early: one in the nick of time is the
   more dramatic. So each has a lead, how long before the blow connects it starts, and each striking

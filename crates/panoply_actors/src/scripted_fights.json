@@ -78,7 +78,7 @@
     ]
   },
   {
-    "name": "a foe falls and the next steps in, his count at nothing",
+    "name": "a foe falls, and a beat later the next steps in, his count at nothing",
     "foes": [
       { "health": 20, "blows": [[3, 9]] },
       { "health": 50, "blows": [[4, 20]] },
@@ -87,9 +87,9 @@
     ],
     "uses": [
       { "skill": "Punch", "foe": 0, "after": [[50, [[10, 1], [50, 1], [50, null], [50, null]]]] },
-      { "skill": "Punch", "foe": 0, "after": [[50, [[0, null], [50, 2], [50, 1], [50, null]]]] },
-      { "skill": "Punch", "foe": 2, "after": [[45, [[0, null], [50, 3], [40, 0], [50, null]]]] },
-      { "skill": "Dodge", "after": [[45, [[0, null], [50, 0], [40, 1], [50, null]]]] }
+      { "skill": "Punch", "foe": 0, "after": [[50, [[0, null], [50, 2], [50, 0], [50, null]]]] },
+      { "skill": "Punch", "foe": 2, "after": [[50, [[0, null], [50, 3], [40, 1], [50, null]]]] },
+      { "skill": "Punch", "foe": 2, "after": [[25, [[0, null], [50, 0], [30, 0], [50, null]]]] }
     ]
   }
 ]

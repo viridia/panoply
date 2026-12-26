@@ -68,8 +68,9 @@ which looks down on the action from a fixed distance as Ultima's did.
 A fight has one clock, which counts whole beats, and only the hero moves it (D200).
 
 - **The approach is free** (D209). From when a foe notices the hero, everyone moves in real time and
-  no beat passes, until the first engaged enemy has the hero in reach and faces him, or the hero
-  uses a skill. Then the clock takes over, every count at nothing.
+  no beat passes, until the first engaged enemy has come up to the hero and stopped, well inside his
+  reach, or has a hero who is walking in reach, or the hero uses a skill. Then the clock takes over,
+  every count at nothing.
 - **An action has a price in beats**, at least one, so that no turn is free, beside what it does. A
   heavy blow hits harder and gives the enemies longer; a weak, quick one can be the right one.
 - **An enemy pays before he acts.** He commits to a move as he takes a place, even while the clock
@@ -122,7 +123,7 @@ A web page, `../combat_prototype` beside this repo, plays these rules with no ma
 play hundreds of fights. Its numbers are starting points. It copies the game's skills, and tests
 hold its rules to the game's. Its Lunge is the broadsword's Thrust (Basic skills, below).
 
-The first six findings are of the game's fight: Cut, Guard and Dodge, against henchmen who jab or
+The first seven findings are of the game's fight: Cut, Guard and Dodge, against henchmen who jab or
 strike overhead, played by a searching bot that looks three actions ahead, 300 fights a figure. The
 rest were made with Sidestep, two beats with the second exposed, in Dodge's place, and call a
 henchman a foe who also had a swing, now the page's swordsman.
@@ -140,6 +141,11 @@ henchman a foe who also had a swing, now the page's swordsman.
   and two, keeping 91% and 61% of its health, 88% against three (36%) and 49% against four (26%).
   With Lunge and Riposte it wins 78% against four. Looking only at the action in hand, the greedy
   bot wins 42% against three and 7% against four.
+- **A beat's rest when a foe falls costs the balance little.** With his place empty for 1 beat, now
+  the default, the bot wins 87% against three henchmen, not 88%, and 45% against four, not 48%, 2000
+  fights a figure; the greedy bot gains, 60% against three, not 46%. At 2 beats the searching bot
+  wins 89% and 56%, at 3, 95% and 71%, so a longer rest is a way to ease a crowd. The other findings
+  were made with none.
 - **Against three henchmen, planning pays past three actions;** against four it stops there. Looking
   one to five actions ahead, 60 fights each, the bot won 60%, 63%, 82%, 92% and 97% against three
   henchmen; against four, 12%, 22%, 45%, 43% and 47%.
@@ -330,14 +336,15 @@ henchman a foe who also had a swing, now the page's swordsman.
   fights alone. It is one number per creature.
 - **Only a foe with a place counts beats.** The others posture, taunt, circle, pick up weapons:
   busy, but not attacking. When a place comes free, the next foe steps in and starts his count from
-  nothing.
+  nothing. A dead foe's place stays empty for a beat first, or until the player's action ends if
+  nobody is left to face.
 - **It is a rule of the game, not staging.** With three places in place of two, the bot's wins
   against the same three henchmen fell from 80% to 30%, and no moment was safe for a slow blow. So a
   third place is kept for what the player will notice and understand: a boss who breaks the
   convention, or Gria inviting a crowd.
 - **A fight is composed,** as music is, of tension and relaxation, with a dramatic finish. It may
-  open slowly or with a bang. None of this is tried in the prototype, whose foes step in as listed,
-  at once.
+  open slowly or with a bang. Of this the prototype has tried only how soon: its foes step in as
+  listed.
   - _Who steps in next_ sets the tension. With nothing authored, the worst come last (TV Tropes'
     Sorting Algorithm of Evil), and the brute who watches with his arms folded is a promise. He
     watches by choice, a goal of his own, and not by a fixed sequence (X260).

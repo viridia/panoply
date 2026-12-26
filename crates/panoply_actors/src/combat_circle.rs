@@ -24,6 +24,18 @@ const RELAXATIONS: usize = 4;
 #[reflect(Component)]
 pub struct Engaged;
 
+/// The place of a foe who died holding one, which stays empty for
+/// [`vacant_beats`](CircleRules::vacant_beats).
+#[derive(Component, Reflect, Debug, Clone, Copy, PartialEq)]
+#[reflect(Component)]
+pub struct VacantPlace {
+    /// When another may take it, in the beats the clock has run.
+    pub free_at: f32,
+}
+
+/// How early a vacant place may be taken, in beats: the clock's time is summed from many ticks.
+const VACANCY_TOLERANCE: f32 = 0.01;
+
 /// Where a foe with threat stands: on his bearing from the player, at his reach if engaged, on the
 /// outer ring if waiting. The `Maneuver` goal walks him there.
 #[derive(Component, Reflect, Debug, Clone, Copy, PartialEq)]
@@ -66,8 +78,10 @@ struct Foe {
 }
 
 /// Takes places from foes who died, lost threat or left the realm, then gives free ones to the
-/// nearest waiting foes whose share fits; and sets where each foe stands. Bearings move only while
-/// the foes may: out of combat, or when the clock lets them.
+/// nearest waiting foes whose share fits, a dead foe's once it has been vacant for its beats, or at
+/// once if nobody is left to face the player and no action of theirs is passing the beats; and sets
+/// where each foe stands. Bearings move only while the foes may: out of combat, or when the clock
+/// lets them.
 pub(crate) fn order_circle(
     time: Res<Time>,
     rules: Res<ActiveCombatRules>,
@@ -95,6 +109,7 @@ pub(crate) fn order_circle(
             Has<Engaged>,
             Option<&CircleStand>,
             Option<&FightOrder>,
+            Option<&VacantPlace>,
         ),
         Without<PlayerActor>,
     >,
@@ -106,12 +121,30 @@ pub(crate) fn order_circle(
     let player_dead = health.is_some_and(HealthState::dead);
     let hero = motion.position;
     let player_velocity = (hero - motion.previous) / time.delta_secs().max(1e-6);
+    let now = clock.beats_run(rules.beat_secs);
     let mut fight = Vec::new();
-    for (entity, actor, motion, moves, health, threat, engaged, stand, order) in &foes {
-        let in_fight = threat
-            && !player_dead
-            && actor.realm == player.realm
-            && !health.is_some_and(HealthState::dead);
+    // The places the dead still keep from others.
+    let mut vacant = 0.0;
+    for (entity, actor, motion, moves, health, threat, engaged, stand, order, place) in &foes {
+        let dead = health.is_some_and(HealthState::dead);
+        let place = match place {
+            None if dead && engaged => {
+                let place = VacantPlace {
+                    free_at: now + rules.circle.vacant_beats,
+                };
+                commands.entity(entity).insert(place);
+                Some(place)
+            }
+            place => place.copied(),
+        };
+        if let Some(place) = place {
+            if dead && combat.0 && now < place.free_at - VACANCY_TOLERANCE {
+                vacant += moves.places;
+            } else {
+                commands.entity(entity).remove::<VacantPlace>();
+            }
+        }
+        let in_fight = threat && !player_dead && actor.realm == player.realm && !dead;
         if !in_fight {
             if engaged || stand.is_some() {
                 commands.entity(entity).remove::<(Engaged, CircleStand)>();
@@ -133,7 +166,10 @@ pub(crate) fn order_circle(
     fight.sort_by_key(|foe| (foe.order, foe.entity));
 
     let circle = &rules.circle;
-    fill_places(&mut fight, hero, circle.places);
+    if !clock.acting() && !fight.iter().any(|foe| foe.engaged) {
+        vacant = 0.0;
+    }
+    fill_places(&mut fight, hero, circle.places - vacant);
 
     let moving = !combat.0 || clock.foes_move();
     let body = capsule(size, scale).radius;

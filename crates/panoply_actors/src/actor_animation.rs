@@ -8,7 +8,12 @@ use bevy::{
 use std::time::Duration;
 
 use super::ActorBody;
-use crate::{actor_control::angle_between, ActionFinished, ActorIntent, ActorMotion, HealthState};
+use crate::{
+    actor_control::angle_between,
+    flinch::FlinchBones,
+    hit_reaction::{draw_hit_clip, shown_dead, HitClipRng},
+    ActionFinished, ActorIntent, ActorMotion, HealthState, HitReaction, UnseenBlows,
+};
 
 /// Gaits by ground speed, in m/s (R18): walk up to `MAX_WALK_SPEED`, fast walk up to
 /// `MAX_WALK_FAST_SPEED`, run above it. At exactly 3.5, the player's jog, a humanoid fast walks.
@@ -54,6 +59,8 @@ pub enum ActorAnimationState {
     Blocked,
     /// Playing the clip its `PlayClip` names.
     Pose,
+    /// Reacting to a blow, with the clip drawn for its `HitReaction`.
+    Hit,
     Walk,
     WalkFast,
     Run,
@@ -126,6 +133,13 @@ impl ActorAnimationState {
             Self::Blocked => looping(&["Stand"], 300),
             // Its clip and fade are its `PlayClip`'s, once or held, so it is not in `ALL`.
             Self::Pose => looping(&[], 0),
+            // Its clip is drawn, so it is not in `ALL` either. The clips are short, and a longer
+            // fade would blend away the blow.
+            Self::Hit => StateClips {
+                clips: &[],
+                fade: Duration::from_millis(60),
+                once: true,
+            },
             // Gaits fall back to each other, by speed, in `ActorClips::gait`.
             Self::Walk => looping(&["Walk"], 300),
             Self::WalkFast => looping(&["WalkFast"], 300),
@@ -190,6 +204,16 @@ impl ActorArmature {
     pub(crate) fn actor(&self) -> Entity {
         self.actor
     }
+
+    /// One of `actor`'s with no clips.
+    #[cfg(test)]
+    pub(crate) fn of(actor: Entity) -> Self {
+        Self {
+            actor,
+            clips: Handle::default(),
+            clip_names: HashMap::default(),
+        }
+    }
 }
 
 /// The nodes of a skeleton's animation graph, one per clip the actor has played or can play, by
@@ -199,6 +223,8 @@ impl ActorArmature {
 pub(crate) struct ActorClips {
     states: HashMap<ActorAnimationState, StateClip>,
     clips: HashMap<String, StateClip>,
+    /// The hit clip it last played, by the engine's name, so that the next is another.
+    last_hit: Option<&'static str>,
 }
 
 /// How long an actor plays a gesture as it opens or shuts something, in seconds: the reach's arm
@@ -224,6 +250,11 @@ pub struct PlayClip {
     /// What is left to wait before it starts, in seconds, the actor meanwhile as if without it.
     #[reflect(default)]
     pub delay: f32,
+    /// How long after it starts a hit clip may end it, in seconds: a swing, once its blow has
+    /// connected. A hit that comes sooner is only a flinch. Without one, a hit clip plays at any
+    /// time, and this starts again after it.
+    #[reflect(default)]
+    pub hit_ends_after: Option<f32>,
 }
 
 fn own_speed() -> f32 {
@@ -242,7 +273,15 @@ impl Default for PlayClip {
             fade: usual_fade(),
             hold: None,
             delay: 0.0,
+            hit_ends_after: None,
         }
+    }
+}
+
+impl PlayClip {
+    /// Whether a hit clip may take over from it, once it has played for `elapsed` seconds.
+    fn gives_way_to_hit(&self, elapsed: f32) -> bool {
+        self.hit_ends_after.is_none_or(|after| elapsed >= after)
     }
 }
 
@@ -342,6 +381,12 @@ pub fn bind_actor_skeleton(
             clip_names: armature.clip_names.clone(),
         },
     ));
+    let bones = children
+        .iter_descendants(root)
+        .filter_map(|bone| Some((bone, names.get(bone).ok()?)));
+    if let Some(torso) = FlinchBones::find(bones) {
+        commands.entity(root).insert(torso);
+    }
 }
 
 fn bind_targets(
@@ -423,7 +468,11 @@ pub(crate) fn build_actor_graph(
             .play(&mut player, stand, Duration::ZERO)
             .repeat();
         commands.entity(entity).insert((
-            ActorClips { states, clips },
+            ActorClips {
+                states,
+                clips,
+                last_hit: None,
+            },
             ActorAnimationState::Stand,
             transitions,
             BlendGraphHandle(graphs.add(graph)),
@@ -434,7 +483,9 @@ pub(crate) fn build_actor_graph(
 /// Plays each actor's state: falling while it falls (R25), then landing once on touchdown when
 /// the species has a landing clip, then its stumble while another actor pushes it and it is asked
 /// for no speed of its own, its blocked state while it cannot advance (R22), then its gait, its
-/// pose while it has a `PlayClip`, its turn or its idle. The gait follows its speed along its
+/// reaction to a blow, its pose while it has a `PlayClip`, its turn or its idle. A reaction gives
+/// way to a new `PlayClip`, and to every state before it here, which leave the flinch to show the
+/// blow; it ends one that has outlasted its `hit_ends_after`. The gait follows its speed along its
 /// facing over the last fixed tick, so backing up plays the clip backward; a new gait crossfades
 /// in at the old one's phase of the stride (R19), and any other state starts its clip from the
 /// beginning, as does a new `PlayClip`, even of the clip already playing, unless the clip loops
@@ -455,15 +506,20 @@ pub(crate) fn animate_actor_state(
         Option<&ActorIntent>,
         Option<&ActorIdle>,
         Option<&HealthState>,
+        Option<&UnseenBlows>,
         Option<&mut PlayClip>,
+        Option<&mut HitReaction>,
     )>,
+    mut hit_rng: Local<HitClipRng>,
     clip_assets: Res<Assets<AnimationClip>>,
     gltfs: Res<Assets<Gltf>>,
     mut graphs: ResMut<Assets<BlendGraph>>,
     time: Res<Time<Fixed>>,
     frame_time: Res<Time>,
 ) {
-    use ActorAnimationState::{Blocked, Dead, Dying, Falling, Landing, Pose, Stand, Stumble, Turn};
+    use ActorAnimationState::{
+        Blocked, Dead, Dying, Falling, Hit, Landing, Pose, Stand, Stumble, Turn,
+    };
     let dt = time.timestep().as_secs_f32();
     let duration = |clip: &StateClip| {
         clip_assets
@@ -472,7 +528,9 @@ pub(crate) fn animate_actor_state(
             .filter(|duration| *duration > 0.0)
     };
     for (armature, mut clips, graph, mut state, mut player, mut transitions) in &mut armatures {
-        let Ok((motion, intent, idle, health, mut play)) = actors.get_mut(armature.actor) else {
+        let Ok((motion, intent, idle, health, unseen, mut play, mut hit)) =
+            actors.get_mut(armature.actor)
+        else {
             continue;
         };
         if let Some(play) = play.as_mut().filter(|play| play.delay > 0.0) {
@@ -503,21 +561,44 @@ pub(crate) fn animate_actor_state(
         let idle_pushed =
             motion.push != Vec2::ZERO && intent.is_none_or(|intent| intent.speed == 0.0);
         let gait = clips.gait(speed).filter(|_| !idle_pushed);
-        // How long the main clip (a landing, or dying) has played, and whether it has finished and
-        // its last pose has been shown.
-        let landing = transitions
+        // How long the main clip has played, and whether it has finished and its last pose has been
+        // shown.
+        let main = transitions
             .get_main_animation()
             .and_then(|node| player.animation(node))
             .map(|active| (active.elapsed(), active.is_finished_and_applied()));
         let touched_down = *state == Falling && clips.get(Landing).is_some();
         // Moving cuts a landing short, once it has held its crouch.
         let still_landing = *state == Landing
-            && landing.is_some_and(|(elapsed, finished)| {
+            && main.is_some_and(|(elapsed, finished)| {
                 elapsed < LANDING_HOLD || (gait.is_none() && !finished)
             });
-        // The dead fall, then lie where they fell: dying plays once, then dead.
-        let dying_done = *state == Dying && landing.is_some_and(|(_, finished)| finished);
-        let next = if health.is_some_and(HealthState::dead) {
+        // The dead fall as the blow is seen to connect, then lie where they fell: dying plays once,
+        // then dead.
+        let dying_done = *state == Dying && main.is_some_and(|(_, finished)| finished);
+        // A swing has played only while it is the pose showing. A `PlayClip` new this frame cuts a
+        // reaction short, or has its own blow still to land.
+        let played = match (*state, main) {
+            (Pose, Some((elapsed, _))) => elapsed,
+            _ => 0.0,
+        };
+        let hit_may_play = play
+            .as_ref()
+            .is_none_or(|play| !play.is_changed() && play.gives_way_to_hit(played));
+        // A reaction with no clip yet is to a blow just connected; one with a clip is playing it.
+        let new_hit = hit.as_ref().is_some_and(|hit| hit.clip.is_none());
+        let hit_clip = hit.as_ref().filter(|_| hit_may_play).and_then(|hit| {
+            if hit.clip.is_some() {
+                return clips.last_hit;
+            }
+            let gltf = gltfs.get(&armature.clips)?;
+            let has = |clip: &str| {
+                let name = armature.clip_names.get(clip).map_or(clip, String::as_str);
+                gltf.named_animations.contains_key(name)
+            };
+            draw_hit_clip(has, hit.side, clips.last_hit, &mut hit_rng)
+        });
+        let next = if health.is_some_and(|health| shown_dead(health, unseen)) {
             if *state == Dead || dying_done {
                 Dead
             } else {
@@ -533,6 +614,8 @@ pub(crate) fn animate_actor_state(
             Blocked
         } else if let Some(gait) = gait {
             gait
+        } else if hit_clip.is_some() {
+            Hit
         } else if pose.is_some() {
             Pose
         } else if turn.abs() > TURN_SPEED {
@@ -540,19 +623,37 @@ pub(crate) fn animate_actor_state(
         } else {
             idle.copied().unwrap_or_default().into()
         };
+        // Struck again while the only clip it has still plays, an actor lets it play on, since to
+        // start it over would snap.
+        let mut new_hit = new_hit && next == Hit;
+        if new_hit {
+            new_hit = *state != Hit || clips.last_hit != hit_clip;
+            clips.last_hit = hit_clip;
+            if let Some(hit) = hit.as_mut() {
+                hit.clip = hit_clip.map(str::to_owned);
+            }
+            if play
+                .as_ref()
+                .is_some_and(|play| play.hit_ends_after.is_some())
+            {
+                commands.entity(armature.actor).remove::<PlayClip>();
+            }
+        } else if hit.is_some() && next != Hit {
+            commands.entity(armature.actor).remove::<HitReaction>();
+        }
         // Every chain but the gaits', landing's and death's ends in `Stand`, which every species
         // has.
-        let next_clip = if next == Pose {
-            pose.flatten()
-        } else {
-            clips.get(next).or(clips.get(Stand)).cloned()
+        let next_clip = match (next, hit_clip) {
+            (Pose, _) => pose.flatten(),
+            (Hit, Some(clip)) => clips.pose(armature, clip, &gltfs, &mut graphs, graph),
+            _ => clips.get(next).or(clips.get(Stand)).cloned(),
         };
         let Some(next_clip) = next_clip else {
             continue;
         };
         let held = play.as_ref().and_then(|play| play.hold);
         let new_pose = next == Pose && play.as_ref().is_some_and(|play| play.is_changed());
-        if next != *state || new_pose {
+        if next != *state || new_pose || new_hit {
             let old = clips
                 .get(*state)
                 .filter(|_| state.nominal_speed().is_some());
@@ -612,6 +713,8 @@ pub(crate) fn animate_actor_state(
             } else {
                 LANDING_RISE_SPEED
             });
+        } else if next == Hit && active.is_finished_and_applied() {
+            commands.entity(armature.actor).remove::<HitReaction>();
         } else if next == Pose && !new_pose {
             let ended = match held {
                 Some(hold) => active.elapsed() >= hold,
@@ -624,5 +727,22 @@ pub(crate) fn animate_actor_state(
                 });
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hit_ends_a_swing_only_once_its_blow_has_connected() {
+        let swing = PlayClip {
+            hit_ends_after: Some(0.3),
+            ..default()
+        };
+        assert!(!swing.gives_way_to_hit(0.2));
+        assert!(swing.gives_way_to_hit(0.3));
+        // One at work reacts at any time, and goes back to it.
+        assert!(PlayClip::default().gives_way_to_hit(0.0));
     }
 }

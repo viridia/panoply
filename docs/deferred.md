@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X264.**
+**Next: X265.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -462,8 +462,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   Interceptors on equipment, as armor's, and on skill use, as an area spell's buff that slows every
   skill used under it. Damage with its source, typed entries and resist tags, as faery's damage
   event had ([faery.md](faery.md), Combat), for an interceptor to match: poison resistance weakens
-  each poison tick. Events for what follows damage (the take-damage clip, PAN187; threat) are
-  separate, and observers suit them. *Gate:* the first armor or resistance.
+  each poison tick. What follows damage observes `DamageTaken`; threat does not yet, since a skill
+  gives it whether or not it does damage. *Gate:* the first armor or resistance.
 - **X150** Additive blending for overlays, as faery drew many of its own: `AlphaMode::Add` beside
   the overlay materials' `Blend` (`panoply_overlays`' `material.rs`), chosen per overlay. It reads
   better over a dark or busy scene, and overlapping shapes brighten rather than hide each other.
@@ -875,13 +875,10 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X244** A ranged foe's line of fire: his bearing keeps off those of the engaged melee foes
   between him and the hero, one more gap along the ring ([combat.md](combat.md), The circle).
   *Gate:* the first ranged foe.
-- **X245** Strafing: an actor given a route's end facing that steps a short way sideways keeps that
-  facing, as one backs up now, on side-step clips from `artwork/quaternius/` (D197). *Gate:* the
-  author sees foes turning to sidestep around the hero.
 - **X246** Escalation: a host command for a foe's goals, `self.engage()`, taking a place though none
   is free ([combat.md](combat.md), The circle); giving one up is X260's `StandReady`. Over-booked,
   the circle refills only once the places held fall below its size. When to escalate is the goals'
-  call, on damage waking them. *Gate:* PAN187 wakes goals on damage, and the first brute.
+  call, on damage waking them, as it does (`wake_on_damage`). *Gate:* the first brute.
 - **X247** A shield in the off hand, round, a targe or a buckler rather than a heater, which would
   read as medieval: firearms, which drove shields off our battlefields, are absent, and the Highland
   broadsword and targe lasted into the 1740s. With any one-handed weapon it offers a defense of its
@@ -912,11 +909,10 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   simulation of the three kinds, and in gray, and each fact of [combat.md](combat.md)'s Signals
   still told. To look at first: a ready slot against one with no occasion, red against gray; and
   PAN231's highlight, whose color must not carry its meaning. *Gate:* PAN111d starts.
-- **X256** A skill's own sounds, by what comes of it, as steel on steel for a parry and not for a
-  dodge. A clip's sounds, a swing's whoosh or a landing's thud, are timed on the clip already, and
-  keep to its speed (D185): `Parry` has a stand-in clang, the smith's anvil, which sounds even when
-  the blow parried is a kreekin's claw. So the sound goes by what struck, too. *Gate:* the first
-  combat sounds are chosen.
+- **X256** The rest of a blow's sounds. One that takes health sounds by what struck: the weapon's
+  `StrikeSound`, else the skill's. One softened has only its answer's clip's (D185), so `Parry`
+  clangs even when what it meets is a kreekin's claw, and `Block` is silent. Each sound has one
+  take, so every hit with a weapon sounds alike. *Gate:* a second take of any of them is chosen.
 - **X257** Keys that target farther than E's reach and Tab's `TARGET_RANGE`, for ranged attacks, and
   which foe they pick first. *Gate:* the hero's first ranged attack.
 - **X258** Recipes: ingredients an alchemist makes into potions, when his stock is not enough
@@ -949,3 +945,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   ambient light, which outweighs it and is one value for all realms. Water's body color ignores
   exposure and must be scaled too. The look underground: a little more gothic, still painterly.
   *Gate:* PAN75 starts, which lights the same interiors.
+- **X264** Death sounds: a cry as one is killed, and the thud of the fall. The thud can be the
+  clip's (D185), but the cry goes by who dies, and every species' clip is `Dying`, one entry for
+  all. So a voice is the actor's, an aspect on its exemplar, with cries for dying and perhaps for
+  being hurt, drawn from a few so that three henchmen do not die alike. `screech1`, 2 s, may suit a
+  kreekin. *Gate:* the first death cries are chosen.

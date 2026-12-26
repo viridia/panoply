@@ -6,8 +6,8 @@ use std::{
 use bevy::{
     gltf::Gltf, platform::collections::HashSet, prelude::*, world_serialization::WorldAssetRoot,
 };
-use panoply_exemplar::{CatalogServer, Exemplar};
-use panoply_items::{EquipSlot, ItemModel};
+use panoply_exemplar::{CatalogServer, Exemplar, SoundFile};
+use panoply_items::{EquipSlot, ItemModel, StrikeSound};
 
 use super::{actor_aspect::WieldedItems, ActorBody};
 
@@ -22,8 +22,8 @@ pub struct WieldedItem {
     /// When it was taken up, against the actor's other items: of two needing one hand, the later
     /// stays.
     order: u64,
-    /// The item's model and slot, once its exemplar has loaded.
-    source: Option<ModelSource>,
+    /// What its exemplar gives it, once that has loaded.
+    source: Option<ItemSource>,
 }
 
 /// Counts items taken up, for `WieldedItem::order`.
@@ -46,6 +46,15 @@ impl WieldedItem {
     /// The item's exemplar path.
     pub fn item(&self) -> &str {
         &self.item
+    }
+
+    /// The sound of a blow with it, if it has one and its exemplar has loaded.
+    pub(crate) fn strike_sound<'a>(
+        &self,
+        exemplars: &'a Assets<Exemplar>,
+    ) -> Option<&'a SoundFile> {
+        let source = self.source.as_ref()?;
+        Exemplar::find_aspect::<StrikeSound>(exemplars, &source.exemplar).map(|sound| &sound.0)
     }
 }
 
@@ -71,13 +80,16 @@ pub(crate) struct WieldedModelOf(Entity);
 pub(crate) struct WieldedModel(Entity);
 
 #[derive(Debug)]
-struct ModelSource {
+struct ItemSource {
+    exemplar: Handle<Exemplar>,
     gltf: Handle<Gltf>,
     scene: String,
     slot: EquipSlot,
+    #[expect(dead_code, reason = "keeps its strike sound loaded, ready to play")]
+    sound: Option<Handle<AudioSource>>,
 }
 
-impl ModelSource {
+impl ItemSource {
     /// The slots the item takes: its own, and the one it excludes.
     fn takes(&self) -> [Option<&str>; 2] {
         [Some(&self.slot.slot), self.slot.excludes.as_deref()]
@@ -154,10 +166,15 @@ pub fn attach_wielded_items(
             commands.entity(entity).despawn();
             continue;
         };
-        wielded.source = Some(ModelSource {
+        let sound = Exemplar::find_aspect::<StrikeSound>(&exemplars, &exemplar)
+            .filter(|sound| !sound.0.path().is_empty())
+            .map(|sound| server.load(sound.0.path().to_owned()));
+        wielded.source = Some(ItemSource {
             gltf: server.load(file.to_owned()),
             scene: scene.to_owned(),
             slot: slot.clone(),
+            sound,
+            exemplar,
         });
     }
 

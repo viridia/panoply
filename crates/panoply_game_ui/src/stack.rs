@@ -89,7 +89,8 @@ fn remark_card() -> impl Scene {
     }
 }
 
-/// Moves each part spawned as a root into its slot.
+/// Moves each part spawned as a root into its slot, unless it is despawned in the same frame, when
+/// `add_child` would panic.
 fn adopt_parts(
     parts: Query<(Entity, &StackSlot), Without<ChildOf>>,
     slots: Query<(Entity, &SlotNode)>,
@@ -97,7 +98,7 @@ fn adopt_parts(
 ) {
     for (part, &wanted) in &parts {
         if let Some((slot, _)) = slots.iter().find(|(_, slot)| slot.0 == wanted) {
-            commands.entity(slot).add_child(part);
+            commands.entity(part).try_insert(ChildOf(slot));
         }
     }
 }

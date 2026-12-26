@@ -1,7 +1,9 @@
 //! The goal runtime: the relations that make a tree, and the walk that evaluates it.
 
 use bevy::prelude::*;
-use panoply_actors::{ActionFailed, ActionFinished, ActorIntent, PlayClip, RouteTo, TurnTo};
+use panoply_actors::{
+    ActionFailed, ActionFinished, ActorIntent, DamageTaken, PlayClip, RouteTo, TurnTo,
+};
 use panoply_core::{screen_open, GameMode, ScreenExempt};
 use panoply_saga::Reactions;
 
@@ -625,6 +627,25 @@ pub(crate) fn evaluate_on_finished(finished: On<ActionFinished>, mut commands: C
 pub(crate) fn evaluate_on_failed(failed: On<ActionFailed>, mut commands: Commands) {
     let actor = failed.entity;
     commands.queue(move |world: &mut World| evaluate_goals(world, actor));
+}
+
+/// Wakes an actor that has lost health, unless it died, as the blow is seen to connect (R37). An
+/// evaluation before then takes the wake's place, since it sees the health lost already.
+pub(crate) fn wake_on_damage(
+    taken: On<DamageTaken>,
+    actors: Query<Option<&GoalWake>, With<Goals>>,
+    clock: Res<GoalClock>,
+    mut commands: Commands,
+) {
+    let Ok(wake) = actors.get(taken.entity) else {
+        return;
+    };
+    if taken.died {
+        return;
+    }
+    let seen = clock.0 + f64::from(taken.connects_in());
+    let time = wake.map_or(seen, |wake| wake.0.min(seen));
+    commands.entity(taken.entity).insert(GoalWake(time));
 }
 
 /// Evaluates the trees of each actor whose wake has come.

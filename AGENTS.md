@@ -62,6 +62,9 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
   `artwork/fonts/Macondo/`. It runs through `uv`, which fetches fontTools on first use.
 - `lucide_icons.sh <name>…`: fetches Lucide icons and writes them as the editor's 48 px white PNGs
   into `assets/editor/icons/lucide/`. It downloads, so it has no allow rule.
+- `sfx_picker.py [FOLDER...]`: the author's page for hearing folders of downloaded sounds, picking
+  some, editing them in Audacity and saving them to `assets/sfx/`. It writes assets and runs until
+  stopped, so it has no allow rule.
 - `devfmt.py --diff`: rewraps changed Markdown paragraphs to 100 columns (`--preview` to read
   first). Markdown only: the source trees are exempt, since Rust here still holds commented-out
   code. After editing `devfmt.py`, run `python3 <absolute path>/scripts/test_devfmt.py`.

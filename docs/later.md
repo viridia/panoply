@@ -21,5 +21,6 @@ these entries too.
   game, including whatever of faery's ([faery.md](faery.md), Inventories) is not yet placed.
 - **X263** Spring bones: hair and hanging bits that swing, by a small simulation of chosen bone
   chains, run after the animation poses the rest. First slice: the humanoid's existing `hair` bone,
-  with no new art. Then chains of two or three bones, for a rusalka's hair (PAN186), braids and
-  sashes; skirts and cloaks last, since they need colliders on the legs.
+  with no new art, and the reshari's `tail`, one bone too, which retargeted clips hold still
+  (PAN257). Then chains of two or three bones, for a rusalka's hair (PAN186), braids and sashes;
+  skirts and cloaks last, since they need colliders on the legs.

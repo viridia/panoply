@@ -567,7 +567,7 @@ the prototype.
 | Take It on the Chin                   | A blow taken in full opens its striker, as a parry would: health for tempo, Grit's way to the riposte.                             | prepared |
 | Weather the Storm                     | A guard that lasts: raised for a beat, then for a few beats every blow is softened while the hero attacks, and it expires.          | prepared |
 | Objection!                            | While a foe is a beat from striking, a light blow sets his count back to its start (the prototype's Clout). May read as borrowed. | fortune  |
-| Make an Example                       | A killing blow leaves its place empty for a few beats: a rest in the fight, the moment for a slow blow.                            | fortune  |
+| Make an Example                       | A killing blow leaves its place empty for a beat more than the one any death gives: a rest in the fight, the moment for a slow blow. A skill of its own, or an upgrade to Finishing Blow. | fortune  |
 | Call Them Out                         | Choose which waiting foe steps in next.                                                                                            | fortune  |
 | Fair Fight, or Back Down              | Send back: the other engaged foe goes back to wait, and the fight is a duel for a while.                                           | fortune  |
 | Read the Room                         | For a beat, see which blow each foe will choose next.                                                                              | fortune  |

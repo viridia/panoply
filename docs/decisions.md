@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D211.**
+**Next: D212.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1763,3 +1763,12 @@ never reused.
   provocation, not only the first, so an ally who joined, once struck, brings in those near him.
   Given up: one-way and partial alliances, and belonging to two groups, so a group linked by a
   string of its own no longer aids its kind. Reversing it means a table of factions. (PAN250)
+- **D211** What shows a blow waits until its swing is seen to connect (`UnseenBlows`): the health
+  bars, the fall of one killed, the sound, the flinch and the hit clip. The rules still land it on
+  the beat, so a fight's outcome does not hang on a clip's length. A hit clip gives way to whatever
+  the player must read or control: a walk, a skill just begun, or the actor's own swing until it
+  connects. Those show the blow by the flinch alone, a spring on the torso that lies over any clip.
+  Which clip is drawn apart from `CombatRng`, so that a seed gives the same fight whatever the
+  species' clips. Given up: for up to 0.42 s the rules and the screen disagree, so a foe who still
+  stands may be dead, and cannot be struck. Reversing it means starting swings early enough to
+  connect on the beat (I171). (PAN187)

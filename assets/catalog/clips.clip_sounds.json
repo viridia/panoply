@@ -10,9 +10,52 @@
   "Parry": {
     "sounds": [
       {
-        "asset": "sfx/anvil-strike.ogg",
+        "asset": "sfx/sword-clash2.ogg",
         "time": 0.17,
-        "volume": 0.6
+        "volume": 0.3
+      }
+    ]
+  },
+  "SlashHorizontal": {
+    "sounds": [
+      {
+        "asset": "sfx/whoosh2.ogg",
+        "time": 0.18,
+        "volume": 0.5
+      }
+    ]
+  },
+  "SlashDiagonal": {
+    "sounds": [
+      {
+        "asset": "sfx/woosh-med.ogg",
+        "time": 0.1,
+        "volume": 0.5
+      }
+    ]
+  },
+  "SlashVertical": {
+    "sounds": [
+      {
+        "asset": "sfx/whoosh-sword.ogg",
+        "time": 0.24,
+        "volume": 0.5
+      }
+    ]
+  },
+  "ClawAttack": {
+    "sounds": [
+      {
+        "asset": "sfx/dino-screech.ogg",
+        "time": 0
+      }
+    ]
+  },
+  "BiteAttack": {
+    "sounds": [
+      {
+        "asset": "sfx/screech3.ogg",
+        "time": 0
       }
     ]
   },

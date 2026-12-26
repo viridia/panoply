@@ -9,6 +9,7 @@
 - Beats: each Strike passes one beat, and the player loses health exactly when a count fills, by
   its move's damage. Each count shows as notches. Checked by eye in `notches.png`: over each
   henchman who has committed, a row of notches, gold to one past his count.
+- Hit reactions: a henchman struck twice plays two different hit clips.
 - Defenses: a blow due next is guarded, which takes 60% off it, and another dodged, which avoids
   it, the dodge then taking some beats to recover. Hovering the slots first marks the foe who would
   strike. Checked by eye in `mark_lands.png`: over him, a red disc with his blow's icon; in
@@ -68,6 +69,7 @@ IDLE = "panoply_actors::actor_animation::ActorIdle"
 ANIMATION_STATE = "panoply_actors::actor_animation::ActorAnimationState"
 CHILD_OF = "bevy_ecs::hierarchy::ChildOf"
 PLAY_CLIP = "panoply_actors::actor_animation::PlayClip"
+HIT_REACTION = "panoply_actors::hit_reaction::HitReaction"
 # Where the henchmen are placed, two in front and two behind, and the player south of the waypoint,
 # out of their aggro radius (4 m) and in line with the nearer west one, so that walking north faces
 # him for E.
@@ -359,6 +361,36 @@ def strike(driver):
     return lost
 
 
+def struck_clip(driver, target):
+    """Strikes, and returns the hit clip the henchman `target` plays, or `None` if he only flinches,
+    as one whose own swing has yet to connect does."""
+    wait_foes_still(driver)
+    heal_all(driver)
+    use_slot(driver, "Digit1")
+    clip = None
+    # A swing connects within 0.42 s, and a hit clip lasts at least 0.33 s.
+    for _ in range(15):
+        rows = by_name(driver, "Actor:Henchman", [HIT_REACTION])
+        row = next(row for row in rows if row["entity"] == target)
+        found = row["components"].get(HIT_REACTION, {}).get("clip")
+        if found not in (None, "None"):
+            clip = found
+            break
+        driver.seconds(0.05)
+    wait_played_out(driver)
+    return clip
+
+
+def check_hit_clips(driver):
+    """The target, struck a few times, plays two different clips. That none comes twice running is
+    for `cargo test`: a clip can outlast the beat, and be read again on the next strike."""
+    target = newtype(driver.get_resource(PLAYER_TARGET))
+    clips = []
+    while len(set(clips) - {None}) < 2:
+        assert len(clips) < 12, f"struck {len(clips)} times, he played {clips}"
+        clips.append(struck_clip(driver, target))
+
+
 def beats_left(foe):
     wind = wind_up(foe)
     return beats(wind) - wind["count"] if wind else math.inf
@@ -387,6 +419,7 @@ def check_fight(driver):
     driver.key("KeyE")
     driver.frames(3)
     assert newtype(driver.get_resource(PLAYER_TARGET)) not in (None, "None"), "E targeted no one"
+    check_hit_clips(driver)
     lost = 0.0
     for _ in range(25):
         lost += strike(driver)
@@ -622,14 +655,13 @@ def check_start_over(driver):
     assert player_health(driver) == FULL, f"{player_health(driver)} health after F5"
     for foe in rows:
         assert foe["components"][HEALTH_STATE]["current"] == FULL, f"not healed: {foe}"
-        # One who notices the player again at once has committed to a new move.
-        wind = wind_up(foe)
-        assert wind is None or wind["count"] == 0, f"still counting: {foe}"
+        assert THREAT not in foe["components"], f"noticed the player again at once: {foe}"
+        assert wind_up(foe) is None, f"still counting: {foe}"
         off = min(flat_distance(position(foe), placed) for placed in PLACED)
-        # Noticing the player again, he may have set out already.
-        assert off < 0.4, f"{off} m from where he is placed: {foe}"
+        assert off < 0.1, f"{off} m from where he is placed: {foe}"
+    # Stepped back from where combat began to just outside their aggro radius, 4 m.
     gap = min(flat_distance(player_position(driver), placed) for placed in PLACED)
-    assert 3.0 < gap < 4.2, f"the player {gap} m off, not where combat began"
+    assert 4.4 < gap < 4.9, f"the player {gap} m off, not just clear of the henchmen"
     assert clock(driver)["beat"] == 0, f"{clock(driver)} after F5"
     assert newtype(driver.get_resource(PLAYER_TARGET)) in (None, "None"), "a target after F5"
 
@@ -644,7 +676,7 @@ def check_start_over(driver):
     began = gaps()
     assert len(began) == PLACES, f"{len(began)} engaged, noticing the player as they stand"
     driver.wait(
-        lambda: (min(gaps(), default=math.inf) < 1.4, lambda: f"the engaged {gaps()} m off"),
+        lambda: (min(gaps(), default=math.inf) < 1.46, lambda: f"the engaged {gaps()} m off"),
         "an engaged henchman to come up to the player, who stands still",
         {"seconds": 10},
     )

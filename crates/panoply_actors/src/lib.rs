@@ -46,9 +46,11 @@ mod combat_skill;
 mod combat_stance;
 mod container_screen;
 mod entry_rows;
+mod flinch;
 mod health;
 mod health_gauge;
 mod health_meter;
+mod hit_reaction;
 mod nameplate;
 mod player_skills;
 mod portrait;
@@ -88,7 +90,7 @@ pub use character_menu::{
     CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleInventory,
 };
 pub use clip_sounds::{ClipSound, ClipSounds};
-pub use combat_circle::{CircleStand, Engaged};
+pub use combat_circle::{CircleStand, Engaged, VacantPlace};
 pub use combat_clock::{pass_beat, CombatClock};
 pub use combat_log::{
     BlowSoftening, CombatEvent, CombatLog, CombatLogEntry, LoggedActor, SkillRefusal,
@@ -101,9 +103,11 @@ pub use combat_skill::{
     SkillClip, SkillEffect, SkillPrice, SkillTarget, SkillTrigger, StatusEnd,
 };
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
+pub use flinch::{Flinch, FlinchStyle};
 pub use health::{Damage, DamageCause, Health, HealthMax, HealthState};
 pub use health_gauge::{GaugeWave, HealthGaugeStyle};
 pub use health_meter::{HealthBarStyle, HealthMeter};
+pub use hit_reaction::{BodySide, DamageTaken, HitReaction, UnseenBlow, UnseenBlows};
 pub use nameplate::NameplateStyle;
 pub use player_skills::{PlayerSkills, QueuedSkill, SkillCooldown};
 pub use portrait::{
@@ -194,6 +198,7 @@ impl Plugin for ActorsPlugin {
             .register_type::<CombatClock>()
             .register_type::<Engaged>()
             .register_type::<CircleStand>()
+            .register_type::<VacantPlace>()
             .init_resource::<combat_restart::CombatBeganAt>()
             .add_systems(Update, combat_restart::note_where_combat_begins)
             .init_resource::<ActiveCombatRules>()
@@ -240,6 +245,29 @@ impl Plugin for ActorsPlugin {
             .register_type::<Health>()
             .register_type::<HealthMax>()
             .register_type::<HealthState>()
+            .register_type::<UnseenBlows>()
+            .register_type::<HitReaction>()
+            .add_observer(hit_reaction::hold_back_blow)
+            .add_observer(hit_reaction::sound_blow)
+            .add_systems(
+                Update,
+                hit_reaction::connect_blows
+                    .before(health_meter::follow_health)
+                    .before(combat_stance::take_combat_stance),
+            )
+            .add_systems(OnExit(GameMode::Play), hit_reaction::forget_blows)
+            .register_type::<Flinch>()
+            .register_type::<FlinchStyle>()
+            .init_resource::<FlinchStyle>()
+            .add_systems(
+                Update,
+                flinch::swing_flinches.after(hit_reaction::connect_blows),
+            )
+            // After `AnimationApply`, which runs before `PostUpdate`, has posed the bones.
+            .add_systems(
+                PostUpdate,
+                flinch::bend_flinching.before(TransformSystems::Propagate),
+            )
             .register_script_component::<Health, HealthState>("health")
             .register_script_component::<Health, HealthMax>("health_max")
             .add_context::<PlayerControl>(|context| {

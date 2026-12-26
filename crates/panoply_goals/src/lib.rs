@@ -133,6 +133,7 @@ impl Plugin for PanoplyGoalsPlugin {
             .add_observer(goal::evaluate_new_tree)
             .add_observer(goal::evaluate_on_finished)
             .add_observer(goal::evaluate_on_failed)
+            .add_observer(goal::wake_on_damage)
             .add_observer(package::attach_package)
             .add_observer(package::detach_package);
     }

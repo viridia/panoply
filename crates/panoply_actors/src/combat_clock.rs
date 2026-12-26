@@ -16,9 +16,9 @@ use crate::{
     target::{ATTACK_INTERACTION, TARGET_INTERACTION},
     ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, AppliedStatus, BlowSwing,
     CircleStand, CollisionSize, CombatEvent, CombatMode, CombatMoves, CombatRng, CombatSkill,
-    Damage, DamageCause, Engaged, FightOrder, HealthState, LandedBlow, LoggedActor, PlayClip,
-    PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat, SkillBook, SkillClip, SkillEffect,
-    SkillRefusal, SkillTarget, WindUp,
+    Damage, DamageCause, Engaged, FightOrder, HealthState, HitReaction, LandedBlow, LoggedActor,
+    PlayClip, PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat, SkillBook, SkillClip,
+    SkillEffect, SkillRefusal, SkillTarget, WindUp,
 };
 
 /// How far short of its length a beat counts as passed, in seconds: many ticks summed come out a
@@ -68,6 +68,11 @@ impl CombatClock {
 
     pub fn running(&self) -> bool {
         self.running
+    }
+
+    /// The beats run since combat began, with the part of the one under way.
+    pub(crate) fn beats_run(&self, beat_secs: f32) -> f32 {
+        self.beat as f32 + self.elapsed / beat_secs.max(BEAT_TOLERANCE)
     }
 
     /// Whether foes in combat may move: freely in the approach, and then for a whole beat as soon as
@@ -160,9 +165,16 @@ impl CombatClock {
     }
 }
 
+/// Slower than this, in m/s, an actor has stopped.
+const STOPPED_SPEED: f32 = 0.1;
+
 /// Ends the approach as the first engaged foe arrives, with the player in his shortest reach and
-/// before him.
+/// before him, and stops: at his stand, or as near as whatever blocks him lets him. Ended as soon as
+/// he had the player in reach, it would hold him at the very edge of it, and one a step behind him
+/// just out of the player's. That is soon enough if the player is walking, or they could lead him
+/// about for free.
 pub(crate) fn end_approach(
+    time: Res<Time>,
     combat: Res<CombatMode>,
     mut clock: ResMut<CombatClock>,
     player: Query<&ActorMotion, With<PlayerActor>>,
@@ -171,10 +183,16 @@ pub(crate) fn end_approach(
     let Ok(player) = player.single() else {
         return;
     };
+    let stopped = |motion: &ActorMotion| {
+        let moved = motion.position.xz().distance(motion.previous.xz());
+        moved <= STOPPED_SPEED * time.delta_secs()
+    };
     if combat.0
         && !clock.begun
         && engaged.iter().any(|(motion, stand)| {
-            !stand.must_close && faces_within(motion, player.position, TURN_ARC)
+            !stand.must_close
+                && faces_within(motion, player.position, TURN_ARC)
+                && (stopped(motion) || !stopped(player))
         })
     {
         clock.begun = true;
@@ -326,10 +344,10 @@ pub fn pass_beat(world: &mut World) {
 }
 
 /// What the beats allow actors to do, over what their own body actions asked of them this tick, which
-/// carry on once they may: foes in combat move only when the clock lets them; one swinging stands
-/// his ground, turning to face the player, as does one who could strike on the next beat but for facing
-/// away, though any other counting toward a blow follows them; and the player does not walk while an
-/// action of theirs plays out, or the walking would be free.
+/// carry on once they may: foes in combat move only when the clock lets them; one swinging, or
+/// reacting to a blow, stands his ground, turning to face the player, as does one who could strike on
+/// the next beat but for facing away, though any other counting toward a blow follows them; and the
+/// player does not walk while an action of theirs plays out, or the walking would be free.
 pub(crate) fn hold_to_beats(
     clock: Res<CombatClock>,
     combat: Res<CombatMode>,
@@ -347,6 +365,7 @@ pub(crate) fn hold_to_beats(
             &ActorMotion,
             &mut ActorIntent,
             Has<PlayClip>,
+            Has<HitReaction>,
             Option<&WindUp>,
             Option<&HealthState>,
         ),
@@ -360,7 +379,7 @@ pub(crate) fn hold_to_beats(
     if clock.acting() {
         intent.speed = 0.0;
     }
-    for (motion, mut intent, swinging, wind_up, health) in &mut foes {
+    for (motion, mut intent, swinging, reacting, wind_up, health) in &mut foes {
         // Out of combat, a foe with threat pursues freely, until combat starts again.
         if !combat.0 || health.is_some_and(HealthState::dead) {
             continue;
@@ -374,7 +393,7 @@ pub(crate) fn hold_to_beats(
                 heading: motion.facing,
                 speed: 0.0,
             };
-        } else if swinging || turning_to_strike {
+        } else if swinging || reacting || turning_to_strike {
             *intent = ActorIntent {
                 heading: heading_toward(motion.position, player.position),
                 speed: 0.0,
@@ -406,6 +425,7 @@ pub(crate) fn apply_effects(
                 cause: DamageCause::Blow {
                     striker: user,
                     swing,
+                    skill_sound: skill.strike_sound.clone(),
                 },
             }
             .apply(world),
@@ -770,6 +790,19 @@ mod tests {
         let toward = heading_toward(NEAR, Vec3::ZERO);
         put(&mut fight, toward + std::f32::consts::PI);
         assert!(moving(&mut fight)[1]);
+        // Nor has he while still on his way to his stand, unless the player walks.
+        put(&mut fight, toward);
+        let step = |fight: &mut Fight, actor: Entity, back: Vec3| {
+            let mut motion = fight.world.get_mut::<ActorMotion>(actor).unwrap();
+            motion.previous = motion.position + back;
+        };
+        step(&mut fight, foes[0], Vec3::X * 0.05);
+        assert_eq!(moving(&mut fight), [true, true]);
+        let player = fight.player;
+        step(&mut fight, player, Vec3::Z * 0.05);
+        assert_eq!(moving(&mut fight), [false, false]);
+        fight.world.insert_resource(CombatClock::default());
+        step(&mut fight, player, Vec3::ZERO);
         put(&mut fight, toward);
         assert_eq!(moving(&mut fight), [false, false]);
         assert_eq!(fight.count(foes[0]), Some(0));
@@ -1086,6 +1119,46 @@ mod tests {
         assert_eq!(fight.clock().beat, 3);
         assert!(ticks <= 3 * (beat_secs / TICK).ceil() as u32);
         assert_eq!(fight.world.get::<HealthState>(foe).unwrap().current, 20.0);
+    }
+
+    /// A dead foe's place is empty for a whole beat, however much of one was left over when he died;
+    /// but with nobody left, and no action to pass the beats, the next comes at once.
+    #[test]
+    fn a_dead_foes_place_stays_empty_for_a_beat() {
+        let mut fight = Fight::new();
+        let foes = [1.0, 1.01, 1.02].map(|far| fight.foe(NEAR * far, 20, 9.0));
+        fight.world.entity_mut(foes[2]).remove::<Engaged>();
+        let tick = |fight: &mut Fight| {
+            fight
+                .world
+                .run_system_cached(crate::combat_circle::order_circle)
+                .unwrap();
+            fight.tick();
+        };
+        let waits = |fight: &Fight| fight.world.get::<Engaged>(foes[2]).is_none();
+        fight.walk(0.5);
+        tick(&mut fight);
+        fight.world.get_mut::<HealthState>(foes[0]).unwrap().current = 1.0;
+        fight.press(STRIKE, Some(foes[0]));
+        let mut secs = 0.0;
+        while waits(&fight) {
+            tick(&mut fight);
+            secs += TICK;
+            assert!(secs < 2.0, "never taken");
+        }
+        let beat_secs = fight.beat_secs();
+        assert!((secs - beat_secs).abs() < 3.0 * TICK, "taken in {secs} s");
+
+        for foe in [foes[1], foes[2]] {
+            fight.world.get_mut::<HealthState>(foe).unwrap().current = 0.0;
+        }
+        while fight.clock().acting() {
+            tick(&mut fight);
+        }
+        let last = fight.foe(NEAR, 20, 9.0);
+        fight.world.entity_mut(last).remove::<Engaged>();
+        tick(&mut fight);
+        assert!(fight.world.get::<Engaged>(last).is_some());
     }
 
     #[test]
@@ -1579,6 +1652,8 @@ mod tests {
                 self.tick();
                 if self.fight.clock().beat != beat {
                     beat = self.fight.clock().beat;
+                    // A place that comes free as the beat ends is taken on the next tick.
+                    self.tick();
                     after.push(self.standing());
                 }
             }

@@ -9,6 +9,7 @@
         "description": "Splits wood, opinions, and the occasional shield"
       },
       "ItemModel": "props/weapons.glb#Axe",
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -40,6 +41,7 @@
         "description": "Cuts through what a courtesy would not"
       },
       "ItemModel": "props/weapons.glb#Broadsword",
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -54,6 +56,7 @@
         "icon": "icons/items/sword.png",
         "description": "For work too close for a long blade and too honest for a dagger"
       },
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "ItemModel": "props/weapons.glb#Shortsword",
       "EquipSlot": {
         "slot": "weapon.R"
@@ -70,6 +73,7 @@
         "description": "Theirs was not to reason why"
       },
       "ItemModel": "props/weapons.glb#Sabre",
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -85,6 +89,7 @@
         "description": "The reason one boards a ship politely"
       },
       "ItemModel": "props/weapons.glb#Cutlass",
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -100,6 +105,7 @@
         "description": "The last word in many a disputed succession"
       },
       "ItemModel": "props/weapons.glb#Dagger",
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -114,6 +120,7 @@
         "description": "Harder than most heads"
       },
       "ItemModel": "props/weapons.glb#Mace",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -129,6 +136,7 @@
         "description": "Points out the flaws in an opponent’s helmet"
       },
       "ItemModel": "props/weapons.glb#WarHammer",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -144,6 +152,7 @@
         "description": "The onion was asking for it"
       },
       "ItemModel": "props/weapons.glb#KitchenKnife",
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -158,6 +167,7 @@
         "description": "An implement of diplomacy in a well-run pot"
       },
       "ItemModel": "props/weapons.glb#StirringSpoon",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -173,6 +183,7 @@
         "description": "Old men lean on them and pretend that’s all they’re doing"
       },
       "ItemModel": "props/weapons.glb#StaffPlain",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -188,6 +199,7 @@
         "description": "Ordinary walking staff, save for the orb that is plainly not for walking"
       },
       "ItemModel": "props/weapons.glb#StaffOrbed",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -201,6 +213,7 @@
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/wand.png"
       },
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "ItemModel": "props/weapons.glb#WandOrbRed",
       "EquipSlot": {
         "slot": "weapon.R"
@@ -216,6 +229,7 @@
         "icon": "icons/items/sword.png",
         "description": "Barely qualifies as a sword, and knows it"
       },
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -225,6 +239,7 @@
     "kind": "Item",
     "display_name": "Rusty Iron Sword",
     "aspects": {
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "Item": {
         "category": "catalog/items.item_category.json#Weapon",
         "icon": "icons/items/sword.png"
@@ -255,6 +270,7 @@
         "icon": "icons/items/hammer.png"
       },
       "ItemModel": "props/weapons.glb#SmithingHammer",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.R"
       }
@@ -268,6 +284,7 @@
         "category": "catalog/items.item_category.json#Weapon"
       },
       "ItemModel": "props/weapons.glb#SmithingTongs",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.L"
       }
@@ -282,6 +299,7 @@
         "icon": "icons/items/battleaxe.png"
       },
       "ItemModel": "props/weapons.glb#PickAxe",
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.L",
         "excludes": "weapon.R"
@@ -296,6 +314,7 @@
         "category": "catalog/items.item_category.json#Weapon"
       },
       "ItemModel": "props/weapons.glb#Rake",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.L",
         "excludes": "weapon.R"
@@ -311,6 +330,7 @@
         "description": "A farming tool that has seen the sharp end of more than dirt"
       },
       "ItemModel": "props/weapons.glb#Hoe",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.L",
         "excludes": "weapon.R"
@@ -326,6 +346,7 @@
         "description": "To describe it as a tool would be a sweeping generalization"
       },
       "ItemModel": "props/weapons.glb#Broom",
+      "StrikeSound": "sfx/hammer-flesh.ogg",
       "EquipSlot": {
         "slot": "weapon.L",
         "excludes": "weapon.R"
@@ -341,6 +362,7 @@
         "icon": "icons/items/sword.png",
         "description": "Goes snicker-snack"
       },
+      "StrikeSound": "sfx/pierce-flesh.ogg",
       "ItemModel": "props/weapons.glb#Shortsword",
       "EquipSlot": {
         "slot": "weapon.R"

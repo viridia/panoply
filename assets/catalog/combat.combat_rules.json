@@ -13,6 +13,7 @@
     ],
     "circle": {
       "places": 2,
+      "vacant_beats": 1,
       "stand_gap": 1.5,
       "waiting_margin": 2.5,
       "waiting_band": 1.5,

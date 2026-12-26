@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I181.**
+**Next: I182.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -254,13 +254,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   actor its precinct did not place goes when the precinct does (R7), but nothing says whether one
   goes sooner, once looted or after a time. The arena's stay until its next fight, or until the
   player leaves. Raised by the author (PAN234a).
-- **I178** The reshari's combat clips look mild beside the henchmen's big swings. Candidate:
-  retarget the Quaternius sword clips to the reshari, as PAN247 did for the humanoid and the dabori
-  (D197). Seen by the author (PAN243).
-- **I179** When a foe dies, the one who takes his place starts moving the same instant; he should
-  wait a little first. `fill_places` (`combat_circle.rs`) gives a free place away on the next tick.
-  Undecided whether the wait is a beat, which the rules and forecasts would count, or only cosmetic.
-  Seen by the author; the cause read, not run (PAN243).
 - **I180** The plans run at each chunk's end take longer than the author would like: 7 min 57 s for
   the game's five on Falryn, of which `actors.py` is 4 min 6 s and `combat.py` 2 min 19 s, then 46 s
   for `perf.py`. First, where those two spend their time, step by step. Run (PAN250).

@@ -2,12 +2,15 @@
 //! max; and the current health, which `damage` lowers. At zero the actor is dead.
 
 use bevy::{annotations::DisplayName, prelude::*};
-use panoply_exemplar::{annotations::AspectIcon, InstanceKind, NativeAspect, ReflectAspect};
+use panoply_exemplar::{
+    annotations::AspectIcon, InstanceKind, NativeAspect, ReflectAspect, SoundFile,
+};
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    applied_status::meet_blow, combat_log::log_combat, BlowSwing, CombatEvent, LoggedActor,
+    applied_status::meet_blow, combat_log::log_combat, BlowSwing, CombatEvent, DamageTaken,
+    LoggedActor,
 };
 
 /// An actor that can be hurt, and its base max health.
@@ -103,8 +106,8 @@ fn damage(ctx: &mut InvocationContext) -> Result<(), VMError> {
 
 /// Lowers the target's current health by `amount`, to no less than zero. A target without health
 /// is logged. A blow first meets the statuses on its target, which may take some or all of it off
-/// (D204).
-#[derive(Debug, Clone, Copy)]
+/// (D204). If any health is lost, [`DamageTaken`] is triggered on the target.
+#[derive(Debug, Clone)]
 pub struct Damage {
     pub target: Entity,
     pub amount: f32,
@@ -112,10 +115,15 @@ pub struct Damage {
 }
 
 /// Where damage comes from, which decides what can lessen it.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum DamageCause {
     /// A blow struck by an actor.
-    Blow { striker: Entity, swing: BlowSwing },
+    Blow {
+        striker: Entity,
+        swing: BlowSwing,
+        /// The skill's [`strike_sound`](crate::CombatSkill::strike_sound).
+        skill_sound: SoundFile,
+    },
     /// A script's effect. Nothing lessens it.
     Script,
 }
@@ -137,9 +145,17 @@ impl Command for Damage {
             return;
         };
         let was_dead = health.dead();
-        health.current = (health.current - amount).max(0.0);
+        let before = health.current;
+        health.current = (before - amount).max(0.0);
         let health_left = health.current;
         let died = health.dead() && !was_dead;
+        let taken = DamageTaken {
+            entity: self.target,
+            health_lost: before - health_left,
+            cause: self.cause.clone(),
+            softened: softened.iter().any(|by| by.took > 0.0),
+            died,
+        };
 
         log_combat(world, |world| CombatEvent::HealthLost {
             striker: match self.cause {
@@ -155,6 +171,9 @@ impl Command for Damage {
             log_combat(world, |world| CombatEvent::ActorDied {
                 actor: LoggedActor::new(world, self.target),
             });
+        }
+        if taken.health_lost > 0.0 {
+            world.trigger(taken);
         }
     }
 }
@@ -290,6 +309,7 @@ mod tests {
             cause: DamageCause::Blow {
                 striker: rock,
                 swing: BlowSwing::default(),
+                skill_sound: SoundFile::default(),
             },
         }
         .apply(&mut world);

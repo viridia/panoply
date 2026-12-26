@@ -89,6 +89,24 @@ impl NativeAspect for ItemSound {
     }
 }
 
+/// The sound of a blow with the item landing on somebody, in place of the skill's.
+#[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
+#[reflect(Aspect, Default, Serialize, Deserialize)]
+#[reflect(@AspectIcon("editor/icons/lucide/volume-2.png"))]
+pub struct StrikeSound(pub SoundFile);
+
+impl NativeAspect for StrikeSound {
+    type Config = Self;
+
+    fn config(&self) -> Self {
+        self.clone()
+    }
+
+    fn can_attach(&self, kind: InstanceKind) -> bool {
+        kind == InstanceKind::Item
+    }
+}
+
 /// The item's model: a `file#Scene` path to a named scene of a props glTF.
 #[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
 #[reflect(Aspect, Default, Serialize, Deserialize)]

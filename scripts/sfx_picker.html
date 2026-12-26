@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sound picker</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --back: #1b1d21; --panel: #24272d; --line: #383d46; --text: #e4e2dc; --dim: #979ca6;
+    --accent: #e0a84c; --bad: #e27d6c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr auto;
+    background: var(--back); color: var(--text); font: 14px/1.45 system-ui, sans-serif;
+  }
+  header, footer { background: var(--panel); padding: 10px 16px; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center;
+    border-bottom: 1px solid var(--line); }
+  footer { border-top: 1px solid var(--line); }
+  input, select, button {
+    font: inherit; color: inherit; background: var(--back); border: 1px solid var(--line);
+    border-radius: 5px; padding: 5px 9px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #filter { width: 220px; }
+  #count, .keys, .dim { color: var(--dim); }
+  #count { margin-left: auto; font-variant-numeric: tabular-nums; }
+  #list { overflow-y: auto; padding-bottom: 12px; }
+  .folder {
+    position: sticky; top: 0; background: var(--back); color: var(--dim);
+    padding: 10px 16px 4px; font-weight: 600;
+  }
+  .clip {
+    display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 64px; gap: 10px;
+    padding: 3px 16px; cursor: default;
+  }
+  .clip:hover { background: var(--panel); }
+  .clip.selected { background: #3b3527; }
+  .clip.heard .file { color: var(--dim); }
+  .clip.reject .file { text-decoration: line-through; }
+  .clip.pick .file { color: var(--accent); }
+  .file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .star { color: var(--accent); }
+  .saved { color: var(--dim); }
+  .length { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+  #wave { width: 100%; height: 84px; display: block; background: var(--back); border-radius: 5px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 8px; }
+  #name { width: 240px; }
+  #title { font-weight: 600; overflow-wrap: anywhere; }
+  #warning, #status.bad { color: var(--bad); }
+  a { color: var(--accent); }
+  kbd { font: inherit; color: var(--text); border: 1px solid var(--line); border-radius: 4px;
+    padding: 0 5px; }
+</style>
+</head>
+<body>
+<header>
+  <input id="filter" type="search" placeholder="Filter by name or folder" aria-label="Filter">
+  <select id="folder" aria-label="Folder"></select>
+  <select id="show" aria-label="Show">
+    <option value="open">Not rejected</option>
+    <option value="unheard">Not heard yet</option>
+    <option value="pick">Picked</option>
+    <option value="saved">Saved</option>
+    <option value="all">All</option>
+  </select>
+  <label>Up to <input id="longest" type="number" min="0" step="1" style="width:70px"> s</label>
+  <span id="count"></span>
+</header>
+<main id="list"></main>
+<footer>
+  <canvas id="wave"></canvas>
+  <div class="row"><span id="title">Loading…</span><span id="about" class="dim"></span>
+    <span id="warning"></span></div>
+  <div class="row">
+    <button id="open">Open in Audacity</button>
+    <label>Save as <input id="name" spellcheck="false" autocomplete="off">.ogg</label>
+    <select id="channels" aria-label="Channels">
+      <option value="1">Mono</option><option value="2">Stereo</option>
+    </select>
+    <button id="save">Save from Audacity</button>
+    <span id="status" role="status"></span>
+  </div>
+  <div class="row keys">
+    <span><kbd>↑</kbd> <kbd>↓</kbd> play the next</span><span><kbd>space</kbd> play or stop</span>
+    <span><kbd>p</kbd> pick</span><span><kbd>x</kbd> reject, and on to the next</span>
+    <span><kbd>e</kbd> edit in Audacity</span><span><kbd>/</kbd> filter</span>
+    <span>click the waveform to play from there</span>
+  </div>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+const audio = new AudioContext();
+let clips = [], shown = [], rows = new Map(), current = null;
+let buffer = null, source = null, startedAt = 0, startedFrom = 0, turn = 0;
+
+function element(kind, className, text) {
+  const made = document.createElement(kind);
+  made.className = className;
+  if (text !== undefined) made.textContent = text;
+  return made;
+}
+
+function status(text, bad = false) {
+  $('status').textContent = text;
+  $('status').className = bad ? 'bad' : '';
+}
+
+async function post(what, clip, body = {}) {
+  const response = await fetch(what, {
+    method: 'POST',
+    headers: { 'X-Sfx-Picker': '1', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: clip.path, ...body }),
+  });
+  const answer = await response.json();
+  if (!response.ok) throw Object.assign(new Error(answer.error), { confirm: answer.confirm });
+  Object.assign(clip, { mark: answer.mark, heard: answer.heard, saved: answer.saved });
+  dress(clip);
+  return answer;
+}
+
+// --- The list
+
+function matches(clip) {
+  const words = $('filter').value.toLowerCase().split(/\s+/);
+  const text = `${clip.folder}/${clip.file}`.toLowerCase();
+  const longest = parseFloat($('longest').value);
+  const show = $('show').value;
+  return words.every(word => text.includes(word))
+    && (!$('folder').value || clip.folder === $('folder').value)
+    && !(longest > 0 && clip.duration > longest)
+    && (show === 'all'
+      || (show === 'open' && clip.mark !== 'reject')
+      || (show === 'unheard' && !clip.heard && clip.mark !== 'reject')
+      || (show === 'pick' && clip.mark === 'pick')
+      || (show === 'saved' && clip.saved.length > 0));
+}
+
+function dress(clip) {
+  const row = rows.get(clip.path);
+  if (row) {
+    row.className = `clip ${clip.mark} ${clip.heard ? 'heard' : ''} `
+      + (clip === current ? 'selected' : '');
+    row.children[0].textContent = clip.mark === 'pick' ? '★' : '';
+    row.children[2].textContent = clip.saved.map(name => `→ ${name}.ogg`).join(' ');
+  }
+  const picked = clips.filter(c => c.mark === 'pick').length;
+  $('count').textContent = `${shown.length} of ${clips.length} shown, ${picked} picked`;
+}
+
+// Drawn afresh only when a filter changes, so a clip just heard or rejected keeps its place.
+function draw() {
+  shown = clips.filter(matches);
+  rows = new Map();
+  const list = document.createDocumentFragment();
+  let folder = null;
+  for (const clip of shown) {
+    if (clip.folder !== folder) {
+      folder = clip.folder;
+      list.append(element('div', 'folder', folder));
+    }
+    const row = element('div', 'clip');
+    const length = clip.duration === undefined ? '?' : `${clip.duration.toFixed(1)} s`;
+    row.append(element('span', 'star'), element('span', 'file', clip.file),
+      element('span', 'saved'), element('span', 'length', length));
+    row.onclick = () => select(clip);
+    rows.set(clip.path, row);
+    list.append(row);
+  }
+  $('list').replaceChildren(list);
+  clips.forEach(dress);
+  rows.get(current?.path)?.scrollIntoView({ block: 'center' });
+}
+
+function step(by) {
+  if (!shown.length) return;
+  const at = shown.indexOf(current);
+  const next = at < 0 ? 0 : Math.min(shown.length - 1, Math.max(0, at + by));
+  if (next !== at) select(shown[next]);
+}
+
+// --- Playing
+
+function stop() {
+  if (source) { source.onended = null; source.stop(); source = null; }
+}
+
+function play(from = 0) {
+  stop();
+  if (!buffer) return;
+  audio.resume();
+  source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audio.destination);
+  source.onended = () => { source = null; wave(); };
+  startedAt = audio.currentTime;
+  startedFrom = from;
+  source.start(0, from);
+  requestAnimationFrame(tick);
+}
+
+function tick() {
+  wave();
+  if (source) requestAnimationFrame(tick);
+}
+
+let peaks = [];
+function measure() {
+  const canvas = $('wave');
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+  peaks = [];
+  if (!buffer) return;
+  const sides = [buffer.getChannelData(0), buffer.getChannelData(1)];
+  const each = buffer.length / canvas.width;
+  for (let x = 0; x < canvas.width; x++) {
+    let peak = 0;
+    for (const side of sides)
+      for (let i = Math.floor(x * each); i < Math.min(side.length, (x + 1) * each); i++)
+        peak = Math.max(peak, Math.abs(side[i]));
+    peaks.push(peak);
+  }
+}
+
+function wave() {
+  const canvas = $('wave'), pen = canvas.getContext('2d');
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  const at = source ? (startedFrom + audio.currentTime - startedAt) / buffer.duration : 0;
+  peaks.forEach((peak, x) => {
+    pen.fillStyle = x / canvas.width < at ? '#e0a84c' : '#7d838e';
+    const height = Math.max(1, peak * canvas.height);
+    pen.fillRect(x, (canvas.height - height) / 2, 1, height);
+  });
+}
+
+async function select(clip) {
+  const mine = ++turn, before = current;
+  current = clip;
+  stop();
+  buffer = null;
+  measure();
+  wave();
+  if (before) dress(before);
+  dress(clip);
+  rows.get(clip.path)?.scrollIntoView({ block: 'nearest' });
+  $('title').textContent = clip.file;
+  $('warning').textContent = clip.warning ?? '';
+  $('name').value = clip.saved[0] ?? clip.suggested;
+  $('channels').value = clip.channels === 1 ? '1' : '2';
+  const about = [clip.channels === 1 ? 'mono' : 'stereo', clip.rate ? `${clip.rate} Hz` : ''];
+  if (clip.by) about.push(`by ${clip.by}`);
+  if (clip.licenses.length)
+    about.push('licence: ' + clip.licenses.map(path => path.split('/').pop()).join(', '));
+  $('about').textContent = about.filter(Boolean).join(' · ');
+  if (clip.link) {
+    const link = element('a', '', 'its page, for the licence');
+    link.href = clip.link; link.target = '_blank'; link.rel = 'noreferrer';
+    $('about').append(' · ', link);
+  }
+  status('');
+  try {
+    const response = await fetch('/audio?path=' + encodeURIComponent(clip.path));
+    if (!response.ok) throw new Error((await response.json()).error);
+    const decoded = await audio.decodeAudioData(await response.arrayBuffer());
+    if (mine !== turn) return;  // Another clip was selected meanwhile.
+    buffer = decoded;
+    measure();
+    play();
+    await post('/heard', clip);
+  } catch (error) {
+    if (mine === turn) status(error.message, true);
+  }
+}
+
+// --- Doing things
+
+async function mark(value) {
+  const clip = current;
+  if (!clip) return;
+  try {
+    await post('/mark', clip, { mark: clip.mark === value ? '' : value });
+    if (clip.mark === 'reject' && clip === current) step(1);
+  } catch (error) { status(error.message, true); }
+}
+
+async function edit() {
+  if (!current) return;
+  stop();
+  wave();
+  try {
+    await post('/open', current);
+    status('Opened. Edit it, leave its window in front, then save here.');
+  } catch (error) { status(error.message, true); }
+}
+
+async function save() {
+  const clip = current, allowed = [];
+  if (!clip) return;
+  const wanted = { name: $('name').value.trim(), channels: Number($('channels').value) };
+  if (clip.warning && !confirm(`${clip.warning}\n\nSave it anyway?`)) return;
+  $('save').disabled = true;
+  status('Saving…');
+  try {
+    for (;;) {
+      try {
+        status((await post('/save', clip, { ...wanted, allowed })).message);
+        return;
+      } catch (error) {
+        if (!error.confirm) throw error;
+        if (!confirm(error.message)) return status('Not saved.');
+        allowed.push(error.confirm);
+      }
+    }
+  } catch (error) {
+    status(error.message, true);
+  } finally {
+    $('save').disabled = false;
+  }
+}
+
+$('open').onclick = edit;
+$('save').onclick = save;
+$('name').onkeydown = event => { if (event.key === 'Enter') save(); };
+$('wave').onclick = event => {
+  if (buffer) play(buffer.duration * event.offsetX / $('wave').clientWidth);
+};
+for (const id of ['filter', 'longest']) $(id).oninput = draw;
+for (const id of ['folder', 'show']) $(id).onchange = event => { draw(); event.target.blur(); };
+addEventListener('resize', () => { measure(); wave(); });
+
+addEventListener('keydown', event => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.target.matches('input, select')) {
+    if (event.key === 'Escape') event.target.blur();
+    return;
+  }
+  const does = {
+    ArrowDown: () => step(1), ArrowUp: () => step(-1),
+    ' ': () => { if (source) { stop(); wave(); } else play(); },
+    p: () => mark('pick'), x: () => mark('reject'), e: edit, '/': () => $('filter').focus(),
+  }[event.key];
+  if (!does) return;
+  event.preventDefault();
+  does();
+});
+
+(async () => {
+  clips = await (await fetch('/clips')).json();
+  $('folder').append(new Option('Every folder', ''));
+  for (const folder of new Set(clips.map(clip => clip.folder)))
+    $('folder').append(new Option(folder, folder));
+  draw();
+  $('title').textContent = 'Press ↓ to hear the first clip.';
+})();
+</script>
+</body>
+</html>

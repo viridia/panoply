@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN255.**
+**Next: PAN258.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -766,11 +766,23 @@ D111.
   for a dagger or a staff, nor a sweep, a trip, a throw, a hook or a shove, though `Sword_Heavy_A`
   swings so wide that it should strike each foe in reach, as a Sweep does. Their zombie set (idle,
   walks and runs, a bite, a scratch, a rise) would suit a rusalka, once the author models one. The
-  dabori need a clip to rise with after `Knockdown`, perhaps `LayToIdle`. Then a trial on a reshari,
-  a `Thrust`: its upper body retargeted and its digitigrade legs kept in their own `CombatStance`,
-  taking only the hips' shift and the feet's placement from the clip. Deaths and sleep on the
-  reshari stay hand-keyed. The kreekin, insects that fight with teeth and claws, need only a jump,
-  taking damage and falling down; they have `TakeDamage` and `Dying`.
+  dabori need a clip to rise with after `Knockdown`, perhaps `LayToIdle`. The reshari are PAN257.
+  The kreekin, insects that fight with teeth and claws, need only a jump, taking damage and falling
+  down; they have `TakeDamage` and `Dying`.
+- **PAN257 Quaternius clips on the reshari.** Their swings look mild beside the henchmen's, and
+  their jab, for want of a `SlashDiagonal`, plays `SlashHorizontal`: fastest at 0.28 s where the
+  blow connects at 0.24, and its whoosh, timed for the humanoid, loudest at about 0.36.
+  `retarget_quaternius.py` gains their rig, whose digitigrade leg is a human one on its toes:
+  `thigh`, `hock` for the shin, `cannon` for the foot, `foot` for the toes. The hips and the ball of
+  each foot go where the source's go, scaled by the leg, to the rig's own targets (`ikFoot`,
+  `ikKnee`), and the bones between are solved. Three can bend many ways, so one rule picks: the
+  cannon keeps near parallel to the thigh, or the leg may twitch from frame to frame. The tail holds
+  its `CombatStance` pose until it has a spring (X263). The rig may change if that serves the clips
+  better. For clips whose feet stay planted; walks, kneeling, lying down and deaths keep their
+  hand-keyed clips for now, since the leg's mapping suits them less. First the three sword swings,
+  the author judging the legs in Blender before the file is saved, then the hit clips PAN187 gave
+  the humanoid. The `ClipNames` stand-in goes. Proved by the blade's fastest moment measured against
+  each skill's `connects`, and by eye on the Reshari Ambushers' trial.
 - **PAN46 Blender procedures.** In the same Blender session as PAN24, so that new clips and
   characters are looked up rather than relearned. A section in `artwork/characters/Blender.md`, for
   Blender 5.2, click by click with the traps at their steps: a new character on the shared armature
@@ -1085,20 +1097,24 @@ playing the arena. The arena's plan is `plans/combat.py`.
   their own or a passive goal that overrides combat. On `Proto.Kreekin`. Proved in
   `plans/combat.py`: a kreekin led past the leash turns back, combat ends, and he stands at home
   again.
-- **PAN187 Hit reactions.** R33's take damage: a one-shot clip on each hit that lands, and taking
-  damage re-evaluating goals (R37), so a struck henchman reacts. Dying and dead came with health
-  (PAN111a). Played from an event the damage fires once applied, which threat also listens for
-  (X149). No actor should react the same way to every hit, from few clips. The leaning: a small pool
-  per species, chosen by the side the blow came from and never the same twice running, and over it a
-  procedural flinch, the torso turned away from the blow by its weight, which repeats nothing and
-  needs no clip. The humanoid's pool is the packs' `Hit_Chest`, `Hit_Head`, `Hit_Stomach`,
-  `Hit_Shoulder_L` and `Hit_Shoulder_R`, whose feet stay planted in the combat stance; `TakeDamage`
-  goes, since its feet do not. The upper body does not quite match the stance, so whether a hit
-  drops the sword's guard is judged by eye. `Knockdown` and the `LiftAir` clips are kept for special
-  actions. All that shows a blow waits until it is seen to connect (`BlowSwing::connects`): the
-  reaction, the fall of one killed, and the health bar and gauge, which drop as the swing starts
-  now. The rules still land it on the beat. Proved in `plans/combat.py`: a henchman struck twice
-  plays two different clips.
+- **PAN256 Fight workbench.** One exchange, played over and over, to tune how it looks and sounds
+  without setting up a fight. An editor mode, also opened straight from the command line, in the
+  game rather than a tool of its own, since what is tuned is the game's crossfades, answers' timing,
+  flinch, sounds and outlines. Two actors of any fighting species face each other at reach, spawned
+  as the arena's trials spawn foes; each one's weapon is chosen, and the attack, which of its clips,
+  and the defense, or none, so that no draw differs. It loops, or plays once, with sliders for speed
+  and for time within the exchange if that proves easy; sounds start on time but keep their pitch.
+  The skill, its clips' sounds and the flinch's style are edited beside it, heard and seen on the
+  next pass. It answers I4 for the fighters. Proved in its own plan: a cut against a guard loops
+  twice at half speed, the same clips each time.
+- **PAN255 Foes sidestep.** A foe who shifts around the hero turns his side to them and walks, which
+  looks reckless. Given a route's end facing, an actor going a short way sideways keeps that facing
+  and steps across, as one backs up now. An actor moves only along its facing today, so its intent
+  needs a direction of travel apart from it. The clips are the packs' `Walk_L_Loop` and
+  `Walk_R_Loop` (D197), for the humanoid and the dabori. Settled in the chunk: how far off its
+  facing, and how far away, an actor still steps sideways rather than turning; and what the reshari
+  and kreekin play, who have no such clips. Proved in `plans/combat.py`: an engaged foe whose
+  bearing shifts faces the player all the way to his new stand.
 - **PAN248 A parry turns the blade.** A parried swing passes through the one who parried. As it
   connects, the attacker's clip stops and rebounds, played backward for a moment or faded to his
   stance, with a spark where the blades would meet, and the parry's clang, already in time with it.
@@ -1167,7 +1183,7 @@ playing the arena. The arena's plan is `plans/combat.py`.
   - Coordination: a tactic scores lower when allies already hold it (two in melee, one healing), as
     _F.E.A.R._'s squads did, so the chosen tactic is state on its node that other actors' formulas
     read.
-- **PAN252 Reshari in combat.** *Needs:* PAN171, PAN251, I178. Abilities and tactics of the
+- **PAN252 Reshari in combat.** *Needs:* PAN171, PAN251, PAN257. Abilities and tactics of the
   reshari's own, so that fighting them is a different problem from fighting henchmen, whose moves
   and goal they borrow now. The first: three of them fit in the circle, where two henchmen do, each
   taking two thirds of a place (`CombatMoves`' `places`, 0.667). In the prototype a third henchman

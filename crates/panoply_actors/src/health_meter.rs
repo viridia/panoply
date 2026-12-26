@@ -9,7 +9,7 @@ use bevy::{
     prelude::*,
 };
 
-use crate::{HealthMax, HealthState};
+use crate::{hit_reaction::shown_health, HealthMax, HealthState, UnseenBlows};
 
 /// The colors of a health bar's liquid along the bar.
 #[derive(Reflect, Debug, Clone)]
@@ -257,21 +257,29 @@ fn ramp(time: f32, start: f32, length: f32) -> f32 {
     ((time - start) / length.max(0.01)).clamp(0.0, 1.0)
 }
 
-/// Gives each actor with health a meter, at rest, and moves it as the health or its max changes.
+/// Gives each actor with health a meter, at rest, and moves it as the health it is seen to have, or
+/// its max, changes.
 pub(crate) fn follow_health(
     mut commands: Commands,
     mut actors: Query<
-        (Entity, &HealthState, &HealthMax, Option<&mut HealthMeter>),
+        (
+            Entity,
+            &HealthState,
+            &HealthMax,
+            Option<&UnseenBlows>,
+            Option<&mut HealthMeter>,
+        ),
         Or<(
             Changed<HealthState>,
             Changed<HealthMax>,
+            Changed<UnseenBlows>,
             Without<HealthMeter>,
         )>,
     >,
 ) {
-    for (entity, health, max, meter) in &mut actors {
+    for (entity, health, max, unseen, meter) in &mut actors {
         let level = if max.value > 0.0 {
-            (health.current / max.value).clamp(0.0, 1.0)
+            (shown_health(health, unseen) / max.value).clamp(0.0, 1.0)
         } else {
             0.0
         };

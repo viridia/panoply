@@ -53,14 +53,13 @@ when done; numbers come from issues.md's counter.
   each fix is repeated; a chance to make the faces differ.
 - **I143** Sounds still wanted, from faery's wishlist (`los-assets/src/sfx/sounds.md`), by where
   each is likeliest to come from. Recorded: a shack door's open and close (with I120's), footsteps
-  on wood, stone, grass and puddles (8 to 12 takes each), harvesting a plant, a sword's miss,
-  chitinous clacking. Layered from recorded parts: sword on flesh, on metal and on sword (for the
-  parry, which borrows `anvil-strike`), mace or hammer, claw. Designed or generated: a wolf's growl,
-  an insect monster's screech, fire and ice attacks (faery has `fireball-spawn` and `fireball-hit`).
-  Ambient loops, each a bed with spot sounds scheduled over it: meadow (faery's `meadow-1.ogg` is
-  good), forest (faery has `forest-birds-ambience`), swamp, icy mountains, seashore (faery has
-  `ocean-waves`), soft rain, caverns. A third party's sound needs a licence that lets the repo carry
-  it (D81).
+  on wood, stone, grass and puddles (8 to 12 takes each), harvesting a plant, chitinous clacking.
+  Layered from recorded parts: sword on metal, claw, and second takes of the blows (X256). Designed
+  or generated: a wolf's growl, fire and ice attacks (faery has `fireball-spawn` and
+  `fireball-hit`). Ambient loops, each a bed with spot sounds scheduled over it: meadow (faery's
+  `meadow-1.ogg` is good), forest (faery has `forest-birds-ambience`), swamp, icy mountains,
+  seashore (faery has `ocean-waves`), soft rain, caverns. A third party's sound needs a licence that
+  lets the repo carry it (D81).
 - **I147** In `KitchenStir` the spoon passes through the cook pot's lip. Standing 0.6 m from the
   pot's middle, Ivy stirs a circle 0.1 m in radius about 0.41 m ahead of her and 0.05 m to her left,
   while the opening is 0.23 m in radius, so the spoon reaches 0.34 m from the middle. She cannot

@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN187** Struck actors flinch and react as the blow connects, with sounds; swings whoosh.
 - **PAN250** Provoking a foe brings in its allies nearby, set by the new `Ally` aspect.
 - **PAN243** Reshari, kreekin and dabori fight back; the arena offers a trial of three of each.
 - **PAN247** New stance and sword swings; Dodge steps aside from an overhead blow; a parry clangs.

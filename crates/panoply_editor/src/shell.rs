@@ -339,14 +339,15 @@ fn save_panel_width(
 }
 
 /// Moves overlays on the game's view (location, frame time) into the view pane, so they keep to
-/// the view beside the panel.
+/// the view beside the panel. One may be despawned in the frame it is adopted, as the portrait of a
+/// target held for a frame is, and `add_child` would panic on it.
 fn adopt_view_overlays(
     view: Single<Entity, With<ViewPane>>,
     overlays: Query<Entity, (With<ViewOverlay>, Without<ChildOf>)>,
     mut commands: Commands,
 ) {
     for overlay in &overlays {
-        commands.entity(*view).add_child(overlay);
+        commands.entity(overlay).try_insert(ChildOf(*view));
     }
 }
 
@@ -505,4 +506,26 @@ fn checkbox<'r, 'w, 's>(
         bsn! { @FeathersCheckbox { @caption: bsn! { Text(caption) ThemedText } } }
     })
     .on_spawn_insert(move || Name::new(caption))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// As the portrait of a target let go of a frame after it was taken: its despawn, queued by a
+    /// system in no set order with this one, may come first.
+    #[test]
+    fn an_overlay_despawned_as_it_is_adopted_is_let_go() {
+        let mut app = App::new();
+        app.world_mut().spawn(ViewPane);
+        let [gone, kept] = [(); 2].map(|()| app.world_mut().spawn(ViewOverlay).id());
+        let despawn = move |mut commands: Commands| commands.entity(gone).despawn();
+        app.add_systems(
+            Update,
+            (despawn, adopt_view_overlays).chain_ignore_deferred(),
+        );
+        app.update();
+        assert!(app.world().get_entity(gone).is_err());
+        assert!(app.world().get::<ChildOf>(kept).is_some());
+    }
 }

@@ -7,7 +7,7 @@ use bevy::{
     platform::collections::HashMap,
     prelude::*,
 };
-use panoply_exemplar::{CatalogEntry, EntryCatalog, EntryRef, IconFile};
+use panoply_exemplar::{CatalogEntry, EntryCatalog, EntryRef, IconFile, SoundFile};
 
 use crate::{CombatRng, PlayClip};
 
@@ -29,6 +29,10 @@ pub struct CombatSkill {
     /// by its lead, or at once if the player uses it with no blow coming, unless it holds.
     #[reflect(@DisplayName("Answer clips"))]
     pub answer_clips: Vec<SkillClip>,
+    /// The sound of its blow landing on somebody, unless its user's weapon has a `StrikeSound`: for
+    /// fists, claws and teeth.
+    #[reflect(@DisplayName("Strike sound"))]
+    pub strike_sound: SoundFile,
     #[reflect(@DisplayName("Price"))]
     pub price: SkillPrice,
     /// How many beats must pass after it before the player can use it again. One that holds counts
@@ -119,6 +123,7 @@ impl Default for SkillClip {
 impl SkillClip {
     pub(crate) fn play(self) -> PlayClip {
         PlayClip {
+            hit_ends_after: Some(self.swing().connects),
             clip: self.clip,
             speed: self.speed,
             fade: self.fade,
@@ -370,19 +375,23 @@ pub(crate) fn skill_ref(label: &str) -> EntryRef<CombatSkill> {
 pub(crate) struct SkillCatalogs {
     skills: Handle<EntryCatalog<CombatSkill>>,
     statuses: Handle<EntryCatalog<ActorStatus>>,
+    /// The skills' own, ready to play.
+    sounds: Vec<Handle<AudioSource>>,
 }
 
 pub(crate) fn load_skills(mut commands: Commands, server: Res<AssetServer>) {
     commands.insert_resource(SkillCatalogs {
         skills: server.load(SKILL_CATALOG),
         statuses: server.load(STATUS_CATALOG),
+        sounds: Vec::new(),
     });
 }
 
 pub(crate) fn follow_skills(
     mut skill_events: MessageReader<AssetEvent<CombatSkill>>,
     mut status_events: MessageReader<AssetEvent<ActorStatus>>,
-    catalogs: Res<SkillCatalogs>,
+    mut catalogs: ResMut<SkillCatalogs>,
+    server: Res<AssetServer>,
     skill_catalogs: Res<Assets<EntryCatalog<CombatSkill>>>,
     status_catalogs: Res<Assets<EntryCatalog<ActorStatus>>>,
     skills: Res<Assets<CombatSkill>>,
@@ -392,6 +401,13 @@ pub(crate) fn follow_skills(
     if skill_events.read().count() > 0 {
         if let Some(catalog) = skill_catalogs.get(&catalogs.skills) {
             book.skills = entries_by_path(SKILL_CATALOG, catalog, &skills);
+            catalogs.sounds = book
+                .skills
+                .values()
+                .map(|skill| skill.strike_sound.path())
+                .filter(|sound| !sound.is_empty())
+                .map(|sound| server.load(sound.to_owned()))
+                .collect();
         }
     }
     if status_events.read().count() > 0 {
