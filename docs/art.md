@@ -47,10 +47,10 @@ when done; numbers come from issues.md's counter.
   slant whose angle or spacing against upright text reads badly is a slanted copy that
   `font_corath.py` builds; the arrows' size is `ARROW_SIZE` in `reader.rs`.
 - **I134** The humanoid faces are too low-poly for portraits, where they are seen close: more
-  geometry about the eyes, nose and mouth, so the banded light (PAN163a) has shapes to fall on.
-  Judge in scenery mode, the Show menu's Portraits on, or in the trial. The heads have 100 to 200
-  polygons, and some may need only their normals adjusted. The face is cloned once per outfit, so
-  each fix is repeated; a chance to make the faces differ.
+  geometry about the eyes, nose and mouth, so the banded light (D165) has shapes to fall on. Judge
+  in scenery mode, the Show menu's Portraits on. The heads have 100 to 200 polygons, and some may
+  need only their normals adjusted. The face is cloned once per outfit, so each fix is repeated; a
+  chance to make the faces differ.
 - **I143** Sounds still wanted, from faery's wishlist (`los-assets/src/sfx/sounds.md`), by where
   each is likeliest to come from. Recorded: a shack door's open and close (with I120's), footsteps
   on wood, stone, grass and puddles (8 to 12 takes each), harvesting a plant, chitinous clacking.

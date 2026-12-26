@@ -7,7 +7,6 @@ slides down one it is dropped onto, and plays its blocked state where it cannot 
 up a curb's height. Travel (`TravelTo`) takes it to a point, and W pre-empts it.
 Its clip follows its speed: stand, walk (backward when backing up), fast walk and run. Dropped,
 it plays falling, landing, then standing; and it turns on the spot toward a target behind it.
-Its portrait and its neighbours' draw from copies of them, every frame or once.
 Precincts place their actors, facing as placed, and a precinct's actors despawn with it. Standing
 actors rest (`ActorResting`), and wake when sent travelling or when a precinct's colliders go.
 Fallen into a hole or off the map, the actor is put back where it last stood. Its character file
@@ -89,7 +88,6 @@ POINTER_INTERACTION = "bevy_picking::pointer::PointerInteraction"
 PLANNED_ROUTE = "panoply_nav::route::PlannedRoute"
 NAV_MESH = "panoply_nav::mesh::PrecinctNavMesh"
 DEBUG_VIEWS = "panoply_editor::debug_views::DebugViews"
-PORTRAIT_TRIAL = "panoply_actors::portrait_trial::PortraitTrial"
 PORTRAIT_FRAMING = "panoply_actors::portrait::PortraitFraming"
 PLAYER_TARGET = "panoply_actors::target::PlayerTarget"
 BAR_SLOT = "panoply_actors::action_bar::BarSlot"
@@ -349,42 +347,6 @@ def check_landing(driver):
     # Standing, it rests: the controller no longer moves it.
     wait_resting(driver, "Actor", True)
     driver.screenshot("actor")
-
-
-@stage
-def check_portraits(driver):
-    """The portrait trial (`PortraitTrial`) draws four portraits, the player's first, each from a
-    copy of its actor, every frame; then once, after which the copies are gone and the images
-    stay, until the player's framing changes and its portrait is drawn again. Checked by eye in
-    `portraits.png` and `portraits_once.png`: four heads and shoulders along the top, each in its
-    halo with its name on the ribbon below, thin black outlines, banded light, the player's, first,
-    in tan and turned to the right, and the rest to the left."""
-    driver.set_resource(PORTRAIT_TRIAL, "EveryFrame", at="updates")
-
-    def copies(n):
-        found = driver.select("PortraitCopy")
-        return len(found) == n, lambda: f"{len(found)} portrait copies"
-
-    driver.wait(lambda: copies(4), "four portrait copies", WAIT)
-    driver.present("PortraitCopy/ActorBody/HumanoidArmature", timeout=WAIT)
-    driver.seconds(2.0)
-    driver.screenshot("portraits")
-    driver.set_resource(PORTRAIT_TRIAL, "Once", at="updates")
-    driver.wait(lambda: copies(4), "four new portrait copies", WAIT)
-    driver.wait(lambda: copies(0), "the once-drawn portraits' copies to go", WAIT)
-    assert len(driver.select("PortraitTrialSlot")) == 4, "the portraits went with their copies"
-    driver.screenshot("portraits_once")
-    # A framing given to the player draws its portrait again, from a new copy.
-    framing = {"aim": None, "distance": 3.0, "rise": None, "turn": None}
-    driver.set("Actor", PORTRAIT_FRAMING, framing)
-    driver.wait(
-        lambda: (len(driver.select("PortraitCopy")) > 0, lambda: "no portrait copies"),
-        "the player's portrait to be drawn again",
-        WAIT,
-    )
-    driver.wait(lambda: copies(0), "the redrawn portrait's copy to go", WAIT)
-    driver.set_resource(PORTRAIT_TRIAL, None, at="updates")
-    driver.absent("PortraitTrial")
 
 
 @stage
@@ -1064,6 +1026,7 @@ def check_combatant(driver):
     driver.frames(5)
     assert target(driver) is None, f"targeting {target(driver)} before any click"
     expect_play_portraits(driver, 1)
+    check_portrait_redrawn(driver)
     point_at(driver, skirmisher)
     driver.present("Nameplate/NameplateName")
     driver.absent("Nameplate/HealthBar")
@@ -1280,6 +1243,22 @@ def expect_play_portraits(driver, n):
         return len(found) == len(shown) == n, lambda: f"{len(shown)} of {len(found)} shown"
 
     driver.wait(check, f"{n} portraits in play", WAIT)
+
+
+def check_portrait_redrawn(driver):
+    """The player's portrait, once drawn, has no copy of its actor left; a framing given to the
+    player draws it again, from a new copy, which goes too."""
+
+    def copies(n):
+        found = driver.select("PortraitCopy")
+        return len(found) == n, lambda: f"{len(found)} portrait copies"
+
+    driver.wait(lambda: copies(0), "the drawn portrait's copy to go", WAIT)
+    framing = {"aim": None, "distance": 3.0, "rise": None, "turn": None}
+    driver.set("Actor", PORTRAIT_FRAMING, framing)
+    driver.wait(lambda: copies(1), "the player's portrait to be drawn again", WAIT)
+    driver.wait(lambda: copies(0), "the redrawn portrait's copy to go", WAIT)
+    expect_play_portraits(driver, 1)
 
 
 @stage

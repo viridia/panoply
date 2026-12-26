@@ -33,3 +33,6 @@ these entries too.
   extra passes.
 - **X266** Health bars in two or three widths, by max health, so that a full one tells a rat from a
   brute. The narrowest must still have room for its orbs.
+- **X268** The editor shows an actor exemplar's portrait while the exemplar is selected, redrawn as
+  its `PortraitFraming` changes, so that the framing can be adjusted there. Low priority: scenery
+  mode's Show menu already does this for a placed actor.

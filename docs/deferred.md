@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X268.**
+**Next: X269.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -638,7 +638,9 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X194** Animated portraits, as a quality option: a portrait clip made for the close view (the
   stand clip looks twitchy there), and either the portraits taking turns at one camera a frame
   (`PortraitUpdates::Shared`, about 1 ms for four) or one orthographic camera drawing every copy
-  into a cell of one image, so one camera's cost covers all (D165). *Gate:* a portrait clip exists.
+  into a cell of one image, so one camera's cost covers all (D165). Live portraits have been
+  measured only on Falryn ([notes.md](notes.md)): measure on Aerdra too. *Gate:* a portrait clip
+  exists.
 - **X195** Remove `panoply_render::cascade_layers`, which drops a directional light's cascades for
   cameras outside its layers, once Bevy builds them only for cameras that share them
   ([bevy#26867](https://github.com/bevyengine/bevy/issues/26867)). *Gate:* a Bevy bump that includes

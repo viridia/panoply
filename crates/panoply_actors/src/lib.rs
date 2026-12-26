@@ -55,7 +55,6 @@ mod nameplate;
 mod player_skills;
 mod portrait;
 mod portrait_frame;
-mod portrait_trial;
 mod precinct_actors;
 mod script_player;
 mod skill_forecast;
@@ -118,7 +117,6 @@ pub use portrait::{
     PortraitSide, PortraitStyle, PortraitUpdates,
 };
 pub use portrait_frame::{corner_node, HaloScheme, PortraitFrame, PortraitFrameStyle};
-pub use portrait_trial::PortraitTrial;
 pub use precinct_actors::{HomePrecinct, PlacedAs, PrecinctActors};
 pub use script_player::ScriptPlayer;
 pub use skill_forecast::forecast_blows;
@@ -398,7 +396,6 @@ impl Plugin for ActorsPlugin {
         app.add_plugins((
             portrait::PortraitPlugin,
             portrait_frame::PortraitFramePlugin,
-            portrait_trial::PortraitTrialPlugin,
             target::TargetPlugin,
             action_bar::ActionBarPlugin,
             combat_log::CombatLogPlugin,

@@ -731,18 +731,6 @@ D111.
   lens at a fixed distance: scaling by pixels per meter at the model's origin, which takes in the
   lens and the viewport, rather than by depth alone, would cover them too, and they could drop their
   own width; scaling by depth thins them, and their width is retuned once.
-- **PAN163a Portrait look.** Spans several sessions, each landing its values in its own commit and
-  weighing each change against the choices already made. The author tunes `PortraitStyle` (lights,
-  ambient, band, rim, hair shine, grading) in the inspector, on play's portraits and the Show
-  menu's, using the portrait trial (`portrait_trial.rs`) only to compare four actors side by side;
-  the values chosen become its defaults, and the halo's palette may give `shade` and `rim`. The look
-  is weighed between four poles: Mucha's posters, cel animation, early Pixar's CGI, and today's
-  hybrids of the last two, smooth shading with line art. Mucha's suits humans, his subject, but
-  leaves fur and chitin a flat shape of one color in outline, and the back light stands out on dark
-  characters; the dark kreekin's washed-out values were mostly mended by PAN163c's lights. Easier
-  once the inspector leaves the portrait in view (I140) and number inputs drag. At the end, on
-  Aerdra, four `perf.py` runs, without portraits and with `PORTRAITS=once`, `every_frame` and
-  `shared`, whose means join the portrait cost note in [notes.md](notes.md). Then the trial goes.
 - **PAN121 Game clock and day/night.** A game clock and the hour scripts read, a `GameHour` resource
   changing once per game hour, with saga.md's hour predicate (`isHourBetween(a, b)`, Memos) as a
   native memo over it, coupled with day/night lighting: the sun moving with the hour, its shadows
