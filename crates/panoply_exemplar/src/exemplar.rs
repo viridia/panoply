@@ -120,6 +120,20 @@ impl Exemplar {
         chain
     }
 
+    /// The nearest exemplar along `exemplar`'s chain that says its kind, if that is not the kind
+    /// `exemplar` says it is, with that other kind. An exemplar that says none inherits it.
+    fn extends_other_kind(
+        exemplars: &Assets<Exemplar>,
+        exemplar: AssetId<Exemplar>,
+    ) -> Option<(AssetId<Exemplar>, InstanceKind)> {
+        let kind = exemplars.get(exemplar)?.0.kind?;
+        Self::chain(exemplars, exemplar)
+            .into_iter()
+            .skip(1)
+            .find_map(|(id, data)| Some((id, data.kind?)))
+            .filter(|(_, other)| *other != kind)
+    }
+
     /// Whether `id` is `exemplar` or along its inheritance chain.
     pub fn chain_contains(
         exemplars: &Assets<Exemplar>,
@@ -207,6 +221,32 @@ impl Exemplar {
                 .map(|exemplar| &*exemplar.0);
         }
         false
+    }
+}
+
+/// Reports each exemplar extending one of another kind, as a wall extending a fixture, once it and
+/// its chain have loaded.
+pub(crate) fn check_extended_kinds(
+    mut events: MessageReader<AssetEvent<Exemplar>>,
+    exemplars: Res<Assets<Exemplar>>,
+    server: Res<AssetServer>,
+) {
+    let path = |id: AssetId<Exemplar>| {
+        server
+            .get_path(id)
+            .map_or_else(|| id.to_string(), |path| path.to_string())
+    };
+    for event in events.read() {
+        let AssetEvent::LoadedWithDependencies { id } = event else {
+            continue;
+        };
+        if let Some((base, kind)) = Exemplar::extends_other_kind(&exemplars, *id) {
+            error!(
+                "{}: extends {}, which is of another kind, {kind}",
+                path(*id),
+                path(base)
+            );
+        }
     }
 }
 
@@ -355,6 +395,28 @@ mod tests {
             child.id(),
             other.id()
         ));
+    }
+
+    /// A kind is compared with the nearest one said along the chain, past exemplars that say none.
+    #[test]
+    fn an_exemplar_extends_its_own_kind_only() {
+        let mut exemplars = Assets::<Exemplar>::default();
+        let mut add = |kind, extends| {
+            let mut data = data(1., extends);
+            data.kind = kind;
+            exemplars.add(Exemplar(Arc::new(data)))
+        };
+        let base = add(Some(InstanceKind::Fixture), None);
+        let silent = add(None, Some(base.clone()));
+        let chest = add(Some(InstanceKind::Fixture), Some(silent.clone()));
+        let wall = add(Some(InstanceKind::Wall), Some(silent.clone()));
+        let other_kind = |exemplar: &Handle<Exemplar>| {
+            Exemplar::extends_other_kind(&exemplars, exemplar.id())
+        };
+        assert_eq!(other_kind(&base), None);
+        assert_eq!(other_kind(&silent), None);
+        assert_eq!(other_kind(&chest), None);
+        assert_eq!(other_kind(&wall), Some((base.id(), InstanceKind::Fixture)));
     }
 
     /// A chain runs from the exemplar to its farthest ancestor, and stops where a cycle repeats.

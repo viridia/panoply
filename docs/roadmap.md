@@ -374,37 +374,23 @@ set an edit is one of (`EditKind`).
   `catalogs_panel.rs`, and the floor and terrain effect tools' in `scenery_panel.rs`) add catalog
   entries and item exemplars as the scenery panel adds exemplars (`exemplar_edit.rs`):
   `EntryCatalog` needs the same `add`, `remove` and save insert.
-- **PAN152 Editor fixes.** Small fixes found in use, each proved by `cargo test` or the editor plan
-  of its area; split by letter if it runs long.
+- **PAN152b Editor fixes.** The rest of the small fixes found in use, PAN152a having taken the
+  easiest, each proved by `cargo test` or the editor plan of its area.
   - Removing an aspect checks again the formulas of its exemplar and those extending it:
     `missing_aspects` runs only as a chain loads (`script_components.rs`), so a formula reading the
     removed aspect's component errors only once the catalog reloads.
   - A map's + focuses the new entry's empty key, scrolling it into view. Today the entry lands below
     the panel's scroll, and + does nothing while an empty key is there.
-  - The rotate left and right tools move from the toolbar into the terrain and scenery panels, the
-    only modes where they mean anything.
   - A `Skin`'s model picker leaves out scenes whose node carries the `feature` extra (PAN28k), so it
     lists bodies only: D77's reversal without the scene extras it planned.
-  - An instance whose only colliders are animated (`SpearTrapProximity`) draws a selection outline:
-    `ColliderDesc::footprint` takes an animated collider at rest, where it now leaves it out.
-  - An exemplar extending one of another kind (a wall extending `Proto.Container`) is an error as
-    the catalog resolves `extends`.
   - An actor placed over ground with no colliders falls back to the tier's plane
     (`PlacementGesture::update`), and `start_actor_physics` waits for a ray down to meet something,
     so it gets no collider and cannot be picked. Refuse the placement, or start its physics anyway.
-  - `update_se_aspects` queues `UpdateAspects` with `queue_handled`, so an element despawned in the
-    same frame does not panic (seen once in `plans/scenery.py`).
-  - The Cut setting is saved with the other editor settings.
   - Furniture in `holm-underground` cannot be picked where the same exemplars are above ground;
     those that fail stand below y = 0, so the pick may stop at a ground plane. Investigated first.
-  - `CliffHintFullWide` (`wall-tiles.exem.json`), a wall with only a `hint` collider, so unseen and
-    unpickable, deleted, in the converter too, or the next conversion brings it back.
   - Alt held during a wall tool drag erases the rectangle, whatever is chosen, where erasing now
     takes choosing `(erase)` and then the wall again. Some Linux window managers take Alt-drag.
   - Markers' overlays get a Show toggle, so the ground under one can be judged in its true color.
-  - Contour thumbnails leave out the physics drawing (F3): `PhysicsGizmos` draws on every realm's
-    layer, the thumbnails' hidden realm's among them, where it should draw on the viewpoint realm's
-    alone.
   - A contour with neither terrain nor water shows a black diamond in the contour list, where its
     thumbnail is now blank.
   - `plans/smoke.py`'s floor test raises a floor under actors, who stay embedded, since Rapier's

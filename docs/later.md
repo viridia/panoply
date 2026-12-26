@@ -36,3 +36,11 @@ these entries too.
 - **X268** The editor shows an actor exemplar's portrait while the exemplar is selected, redrawn as
   its `PortraitFraming` changes, so that the framing can be adjusted there. Low priority: scenery
   mode's Show menu already does this for a placed actor.
+- **X269** The navigation build insets drop-off edges: where a walkable surface ends with nothing to
+  step onto within a climb, as a floor's open edge does, the mesh stops an agent's radius short of
+  it, so routes keep off the brink. Edges that meet another surface, a stair's ramp or the next
+  precinct are left alone. Today `build` (`panoply_nav`'s `clipping.rs`) insets only around
+  obstacles, so `CliffHintFullWide` (`wall-tiles.exem.json`), an unseen wall with only a `hint`
+  collider, is placed by hand along such edges, as on the lair walkway in the playground's
+  `p000-p000`. Once the build does it, the exemplar and its 22 instances there go, and it goes from
+  the converter too, or the next conversion brings it back.

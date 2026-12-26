@@ -65,6 +65,12 @@ impl Plugin for ExemplarPlugin {
             .init_asset::<ExemplarCatalog>()
             .init_asset::<Exemplar>()
             .init_asset_loader::<loader::ExemplarLoader>()
-            .add_systems(Update, script_components::check_script_components);
+            .add_systems(
+                Update,
+                (
+                    exemplar::check_extended_kinds,
+                    script_components::check_script_components,
+                ),
+            );
     }
 }

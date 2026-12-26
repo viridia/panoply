@@ -204,15 +204,22 @@ impl ColliderDesc {
             .flatten()
     }
 
-    /// The outline of a solid's or marker's shape seen from above, as points around it in the
-    /// element's x and z, turned with its facing as the shape is: what the editor draws around a
-    /// picked instance. `None` for the types not picked.
+    /// The outline of a shape seen from above, as points around it in the element's x and z,
+    /// turned with its facing as the shape is: what the editor draws around a picked instance. An
+    /// animated collider's is its rest pose, so a door's is the closed leaf. `None` for the
+    /// colliders not picked.
     pub fn footprint(&self) -> Option<Vec<Vec2>> {
-        if !matches!(self.kind, ColliderType::Solid | ColliderType::Marker) || self.follow.is_some()
-        {
+        // What `build_se_colliders` builds: `shape`, `marker_shape` and `animated_shape`.
+        let picked = match self.kind {
+            ColliderType::Solid => true,
+            ColliderType::Marker => self.follow.is_none(),
+            ColliderType::Door => self.follow.is_some(),
+            _ => false,
+        };
+        if !picked {
             return None;
         }
-        let center = self.offset.unwrap_or_default().xz();
+        let center = (self.origin.unwrap_or_default() + self.offset.unwrap_or_default()).xz();
         let ellipse = |radii: Vec2| {
             (0..FOOTPRINT_SEGMENTS)
                 .map(|i| {
@@ -591,6 +598,18 @@ mod tests {
             serde_json::from_str(r#"{"shape":"box","type":"hint","half_extents":[1,1,1]}"#)
                 .unwrap();
         assert!(hint.footprint().is_none());
+    }
+
+    /// An animated collider's footprint is around where it rests, offset from its node's pivot.
+    #[test]
+    fn an_animated_collider_has_a_footprint_at_rest() {
+        let text = r#"{"shape":"box","half_extents":[0.5,1,0.1],"offset":[0.4,0,0],
+            "origin":[-0.4,0,2],"follow":"Spears"}"#;
+        let desc: ColliderDesc = serde_json::from_str(text).unwrap();
+        let (_, pose) = desc.animated_shape().unwrap();
+        let footprint = desc.footprint().unwrap();
+        let center = footprint.iter().sum::<Vec2>() / footprint.len() as f32;
+        assert!(center.distance(pose.translation.to_bevy().xz()) < 1e-5);
     }
 
     /// A corner ramp is the intersection of two ramps a quarter turn apart, its own facing and the

@@ -15,7 +15,7 @@ use panoply_actors::{
 };
 use panoply_core::{
     realm_physics::{collision_groups, group_filter},
-    GameMode, RealmPhysics, ToBevy, ToRapier, Viewpoint,
+    GameMode, Realm, RealmPhysics, ToBevy, ToRapier, Viewpoint,
 };
 use panoply_goals::{dump_trees, Goals};
 use panoply_terrain::Parcel;
@@ -80,7 +80,7 @@ pub struct GroundProbe {
 /// Actors' capsules, drawn where the actor is drawn: cyan, against rapier's orange.
 const ACTOR_COLOR: Color = Color::srgb(0.1, 0.9, 1.0);
 
-/// Gizmos for physics drawing, on every realm's layer.
+/// Gizmos for physics drawing, on the viewpoint realm's layer.
 #[derive(GizmoConfigGroup, Reflect, Default)]
 struct PhysicsGizmos;
 
@@ -116,9 +116,8 @@ impl Plugin for DebugViewsPlugin {
             GizmoConfig {
                 // Lines lie on the ground they outline, so pull them forward to keep them visible.
                 depth_bias: -0.001,
-                // Realm layers only, which start at 1 (`ReservedLayers`): layer 0 is the HUD
-                // camera's, which would draw the lines again through its 2D projection.
-                render_layers: RenderLayers::from_layers(&(1..16).collect::<Vec<_>>()),
+                // Drawn nowhere until `follow_view_realm` knows the realm.
+                render_layers: RenderLayers::none(),
                 ..default()
             },
         )
@@ -138,6 +137,7 @@ impl Plugin for DebugViewsPlugin {
         .add_systems(
             Update,
             (
+                follow_view_realm,
                 (toggle_physics, draw_physics).chain(),
                 draw_probe,
                 dump_goals,
@@ -185,6 +185,24 @@ fn toggle_physics(
     if input.fired::<TogglePhysics>() {
         views.physics = !views.physics;
         commands.queue(SaveSettingsDeferred(Duration::from_secs_f32(0.5)));
+    }
+}
+
+/// Puts physics drawing on the layer of the viewpoint's realm alone. The realms' coordinates
+/// overlap, so on another's layer the lines would show in its views too: a portal's, or the hidden
+/// realm's that contour thumbnails are drawn in. Layer 0, the HUD camera's, would draw them again
+/// through its 2D projection.
+fn follow_view_realm(
+    viewpoint: Res<Viewpoint>,
+    realms: Query<&Realm>,
+    mut configs: ResMut<GizmoConfigStore>,
+) {
+    let layers = viewpoint
+        .realm
+        .and_then(|realm| realms.get(realm).ok())
+        .map_or(RenderLayers::none(), |realm| realm.layer.clone());
+    if configs.config::<PhysicsGizmos>().0.render_layers != layers {
+        configs.config_mut::<PhysicsGizmos>().0.render_layers = layers;
     }
 }
 

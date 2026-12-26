@@ -16,6 +16,7 @@ use bevy::{
         PickingSystems,
     },
     prelude::*,
+    settings::{ReflectSettingsGroup, SettingsGroup},
 };
 use bevy_action_map::prelude::*;
 use panoply_core::{PrimaryCamera, Viewpoint};
@@ -53,10 +54,13 @@ impl SceneryTier {
 }
 
 /// Cut, beside the tier buttons: in scenery mode, scenery from two tiers above the current one up
-/// is cut away, as faery's Cut did, so the tools reach what is under it. Not saved.
-#[derive(Resource, Reflect, Clone, Copy, PartialEq, Eq, Debug, Default)]
-#[reflect(Resource)]
-pub struct SceneryCut(pub bool);
+/// is cut away, as faery's Cut did, so the tools reach what is under it. Saved between runs.
+#[derive(Resource, SettingsGroup, Reflect, Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[reflect(Resource, SettingsGroup, Default)]
+#[settings_group(group = "scenery_cut")]
+pub struct SceneryCut {
+    pub on: bool,
+}
 
 /// How far above the current tier [`SceneryCut`] cuts, in meters: the next tier's walls stay, as
 /// they stand at 1 m, and its floor, as floors are tested just below their tier.
@@ -202,7 +206,6 @@ pub struct SceneryPointerPlugin;
 impl Plugin for SceneryPointerPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<SceneryTier>()
-            .init_resource::<SceneryCut>()
             .init_resource::<SceneryPointer>()
             .register_type::<SceneryTier>()
             .register_type::<SceneryCut>()
@@ -268,7 +271,7 @@ fn editor_cutaways(
 ) {
     let mut volumes = Vec::new();
     if editor_mode.is_some_and(|mode| *mode.get() == EditorMode::Scenery) {
-        if cut.0 {
+        if cut.on {
             volumes.push(CutawayVolume {
                 min: Vec3::new(
                     f32::NEG_INFINITY,

@@ -79,13 +79,14 @@ pub fn update_se_aspects(
     for (entity, scenery_element) in q_elements.iter_mut() {
         let st = server.load_state(&scenery_element.exemplar);
         if st.is_loaded() {
+            // The element may be despawned before these run, as when its precinct reloads.
             commands
                 .entity(entity)
-                .queue(UpdateAspects {
+                .queue_silenced(UpdateAspects {
                     exemplar: scenery_element.exemplar.clone(),
                     finish: (SceneryElementRebuildModels, SceneryElementRebuildColliders),
                 })
-                .remove::<SceneryElementRebuildAspects>();
+                .try_remove::<SceneryElementRebuildAspects>();
         }
     }
 }

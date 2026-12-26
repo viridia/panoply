@@ -192,7 +192,7 @@ struct CutButton;
 
 fn show_cut(cut: Res<SceneryCut>, mut buttons: Query<&mut ButtonVariant, With<CutButton>>) {
     for mut variant in &mut buttons {
-        variant.set_if_neq(ButtonVariant::selected(cut.0));
+        variant.set_if_neq(ButtonVariant::selected(cut.on));
     }
 }
 
@@ -323,7 +323,10 @@ pub(crate) fn scenery_panel() -> impl Scene {
                 #Cut
                 CutButton
                 Node { flex_grow: 1.0 }
-                on(|_: On<Activate>, mut cut: ResMut<SceneryCut>| cut.0 = !cut.0)
+                on(|_: On<Activate>, mut cut: ResMut<SceneryCut>, mut commands: Commands| {
+                    cut.on = !cut.on;
+                    commands.queue(SaveSettingsDeferred(SAVE_DELAY));
+                })
                 --
                 @FeathersButton {
                     @caption: bsn! {
