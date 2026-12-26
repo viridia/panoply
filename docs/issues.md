@@ -256,4 +256,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   player leaves. Raised by the author (PAN234a).
 - **I180** The plans run at each chunk's end take longer than the author would like: 7 min 57 s for
   the game's five on Falryn, of which `actors.py` is 4 min 6 s and `combat.py` 2 min 19 s, then 46 s
-  for `perf.py`. First, where those two spend their time, step by step. Run (PAN250).
+  for `perf.py`. The species' fights have since left `combat.py`, now 1 min 42 s, for `species.py`,
+  42 s, which runs only when named. First, where those two spend their time, step by step. Run
+  (PAN250).

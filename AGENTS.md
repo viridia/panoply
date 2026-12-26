@@ -115,7 +115,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
 - Plans run by what a failure costs (D112). The game's plans are those not tagged `editor`; each
   editor area has its own plan (`scenery.py`, `properties.py`, `terrain.py`, `realm.py`). A plan
   clicks a rarely used editor feature at most once, to show it is wired, its logic checked by
-  `cargo test`, and checks no overlays or layout.
+  `cargo test`, and checks no overlays or layout. `species.py`, each species' fight, is skipped by a
+  directory run: name it too when the chunk changed a species, its moves or combat's code.
 - A chunk's end, in order: `scripts/verify.sh`; then stop and hand the build to the author to try;
   when they report back, one run, approved once: of `plans -x editor` and the plans of the editor
   areas the chunk touched, by absolute path; or, for the day's first chunk to run every plan, of

@@ -929,7 +929,9 @@ never reused.
   editor feature (a floor's height raised) is checked by `cargo test`, with no window, and its plan
   clicks it at most once, to show it is wired. Plans do not check overlays or layout: overlays are
   debugging aids, used to find bugs themselves, and layout is visual, seen when the pane is next
-  used. Reversing it means every chunk's end paying for the whole editor again. (PAN118)
+  used. The species' fights (`species.py`) run only when a species or combat's code changes, since
+  `combat.py` covers the rules they share. Reversing it means every chunk's end paying for the whole
+  editor again. (PAN118)
 - **D113** A scripted aspect's config and state are each a component with an id of its own,
   registered at runtime (`ComponentDescriptor::new_with_layout`), all laid out as one Rust type,
   `ScriptedFields`, which holds the aspect's declaration and its values ([saga.md](saga.md),

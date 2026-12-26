@@ -1015,7 +1015,8 @@ primitives talents are built from (PAN170). Numbers and timings are assets that 
 game runs; their formulas, evaluated per attack from a ruleset asset, come with PAN170's talents.
 Placeholder clips are enough to judge the decisions; whether players accept enemies waiting as a
 convention depends on presentation, and is judged here only roughly. Each part ends with the author
-playing the arena. The arena's plan is `plans/combat.py`.
+playing the arena. The arena's plan is `plans/combat.py`; each species' fight is a stage of
+`plans/species.py`.
 
 - **PAN246 Safe points.** Which nav points the player has visited, and which of them are safe to
   return to (R97). `NavPoint` gains `safe`, off by default, set in `world.locations.json` by hand
@@ -1078,13 +1079,6 @@ playing the arena. The arena's plan is `plans/combat.py`.
   view, where faery's appeared in sight; the cooldown runs once all are dead. The group is linked by
   an `Ally` of its own, as faery's was, whatever kinds were drawn. Proved by `cargo test`, for the
   draw and the cooldown, and one walk into a radius in `plans/combat.py`.
-- **PAN242 Test battles.** A plan of many battles, beyond `plans/combat.py`, whose list grows as the
-  plans do, a battle added for whatever needs one. Each is one of the arena's trials (D206), begun
-  by name and fought by a simple policy through the bar. The first differ in makeup: a pair, a crowd
-  past the circle, a swarm, a brute with help. They can show what the simulator (PAN168) cannot,
-  having no map: foes that never close, places never filled, a fight that never ends. A fight does
-  not repeat exactly, so they assert outcomes, not places or counts. Slow, so run when combat
-  changes, not at every chunk's end.
 - **PAN249 Territorial.** faery's `territorialAspect`, which its kreekin had (R93): an aspect that
   gives threat toward a player who comes within a distance (13 m in faery), only while its actor is
   within 3 m of home, clears it past 20 m from home, and sends him home, to within 2 m, whenever he
@@ -1153,8 +1147,11 @@ playing the arena. The arena's plan is `plans/combat.py`.
   few beats ahead, over the game's own rules and skill assets, headless, reporting win rates and how
   often each action is chosen and used ([combat.md](combat.md), The action bar). The prototype
   serves until then, for basic combat and the first cards; this is for PAN170's talents, which it
-  will not have. Proved by the prototype's fight with two henchmen, whose result should come out
-  about the same.
+  will not have. It also answers whether a mid-game or end-game fight can be won at all: the
+  searching bot, the nearest thing to perfect play, fights it with a hero build meant for it, a
+  named set of health, weapon and skills given directly, without waiting for X53's trees. Proved by
+  the prototype's fight with two henchmen, whose result should come out about the same, and by the
+  Dabori Forgesworn, who beat a starting hero and lose to a mid-game build.
 - **PAN171 Henchman tactics.** *Needs:* PAN111d, PAN138. Combat strategy in goals, faery's weakest
   area: rush the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band
   still wins over the bands below it; within a band a utility score decides, a formula computed from
@@ -1203,7 +1200,7 @@ PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then
   guarded bite poisons; whether several kreekin's venoms add up, as [stats.md](stats.md) has it, or
   a new bite only refreshes the first, as in faery; whether venom can kill; and what it does out of
   combat, where no beats pass. Anti-venom is X258's. Proved by `cargo test`, and by a bite in
-  `plans/combat.py`'s kreekin stage.
+  `plans/species.py`'s kreekin stage.
 - **PAN254b Kreekin tactics.** *Needs:* PAN171, PAN254a. Tactics and any further abilities of the
   kreekin's own, settled with the author as the chunk starts. Candidates: they swarm, each taking
   half a place in the circle (`CombatMoves`' `places`); and they bite a hero not yet poisoned, then
