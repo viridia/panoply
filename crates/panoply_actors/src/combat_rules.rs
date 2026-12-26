@@ -14,6 +14,9 @@ const CATALOG: &str = "catalog/combat.combat_rules.json";
 /// The entry the game plays by.
 const ENTRY: &str = "Standard";
 
+/// How many slots each group of the action bar has.
+pub(crate) const GROUP_SLOTS: usize = 3;
+
 #[derive(Asset, Reflect, Clone, Debug, PartialEq)]
 #[reflect(Default, @DisplayName("Combat rules"))]
 pub struct CombatRules {
@@ -29,6 +32,10 @@ pub struct CombatRules {
     /// The same, with bare hands.
     #[reflect(@DisplayName("Skills, unarmed"))]
     pub unarmed_skills: Vec<EntryRef<CombatSkill>>,
+    /// The hero's prepared skills, whatever is in hand, in the bar's order after the basic ones:
+    /// three at most.
+    #[reflect(@DisplayName("Skills, prepared"))]
+    pub prepared_skills: Vec<EntryRef<CombatSkill>>,
     #[reflect(@DisplayName("Circle"))]
     pub circle: CircleRules,
 }
@@ -80,6 +87,7 @@ impl Default for CombatRules {
             beat_secs: 0.6,
             armed_skills: basic(["Cut", "GuardArmed", "Dodge"]),
             unarmed_skills: basic(["Punch", "Guard", "Dodge"]),
+            prepared_skills: vec![skill_ref("Riposte")],
             circle: CircleRules::default(),
         }
     }
@@ -91,6 +99,15 @@ impl CombatRules {
             &self.armed_skills
         } else {
             &self.unarmed_skills
+        }
+    }
+
+    /// The skill in the bar's slot `slot`, counted from 0: the basic group's, then the prepared.
+    pub fn skill_in_slot(&self, armed: bool, slot: usize) -> Option<&EntryRef<CombatSkill>> {
+        match slot.checked_sub(GROUP_SLOTS) {
+            None => self.basic_skills(armed).get(slot),
+            Some(prepared) if prepared < GROUP_SLOTS => self.prepared_skills.get(prepared),
+            Some(_) => None,
         }
     }
 }
@@ -165,6 +182,10 @@ mod tests {
             }
             let attack = book.skill(&skills[0]).unwrap();
             assert!(attack.foe_reach().is_some(), "{attack:?} strikes no one");
+        }
+        assert!(rules.prepared_skills.len() <= GROUP_SLOTS);
+        for skill in &rules.prepared_skills {
+            assert!(book.skill(skill).is_some(), "no skill {skill:?}");
         }
     }
 }

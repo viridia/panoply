@@ -14,9 +14,11 @@
   it, the dodge then taking some beats to recover. Hovering the slots first marks the foe who would
   strike. Checked by eye in `mark_lands.png`: over him, a red disc with his blow's icon; in
   `mark_answered.png`: a smaller, dimmer guard icon, with no disc; in `parry.png`: the player's
-  weapon, or fists, up against the henchman's swing; in `dodge.png`: the player in the air or down
+  weapon, or fists, up against the henchman's swing, and past the bar's dingbat a fourth slot, orange
+  to red, where `mark_lands.png` has it gray; in `dodge.png`: the player in the air or down
   low as it passes, and the bar's third slot dark, with a 4 on it; and in `recovering.png`: a 3, and
   a quarter of the dark gone, clockwise from the top.
+- The riposte: a guarded blow lights it, and it hits one who struck, once.
 - The log: it is on throughout, and tells of the guarded blow who struck it and what the guard took
   off. If the plan fails, its last beats are printed.
 - Screens: the character menu, opened as a Strike plays out, stops the clock.
@@ -50,6 +52,7 @@ from _panoply_driver import PanoplyDriver, Stages, move_pointer, view_points
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
+BAR_SLOT = "panoply_actors::action_bar::BarSlot"
 CLOCK = "panoply_actors::combat_clock::CombatClock"
 WIND_UP = "panoply_actors::combat_moves::WindUp"
 LANDED = "panoply_actors::combat_moves::LandedBlow"
@@ -498,6 +501,27 @@ def use_defense(driver, key):
     return HARDY - player_health(driver), clock(driver)["beat"] - beat
 
 
+def check_riposte(driver, struck):
+    """The foes `struck` have just been guarded against, so the riposte is lit, and its one use hits
+    one of them for its 20 and closes it."""
+    state = driver.get("BarSlot4", BAR_SLOT)["state"]
+    assert state == "Ready", f"the riposte is {state} after a guarded blow"
+    logged = len(driver.combat_log())
+    use_slot(driver, "Digit4")
+    wait_played_out(driver)
+    player = driver.select("Actor")[0]
+    dealt = [
+        blow
+        for blow in driver.combat_events("HealthLost", since=logged)
+        if blow["striker"]["entity"] == player
+    ]
+    opened = [foe["entity"] for foe in struck]
+    assert len(dealt) == 1 and dealt[0]["amount"] == 20.0, f"the riposte dealt {dealt}"
+    assert dealt[0]["target"]["entity"] in opened, f"{dealt} struck none of {opened}"
+    state = driver.get("BarSlot4", BAR_SLOT)["state"]
+    assert state == "NoOccasion", f"the riposte is {state} once used"
+
+
 @stage
 def check_defenses(driver):
     """A guard takes 60% off the blow it waits for, and a dodge avoids one, then recovers by the
@@ -540,6 +564,7 @@ def check_defenses(driver):
     # As the swing connects.
     driver.seconds(0.3)
     driver.screenshot("parry")
+    check_riposte(driver, due)
 
     due = strike_until_due(driver)
     lost, passed = use_defense(driver, "Digit3")

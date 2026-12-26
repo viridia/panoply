@@ -11,6 +11,9 @@
       "catalog/skills.skill.json#Guard",
       "catalog/skills.skill.json#Dodge"
     ],
+    "prepared_skills": [
+      "catalog/skills.skill.json#Riposte"
+    ],
     "circle": {
       "places": 2,
       "vacant_beats": 1,

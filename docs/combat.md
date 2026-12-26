@@ -127,7 +127,7 @@ A fight has one clock, which counts whole beats, and only the hero moves it (D20
 
 Open: whether damage varies by chance, by about 20%. Fights feel to the author more like chess than
 a melee, his own mistakes the main chance in them, most made from impatience at defending again and
-again. The skills that make openings (PAN236, PAN169) may answer that, so judge after them. Against
+again. The skills that make openings (Riposte, PAN236) may answer that, so judge after them. Against
 it: the player counts the blows a foe has left, and where his health is an exact multiple of a
 common blow, a roll decides whether one more is needed. Foes' blows alone could vary, since the hero
 takes many and the rolls average out.
@@ -542,11 +542,13 @@ At most ten slots, on the keys 1 to 0, in four groups (D194):
   picks and greedy does not.
 
 The bar is a row of separate slots between two end caps, its groups parted by a small gold dingbat.
-Until there is artwork, a slot is a gold square with rounded corners, filled with a gradient in its
-group's color, holding the action's icon and, in a corner, its hotkey's digit. An action that cannot
-be used is grayed. A hovered slot lifts a little, and a used one pulses. Showing, the bar slides up
-from the bottom; hiding, down; the end slots lag behind the middle, so that in motion it is a
-shallow chevron. When a slot is added, the others part to open a gap, and it slides in.
+Until there is artwork, a slot is a gold square with rounded corners, holding the action's icon and,
+boxed in the top right corner, its hotkey's digit. It is filled with a gradient, red for an action
+that strikes a foe and blue for one that does not, whatever its group, muted for a basic skill and
+vivid for a prepared one (`artwork/icons/skills.svg`, Backdrops). An action that cannot be used is
+grayed. A hovered slot lifts a little, and a used one pulses. Showing, the bar slides up from the
+bottom; hiding, down; the end slots lag behind the middle, so that in motion it is a shallow
+chevron. When a slot is added, the others part to open a gap, and it slides in.
 
 The bar shows while the target can be fought, while the player is in combat, and while the player
 peeks at it. Combat is threat toward the player (R62), which an attack gives the attacked
@@ -578,12 +580,14 @@ information: the player chooses before seeing that beat's blows. The queued acti
 one under way is interrupted, its target falls or its trigger closes.
 
 A Guard that holds has no known last beat, so it takes a press at any time, to start once the blow
-lands. A riposte cannot be queued behind it, since only the blow lights it.
+lands. A riposte cannot be queued behind it, since only the blow lights it, nor behind anything
+else, since the next beat closes the opening. With the target not open, it strikes the nearest foe
+who is, and leaves the target as it was.
 
 ## How a skill is built
 
-Built as far as Guard and Dodge need (`combat_skill.rs`): no wind-up apart from the price, no
-formulas or scripts, and as effects only damage and a status. A skill in the prototype was one
+Built as far as Guard, Dodge and Riposte need (`combat_skill.rs`): no wind-up apart from the price,
+no formulas or scripts, and as effects only damage and a status. A skill in the prototype was one
 record of numbers (price, wind-up, damage, block, cover, spread, halts, shoves): easy to tune, but
 each new idea added another. faery's were data whose effects ran callbacks at fixed points of an
 attack, `onAttack`, `onDefend` and `onTick` ([faery.md](faery.md), Combat): open-ended, but each was

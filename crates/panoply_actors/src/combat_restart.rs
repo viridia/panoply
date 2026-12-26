@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use crate::{
     actor_aspect::WieldedItems, precinct_actors::put_back_actor, trial::clear_trial, Actor,
     ActorIntent, ActorMotion, CircleStand, CombatClock, CombatMode, CombatMoves, Engaged, Flinch,
-    HealthMax, HealthState, HitReaction, PlacedAs, PlayClip, PlayerActor, PlayerSkills,
+    HealthMax, HealthState, HitReaction, LeftOpen, PlacedAs, PlayClip, PlayerActor, PlayerSkills,
     PlayerTarget, PlayerThreat, RouteTo, Statuses, TravelTo, TurnTo, UnseenBlows, WindUp,
 };
 
@@ -138,6 +138,7 @@ pub fn start_fight_over(
             .remove::<(
                 PlayerThreat,
                 WindUp,
+                LeftOpen,
                 PlayClip,
                 TurnTo,
                 Engaged,

@@ -144,6 +144,41 @@
       }
     ]
   },
+  "Riposte": {
+    "name": "Riposte",
+    "icon": "icons/skills/riposte.png",
+    "clips": [
+      {
+        "clip": "SlashVertical",
+        "connects": 0.42,
+        "line": "Down"
+      }
+    ],
+    "price": {
+      "Beats": 1
+    },
+    "target": {
+      "Foe": {
+        "reach": 1.5
+      }
+    },
+    "triggers": [
+      "FoeOpen"
+    ],
+    "effects": [
+      {
+        "ApplyStatus": {
+          "status": "catalog/statuses.status.json#Riposting",
+          "on": "User"
+        }
+      },
+      {
+        "Damage": {
+          "amount": 20
+        }
+      }
+    ]
+  },
   "Jab": {
     "name": "Jab",
     "icon": "icons/skills/swing.png",

@@ -1066,8 +1066,8 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   - Each one kept is written down with its numbers, its clip and what it needs that is not built, as
     displacement (PAN170e) or facing. A class with nothing good yet waits, and does not hold up
     PAN236b.
-  - Also settled: where Parry, a prepared skill (D203), sits until PAN169 brings the prepared slots.
-    The other classes' defenses wait.
+  - Also settled: whether Parry, a prepared skill (D203), now takes one of the prepared slots. The
+    other classes' defenses wait.
 - **PAN236b Weapon specials built.** *Needs:* PAN236a. The bar's basic group comes from the weapon
   in hand, or bare hands, and changes with it, so the combat rules' two lists, `armed_skills` and
   `unarmed_skills`, move to the weapons. The weapon fills two slots and Dodge the third (D203);
@@ -1166,25 +1166,12 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   wounded, dimmer than the engaged foes'. Revises D192, which gave up a bar on the unhurt. Proved by
   `cargo test`. Open: a full bar looks the same on a rat and a brute; two or three widths, by max
   health, would tell them apart.
-- **PAN169 Opportunity actions.** D194's prepared group: triggers, windows, slots that light up in
-  place, and the group chosen before the fight from a plain list. The bar grows as combat.md's The
-  action bar says: its slots part, and the new one slides in; and a dingbat parts the second group
-  from the first. Proved by the prototype's riposte: guarding a blow leaves that foe open for the
-  hero's next action only, and the riposte hits for twice a cut and keeps the guard up, at 60%.
-  - Slots take the colors the author drew in `artwork/icons/skills.svg` (Backdrops): attack or
-    defend by what the skill does, not by its group, the 2-stop gradients for basic skills and the
-    3-stop ones for prepared. Today all are red. The virtues' wait for a virtue's first skill, and
-    the drawing's `util` and `special` have no use yet.
-  - The key's number moves to the top right, clear of the blades' tips, white on a dark translucent
-    box, as the drawing's first slot has it; a little darker, if it is hard to read in play.
-  - The riposte's icon is `assets/icons/skills/riposte.png`.
-- **PAN235 Food and potions.** *Needs:* PAN169. The first healing ([combat.md](combat.md), Healing):
-  one food, eaten from its row in the inventory, and one potion, drunk there or from a prepared slot
-  for a price in beats. Each is used up and leaves a status that heals in steps (X147), by time out
-  of combat and by the beat in it; a second potion replaces the first's. Proved in
-  `plans/combat.py`: a potion drunk in a fight heals as beats pass, and not while they stand still.
-  Sleep is X243.
-- **PAN241 Shoot.** *Needs:* PAN169, PAN182, PAN236b, I174. The hero's first ranged attack
+- **PAN235 Food and potions.** The first healing ([combat.md](combat.md), Healing): one food, eaten
+  from its row in the inventory, and one potion, drunk there or from a prepared slot for a price in
+  beats. Each is used up and leaves a status that heals in steps (X147), by time out of combat and
+  by the beat in it; a second potion replaces the first's. Proved in `plans/combat.py`: a potion
+  drunk in a fight heals as beats pass, and not while they stand still. Sleep is X243.
+- **PAN241 Shoot.** *Needs:* PAN182, PAN236b, I174. The hero's first ranged attack
   ([combat.md](combat.md), The bow): a prepared skill, dark while the ranged slot is empty, that
   brings out the bow, winds up, is interrupted by any blow taken undefended, and looses an arrow
   that flies to its target. The bow's draw clip plays in step with the archer's, the arrow held on
@@ -1192,13 +1179,13 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   prototype, as an opener against two and three henchmen: it should be worth a slot, and not needed
   on every bar. Targeting at a distance is X257. Proved in `plans/combat.py`: a shot from afar
   lands, one with a foe striking is interrupted, and a Cut after it has the sword in hand.
-- **PAN219 Fortune and fate.** *Needs:* PAN169. D194's fortune group, dealt as the prototype dealt
-  it, only cards whose triggers hold, each staying a few beats ([combat.md](combat.md), The action
-  bar). It begins with one slot and two cards: the prototype's Clout, lit when a blow is a beat from
-  landing, which starts its count over, and Send back, lit when a foe is waiting, which swaps him in
-  for an engaged one. Playing it settles whether there are three slots, how the deck is built (a
-  card for every moment is the proposal), and what the hourglass does, if anything; D194, whose
-  empty slots assume blind dealing, is revised to match.
+- **PAN219 Fortune and fate.** D194's fortune group, dealt as the prototype dealt it, only cards
+  whose triggers hold, each staying a few beats ([combat.md](combat.md), The action bar). It begins
+  with one slot and two cards: the prototype's Clout, lit when a blow is a beat from landing, which
+  starts its count over, and Send back, lit when a foe is waiting, which swaps him in for an engaged
+  one. Playing it settles whether there are three slots, how the deck is built (a card for every
+  moment is the proposal), and what the hourglass does, if anything; D194, whose empty slots assume
+  blind dealing, is revised to match.
 - **PAN168 Combat simulator.** *Needs:* PAN219. The prototype's bots, one greedy and one searching a
   few beats ahead, over the game's own rules and skill assets, headless, reporting win rates and how
   often each action is chosen and used ([combat.md](combat.md), The action bar). The prototype
@@ -1276,15 +1263,13 @@ PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then
 
 PAN170, Combat primitives, in lettered parts: the mechanisms talents are built from, each proved by
 one talent asset and by an NPC able to choose it (D151), roughly in the order of what each opens and
-how cheaply it can be tested. Each needs PAN169's opportunity actions. A talent's action is a skill
-asset ([combat.md](combat.md), How a skill is built), given straight to an actor to test, and
-renamed and arranged into trees later (X53). A talent's name comes from the author's pool
-([talents.md](talents.md)), matched to the mechanism, not taken with the mechanic the brainstorm
-gave it.
+how cheaply it can be tested. A talent's action is a skill asset ([combat.md](combat.md), How a
+skill is built), given straight to an actor to test, and renamed and arranged into trees later
+(X53). A talent's name comes from the author's pool ([talents.md](talents.md)), matched to the
+mechanism, not taken with the mechanic the brainstorm gave it.
 
-- **PAN170a First talent.** *Needs:* PAN169. The talent asset, which grants a skill asset, prepared
-  or fortune as the skill says, proved by a talent that needs nothing beyond damage, beats and a
-  status.
+- **PAN170a First talent.** The talent asset, which grants a skill asset, prepared or fortune as the
+  skill says, proved by a talent that needs nothing beyond damage, beats and a status.
 - **PAN170b Morale.** *Needs:* PAN170a. The morale of the enemies waiting outside the circle: a
   henchman felled hard, or stared down, makes the rest hesitate or flee.
 - **PAN170c Deferred damage.** *Needs:* PAN170a. Damage paid later, over beats or at once, as a debt

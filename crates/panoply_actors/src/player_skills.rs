@@ -13,8 +13,9 @@ use crate::{
     heading_toward,
     threat::give_threat,
     ActiveCombatRules, ActorMotion, AppliedStatus, CombatClock, CombatEvent, CombatSkill, Engaged,
-    HealthState, LoggedActor, Pace, PlayClip, PlayerActor, RouteTo, SkillBook, SkillClip,
-    SkillPrice, SkillRefusal, SkillTarget, TravelTo, TurnTo, Wielding, WindUp,
+    FightOccasion, HealthState, LeftOpen, LoggedActor, Pace, PlayClip, PlayerActor, RouteTo,
+    SkillBook, SkillClip, SkillPrice, SkillRefusal, SkillTarget, TravelTo, TurnTo, Wielding,
+    WindUp,
 };
 
 /// The skill the player is using, and the one to follow it, by their places on the bar, and those
@@ -75,8 +76,48 @@ pub(crate) fn skill_at<'a>(
     slot: usize,
 ) -> Option<(&'a EntryRef<CombatSkill>, &'a CombatSkill)> {
     let armed = wielding.is_some_and(|items| !items.is_empty());
-    let named = rules.basic_skills(armed).get(slot)?;
+    let named = rules.skill_in_slot(armed, slot)?;
     Some((named, book.skill(named)?))
+}
+
+/// A foe with a place in the circle, as [`fight_occasion`] reads him.
+pub(crate) type EngagedFoe<'a> = (Entity, Option<&'a HealthState>, Has<LeftOpen>);
+
+/// What the player's skills may be lit by. An opening closes with the next beat, so while an action
+/// with beats to run is under way, no foe is open to the one after it.
+pub(crate) fn fight_occasion<'a>(
+    engaged: impl Iterator<Item = (Entity, Option<&'a HealthState>, bool)>,
+    clock: &CombatClock,
+) -> FightOccasion {
+    let mut occasion = FightOccasion::default();
+    for (foe, health, open) in engaged {
+        occasion.foe_engaged = true;
+        if open && !clock.acting() && !health.is_some_and(HealthState::dead) {
+            occasion.open_foes.push(foe);
+        }
+    }
+    occasion
+}
+
+/// Whom `skill` would strike, with `target` the player's target: that, unless the skill needs an
+/// open foe and the target is not one, when it is the nearest who is. The target stays as it was.
+pub(crate) fn aim_skill(
+    world: &World,
+    player: Entity,
+    skill: &CombatSkill,
+    target: Option<Entity>,
+    occasion: &FightOccasion,
+) -> Option<Entity> {
+    skill.foe_reach()?;
+    let open = &occasion.open_foes;
+    if !skill.needs_open_foe() || target.is_some_and(|target| open.contains(&target)) {
+        return target;
+    }
+    let gap = |foe: &Entity| gap_between(world, player, *foe).unwrap_or(f32::INFINITY);
+    open.iter()
+        .copied()
+        .min_by(|a, b| gap(a).total_cmp(&gap(b)))
+        .or(target)
 }
 
 /// Adds `strike(target)`, the player's attack, to the host, for effects to call.
@@ -176,6 +217,8 @@ struct UsableSkill {
     player: Entity,
     named: EntryRef<CombatSkill>,
     skill: CombatSkill,
+    /// Whom it strikes, if it is one for a foe.
+    foe: Option<Entity>,
 }
 
 /// The skill `press` asks for, if it can be used, now or once the player is free to act. If not,
@@ -185,11 +228,8 @@ fn usable_skill(world: &mut World, press: QueuedSkill) -> Option<UsableSkill> {
         .query_filtered::<Entity, With<PlayerActor>>()
         .single(world)
         .ok()?;
-    let foe_engaged = world
-        .query_filtered::<(), With<Engaged>>()
-        .iter(world)
-        .next()
-        .is_some();
+    let mut engaged = world.query_filtered::<EngagedFoe, With<Engaged>>();
+    let occasion = fight_occasion(engaged.iter(world), world.resource());
     let (named, skill) = skill_at(
         world.resource(),
         world.resource(),
@@ -197,9 +237,10 @@ fn usable_skill(world: &mut World, press: QueuedSkill) -> Option<UsableSkill> {
         press.slot,
     )?;
     let (named, skill) = (named.clone(), skill.clone());
+    let foe = aim_skill(world, player, &skill, press.target, &occasion);
     let skills = world.resource::<PlayerSkills>();
     let refusal = if skills.recovers(&named, world.resource()) {
-        skill_refusal(world, player, &skill, press.target, foe_engaged)
+        skill_refusal(world, player, &skill, foe, &occasion)
     } else {
         Some(SkillRefusal::Recovering {
             beats_left: skills.cooldown(&named),
@@ -213,6 +254,7 @@ fn usable_skill(world: &mut World, press: QueuedSkill) -> Option<UsableSkill> {
         player,
         named,
         skill,
+        foe,
     })
 }
 
@@ -223,12 +265,12 @@ pub(crate) fn skill_refusal(
     player: Entity,
     skill: &CombatSkill,
     target: Option<Entity>,
-    foe_engaged: bool,
+    occasion: &FightOccasion,
 ) -> Option<SkillRefusal> {
     if is_dead(world, player) {
         return Some(SkillRefusal::UserDead);
     }
-    if !skill.is_lit(foe_engaged) {
+    if !skill.is_lit(occasion) {
         return Some(SkillRefusal::TriggerClosed);
     }
     let SkillTarget::Foe { reach } = skill.target else {
@@ -252,10 +294,8 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
         player,
         named,
         skill,
+        foe,
     } = usable;
-    let foe = press
-        .target
-        .filter(|_| matches!(skill.target, SkillTarget::Foe { .. }));
     if let Some(foe) = foe {
         give_threat(world, foe);
         turn_to(world, player, foe);

@@ -214,6 +214,17 @@ pub enum SkillTrigger {
     /// A foe holds a place in the circle, and so may strike.
     #[default]
     FoeEngaged,
+    /// A foe is [`LeftOpen`](crate::LeftOpen). The skill strikes one who is, the target if it can.
+    FoeOpen,
+}
+
+/// What the triggers of the player's skills read of the fight, as it will be when the player is next
+/// free to act.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FightOccasion {
+    pub foe_engaged: bool,
+    /// The living foes left open.
+    pub open_foes: Vec<Entity>,
 }
 
 /// One thing a skill does to its target.
@@ -226,7 +237,20 @@ pub enum SkillEffect {
     },
     ApplyStatus {
         status: EntryRef<ActorStatus>,
+        #[reflect(default)]
+        on: StatusBearer,
     },
+}
+
+/// Who gets a status that a skill applies.
+#[derive(Reflect, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[reflect(Default)]
+pub enum StatusBearer {
+    /// Whoever the skill is aimed at.
+    #[default]
+    Target,
+    /// Whoever uses it, though it is aimed at a foe.
+    User,
 }
 
 impl Default for SkillEffect {
@@ -250,6 +274,9 @@ pub struct ActorStatus {
     pub ends_on: StatusEnd,
     #[reflect(@DisplayName("Interceptors"))]
     pub interceptors: Vec<BlowInterceptor>,
+    /// Whoever strikes its bearer is left open, for the bearer's next action only.
+    #[reflect(@DisplayName("Opens striker"))]
+    pub opens_striker: bool,
 }
 
 impl Default for ActorStatus {
@@ -259,6 +286,7 @@ impl Default for ActorStatus {
             beats: 1,
             ends_on: StatusEnd::default(),
             interceptors: Vec::new(),
+            opens_striker: false,
         }
     }
 }
@@ -331,10 +359,27 @@ impl CombatSkill {
             .sum()
     }
 
-    /// Whether every trigger holds, given whether a foe is engaged.
-    pub fn is_lit(&self, foe_engaged: bool) -> bool {
+    /// Whether every trigger holds.
+    pub fn is_lit(&self, occasion: &FightOccasion) -> bool {
         self.triggers.iter().all(|trigger| match trigger {
-            SkillTrigger::FoeEngaged => foe_engaged,
+            SkillTrigger::FoeEngaged => occasion.foe_engaged,
+            SkillTrigger::FoeOpen => !occasion.open_foes.is_empty(),
+        })
+    }
+
+    /// Whether it strikes only a foe left open.
+    pub(crate) fn needs_open_foe(&self) -> bool {
+        self.triggers.contains(&SkillTrigger::FoeOpen)
+    }
+
+    /// The statuses it puts on whoever uses it.
+    pub(crate) fn statuses_on_user(&self) -> impl Iterator<Item = &EntryRef<ActorStatus>> {
+        self.effects.iter().filter_map(|effect| match effect {
+            SkillEffect::ApplyStatus { status, on } => {
+                let own = self.target == SkillTarget::User || *on == StatusBearer::User;
+                own.then_some(status)
+            }
+            SkillEffect::Damage { .. } => None,
         })
     }
 }
@@ -497,7 +542,7 @@ pub(crate) mod tests {
             assert!(!skill.effects.is_empty(), "{path} does nothing");
             let mut statuses = 0;
             for effect in &skill.effects {
-                if let SkillEffect::ApplyStatus { status } = effect {
+                if let SkillEffect::ApplyStatus { status, .. } = effect {
                     assert!(book.status(status).is_some(), "{path} names {status:?}");
                     statuses += 1;
                 }

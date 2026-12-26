@@ -4,9 +4,11 @@
 //! once the player is dead.
 //! Showing, it slides
 //! up from below the view, and hiding, down, its ends lagging behind its middle; a hovered slot
-//! lifts, and a used one pulses. Its slots so far are the basic group's skills.
+//! lifts, and a used one pulses. Its slots are the basic group's skills and, past a dingbat, the
+//! prepared group's. A slot with no skill takes no room; given one while the bar shows, the others
+//! part, and it slides in.
 
-use std::f32::consts::TAU;
+use std::f32::consts::{PI, TAU};
 
 use bevy::{
     annotations::{Step, ValueRange},
@@ -14,20 +16,27 @@ use bevy::{
     prelude::*,
 };
 use bevy_action_map::prelude::*;
-use panoply_core::{GameMode, GameScreen, StackSlot, GAME_UI_FONT};
+use panoply_core::{GameMode, GameScreen, StackSlot, GAME_UI_FONT, SMALL_TEXT_FONT};
 use panoply_exemplar::{interactions_of, OwnedAspects, ScriptedInteraction};
 use panoply_saga::SagaHost;
 
 use crate::{
     combat_clock::player_can_use,
-    player_skills::{log_attack_refused, press_slot, skill_at, skill_refusal},
+    combat_rules::GROUP_SLOTS,
+    player_skills::{
+        aim_skill, fight_occasion, log_attack_refused, press_slot, skill_at, skill_refusal,
+        EngagedFoe,
+    },
     skill_forecast::forecast_hovered_skill,
-    ActiveCombatRules, CombatClock, CombatMode, Engaged, HealthState, PlayerActor, PlayerSkills,
-    PlayerTarget, QueuedSkill, SkillBook, Wielding, ATTACK_INTERACTION,
+    ActiveCombatRules, CombatClock, CombatMode, CombatSkill, Engaged, HealthState, PlayerActor,
+    PlayerSkills, PlayerTarget, QueuedSkill, SkillBook, Wielding, ATTACK_INTERACTION,
 };
 
-/// How many slots the bar has: the basic group's three.
-const BAR_SLOTS: usize = 3;
+/// How many slots the bar has room for: the basic group's and the prepared group's.
+const BAR_SLOTS: usize = 2 * GROUP_SLOTS;
+
+/// The weight of a key's name, a little over regular, to hold up at its size.
+const KEY_WEIGHT: FontWeight = FontWeight(500);
 
 /// Whether the player is peeking at the bar out of combat, to see what it holds: from
 /// [`PeekActionBar`] until it is pressed again, or the target changes, or combat starts or ends.
@@ -55,10 +64,34 @@ pub struct UseBarSlot2;
 #[action(path = "combat.slot3", output = bool, intent = Button)]
 pub struct UseBarSlot3;
 
+/// Uses the bar's fourth slot.
+#[derive(InputAction)]
+#[action(path = "combat.slot4", output = bool, intent = Button)]
+pub struct UseBarSlot4;
+
+/// Uses the bar's fifth slot.
+#[derive(InputAction)]
+#[action(path = "combat.slot5", output = bool, intent = Button)]
+pub struct UseBarSlot5;
+
+/// Uses the bar's sixth slot.
+#[derive(InputAction)]
+#[action(path = "combat.slot6", output = bool, intent = Button)]
+pub struct UseBarSlot6;
+
 /// The bar's keys, in play with no screen open.
 #[derive(InputContext)]
 #[context(path = "combat", tick = Render)]
 pub struct CombatControl;
+
+/// A slot's fill, slanting from its top, a little right of the middle, to its foot, a little left.
+#[derive(Reflect, Debug, Clone, Copy, PartialEq)]
+pub struct SlotGradient {
+    pub top: Color,
+    /// Halfway. Without one, `top` runs straight to `foot`.
+    pub middle: Option<Color>,
+    pub foot: Color,
+}
 
 /// How the bar looks and moves, tuned live in the inspector. Lengths are logical pixels.
 #[derive(Resource, Reflect, Debug, Clone)]
@@ -79,6 +112,10 @@ pub struct ActionBarStyle {
     pub icon_size: f32,
     #[reflect(@Step(0.5))]
     pub key_size: f32,
+    /// The side of the box its key's name is in.
+    #[reflect(@Step(0.5))]
+    pub key_box_size: f32,
+    pub key_box: Color,
     /// How far a hovered slot rises.
     #[reflect(@Step(0.5))]
     pub lift: f32,
@@ -87,6 +124,12 @@ pub struct ActionBarStyle {
     /// An end cap's height, as a share of a slot's.
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
     pub cap_height: f32,
+    /// The side of the dingbat between two groups, a diamond.
+    #[reflect(@Step(0.5))]
+    pub dingbat_size: f32,
+    /// How long the slots take to part for a new one, or to close up, in seconds.
+    #[reflect(@Step(0.01))]
+    pub part_secs: f32,
     /// How far below its place the bar waits while hidden.
     #[reflect(@Step(5.0))]
     pub drop: f32,
@@ -109,9 +152,11 @@ pub struct ActionBarStyle {
     #[reflect(@Step(1.0))]
     pub pulse_glow: f32,
     pub gold: Color,
-    /// The basic group's gradient, from the top of a slot to its foot.
-    pub basic_top: Color,
-    pub basic_foot: Color,
+    /// The fills, by group, of skills that strike a foe and of those that do not.
+    pub basic_attack: SlotGradient,
+    pub basic_defend: SlotGradient,
+    pub prepared_attack: SlotGradient,
+    pub prepared_defend: SlotGradient,
     /// The rim of a slot queued to follow the action under way.
     pub queued_rim: Color,
     /// The glow around it, as a share of a pulse's.
@@ -120,9 +165,8 @@ pub struct ActionBarStyle {
     /// How much a slot darkens while an action plays out that takes no press yet.
     #[reflect(@Step(0.05), @ValueRange(0.0..=1.0))]
     pub waiting_dim: f32,
-    /// A slot with no occasion: its gradient, its rim, and what its icon is multiplied by.
-    pub grayed_top: Color,
-    pub grayed_foot: Color,
+    /// A slot with no occasion: its fill, its rim, and what its icon is multiplied by.
+    pub grayed: SlotGradient,
     pub grayed_rim: Color,
     pub grayed_icon: Color,
     /// What covers the beats a slot has yet to recover.
@@ -136,17 +180,31 @@ pub struct ActionBarStyle {
 }
 
 impl Default for ActionBarStyle {
+    /// The fills are those drawn in `artwork/icons/skills.svg`, Backdrops.
     fn default() -> Self {
+        let two = |top: [u8; 3], foot: [u8; 3]| SlotGradient {
+            top: Color::srgb_u8(top[0], top[1], top[2]),
+            middle: None,
+            foot: Color::srgb_u8(foot[0], foot[1], foot[2]),
+        };
+        let three = |top, middle: [u8; 3], foot| SlotGradient {
+            middle: Some(Color::srgb_u8(middle[0], middle[1], middle[2])),
+            ..two(top, foot)
+        };
         Self {
             slot_size: 60.0,
             slot_gap: 6.0,
             rim: 3.0,
             corner_radius: 10.0,
             icon_size: 44.0,
-            key_size: 15.0,
+            key_size: 13.0,
+            key_box_size: 15.0,
+            key_box: Color::srgba_u8(0x30, 0x30, 0x30, 0x90),
             lift: 6.0,
             cap_width: 10.0,
             cap_height: 0.7,
+            dingbat_size: 9.0,
+            part_secs: 0.25,
             drop: 120.0,
             slide_secs: 0.35,
             lag_secs: 0.12,
@@ -155,18 +213,31 @@ impl Default for ActionBarStyle {
             pulse_swell: 0.12,
             pulse_glow: 14.0,
             gold: Color::srgb_u8(0xd8, 0xb0, 0x4c),
-            basic_top: Color::srgb_u8(0xa8, 0x3a, 0x2a),
-            basic_foot: Color::srgb_u8(0x40, 0x10, 0x0c),
+            basic_attack: two([0xb1, 0x78, 0x43], [0x8b, 0x4d, 0x3d]),
+            basic_defend: two([0x79, 0x81, 0xc3], [0x4f, 0x68, 0x74]),
+            prepared_attack: three([0xc1, 0x74, 0x05], [0xd8, 0x8d, 0x11], [0xb4, 0x09, 0x09]),
+            prepared_defend: three([0x44, 0x39, 0xc3], [0x58, 0x6a, 0xad], [0x27, 0x58, 0x74]),
             queued_rim: Color::srgb_u8(0xff, 0xf6, 0xd8),
             queued_glow: 0.6,
             waiting_dim: 0.35,
-            grayed_top: Color::srgb_u8(0x5a, 0x56, 0x52),
-            grayed_foot: Color::srgb_u8(0x24, 0x22, 0x20),
+            grayed: two([0x5a, 0x56, 0x52], [0x24, 0x22, 0x20]),
             grayed_rim: Color::srgb_u8(0x80, 0x74, 0x5c),
             grayed_icon: Color::srgb(0.45, 0.45, 0.45),
             sweep: Color::srgba(0.0, 0.0, 0.0, 0.7),
             sweep_secs: 0.4,
             digit_size: 30.0,
+        }
+    }
+}
+
+impl ActionBarStyle {
+    /// The fill of the slot at `index` holding `skill`, by what the skill does as well as its group.
+    fn fill_of(&self, index: usize, skill: &CombatSkill) -> SlotGradient {
+        match (index < GROUP_SLOTS, skill.foe_reach().is_some()) {
+            (true, true) => self.basic_attack,
+            (true, false) => self.basic_defend,
+            (false, true) => self.prepared_attack,
+            (false, false) => self.prepared_defend,
         }
     }
 }
@@ -219,15 +290,34 @@ pub struct ActionBar {
     held: f32,
 }
 
-/// A part of the bar that slides: a slot or an end cap.
+/// A part of the bar that slides: a slot, a dingbat or an end cap.
 #[derive(Component, Reflect, Debug, Default)]
 #[reflect(Component)]
 struct BarPiece {
-    /// How far it lags behind the middle, from 0, the middle, to 1, an end.
-    lag: f32,
+    /// Its width with all of its room.
+    width: f32,
+    /// It belongs on the bar now: a slot with a skill, or what goes with one.
+    present: bool,
+    /// How far the others have parted for it, from 0 to 1.
+    room: f32,
     /// From 0, below the view, to 1, in place.
     progress: f32,
 }
+
+impl BarPiece {
+    fn new(width: f32, present: bool) -> Self {
+        Self {
+            width,
+            present,
+            room: if present { 1.0 } else { 0.0 },
+            progress: 0.0,
+        }
+    }
+}
+
+/// The mark between the basic group and the prepared, there while any slot past it is.
+#[derive(Component)]
+struct BarDingbat;
 
 /// A slot: the pointer's target, which stays put while its face lifts, so that a lifted face does
 /// not slide out from under the pointer.
@@ -237,6 +327,8 @@ pub struct BarSlot {
     /// Its place on the bar, from 0.
     pub index: usize,
     pub state: SlotState,
+    /// Whom its skill would strike, usable or not.
+    pub strikes: Option<Entity>,
     /// Its skill follows the action under way.
     pub queued: bool,
     /// The beats until its skill has recovered, and all that it takes to.
@@ -313,6 +405,9 @@ impl Plugin for ActionBarPlugin {
                 context.bind::<UseBarSlot1>(KeyCode::Digit1).press();
                 context.bind::<UseBarSlot2>(KeyCode::Digit2).press();
                 context.bind::<UseBarSlot3>(KeyCode::Digit3).press();
+                context.bind::<UseBarSlot4>(KeyCode::Digit4).press();
+                context.bind::<UseBarSlot5>(KeyCode::Digit5).press();
+                context.bind::<UseBarSlot6>(KeyCode::Digit6).press();
             })
             .add_systems(Startup, |mut commands: Commands| {
                 commands.spawn((Name::new("CombatControl"), CombatControl));
@@ -325,6 +420,7 @@ impl Plugin for ActionBarPlugin {
                     peek_at_bar.run_if(in_state(GameMode::Play)),
                     use_bar_slots,
                     forecast_hovered_skill,
+                    fill_bar_slots,
                     slide_action_bar,
                     draw_bar_slots,
                 )
@@ -373,17 +469,10 @@ fn keep_action_bar(
 }
 
 fn spawn_action_bar(commands: &mut Commands, style: &ActionBarStyle) {
-    // The caps too, so the lags are counted over both.
-    let pieces = BAR_SLOTS + 2;
-    let middle = (pieces - 1) as f32 * 0.5;
-    let lag = |index: usize| (index as f32 - middle).abs() / middle;
-    let cap = |index: usize| {
+    let cap = || {
         (
             Name::new("BarCap"),
-            BarPiece {
-                lag: lag(index),
-                progress: 0.0,
-            },
+            BarPiece::new(style.cap_width, true),
             Node {
                 width: px(style.cap_width),
                 height: px(style.slot_size * style.cap_height),
@@ -409,20 +498,48 @@ fn spawn_action_bar(commands: &mut Commands, style: &ActionBarStyle) {
             Pickable::IGNORE,
         ))
         .id();
-    let first_cap = commands.spawn(cap(0)).id();
+    let first_cap = commands.spawn(cap()).id();
     commands.entity(root).add_child(first_cap);
     for index in 0..BAR_SLOTS {
-        let slot = spawn_slot(commands, style, index, lag(index + 1));
+        if index == GROUP_SLOTS {
+            let dingbat = spawn_dingbat(commands, style);
+            commands.entity(root).add_child(dingbat);
+        }
+        let slot = spawn_slot(commands, style, index);
         commands.entity(root).add_child(slot);
     }
-    let last_cap = commands.spawn(cap(pieces - 1)).id();
+    let last_cap = commands.spawn(cap()).id();
     commands.entity(root).add_child(last_cap);
 }
 
+/// The dingbat: a small gold diamond, a square on its corner.
+fn spawn_dingbat(commands: &mut Commands, style: &ActionBarStyle) -> Entity {
+    commands
+        .spawn((
+            Name::new("BarDingbat"),
+            BarDingbat,
+            BarPiece::new(style.dingbat_size, false),
+            Node {
+                height: px(style.dingbat_size),
+                display: Display::None,
+                ..default()
+            },
+            BackgroundColor(style.gold),
+            UiTransform {
+                translation: Val2::px(0.0, style.drop),
+                rotation: Rot2::degrees(45.0),
+                ..default()
+            },
+            Pickable::IGNORE,
+        ))
+        .id()
+}
+
 /// A slot: a clear node the pointer hits, holding the face that lifts: a gold-rimmed square
-/// filled with its group's gradient, the skill's icon, and its key's name in the top left corner.
-/// Over the icon, what is left of its recovery: a sweep, and a digit in the middle of it.
-fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize, lag: f32) -> Entity {
+/// filled with its skill's gradient, the skill's icon, and its key's name, boxed, in the top right
+/// corner, clear of the tips of blades. Over the icon, what is left of its recovery: a sweep, and a
+/// digit in the middle of it. It takes no room until it has a skill.
+fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize) -> Entity {
     let digit = commands
         .spawn((
             Name::new("BarSlotDigit"),
@@ -477,23 +594,34 @@ fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize, lag
             Name::new("BarSlotKey"),
             Text::default(),
             TextFont {
-                font: FontSource::Family(GAME_UI_FONT.into()),
+                font: FontSource::Family(SMALL_TEXT_FONT.into()),
                 font_size: FontSize::Px(style.key_size),
+                weight: KEY_WEIGHT,
                 ..default()
             },
             TextColor(Color::WHITE),
-            TextShadow {
-                offset: Vec2::splat(1.0),
-                color: Color::srgba(0.0, 0.0, 0.0, 0.9),
-            },
-            Node {
-                position_type: PositionType::Absolute,
-                left: px(3.0),
-                top: px(0.0),
-                ..default()
-            },
             Pickable::IGNORE,
         ))
+        .id();
+    let key_box = commands
+        .spawn((
+            Name::new("BarSlotKeyBox"),
+            Node {
+                position_type: PositionType::Absolute,
+                right: px(1.0),
+                top: px(1.0),
+                // Wider for a key with a longer name.
+                min_width: px(style.key_box_size),
+                height: px(style.key_box_size),
+                border_radius: BorderRadius::all(px(style.key_box_size * 0.2)),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            BackgroundColor(style.key_box),
+            Pickable::IGNORE,
+        ))
+        .add_child(key)
         .id();
     let face = commands
         .spawn((
@@ -508,12 +636,12 @@ fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize, lag
                 ..default()
             },
             BorderColor::all(style.gold),
-            fill(style.basic_top, style.basic_foot),
+            fill(style.grayed),
             BoxShadow::default(),
             UiTransform::default(),
             Pickable::IGNORE,
         ))
-        .add_children(&[icon, sweep, key])
+        .add_children(&[icon, sweep, key_box])
         .id();
     commands
         .spawn((
@@ -521,6 +649,7 @@ fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize, lag
             BarSlot {
                 index,
                 state: SlotState::default(),
+                strikes: None,
                 queued: false,
                 recovery: (0, 0),
                 hover: 0.0,
@@ -532,11 +661,11 @@ fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize, lag
                 sweep,
                 digit,
             },
-            BarPiece { lag, progress: 0.0 },
+            BarPiece::new(style.slot_size, false),
             Hovered::default(),
             Node {
-                width: px(style.slot_size),
                 height: px(style.slot_size),
+                display: Display::None,
                 ..default()
             },
             UiTransform::from_translation(Val2::px(0.0, style.drop)),
@@ -546,13 +675,22 @@ fn spawn_slot(commands: &mut Commands, style: &ActionBarStyle, index: usize, lag
         .id()
 }
 
-/// A slot's fill, from `top` to `foot`.
-fn fill(top: Color, foot: Color) -> BackgroundGradient {
-    BackgroundGradient(vec![LinearGradient::to_bottom(vec![
-        ColorStop::auto(top),
-        ColorStop::auto(foot),
-    ])
-    .into()])
+/// How far the fills slant off straight down, in radians: as drawn, a third of a slot across from
+/// top to foot.
+const FILL_SLANT: f32 = 0.322;
+
+/// How far along the gradient the first color ends and the last begins, in percent. The line Bevy
+/// draws one along reaches past the slot's corners, where the drawing's stops at its edges.
+const FILL_ENDS: [f32; 2] = [8.3, 91.7];
+
+/// A slot's fill.
+fn fill(colors: SlotGradient) -> BackgroundGradient {
+    let [start, end] = FILL_ENDS;
+    let mut stops = vec![ColorStop::percent(colors.top, start)];
+    stops.extend(colors.middle.map(|middle| ColorStop::percent(middle, 50.0)));
+    stops.push(ColorStop::percent(colors.foot, end));
+    // Clockwise from straight up, so a little past straight down leans left.
+    BackgroundGradient(vec![LinearGradient::new(PI + FILL_SLANT, stops).into()])
 }
 
 /// The share of a slot to cover with `left` of its `whole` beats to recover.
@@ -594,8 +732,8 @@ fn slot_clicked(
     }
 }
 
-/// Marks what each slot's skill can do now, on the target if that offers its attack, and presses
-/// the slots asked for by their keys or by clicks.
+/// Marks what each slot's skill can do now, on the target if that offers its attack or else on whom
+/// the skill turns to, and presses the slots asked for by their keys or by clicks.
 fn use_bar_slots(
     input: ContextActions<CombatControl>,
     mut clicks: MessageReader<SlotClicked>,
@@ -604,7 +742,7 @@ fn use_bar_slots(
     skills: Res<PlayerSkills>,
     (rules, book): (Res<ActiveCombatRules>, Res<SkillBook>),
     player: Query<(Entity, Option<&Wielding>), With<PlayerActor>>,
-    engaged: Query<(), With<Engaged>>,
+    engaged: Query<EngagedFoe<'static>, With<Engaged>>,
     actors: Query<&OwnedAspects>,
     slots: Query<(Entity, &BarSlot)>,
     host: Res<SagaHost>,
@@ -620,14 +758,16 @@ fn use_bar_slots(
             })
         })
     });
-    let foe_engaged = !engaged.is_empty();
+    let occasion = fight_occasion(engaged.iter(), &clock);
     for (entity, slot) in &slots {
         let found = player.single().ok().and_then(|(player, wielding)| {
             let (named, skill) = skill_at(&rules, &book, wielding, slot.index)?;
             Some((player, named, skill))
         });
+        let strikes =
+            found.and_then(|(player, _, skill)| aim_skill(ecs, player, skill, foe, &occasion));
         let usable = found.is_some_and(|(player, _, skill)| {
-            skill_refusal(ecs, player, skill, foe, foe_engaged).is_none()
+            skill_refusal(ecs, player, skill, strikes, &occasion).is_none()
         });
         let recovers = found.is_none_or(|(_, named, _)| skills.recovers(named, &clock));
         let state = SlotState::of(usable, recovers, skills.in_use == Some(slot.index), &clock);
@@ -637,10 +777,12 @@ fn use_bar_slots(
             .map(|(_, named, skill)| (skills.cooldown(named).min(skill.cooldown), skill.cooldown))
             .filter(|(left, _)| *left > 0)
             .unwrap_or_default();
-        if (slot.state, slot.queued, slot.recovery) != (state, queued, recovery) {
+        let drawn = (slot.state, slot.strikes, slot.queued, slot.recovery);
+        if drawn != (state, strikes, queued, recovery) {
             commands.queue(move |world: &mut World| {
                 if let Some(mut slot) = world.get_mut::<BarSlot>(entity) {
                     slot.state = state;
+                    slot.strikes = strikes;
                     slot.queued = queued;
                     slot.recovery = recovery;
                 }
@@ -651,6 +793,9 @@ fn use_bar_slots(
         input.fired::<UseBarSlot1>(),
         input.fired::<UseBarSlot2>(),
         input.fired::<UseBarSlot3>(),
+        input.fired::<UseBarSlot4>(),
+        input.fired::<UseBarSlot5>(),
+        input.fired::<UseBarSlot6>(),
     ];
     let pressed = keys
         .iter()
@@ -729,7 +874,70 @@ fn advance(
     }
 }
 
-/// Slides the bar's pieces toward showing or hiding, and hides the bar once all are down.
+/// Settles which slots belong on the bar, those with a skill, and whether the dingbat does.
+fn fill_bar_slots(
+    rules: Res<ActiveCombatRules>,
+    book: Res<SkillBook>,
+    player: Query<Option<&Wielding>, With<PlayerActor>>,
+    mut slots: Query<(&BarSlot, &mut BarPiece), Without<BarDingbat>>,
+    mut dingbats: Query<&mut BarPiece, With<BarDingbat>>,
+) {
+    let wielding = player.single().ok().flatten();
+    let mut any_prepared = false;
+    for (slot, mut piece) in &mut slots {
+        let present = skill_at(&rules, &book, wielding, slot.index).is_some();
+        any_prepared |= present && slot.index >= GROUP_SLOTS;
+        if piece.present != present {
+            piece.present = present;
+        }
+    }
+    for mut piece in &mut dingbats {
+        if piece.present != any_prepared {
+            piece.present = any_prepared;
+        }
+    }
+}
+
+/// How far each of `count` pieces in a row lags behind the middle, from 0, the middle, to 1, an end.
+fn lag_of(index: usize, count: usize) -> f32 {
+    let middle = count.saturating_sub(1) as f32 * 0.5;
+    match middle > 0.0 {
+        true => (index as f32 - middle).abs() / middle,
+        false => 0.0,
+    }
+}
+
+impl BarPiece {
+    /// Moves for `dt` more seconds. To join a bar in place, a piece first has the others part, and
+    /// then slides up into the gap; to leave, it slides down, and they close up. Otherwise it slides
+    /// with the bar, as [`advance`] has it. A bar with nothing `up` has nobody to part, so its
+    /// pieces have their room at once.
+    fn advance(
+        &mut self,
+        shown: bool,
+        held: f32,
+        lag: f32,
+        up: bool,
+        dt: f32,
+        style: &ActionBarStyle,
+    ) {
+        let step = dt / style.part_secs.max(f32::EPSILON);
+        if !up {
+            self.room = if self.present { 1.0 } else { 0.0 };
+        } else if self.present {
+            self.room = (self.room + step).min(1.0);
+        } else if self.progress <= 0.0 {
+            self.room = (self.room - step).max(0.0);
+        }
+        let rises = shown && self.present;
+        if !rises || self.room >= 1.0 {
+            self.progress = advance(self.progress, rises, held, lag, dt, style);
+        }
+    }
+}
+
+/// Slides the bar's pieces toward showing or hiding, or into and out of a bar that shows, and hides
+/// the bar once all are down.
 fn slide_action_bar(
     time: Res<Time<Real>>,
     style: Res<ActionBarStyle>,
@@ -741,7 +949,7 @@ fn slide_action_bar(
     aspects: Query<&OwnedAspects>,
     players: Query<&HealthState, With<PlayerActor>>,
     mut bars: Query<(&mut ActionBar, &mut Visibility, &Children)>,
-    mut pieces: Query<(&mut BarPiece, &mut UiTransform)>,
+    mut pieces: Query<(&mut BarPiece, &mut UiTransform, &mut Node)>,
 ) {
     let playing = mode.is_some_and(|mode| *mode.get() == GameMode::Play);
     let alive = !players.single().is_ok_and(HealthState::dead);
@@ -756,17 +964,43 @@ fn slide_action_bar(
         } else {
             bar.held += dt;
         }
+        // Those that take part in the slide, in their order: the bar's ends are its ends as it is.
+        let mut row = 0;
+        let mut up = false;
+        for child in children {
+            if let Ok((piece, ..)) = pieces.get(*child) {
+                row += usize::from(piece.present);
+                up |= piece.progress > 0.0;
+            }
+        }
+        let mut place = 0;
         let mut any_up = false;
         for child in children {
-            let Ok((mut piece, mut transform)) = pieces.get_mut(*child) else {
+            let Ok((mut piece, mut transform, mut node)) = pieces.get_mut(*child) else {
                 continue;
             };
-            let progress = advance(piece.progress, bar.shown, bar.held, piece.lag, dt, &style);
-            if piece.progress != progress {
-                piece.progress = progress;
-            }
-            any_up |= progress > 0.0;
-            let eased = EaseFunction::CubicOut.sample_clamped(progress);
+            let lag = match piece.present {
+                true => lag_of(place, row),
+                false => 0.0,
+            };
+            place += usize::from(piece.present);
+            piece
+                .bypass_change_detection()
+                .advance(bar.shown, bar.held, lag, up, dt, &style);
+            any_up |= piece.progress > 0.0;
+
+            // Without all of its room, a piece gives back that share of the gap beside it too.
+            let fitted = Node {
+                width: px(piece.width * piece.room),
+                margin: UiRect::right(px(-style.slot_gap * (1.0 - piece.room))),
+                display: match piece.room > 0.0 {
+                    true => Display::Flex,
+                    false => Display::None,
+                },
+                ..node.clone()
+            };
+            node.set_if_neq(fitted);
+            let eased = EaseFunction::CubicOut.sample_clamped(piece.progress);
             let offset = Val2::px(0.0, (1.0 - eased) * style.drop);
             if transform.translation != offset {
                 transform.translation = offset;
@@ -843,6 +1077,7 @@ fn draw_bar_slots(
             _ => color,
         };
         let grayed = slot.state == SlotState::NoOccasion;
+        let skill = skill_at(&rules, &book, wielding, slot.index).map(|(_, skill)| skill);
         if let Ok((mut transform, mut gradient, mut rim, mut glow)) = faces.get_mut(slot.face) {
             let rise = Val2::px(
                 0.0,
@@ -867,11 +1102,15 @@ fn draw_bar_slots(
             if *glow != drawn_glow {
                 *glow = drawn_glow;
             }
-            let (top, foot, rim_color) = match grayed {
-                true => (style.grayed_top, style.grayed_foot, style.grayed_rim),
-                false => (style.basic_top, style.basic_foot, style.gold),
+            let (colors, rim_color) = match skill {
+                Some(skill) if !grayed => (style.fill_of(slot.index, skill), style.gold),
+                _ => (style.grayed, style.grayed_rim),
             };
-            let drawn = fill(dim(top), dim(foot));
+            let drawn = fill(SlotGradient {
+                top: dim(colors.top),
+                middle: colors.middle.map(dim),
+                foot: dim(colors.foot),
+            });
             if *gradient != drawn {
                 *gradient = drawn;
             }
@@ -884,7 +1123,7 @@ fn draw_bar_slots(
             }
         }
         if let Ok(mut icon) = icons.get_mut(slot.icon) {
-            if let Some((_, skill)) = skill_at(&rules, &book, wielding, slot.index) {
+            if let Some(skill) = skill {
                 let path = skill.icon.path();
                 if icon
                     .image
@@ -929,7 +1168,15 @@ struct BarKeyLabels([String; BAR_SLOTS]);
 
 /// Looks up the names of the keys bound to the slots. Run when a binding changes.
 fn label_bar_keys(world: &mut World) {
-    let labels = [UseBarSlot1::id(), UseBarSlot2::id(), UseBarSlot3::id()].map(|slot| {
+    let labels = [
+        UseBarSlot1::id(),
+        UseBarSlot2::id(),
+        UseBarSlot3::id(),
+        UseBarSlot4::id(),
+        UseBarSlot5::id(),
+        UseBarSlot6::id(),
+    ]
+    .map(|slot| {
         BindingTable::new(world)
             .prompts(ContextId::of::<CombatControl>(), slot, PromptScope::ANY)
             .first()
@@ -953,6 +1200,47 @@ mod tests {
         // Hiding, the same: the middle goes first.
         assert!(advance(1.0, false, dt, 0.0, dt, &style) < 1.0);
         assert_eq!(advance(1.0, false, dt, 1.0, dt, &style), 1.0);
+    }
+
+    /// Joining a bar that shows, a piece rises only once the others have parted, and leaving, they
+    /// close up only once it is down. On a hidden bar it has its room at once.
+    #[test]
+    fn a_piece_joins_once_the_others_have_parted() {
+        let style = ActionBarStyle::default();
+        let long = style.slide_secs + style.part_secs;
+        let dt = style.part_secs * 0.5;
+        let move_on = |piece: &mut BarPiece, up| {
+            piece.advance(true, long, 0.0, up, dt, &style);
+            (piece.room, piece.progress > 0.0)
+        };
+        let mut piece = BarPiece::new(60.0, false);
+        assert_eq!(move_on(&mut piece, true), (0.0, false));
+        piece.present = true;
+        assert_eq!(move_on(&mut piece, true), (0.5, false));
+        assert_eq!(move_on(&mut piece, true), (1.0, true));
+        piece.progress = 1.0;
+        piece.present = false;
+        assert_eq!(move_on(&mut piece, true), (1.0, true));
+        piece.progress = 0.0;
+        assert_eq!(move_on(&mut piece, true), (0.5, false));
+
+        let mut hidden = BarPiece::new(60.0, false);
+        hidden.present = true;
+        assert_eq!(move_on(&mut hidden, false), (1.0, true));
+    }
+
+    #[test]
+    fn a_fill_goes_by_what_the_skill_does_and_its_group() {
+        let style = ActionBarStyle::default();
+        let book = SkillBook::shipped();
+        let fill_of = |index, label| {
+            let skill = book.skill(&crate::combat_skill::skill_ref(label)).unwrap();
+            style.fill_of(index, skill)
+        };
+        assert_eq!(fill_of(0, "Cut"), style.basic_attack);
+        assert_eq!(fill_of(2, "Dodge"), style.basic_defend);
+        assert_eq!(fill_of(3, "Riposte"), style.prepared_attack);
+        assert_eq!(fill_of(4, "Dodge"), style.prepared_defend);
     }
 
     #[test]

@@ -33,6 +33,12 @@ pub struct AppliedStatus {
     pub answers: Vec<SkillClip>,
 }
 
+/// On an actor whose blow has just met a status that opens its striker, such as a guard. The next
+/// beat closes it, whatever passes it, so only the action that follows the blow can use it.
+#[derive(Component, Reflect, Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[reflect(Component, Default)]
+pub struct LeftOpen;
+
 /// The fight runs these on the statuses actors have, and a forecast on copies of its own.
 impl AppliedStatus {
     pub(crate) fn new(status: ActorStatus) -> Self {
@@ -90,13 +96,14 @@ pub(crate) fn will_answer(world: &World, bearer: Entity) -> bool {
     })
 }
 
-/// Has the statuses on `target` meet a blow of `amount`, seen as `swing`, and returns what is left
-/// of it, and what each took off. The first blow one meets has its bearer play an answer that suits
-/// it.
+/// Has the statuses on `target` meet a blow of `amount` by `striker`, seen as `swing`, and returns
+/// what is left of it, and what each took off. The first blow one meets has its bearer play an
+/// answer that suits it. Every striker a status that opens them meets is left open.
 ///
 /// Order does not matter while every interceptor takes a share, but for what each is said to take.
 pub(crate) fn meet_blow(
     world: &mut World,
+    striker: Entity,
     target: Entity,
     amount: f32,
     swing: BlowSwing,
@@ -107,11 +114,13 @@ pub(crate) fn meet_blow(
         .unwrap_or_default();
     let mut left = amount;
     let mut softened = Vec::new();
+    let mut opens = false;
     for entity in on_target {
         let Some(mut applied) = world.get_mut::<AppliedStatus>(entity) else {
             continue;
         };
         let first = !applied.blow_taken;
+        opens |= applied.status.opens_striker;
         let before = left;
         left = applied.meet_blow(left);
         softened.push(BlowSoftening {
@@ -127,7 +136,23 @@ pub(crate) fn meet_blow(
             }
         }
     }
+    if opens {
+        if let Ok(mut striker) = world.get_entity_mut(striker) {
+            striker.insert(LeftOpen);
+        }
+    }
     (left, softened)
+}
+
+/// Closes every actor left open, as a beat begins, before its blows open others.
+pub(crate) fn close_openings(world: &mut World) {
+    let open: Vec<Entity> = world
+        .query_filtered::<Entity, With<LeftOpen>>()
+        .iter(world)
+        .collect();
+    for actor in open {
+        world.entity_mut(actor).remove::<LeftOpen>();
+    }
 }
 
 /// Ends the statuses whose time is up, as a beat ends, once every blow of it has landed.

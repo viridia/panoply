@@ -9,6 +9,18 @@
           "share": 0.6
         }
       }
+    ],
+    "opens_striker": true
+  },
+  "Riposting": {
+    "name": "Riposting",
+    "beats": 1,
+    "interceptors": [
+      {
+        "ReduceBlow": {
+          "share": 0.6
+        }
+      }
     ]
   },
   "Dodging": {

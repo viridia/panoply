@@ -7,8 +7,8 @@ use bevy::{picking::hover::Hovered, prelude::*};
 
 use crate::{
     player_skills::skill_at, ActiveCombatRules, AppliedStatus, BarSlot, CombatClock, CombatSkill,
-    Engaged, FightOrder, HealthState, PlayerActor, PlayerTarget, SkillBook, SkillEffect,
-    SkillPrice, SkillTarget, SlotState, Wielding, WindUp,
+    Engaged, FightOrder, HealthState, PlayerActor, SkillBook, SkillPrice, SlotState, Wielding,
+    WindUp,
 };
 
 /// For each foe, given in how many beats his blow lands, the share of it that would, or `None` if it
@@ -21,13 +21,8 @@ pub fn forecast_blows(
 ) -> Vec<Option<f32>> {
     // Each is taken away as it ends; the first is the one a skill may hold on.
     let mut statuses: Vec<Option<AppliedStatus>> = skill
-        .effects
-        .iter()
-        .filter(|_| skill.target == SkillTarget::User)
-        .filter_map(|effect| match effect {
-            SkillEffect::ApplyStatus { status } => book.status(status),
-            SkillEffect::Damage { .. } => None,
-        })
+        .statuses_on_user()
+        .filter_map(|status| book.status(status))
         .map(|status| Some(AppliedStatus::new(status.clone())))
         .collect();
     let holds = skill.price == SkillPrice::WhileStatusLasts;
@@ -79,7 +74,6 @@ pub(crate) fn forecast_hovered_skill(
     rules: Res<ActiveCombatRules>,
     book: Res<SkillBook>,
     clock: Res<CombatClock>,
-    target: Res<PlayerTarget>,
     player: Query<Option<&Wielding>, With<PlayerActor>>,
     foes: Query<(Entity, &WindUp, Option<&HealthState>, Option<&FightOrder>), With<Engaged>>,
     mut forecast: ResMut<HoverForecast>,
@@ -89,14 +83,13 @@ pub(crate) fn forecast_hovered_skill(
         .find(|(slot, hovered)| {
             hovered.get() && !matches!(slot.state, SlotState::NoOccasion | SlotState::Recovering)
         })
-        .and_then(|(slot, _)| skill_at(&rules, &book, player.single().ok()?, slot.index))
-        .map(|(_, skill)| skill);
+        .and_then(|(slot, _)| {
+            let (_, skill) = skill_at(&rules, &book, player.single().ok()?, slot.index)?;
+            Some((skill, slot.strikes))
+        });
     // While an action holds, nobody knows on which beat the next would begin.
     let marks = match (hovered, clock.beats_until_free()) {
-        (Some(skill), Some(wait)) => {
-            let struck = target
-                .0
-                .filter(|_| matches!(skill.target, SkillTarget::Foe { .. }));
+        (Some((skill, struck)), Some(wait)) => {
             let mut coming: Vec<(Entity, &CombatSkill, u32)> = foes
                 .iter()
                 .filter(|(foe, _, health, _)| {
@@ -164,5 +157,10 @@ mod tests {
         assert_eq!(forecast("Guard", &[6]), [None]);
         // A dodge is one beat, in which every blow misses.
         assert_eq!(forecast("Dodge", &[1, 2, 1]), [Some(0.0), None, Some(0.0)]);
+        // A riposte strikes with the guard still up.
+        assert_eq!(
+            forecast("Riposte", &[1, 2, 1]),
+            [Some(0.4), None, Some(0.4)]
+        );
     }
 }

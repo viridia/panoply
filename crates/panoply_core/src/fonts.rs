@@ -19,6 +19,9 @@ pub const BOOK_HEADING_FONT: &str = "Fondamento";
 /// The family name of the handwriting a parchment is written in.
 pub const HANDWRITING_FONT: &str = "Felipa";
 
+/// The family name of the plain sans for text too small for [`GAME_UI_FONT`]'s flourishes.
+pub const SMALL_TEXT_FONT: &str = "Rubik";
+
 /// Holds the game UI's fonts, so that they stay loaded and their families stay registered.
 #[derive(Resource)]
 pub(crate) struct GameFonts {
@@ -26,6 +29,7 @@ pub(crate) struct GameFonts {
     _carved: Handle<Font>,
     _book_heading: Handle<Font>,
     _handwriting: Handle<Font>,
+    _small_text: Handle<Font>,
 }
 
 impl FromWorld for GameFonts {
@@ -36,6 +40,7 @@ impl FromWorld for GameFonts {
             _carved: assets.load("fonts/Cinzel/Cinzel-VariableFont_wght.ttf"),
             _book_heading: assets.load("fonts/Fondamento/Fondamento-Regular.ttf"),
             _handwriting: assets.load("fonts/Felipa/Felipa-Regular.ttf"),
+            _small_text: assets.load("fonts/Rubik/Rubik-VariableFont_wght.ttf"),
         }
     }
 }

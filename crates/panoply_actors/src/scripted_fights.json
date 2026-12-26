@@ -34,6 +34,22 @@
     ]
   },
   {
+    "name": "a guarded blow opens its striker to a riposte, which keeps the guard up",
+    "foes": [
+      { "health": 50, "blows": [[2, 10]] },
+      { "health": 50, "blows": [[3, 20]] }
+    ],
+    "uses": [
+      { "skill": "Riposte", "foe": 0, "after": [] },
+      { "skill": "Guard", "after": [[50, [[50, 1], [50, 1]]], [46, [[50, 0], [50, 2]]]] },
+      { "skill": "Riposte", "foe": 0, "after": [[38, [[30, 1], [50, 0]]]] },
+      { "skill": "Riposte", "foe": 1, "after": [] },
+      { "skill": "Guard", "after": [[34, [[30, 0], [50, 1]]]] },
+      { "skill": "Punch", "foe": 1, "after": [[34, [[30, 1], [40, 2]]]] },
+      { "skill": "Riposte", "foe": 0, "after": [] }
+    ]
+  },
+  {
     "name": "a guard no blow meets ends by itself",
     "foes": [{ "health": 50, "blows": [[7, 30]] }],
     "uses": [

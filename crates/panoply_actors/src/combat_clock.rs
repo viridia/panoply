@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use crate::{
     actor_control::angle_between,
     actor_physics::capsule,
-    applied_status::{apply_status, count_down_statuses, will_answer},
+    applied_status::{apply_status, close_openings, count_down_statuses, will_answer},
     combat_log::log_combat,
     combat_moves::draw_move,
     combat_skill::draw_clip,
@@ -16,9 +16,9 @@ use crate::{
     target::{ATTACK_INTERACTION, TARGET_INTERACTION},
     ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, AppliedStatus, BlowSwing,
     CircleStand, CollisionSize, CombatEvent, CombatMode, CombatMoves, CombatRng, CombatSkill,
-    Damage, DamageCause, Engaged, FightOrder, HealthState, HitReaction, LandedBlow, LoggedActor,
-    PlayClip, PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat, SkillBook, SkillClip,
-    SkillEffect, SkillRefusal, SkillTarget, WindUp,
+    Damage, DamageCause, Engaged, FightOrder, HealthState, HitReaction, LandedBlow, LeftOpen,
+    LoggedActor, PlayClip, PlayerActor, PlayerSkills, PlayerTarget, PlayerThreat, SkillBook,
+    SkillClip, SkillEffect, SkillRefusal, SkillTarget, StatusBearer, WindUp,
 };
 
 /// How far short of its length a beat counts as passed, in seconds: many ticks summed come out a
@@ -201,8 +201,8 @@ pub(crate) fn end_approach(
 
 /// Runs the clock in combat, and has each beat that passes played. The action that starts or ends
 /// combat plays out too. Out of combat, or with the player dead, the clock stands at nothing, and no
-/// foe is committed to a move, nor is any status on anyone, since they last by the beat. A foe who
-/// takes a place commits to a move at once, the clock running or not, so that the player can plan
+/// foe is committed to a move, nor is any status on anyone, or anyone left open, since they last by
+/// the beat. A foe who takes a place commits to a move at once, the clock running or not, so that the player can plan
 /// for it. A queued skill starts as the action under way ends, in the same tick, once that beat's blows have landed.
 pub(crate) fn run_combat_clock(
     time: Res<Time>,
@@ -222,6 +222,7 @@ pub(crate) fn run_combat_clock(
         ),
     >,
     statuses: Query<Entity, With<AppliedStatus>>,
+    open: Query<Entity, With<LeftOpen>>,
     mut commands: Commands,
 ) {
     let Ok((intent, health)) = player.single() else {
@@ -236,6 +237,9 @@ pub(crate) fn run_combat_clock(
         }
         for status in &statuses {
             commands.entity(status).despawn();
+        }
+        for actor in &open {
+            commands.entity(actor).remove::<LeftOpen>();
         }
         return;
     }
@@ -306,11 +310,12 @@ fn commit_to_move(world: &mut World, foe: Entity, gap: f32) {
     }
 }
 
-/// Passes one beat: each foe in the fight counts it toward the move it has committed to, striking
-/// if that fills the count, and then commits to another. Once every blow has landed, the statuses whose time is up end, and with them an action that held on one,
+/// Passes one beat: foes left open close, then each foe in the fight counts it toward the move it
+/// has committed to, striking if that fills the count, and then commits to another. Once every blow has landed, the statuses whose time is up end, and with them an action that held on one,
 /// and the player's skills recover by a beat.
 pub fn pass_beat(world: &mut World) {
     world.resource_mut::<CombatClock>().beat += 1;
+    close_openings(world);
     let Some((player, realm)) = player_in_realm(world) else {
         return;
     };
@@ -402,8 +407,8 @@ pub(crate) fn hold_to_beats(
     }
 }
 
-/// Does what `skill`, used by `user`, does to `target`, and returns the first status it put there.
-/// A blow is seen as `swing`.
+/// Does what `skill`, used by `user` on `target`, does, and returns the first status it applied. A
+/// blow is seen as `swing`.
 pub(crate) fn apply_effects(
     world: &mut World,
     user: Entity,
@@ -429,11 +434,15 @@ pub(crate) fn apply_effects(
                 },
             }
             .apply(world),
-            SkillEffect::ApplyStatus { status } => {
+            SkillEffect::ApplyStatus { status, on } => {
+                let bearer = match on {
+                    StatusBearer::Target => target,
+                    StatusBearer::User => user,
+                };
                 match world.resource::<SkillBook>().status(status).cloned() {
                     Some(status) => {
                         let answers = skill.answer_clips.clone();
-                        let applied = apply_status(world, target, status, answers);
+                        let applied = apply_status(world, bearer, status, answers);
                         first.get_or_insert(applied);
                     }
                     None => error!("{}: no status {status:?}", skill.name),
@@ -553,6 +562,7 @@ mod tests {
     const STRIKE: usize = 0;
     const GUARD: usize = 1;
     const DODGE: usize = 2;
+    const RIPOSTE: usize = 3;
 
     /// A fight with no assets or rendering: a player with 50 health, and foes with one move each.
     struct Fight {
@@ -1016,6 +1026,68 @@ mod tests {
                 assert_eq!(fight.players_clip().as_deref(), Some("Punch"));
             }
         }
+    }
+
+    /// Whatever the player does next, a riposte is for that action or none, and a guard that no blow
+    /// met, or a dodge, opens nobody.
+    #[test]
+    fn a_guarded_blow_opens_its_striker_for_one_action() {
+        let ripostes = |defense: usize, between: fn(&mut Fight, Entity)| {
+            let mut fight = Fight::new();
+            let foe = fight.foe(NEAR, 1, 10.0);
+            fight.tick();
+            fight.press(RIPOSTE, Some(foe));
+            assert!(!fight.clock().acting(), "nobody is open yet");
+            fight.use_skill(defense, None);
+            between(&mut fight, foe);
+            fight.press(RIPOSTE, Some(foe));
+            fight.clock().acting()
+        };
+        assert!(ripostes(GUARD, |_, _| ()));
+        assert!(
+            ripostes(GUARD, |fight, _| fight.run(10.0)),
+            "no beat passed"
+        );
+        assert!(!ripostes(GUARD, |fight, foe| fight.use_skill(STRIKE, Some(foe))));
+        assert!(!ripostes(GUARD, |fight, _| {
+            fight.walk(fight.beat_secs() + TICK);
+        }));
+        assert!(!ripostes(DODGE, |_, _| ()));
+    }
+
+    /// It cannot be queued while the opening would have closed by the time it began.
+    #[test]
+    fn a_riposte_is_not_queued() {
+        let mut fight = Fight::new();
+        let foe = fight.foe(NEAR, 3, 10.0);
+        fight.press(GUARD, None);
+        fight.press(RIPOSTE, Some(foe));
+        assert_eq!(fight.skills().queued, None, "before the blow");
+        while fight.clock().acting() {
+            fight.tick();
+        }
+        fight.press(STRIKE, Some(foe));
+        fight.press(RIPOSTE, Some(foe));
+        assert_eq!(fight.skills().queued, None, "behind a strike");
+    }
+
+    /// The foe who was guarded against is struck, though the target is another, who stays the
+    /// target; and the other's blow meets the guard, which opens nobody again.
+    #[test]
+    fn a_riposte_strikes_the_open_foe_with_the_guard_up() {
+        let mut fight = Fight::new();
+        let open = fight.foe(NEAR, 2, 10.0);
+        let other = fight.foe(-NEAR, 3, 20.0);
+        fight.world.resource_mut::<PlayerTarget>().0 = Some(other);
+        fight.use_skill(GUARD, None);
+        assert!((fight.health_lost() - 4.0).abs() < 1e-3);
+        fight.use_skill(RIPOSTE, Some(other));
+        let health = |foe| fight.world.get::<HealthState>(foe).unwrap().current;
+        assert_eq!((health(open), health(other)), (30.0, 50.0));
+        assert_eq!(fight.world.resource::<PlayerTarget>().0, Some(other));
+        assert!((fight.health_lost() - 8.0).abs() < 1e-3);
+        fight.press(RIPOSTE, Some(other));
+        assert!(!fight.clock().acting(), "a riposte opened him");
     }
 
     #[test]
@@ -1641,9 +1713,9 @@ mod tests {
         /// How things stand after each beat that `used` takes.
         fn play(&mut self, used: &ScriptedUse) -> Vec<Standing> {
             let rules = self.fight.world.resource::<ActiveCombatRules>();
-            let mut skills = rules.unarmed_skills.iter();
-            let slot = skills
-                .position(|skill| *skill == skill_ref(&used.skill))
+            let named = skill_ref(&used.skill);
+            let slot = (0..=RIPOSTE)
+                .find(|&slot| rules.skill_in_slot(false, slot) == Some(&named))
                 .unwrap();
             self.fight.press(slot, used.foe.map(|foe| self.foes[foe]));
             let mut after = Vec::new();

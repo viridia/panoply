@@ -133,7 +133,9 @@ impl Command for Damage {
 
     fn apply(self, world: &mut World) {
         let (amount, softened) = match self.cause {
-            DamageCause::Blow { swing, .. } => meet_blow(world, self.target, self.amount, swing),
+            DamageCause::Blow { striker, swing, .. } => {
+                meet_blow(world, striker, self.target, self.amount, swing)
+            }
             DamageCause::Script => (self.amount, Vec::new()),
         };
         let Some(mut health) = world

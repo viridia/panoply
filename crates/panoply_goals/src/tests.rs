@@ -6,7 +6,8 @@ use bevy::{
 };
 use panoply_actors::{
     heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, BlowSwing, CircleStand,
-    DamageCause, DamageTaken, DoorWork, HomePrecinct, Pace, PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
+    DamageCause, DamageTaken, DoorWork, HomePrecinct, Pace, PlayClip, RouteTo, TurnTo, WieldedItem,
+    Wielding,
 };
 use panoply_core::{GameMode, GameScreen, ScreenExempt};
 use panoply_exemplar::{Aspect, ScriptedAspect};

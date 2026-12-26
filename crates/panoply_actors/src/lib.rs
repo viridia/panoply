@@ -66,8 +66,8 @@ mod trial;
 mod world_pick;
 
 pub use action_bar::{
-    ActionBar, ActionBarStyle, BarPeek, BarSlot, CombatControl, PeekActionBar, SlotState,
-    UseBarSlot1, UseBarSlot2, UseBarSlot3,
+    ActionBar, ActionBarStyle, BarPeek, BarSlot, CombatControl, PeekActionBar, SlotGradient,
+    SlotState, UseBarSlot1, UseBarSlot2, UseBarSlot3, UseBarSlot4, UseBarSlot5, UseBarSlot6,
 };
 pub use actor_animation::{ActorAnimationState, ActorArmature, ActorIdle, PlayClip};
 pub use actor_aspect::{ActorScale, Ally, ClipsFile, CollisionSize, Skin};
@@ -85,7 +85,7 @@ pub use actor_travel::{
     faces, heading_toward, rounded, ActionFailed, ActionFinished, TravelTo, TurnTo, FACING_DISTANCE,
 };
 pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
-pub use applied_status::{AppliedStatus, StatusOf, Statuses};
+pub use applied_status::{AppliedStatus, LeftOpen, StatusOf, Statuses};
 pub use character_menu::{
     CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleInventory,
 };
@@ -99,8 +99,9 @@ pub use combat_moves::{CombatMove, CombatMoves, CombatRng, LandedBlow, WindUp};
 pub use combat_restart::start_fight_over;
 pub use combat_rules::{ActiveCombatRules, CircleRules, CombatRules};
 pub use combat_skill::{
-    intercept_blow, ActorStatus, BlowInterceptor, BlowLine, BlowSwing, CombatSkill, SkillBook,
-    SkillClip, SkillEffect, SkillPrice, SkillTarget, SkillTrigger, StatusEnd,
+    intercept_blow, ActorStatus, BlowInterceptor, BlowLine, BlowSwing, CombatSkill, FightOccasion,
+    SkillBook, SkillClip, SkillEffect, SkillPrice, SkillTarget, SkillTrigger, StatusBearer,
+    StatusEnd,
 };
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
 pub use flinch::{Flinch, FlinchStyle};
@@ -192,6 +193,7 @@ impl Plugin for ActorsPlugin {
             .register_type::<StatusOf>()
             .register_type::<Statuses>()
             .register_type::<AppliedStatus>()
+            .register_type::<LeftOpen>()
             .register_type::<CombatMoves>()
             .register_type::<WindUp>()
             .register_type::<LandedBlow>()
