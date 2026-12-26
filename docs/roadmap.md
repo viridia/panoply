@@ -196,16 +196,30 @@ options.
 
 - **PAN129 Controller support.** Play from a gamepad, beside the keyboard, tested on the author's
   Bluetooth-paired pad on Aerdra (Linux, through Bevy's gilrs backend). Pad bindings join the
-  keyboard's in `PlayerControl` (`panoply_actors/src/lib.rs`): the left stick walks and turns,
-  `Stick` with a radial dead zone in place of `AxisButtons`, a shoulder or stick press is Fast, and
-  `South` interacts, or bevy_action_map's accept role if its chunk 191 has landed, so a Nintendo pad
-  interacts on its A. The free camera (`ViewpointControl`) and the editor stay keyboard-only. The
-  interaction prompt (`update_interaction_key` in `actor_probe.rs`) asks with `PromptScope::ANY` and
-  shows the first binding, so it always says E: here it shows the control of the device family used
-  last, in the pad's own words ("A", "Cross"), switching as the player does. Whether the paired pad
-  reports a brand the crate recognizes over Bluetooth is checked and, if not, noted. Proved in
+  keyboard's in each context, by an Xbox pad's names:
+  - The left stick walks and turns, the right stick turns too, and L3, held, is Fast. Walking has a
+    threshold of its own beyond the radial dead zone, since `drive_player` reads only its sign, and
+    a push to the side a little off level would start a trot.
+  - A, X and Y are the bar's basic group, slots 1 to 3; with RT held, the prepared group, 4 to 6. LT
+    is kept for fortune, 7 to 9, and LT+B for Fate. A chord must not also fire the plain button,
+    which `PlayerControl` reads in another context.
+  - A is bound to interact alone, or to bevy_action_map's accept role if its chunk 191 has landed,
+    so a Nintendo pad interacts on its A. Interacting already attacks a foe in reach; with the
+    target out of reach and nothing else in front, it uses slot 1 instead, which walks to him.
+  - LB and RB choose the previous and next target, and d-pad up peeks at the bar. Left and right are
+    kept for X252.
+  - B does as Escape does, closing a dialog or letting go of the target. Start opens the system menu
+    and View the inventory. A dialog the pad opens shows focus at once, not at the first d-pad press
+    (D170).
+
+  The free camera (`ViewpointControl`) and the editor stay keyboard-only. The interaction prompt
+  (`update_interaction_key` in `actor_probe.rs`) asks with `PromptScope::ANY` and shows the first
+  binding, so it always says E: here it, and the bar's slots, show the control of the device family
+  used last, in the pad's own words ("A", "Cross"), switching as the player does. Whether the paired
+  pad reports a brand the crate recognizes over Bluetooth is checked and, if not, noted. Proved in
   `plans/actors.py` with the driver's virtual gamepad: the stick walks the player, the prompt
-  changes to the pad's label once the pad is used, and the pad's button opens the chest.
+  changes to the pad's label once the pad is used, the pad's button opens the chest, and RT+A uses
+  slot 4 without interacting.
 
 ## Interaction
 

@@ -665,10 +665,9 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   (`opt-just`, `opt-merc`, `opt-wit`, `opt-grit` in `artwork/icons/dialogue/`); the engine names
   neither. Open: the disabled look, apart from a chosen option's dimming. *Gate:* the first dialogue
   with a skill-gated option.
-- **X201** The game's menus from the gamepad alone: Start opens the system menu and East closes a
-  dialog, as Escape does. A dialog the pad opens then shows focus at once, not at the first d-pad
-  press (D170). A conversation's skip on the pad, and the pad's guesses at it (D171). *Gate:* the
-  first chunk that binds play to the gamepad.
+- **X201** A conversation's skip on the pad, and the pad's guesses at it (D171): X skips, since A
+  chooses an option, and A or B while a line follows shows "[X] Continue". *Gate:* PAN129 binds the
+  gamepad.
 - **X202** A remark's gesture and turn to the player (R53): an upper-body clip and a head turn while
   the body walks on. The remarks of PAN120c go without, since the animation has no layers yet; the
   head turn is PAN178's gaze, set by `Speak` without a goal. *Gate:* PAN178, or animation layers
