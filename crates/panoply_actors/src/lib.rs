@@ -125,7 +125,7 @@ pub use skill_forecast::forecast_blows;
 pub use talk::{add_talk, Talk};
 pub use target::{
     ClearTarget, PlayerTarget, TargetChoice, TargetControl, TargetNext, TargetPrevious,
-    ATTACK_INTERACTION, TARGET_RANGE,
+    TargetStyle, ATTACK_INTERACTION, TARGET_RANGE,
 };
 pub use threat::{CombatMode, PlayerThreat, THREAT_FAR, THREAT_NEAR};
 pub use trial::{add_trial_commands, ArenaTrial, FightOrder, TrialFoe};

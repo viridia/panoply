@@ -1,9 +1,11 @@
 //! The player's target ([portraits.md](../../../docs/portraits.md), Targeting): one actor, set by a
 //! click on it, by Tab, or by a conversation with it, and cleared when it dies or despawns, leaves the
-//! player's realm or [`TARGET_RANGE`], when play ends, or by Escape. A target that can be attacked
-//! is marked by a pulsing ring on the ground, as faery's `TargetingCircle`.
+//! player's realm or [`TARGET_RANGE`], when play ends, or by Escape. When one dies in a fight, the
+//! nearest engaged foe is the next. A target that can be attacked is marked by a pulsing ring on the
+//! ground, as faery's `TargetingCircle`.
 
 use bevy::{
+    annotations::{Step, Unit, ValueRange},
     camera::visibility::RenderLayers,
     light::NotShadowCaster,
     picking::{events::PointerClick, pointer::PointerButton},
@@ -15,8 +17,9 @@ use panoply_exemplar::{first_enabled, interactions_of, OwnedAspects};
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, SagaHost, VMError};
 
 use crate::{
-    action_bar::perform_interaction, actor_physics::capsule, heading_toward, Actor, ActorScale,
-    CollisionSize, HealthState, PlayerActor, TurnTo,
+    action_bar::perform_interaction, actor_physics::capsule, heading_toward,
+    hit_reaction::shown_dead, Actor, ActorScale, CollisionSize, Engaged, HealthState, PlayerActor,
+    TurnTo, UnseenBlows,
 };
 
 /// How far from the player a target stays targeted, in meters, as faery's.
@@ -34,6 +37,22 @@ pub(crate) const TARGET_INTERACTION: &str = "target";
 #[derive(Resource, Reflect, Debug, Default, Clone, PartialEq)]
 #[reflect(Resource)]
 pub struct PlayerTarget(pub Option<Entity>);
+
+/// How targeting feels. A resource so that it can be tuned in the inspector.
+#[derive(Resource, Reflect, Debug, Clone)]
+#[reflect(Resource, Default)]
+pub struct TargetStyle {
+    /// How long a target that dies stays the target, from when the blow is seen to connect and its
+    /// fall begins.
+    #[reflect(@Step(0.05), @Unit("s"), @ValueRange(0.0..=3.0))]
+    pub linger: f32,
+}
+
+impl Default for TargetStyle {
+    fn default() -> Self {
+        Self { linger: 0.75 }
+    }
+}
 
 /// Lets go of the target.
 #[derive(InputAction)]
@@ -80,6 +99,8 @@ impl Plugin for TargetPlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<PlayerTarget>()
             .init_resource::<PlayerTarget>()
+            .register_type::<TargetStyle>()
+            .init_resource::<TargetStyle>()
             .add_context::<TargetControl>(|context| {
                 context.active_if(targeting);
                 context.bind::<ClearTarget>(KeyCode::Escape).consume();
@@ -98,7 +119,9 @@ impl Plugin for TargetPlugin {
                 Update,
                 (
                     choose_target.run_if(in_state(GameScreen::None)),
+                    release_target,
                     keep_target,
+                    sound_target_change,
                     show_target_ring,
                 )
                     .chain(),
@@ -286,36 +309,96 @@ fn keeps(realm: Entity, at: Vec3, dead: bool, player_realm: Entity, player_at: V
     !dead && realm == player_realm && at.distance(player_at) <= TARGET_RANGE
 }
 
-/// Clears the target on Escape, or once it no longer [`keeps`].
+/// Clears the target on Escape.
+fn release_target(input: ContextActions<TargetControl>, mut target: ResMut<PlayerTarget>) {
+    if input.fired::<ClearTarget>() {
+        target.set_if_neq(PlayerTarget(None));
+    }
+}
+
+/// Clears the target once it no longer [`keeps`]; if it died, the nearest foe still engaged takes
+/// its place, [`linger`](TargetStyle::linger) after it is seen to begin its fall. Until then an
+/// attack on it is refused, not turned on the next foe: a new target may call for other tactics.
 fn keep_target(
-    input: ContextActions<TargetControl>,
+    time: Res<Time>,
+    style: Res<TargetStyle>,
+    mut dying_for: Local<f32>,
     mut target: ResMut<PlayerTarget>,
-    actors: Query<(&Actor, &GlobalTransform, Option<&HealthState>)>,
-    player: Query<(&Actor, &GlobalTransform), With<PlayerActor>>,
+    actors: Query<(
+        &Actor,
+        &GlobalTransform,
+        Option<&HealthState>,
+        Option<&UnseenBlows>,
+    )>,
+    engaged: Query<(Entity, &Actor, &GlobalTransform, Option<&HealthState>), With<Engaged>>,
+    player: Query<(&Actor, &GlobalTransform, Option<&HealthState>), With<PlayerActor>>,
 ) {
     let Some(entity) = target.0 else {
+        *dying_for = 0.0;
         return;
     };
-    let kept = !input.fired::<ClearTarget>()
-        && actors.get(entity).is_ok_and(|(actor, at, health)| {
-            let dead = health.is_some_and(HealthState::dead);
-            player.single().map_or(!dead, |(player, player_at)| {
-                keeps(
-                    actor.realm,
-                    at.translation(),
-                    dead,
-                    player.realm,
-                    player_at.translation(),
-                )
-            })
-        });
-    if !kept {
-        target.0 = None;
+    let found = actors.get(entity).ok();
+    let dying = found.is_some_and(|(_, _, health, unseen)| {
+        health.is_some_and(|health| shown_dead(health, unseen))
+    });
+    *dying_for = if dying {
+        *dying_for + time.delta_secs()
+    } else {
+        0.0
+    };
+    let fallen = dying && *dying_for >= style.linger;
+    let Ok((player, player_at, player_health)) = player.single() else {
+        if found.is_none() || fallen {
+            target.0 = None;
+        }
+        return;
+    };
+    let player_at = player_at.translation();
+    let stays = |actor: &Actor, at: &GlobalTransform, dead: bool| {
+        keeps(actor.realm, at.translation(), dead, player.realm, player_at)
+    };
+    if found.is_some_and(|(actor, at, ..)| stays(actor, at, fallen)) {
+        return;
     }
+    target.0 = if fallen && !player_health.is_some_and(HealthState::dead) {
+        let around = engaged
+            .iter()
+            .filter(|(_, actor, at, health)| {
+                stays(actor, at, health.is_some_and(HealthState::dead))
+            })
+            .map(|(foe, _, at, _)| (foe, (at.translation() - player_at).xz()))
+            .collect();
+        next_around(around, None, true)
+    } else {
+        None
+    };
 }
 
 fn forget_target(mut target: ResMut<PlayerTarget>) {
     target.set_if_neq(PlayerTarget(None));
+}
+
+const TARGET_SOUND: &str = "sfx/deselect.ogg";
+
+/// Plays a sound whenever the target becomes another actor or none, in play.
+fn sound_target_change(
+    target: Res<PlayerTarget>,
+    mode: Option<Res<State<GameMode>>>,
+    mut last: Local<Option<Entity>>,
+    server: Res<AssetServer>,
+    mut commands: Commands,
+) {
+    if *last == target.0 {
+        return;
+    }
+    *last = target.0;
+    if mode.is_some_and(|mode| *mode.get() == GameMode::Play) {
+        commands.spawn((
+            Name::new("TargetSound"),
+            AudioPlayer::new(server.load(TARGET_SOUND)),
+            PlaybackSettings::DESPAWN,
+        ));
+    }
 }
 
 /// Faery's two rings, flat on the ground, hidden until a target can be attacked: until it declares
@@ -417,6 +500,89 @@ mod tests {
         assert!(!keeps(realm, near, true, realm, Vec3::ZERO));
         assert!(!keeps(realm, far, false, realm, Vec3::ZERO));
         assert!(!keeps(other, near, false, realm, Vec3::ZERO));
+    }
+
+    /// A player at the origin, with a target 2 m away, and foes at the given distances, engaged or
+    /// not, in one realm.
+    fn fight(foes: &[(f32, bool)]) -> (World, Entity, Vec<Entity>) {
+        let mut world = World::new();
+        let realm = world.spawn_empty().id();
+        let mut spawn = |x: f32| {
+            let actor = Actor {
+                exemplar: Handle::default(),
+                realm,
+            };
+            let at = GlobalTransform::from_xyz(x, 0.0, 0.0);
+            world.spawn((actor, at, HealthState { current: 9.0 })).id()
+        };
+        let player = spawn(0.0);
+        let target = spawn(2.0);
+        let others: Vec<Entity> = foes.iter().map(|(x, _)| spawn(*x)).collect();
+        world.entity_mut(player).insert(PlayerActor);
+        world.entity_mut(target).insert(Engaged);
+        for (foe, (_, engaged)) in others.iter().zip(foes) {
+            if *engaged {
+                world.entity_mut(*foe).insert(Engaged);
+            }
+        }
+        world.insert_resource(PlayerTarget(Some(target)));
+        world.insert_resource(TargetStyle { linger: 0.0 });
+        world.init_resource::<Time>();
+        (world, target, others)
+    }
+
+    fn kill(world: &mut World, actor: Entity) {
+        world.get_mut::<HealthState>(actor).unwrap().current = 0.0;
+    }
+
+    fn target_kept(world: &mut World) -> Option<Entity> {
+        world.run_system_cached(keep_target).unwrap();
+        world.resource::<PlayerTarget>().0
+    }
+
+    #[test]
+    fn the_nearest_engaged_foe_follows_a_dead_target() {
+        // The nearest of all only waits.
+        let (mut world, target, foes) = fight(&[(5.0, true), (3.0, true), (1.0, false)]);
+        assert_eq!(target_kept(&mut world), Some(target));
+        kill(&mut world, target);
+        assert_eq!(target_kept(&mut world), Some(foes[1]));
+        // Two felled at once: the dead one is passed over, though he still holds his place.
+        kill(&mut world, foes[1]);
+        assert_eq!(target_kept(&mut world), Some(foes[0]));
+        kill(&mut world, foes[0]);
+        assert_eq!(target_kept(&mut world), None);
+    }
+
+    #[test]
+    fn a_dead_target_lingers_from_when_its_fall_is_seen() {
+        let (mut world, target, foes) = fight(&[(3.0, true)]);
+        world.insert_resource(TargetStyle { linger: 0.75 });
+        let frame = std::time::Duration::from_millis(500);
+        world.resource_mut::<Time>().advance_by(frame);
+        kill(&mut world, target);
+        world
+            .entity_mut(target)
+            .insert(UnseenBlows::with_blow(0.3, 9.0));
+        // However long the swing takes, none of it counts.
+        for _ in 0..3 {
+            assert_eq!(target_kept(&mut world), Some(target));
+        }
+        world.entity_mut(target).insert(UnseenBlows::default());
+        assert_eq!(target_kept(&mut world), Some(target));
+        assert_eq!(target_kept(&mut world), Some(foes[0]));
+    }
+
+    #[test]
+    fn no_foe_follows_a_target_lost_otherwise() {
+        let far = GlobalTransform::from_xyz(TARGET_RANGE + 1.0, 0.0, 0.0);
+        let (mut world, target, _) = fight(&[(3.0, true)]);
+        world.entity_mut(target).insert(far);
+        assert_eq!(target_kept(&mut world), None);
+
+        let (mut world, target, _) = fight(&[(3.0, true)]);
+        world.despawn(target);
+        assert_eq!(target_kept(&mut world), None);
     }
 
     /// Facing -z, away from a camera to the south, +x is to the right.

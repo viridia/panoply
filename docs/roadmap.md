@@ -1141,12 +1141,6 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   stance, with a spark where the blades would meet, and the parry's clang, already in time with it.
   The blades will not touch exactly. A dodged blow plays out. Proved in `plans/combat.py`: a parried
   foe leaves his swing as it connects.
-- **PAN262 On to the next foe.** When the target dies in a fight, another engaged foe becomes the
-  target, the nearest, so that the player need not choose again for each. None if no foe is engaged,
-  and not when the target is lost any other way, as by Escape or distance. `keep_target` in
-  `target.rs` drops the dead now. Settled in the chunk: whether the ring moves on the beat the blow
-  lands, or as the fall is seen (`UnseenBlows`, D211). [portraits.md](portraits.md), Targeting,
-  changes to match. Proved by `cargo test`.
 - **PAN261 Wind-up posture.** An experiment: a foe holds his attack's drawn-back pose while he
   counts, and strikes from it ([combat.md](combat.md), Wind-ups). Settled by the author's play:
   whether the pose reads at the camera's distance, and which clips need replacing. Kept or taken out

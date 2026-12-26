@@ -40,6 +40,19 @@ impl DamageTaken {
 #[require(Flinch)]
 pub struct UnseenBlows(Vec<UnseenBlow>);
 
+#[cfg(test)]
+impl UnseenBlows {
+    /// One blow, for tests elsewhere.
+    pub(crate) fn with_blow(connects_in: f32, health_lost: f32) -> Self {
+        Self(vec![UnseenBlow {
+            connects_in,
+            health_lost,
+            push: Vec3::ZERO,
+            reaction: None,
+        }])
+    }
+}
+
 /// A blow whose swing is still on its way.
 #[derive(Reflect, Debug, Clone)]
 pub struct UnseenBlow {

@@ -22,8 +22,13 @@ The top right portrait is the target's. The player has at most one target, an ac
   conversation (the target is the speaker), by Tab and Shift-Tab, which go clockwise and
   counterclockwise round the player through the combatants in range, the nearest first, and by being
   hit while there is no target (the target is the attacker).
-- **Cleared** when the target dies or despawns, leaves the realm or goes out of range, or the player
-  presses Esc.
+- **Passed on** when the target dies in a fight: the nearest foe still engaged is the next, a moment
+  after the fall is seen to begin (`TargetStyle`). An attack pressed before then is refused, not
+  turned on him, since a new target may call for other tactics.
+- **Cleared** when the target dies with no other foe engaged, despawns, leaves the realm or goes out
+  of range, or the player presses Esc.
+
+A sound plays at each change of target.
 
 What targets is the interaction's to decide, in its script (D195): a click or E performs an actor's
 first interaction offered. A safe one acts at once, as Talk does. One that harms takes two steps, so

@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN262** When your target dies, the nearest other foe is next; changing targets makes a sound.
 - **PAN111d** Foes you fight have health bars, unhurt too, and glass orbs that count to their blows.
 - **PAN220** Tab goes round the foes near you; striking one out of reach walks you to him first.
 - **PAN260** Nothing lights up or shows its name by drifting under the hidden cursor.

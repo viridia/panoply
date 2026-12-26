@@ -1177,7 +1177,14 @@ def check_combatant(driver):
     assert health() == 0.0, f"health {health()} after the last blow"
     assert driver.get("BarSlot1", BAR_SLOT)["pulse"] > 0, "Strike not pulsing after E"
     assert prompt(driver) == "", f"prompt {prompt(driver)!r} on the dead"
-    assert target(driver) is None, f"still targeting {target(driver)}, dead"
+    # The dead stays the target until his fall has been seen.
+    assert target(driver) == skirmisher, f"targeting {target(driver)} as the skirmisher died"
+    driver.wait(
+        lambda: (target(driver) is None, lambda: f"still targeting {target(driver)}, dead"),
+        "the dead skirmisher to be let go",
+        {"seconds": 5},
+    )
+    driver.frames(2)
     assert driver.get("TargetRingInner", VISIBILITY) == "Hidden", "a ring with no target"
     expect_play_portraits(driver, 1)
 
