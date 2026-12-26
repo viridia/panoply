@@ -588,12 +588,12 @@ who is, and leaves the target as it was.
 
 ## How a skill is built
 
-Built as far as Guard, Dodge and Riposte need (`combat_skill.rs`): no wind-up apart from the price,
-no formulas or scripts, and as effects only damage and a status. A skill in the prototype was one
-record of numbers (price, wind-up, damage, block, cover, spread, halts, shoves): easy to tune, but
-each new idea added another. faery's were data whose effects ran callbacks at fixed points of an
-attack, `onAttack`, `onDefend` and `onTick` ([faery.md](faery.md), Combat): open-ended, but each was
-code. Here a skill is data, as the first were, put together from pieces like the second's:
+Built as far as Guard, Dodge, Riposte and Thrust need (`combat_skill.rs`): no formulas or scripts,
+and as effects only damage and a status. A skill in the prototype was one record of numbers (price,
+wind-up, damage, block, cover, spread, halts, shoves): easy to tune, but each new idea added
+another. faery's were data whose effects ran callbacks at fixed points of an attack, `onAttack`,
+`onDefend` and `onTick` ([faery.md](faery.md), Combat): open-ended, but each was code. Here a skill
+is data, as the first were, put together from pieces like the second's:
 
 - **A skill** is an asset: its price, wind-up and cooldown, whom it reaches, the trigger that lights
   it, its clips, each with a speed, and a list of effects.
@@ -691,6 +691,11 @@ prepared still has one.
 A basic skill asks only about this beat and the next, so that it can become a reflex, as Dodge did
 and Sidestep did not. One that asks the player to look further is advanced, and pays enough more to
 be worth the thought.
+
+**Thrust** is built: two beats, landing for 25 as they end, from up to 2 m. A blow marked heavy, as
+Overhead is, that lands undefended first interrupts it, even on the beat it would land, since foes
+strike first. The beats spent are lost and the rest are not. Its clip plays at the speed that has it
+connect on that beat, where other swings start on theirs.
 
 The specials and defenses below are older than Dodge. Only Thrust and Parry have been measured; the
 rest are candidates (PAN236a).

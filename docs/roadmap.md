@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN263.**
+**Next: PAN264.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1020,7 +1020,8 @@ of the first quest.
   reuses. Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point,
   not to a nearer one never seen. The rest of R97 is X241.
 
-PAN236, The weapon's skills, in two parts: what each weapon's special is, then the building of it.
+PAN236, The weapon's skills, in lettered parts: what each weapon's special is, then the building of
+it. The broadsword's Thrust came first, being the yardstick.
 
 - **PAN236a Weapon specials planned.** Design, with the author, in the prototype, and no game code:
   for each weapon class a mechanic of its own, roughly as good as the others'. The specials in
@@ -1036,19 +1037,19 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
     mechanic must feel unlike the others as well as measure like them.
   - Each one kept is written down with its numbers, its clip and what it needs that is not built, as
     displacement (PAN170e) or facing. A class with nothing good yet waits, and does not hold up
-    PAN236b.
+    PAN236c.
   - Also settled: whether Parry, a prepared skill (D203), now takes one of the prepared slots. The
     other classes' defenses wait.
-- **PAN236b Weapon specials built.** *Needs:* PAN236a. The bar's basic group comes from the weapon
-  in hand, or bare hands, and changes with it, so the combat rules' two lists, `armed_skills` and
-  `unarmed_skills`, move to the weapons. The weapon fills two slots and Dodge the third (D203);
-  Guard becomes the broadsword's Parry. Proved with the broadsword's Thrust, the hero's first slow
-  attack: it lands after its wind-up, a new field beside a skill's price, and a heavy blow taken
-  undefended meanwhile interrupts it. Its clip is `Sword_Light_D`, the packs' one blow with the
-  point, whose first pose may be held as the wind-up, if it reads as one. The other specials PAN236a
-  chose follow, each with its clips. For bare hands the author picked `Melee_Hook`, strong,
-  `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs.
-- **PAN244 Weapons drawn to attack.** *Needs:* PAN236b. Every actor's weapon state, drawn by the
+- **PAN236c Weapon specials built.** *Needs:* PAN236a. The bar's skills come from the weapon in
+  hand, or bare hands, and change with it, so the combat rules' lists, `armed_skills` and
+  `armed_prepared` and those for bare hands, move to the weapons. The weapon fills two basic slots
+  and Dodge the third, and offers its defense to prepare (D203); Guard becomes the broadsword's
+  Parry. The specials PAN236a chose are built, each with its clips. For bare hands the author picked
+  `Melee_Hook`, strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs.
+- **PAN263 Skills pane.** A pane in the character menu to view the player's skills and choose those
+  prepared on the bar, in place of the combat rules' plain lists, `armed_prepared` and
+  `unarmed_prepared`.
+- **PAN244 Weapons drawn to attack.** *Needs:* PAN236c. Every actor's weapon state, drawn by the
   attack that needs it rather than by a goal's `Equip`, as a work tool is: each attack names its
   weapon, or none (a claw, a bite), and one whose weapon is not in hand starts with drawing it, or
   switching to it, which takes time. So a creature with one weapon draws it at its first attack and
@@ -1057,7 +1058,7 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   down after the fight, or `Converse`'s `Unequip`. The player's key toggles it, and opening a door
   or a chest leaves it as it was. Instant until PAN223's clips, then played with them. Open: whether
   talking puts the player's away, as NPCs' `Converse` does.
-- **PAN251 Foes' weapons differ.** *Needs:* PAN236b. What a foe holds changes how he fights, so the
+- **PAN251 Foes' weapons differ.** *Needs:* PAN236c. What a foe holds changes how he fights, so the
   player reads the weapon and answers it. Today it is only looks: every armed foe has the same Jab
   and Overhead, whether he carries a sabre or a warhammer. His moves come from his weapon's class,
   as the hero's do ([combat.md](combat.md), Basic skills), and differ in what the player can act on:
@@ -1123,7 +1124,7 @@ PAN236, The weapon's skills, in two parts: what each weapon's special is, then t
   beats. Each is used up and leaves a status that heals in steps (X147), by time out of combat and
   by the beat in it; a second potion replaces the first's. Proved in `plans/combat.py`: a potion
   drunk in a fight heals as beats pass, and not while they stand still. Sleep is X243.
-- **PAN241 Shoot.** *Needs:* PAN182, PAN236b, I174. The hero's first ranged attack
+- **PAN241 Shoot.** *Needs:* PAN182, PAN236c, I174. The hero's first ranged attack
   ([combat.md](combat.md), The bow): a prepared skill, dark while the ranged slot is empty, that
   brings out the bow, winds up, is interrupted by any blow taken undefended, and looses an arrow
   that flies to its target. The bow's draw clip plays in step with the archer's, the arrow held on

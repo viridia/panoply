@@ -7,12 +7,12 @@ use bevy::prelude::*;
 use crate::{
     actor_control::angle_between,
     actor_physics::capsule,
-    applied_status::{apply_status, close_openings, count_down_statuses, will_answer},
+    applied_status::{apply_status, close_openings, count_down_statuses, defends, will_answer},
     combat_log::log_combat,
     combat_moves::draw_move,
     combat_skill::draw_clip,
     heading_toward,
-    player_skills::{start_queued_skill, turn_to},
+    player_skills::{interrupt_skill, start_queued_skill, turn_to, wind_up_skill},
     target::{ATTACK_INTERACTION, TARGET_INTERACTION},
     ActiveCombatRules, Actor, ActorIntent, ActorMotion, ActorScale, AppliedStatus, BlowSwing,
     CircleStand, CollisionSize, CombatEvent, CombatMode, CombatMoves, CombatRng, CombatSkill,
@@ -132,6 +132,18 @@ impl CombatClock {
     /// costs whole beats too.
     pub(crate) fn hold(&mut self, status: Entity) {
         self.held_by = Some(status);
+    }
+
+    /// How long until the `beats`th beat from now passes, in seconds, the clock running. What was
+    /// walked of the beat under way makes it sooner.
+    pub(crate) fn secs_until_beat(&self, beats: u32, beat_secs: f32) -> f32 {
+        beats as f32 * beat_secs - self.elapsed
+    }
+
+    /// Ends the player's action now, whatever was left of it.
+    pub(crate) fn interrupt(&mut self) {
+        self.action_left = 0.0;
+        self.held_by = None;
     }
 
     /// Runs for a tick of `dt` seconds, if the player is `walking` or acting, and returns how many
@@ -311,8 +323,10 @@ fn commit_to_move(world: &mut World, foe: Entity, gap: f32) {
 }
 
 /// Passes one beat: foes left open close, then each foe in the fight counts it toward the move it
-/// has committed to, striking if that fills the count, and then commits to another. Once every blow has landed, the statuses whose time is up end, and with them an action that held on one,
-/// and the player's skills recover by a beat.
+/// has committed to, striking if that fills the count, and then commits to another. Once every blow
+/// has landed, the skill the player is winding up lands if this was its last beat, the statuses
+/// whose time is up end, and with them an action that held on one, and the player's skills recover
+/// by a beat.
 pub fn pass_beat(world: &mut World) {
     world.resource_mut::<CombatClock>().beat += 1;
     close_openings(world);
@@ -326,6 +340,9 @@ pub fn pass_beat(world: &mut World) {
         if let Some(gap) = gap_between(world, foe, player) {
             take_beat(world, foe, player, gap);
         }
+    }
+    if !is_dead(world, player) {
+        wind_up_skill(world, player);
     }
     let held_by = world.resource::<CombatClock>().held_by;
     let answered = held_by
@@ -533,7 +550,11 @@ fn take_beat(world: &mut World, foe: Entity, player: Entity, gap: f32) {
                 if will_answer(world, player) {
                     turn_to(world, player, foe);
                 }
+                let interrupts = skill.heavy && !defends(world, player);
                 apply_effects(world, foe, &skill, player, swing);
+                if interrupts {
+                    interrupt_skill(world, player, foe);
+                }
                 let mut target = world.resource_mut::<PlayerTarget>();
                 if target.0.is_none() {
                     target.0 = Some(foe);
@@ -1233,6 +1254,122 @@ mod tests {
         assert!(fight.world.get::<Engaged>(last).is_some());
     }
 
+    impl Fight {
+        /// Gives the player, whose hands are bare, a Thrust in place of the Guard, and has them use
+        /// it on `foe`.
+        fn thrust(&mut self, foe: Entity) {
+            let mut rules = self.world.resource_mut::<ActiveCombatRules>();
+            rules.0.unarmed_skills[THRUST] = skill_ref("Thrust");
+            self.press(THRUST, Some(foe));
+            assert!(self.clock().acting());
+        }
+
+        /// A foe whose one blow is heavy.
+        fn heavy_foe(&mut self, at: Vec3, beats: u32) -> Entity {
+            let foe = self.foe(at, beats, 10.0);
+            let skill = CombatSkill {
+                heavy: true,
+                ..blow(beats, 10.0, 1.5)
+            };
+            let mut book = self.world.resource_mut::<SkillBook>();
+            let skill = book.add_skill("heavy", skill);
+            let mut moves = self.world.get_mut::<CombatMoves>(foe).unwrap();
+            moves.moves = vec![CombatMove { skill, weight: 1.0 }];
+            foe
+        }
+
+        fn health_of(&self, actor: Entity) -> f32 {
+            self.world.get::<HealthState>(actor).unwrap().current
+        }
+    }
+
+    const THRUST: usize = 1;
+
+    /// Whatever part of a beat has been walked already, its clip connects on the beat it lands.
+    #[test]
+    fn a_thrust_lands_once_wound_up() {
+        for walked in [0.0, 0.3] {
+            let mut fight = Fight::new();
+            let foe = fight.foe(NEAR, 20, 9.0);
+            fight.walk(walked);
+            fight.thrust(foe);
+            let play = fight.world.get::<PlayClip>(fight.player).unwrap();
+            let connects = play.hit_ends_after.unwrap();
+            let mut secs = 0.0;
+            while fight.health_of(foe) == 50.0 {
+                assert!(fight.clock().acting(), "never landed");
+                fight.tick();
+                secs += TICK;
+            }
+            assert_eq!((fight.clock().beat, fight.health_of(foe)), (2, 25.0));
+            assert!((secs - connects).abs() < 2.0 * TICK, "{secs}, {connects}");
+            while fight.clock().acting() {
+                fight.tick();
+            }
+            assert_eq!((fight.clock().beat, fight.health_of(foe)), (2, 25.0));
+        }
+    }
+
+    /// On its last beat too, since foes strike first, and what was queued behind it goes.
+    #[test]
+    fn a_heavy_blow_interrupts_a_thrust() {
+        for beats in [1, 2] {
+            let mut fight = Fight::new();
+            let foe = fight.heavy_foe(NEAR, beats);
+            fight.tick();
+            fight.thrust(foe);
+            while fight.clock().acting() {
+                if fight.clock().takes_press() && fight.skills().queued.is_none() {
+                    fight.press(STRIKE, Some(foe));
+                }
+                fight.tick();
+            }
+            assert_eq!(fight.clock().beat, beats, "its other beats are not spent");
+            assert_eq!((fight.health(), fight.health_of(foe)), (40.0, 50.0));
+            let skills = fight.skills();
+            assert_eq!((skills.queued, skills.winding_up), (None, None));
+            assert_eq!(fight.players_clip(), None);
+        }
+    }
+
+    #[test]
+    fn a_light_blow_or_one_softened_interrupts_no_thrust() {
+        let mut fight = Fight::new();
+        let foe = fight.foe(NEAR, 1, 10.0);
+        fight.tick();
+        fight.thrust(foe);
+        while fight.clock().acting() {
+            fight.tick();
+        }
+        assert_eq!((fight.health(), fight.health_of(foe)), (30.0, 25.0));
+
+        let mut fight = Fight::new();
+        let foe = fight.heavy_foe(NEAR, 2);
+        fight.tick();
+        let book = fight.world.resource::<SkillBook>();
+        let guard = book.skill(&skill_ref("Guard")).unwrap().clone();
+        let player = fight.player;
+        apply_effects(&mut fight.world, player, &guard, player, default());
+        fight.thrust(foe);
+        while fight.clock().acting() {
+            fight.tick();
+        }
+        assert_eq!(fight.health_of(foe), 25.0);
+    }
+
+    /// As when something else kills him first.
+    #[test]
+    fn a_thrust_at_a_foe_who_has_died_does_nothing() {
+        let mut fight = Fight::new();
+        let foe = fight.foe(NEAR, 20, 9.0);
+        fight.thrust(foe);
+        fight.world.get_mut::<HealthState>(foe).unwrap().current = 0.0;
+        while fight.clock().acting() {
+            fight.tick();
+        }
+        assert_eq!((fight.clock().beat, fight.skills().winding_up), (2, None));
+    }
+
     #[test]
     fn a_press_is_kept_only_in_an_actions_last_beat() {
         let mut fight = Fight::new();
@@ -1519,6 +1656,9 @@ mod tests {
                     reason => format!("{reason:?}"),
                 };
                 format!("{} refused {skill}: {reason}", user.name)
+            }
+            CombatEvent::SkillInterrupted { user, skill, by } => {
+                format!("{} interrupts {}'s {skill}", by.name, user.name)
             }
             CombatEvent::MoveDrawn {
                 foe, skill, beats, ..

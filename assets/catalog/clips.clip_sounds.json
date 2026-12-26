@@ -43,6 +43,15 @@
       }
     ]
   },
+  "Thrust": {
+    "sounds": [
+      {
+        "asset": "sfx/whoosh-sword.ogg",
+        "time": 0.55,
+        "volume": 0.5
+      }
+    ]
+  },
   "ClawAttack": {
     "sounds": [
       {

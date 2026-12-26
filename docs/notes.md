@@ -473,7 +473,7 @@ calls for work becomes an issue in [issues.md](issues.md).
   | `SlashDiagonal`   | 1.43   | 0.24    | 0.23    | connects at about 0.24                                  |
   | `SlashVertical`   | 2.17   | 0.41    | 0.42    | connects at 0.42; the point rests on the ground to 1.25 |
   | `Punch`           | 1.00   | 0.18    | 0.30    | connects by 0.30, sooner than a slash                   |
-  | `Lunge`           | 1.63   | 0.82    | 0.82    | connects at 0.82                                        |
+  | `Thrust`          | 2.07   | 0.67    | 0.70    | connects at 0.70; draws back until 0.60                 |
   | `Parry`           | 1.23   | 0.07    | 0.17    |                                                         |
   | `Block`           | 0.67   | 0.13    | 0.20    |                                                         |
   | `DodgeJump`       | 1.13   |         |         | both feet up 0.08 to 0.75, highest at 0.40              |
@@ -497,5 +497,6 @@ calls for work becomes an issue in [issues.md](issues.md).
 
   What a clip's `source` property leaves out, to make it again with `retarget`: both sidesteps have
   `keep_travel=True, bridge=0.13, pause=0.75`, the pause so that he steps back as the overhead's
-  point leaves the ground; and the dabori's `SlashHorizontal` and `SlashVertical` have
-  `ground_hands=-0.09`, without which the sword is buried to the hilt.
+  point leaves the ground; `Thrust` has `bridge=0.07, pause=0.5`, the pause to fill its wind-up; and
+  the dabori's `SlashHorizontal` and `SlashVertical` have `ground_hands=-0.09`, without which the
+  sword is buried to the hilt.

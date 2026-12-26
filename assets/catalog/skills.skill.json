@@ -28,6 +28,32 @@
       }
     ]
   },
+  "Thrust": {
+    "name": "Thrust",
+    "icon": "icons/skills/thrust.png",
+    "clips": [
+      {
+        "clip": "Thrust",
+        "connects": 0.7
+      }
+    ],
+    "price": {
+      "Beats": 2
+    },
+    "wind_up": 2,
+    "target": {
+      "Foe": {
+        "reach": 2
+      }
+    },
+    "effects": [
+      {
+        "Damage": {
+          "amount": 25
+        }
+      }
+    ]
+  },
   "Punch": {
     "name": "Punch",
     "icon": "icons/skills/punch.png",
@@ -217,6 +243,7 @@
     "price": {
       "Beats": 5
     },
+    "heavy": true,
     "target": {
       "Foe": {
         "reach": 1.5

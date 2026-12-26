@@ -32,10 +32,13 @@ pub struct CombatRules {
     /// The same, with bare hands.
     #[reflect(@DisplayName("Skills, unarmed"))]
     pub unarmed_skills: Vec<EntryRef<CombatSkill>>,
-    /// The hero's prepared skills, whatever is in hand, in the bar's order after the basic ones:
+    /// The hero's prepared skills with a weapon in hand, in the bar's order after the basic ones:
     /// three at most.
-    #[reflect(@DisplayName("Skills, prepared"))]
-    pub prepared_skills: Vec<EntryRef<CombatSkill>>,
+    #[reflect(@DisplayName("Prepared, armed"))]
+    pub armed_prepared: Vec<EntryRef<CombatSkill>>,
+    /// The same, with bare hands, whose guard is basic.
+    #[reflect(@DisplayName("Prepared, unarmed"))]
+    pub unarmed_prepared: Vec<EntryRef<CombatSkill>>,
     #[reflect(@DisplayName("Circle"))]
     pub circle: CircleRules,
 }
@@ -85,9 +88,10 @@ impl Default for CombatRules {
         let basic = |skills: [&str; 3]| skills.map(skill_ref).to_vec();
         Self {
             beat_secs: 0.6,
-            armed_skills: basic(["Cut", "GuardArmed", "Dodge"]),
+            armed_skills: basic(["Cut", "Thrust", "Dodge"]),
             unarmed_skills: basic(["Punch", "Guard", "Dodge"]),
-            prepared_skills: vec![skill_ref("Riposte")],
+            armed_prepared: vec![skill_ref("Riposte"), skill_ref("GuardArmed")],
+            unarmed_prepared: vec![skill_ref("Riposte")],
             circle: CircleRules::default(),
         }
     }
@@ -102,11 +106,19 @@ impl CombatRules {
         }
     }
 
+    pub fn prepared_skills(&self, armed: bool) -> &[EntryRef<CombatSkill>] {
+        if armed {
+            &self.armed_prepared
+        } else {
+            &self.unarmed_prepared
+        }
+    }
+
     /// The skill in the bar's slot `slot`, counted from 0: the basic group's, then the prepared.
     pub fn skill_in_slot(&self, armed: bool, slot: usize) -> Option<&EntryRef<CombatSkill>> {
         match slot.checked_sub(GROUP_SLOTS) {
             None => self.basic_skills(armed).get(slot),
-            Some(prepared) if prepared < GROUP_SLOTS => self.prepared_skills.get(prepared),
+            Some(prepared) if prepared < GROUP_SLOTS => self.prepared_skills(armed).get(prepared),
             Some(_) => None,
         }
     }
@@ -182,10 +194,11 @@ mod tests {
             }
             let attack = book.skill(&skills[0]).unwrap();
             assert!(attack.foe_reach().is_some(), "{attack:?} strikes no one");
-        }
-        assert!(rules.prepared_skills.len() <= GROUP_SLOTS);
-        for skill in &rules.prepared_skills {
-            assert!(book.skill(skill).is_some(), "no skill {skill:?}");
+            let prepared = rules.prepared_skills(armed);
+            assert!(prepared.len() <= GROUP_SLOTS);
+            for skill in prepared {
+                assert!(book.skill(skill).is_some(), "no skill {skill:?}");
+            }
         }
     }
 }

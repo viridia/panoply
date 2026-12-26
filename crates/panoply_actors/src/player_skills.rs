@@ -13,10 +13,10 @@ use crate::{
     combat_skill::draw_clip,
     heading_toward,
     threat::give_threat,
-    ActiveCombatRules, ActorMotion, AppliedStatus, CombatClock, CombatEvent, CombatSkill, Engaged,
-    FightOccasion, HealthState, LeftOpen, LoggedActor, Pace, PlayClip, PlayerActor, PlayerTarget,
-    RouteTo, SkillBook, SkillClip, SkillPrice, SkillRefusal, SkillTarget, TravelTo, TurnTo,
-    Wielding, WindUp,
+    ActiveCombatRules, ActorMotion, AppliedStatus, BlowLine, BlowSwing, CombatClock, CombatEvent,
+    CombatSkill, Engaged, FightOccasion, HealthState, LeftOpen, LoggedActor, Pace, PlayClip,
+    PlayerActor, PlayerTarget, RouteTo, SkillBook, SkillClip, SkillPrice, SkillRefusal,
+    SkillTarget, TravelTo, TurnTo, Wielding, WindUp,
 };
 
 /// The skill the player is using, and the one to follow it, by their places on the bar, and those
@@ -27,7 +27,19 @@ pub struct PlayerSkills {
     /// The skill last used, which is under way while the clock is acting.
     pub in_use: Option<usize>,
     pub queued: Option<QueuedSkill>,
+    /// The skill in use, until it lands.
+    pub winding_up: Option<SkillWindUp>,
     pub cooldowns: Vec<SkillCooldown>,
+}
+
+/// A skill the player has begun, whose blow is still to land.
+#[derive(Reflect, Debug, Clone, PartialEq)]
+pub struct SkillWindUp {
+    pub skill: CombatSkill,
+    pub foe: Entity,
+    pub beats_left: u32,
+    /// The way its clip shows the blow coming.
+    pub line: BlowLine,
 }
 
 /// A skill the player cannot use again yet, wherever on the bar it is.
@@ -397,7 +409,51 @@ pub(crate) fn skill_refusal(
         .map(|gap| SkillRefusal::OutOfReach { gap, reach })
 }
 
-/// The player uses a skill. What it does happens at once, and its beats pass as it plays out.
+/// Counts a beat toward the skill the player is winding up, once every blow of the beat has landed,
+/// and lands it if that was the last. Its clip connects on the beat, so the blow shows at once.
+pub(crate) fn wind_up_skill(world: &mut World, player: Entity) {
+    let mut skills = world.resource_mut::<PlayerSkills>();
+    let Some(winding) = skills.winding_up.as_mut() else {
+        return;
+    };
+    winding.beats_left = winding.beats_left.saturating_sub(1);
+    if winding.beats_left > 0 {
+        return;
+    }
+    let landed = skills.winding_up.take();
+    if let Some(SkillWindUp {
+        skill, foe, line, ..
+    }) = landed
+    {
+        if world.get_entity(foe).is_ok() && !is_dead(world, foe) {
+            let swing = BlowSwing {
+                connects: 0.0,
+                line,
+            };
+            apply_effects(world, player, &skill, foe, swing);
+        }
+    }
+}
+
+/// Ends the skill the player is winding up, if they are, as a heavy blow of `striker`'s lands. The
+/// beats it has taken are lost, those left are not, and whatever was queued to follow it is dropped.
+pub(crate) fn interrupt_skill(world: &mut World, player: Entity, striker: Entity) {
+    let mut skills = world.resource_mut::<PlayerSkills>();
+    let Some(winding) = skills.winding_up.take() else {
+        return;
+    };
+    skills.queued = None;
+    world.resource_mut::<CombatClock>().interrupt();
+    world.entity_mut(player).remove::<PlayClip>();
+    log_combat(world, |world| CombatEvent::SkillInterrupted {
+        user: LoggedActor::new(world, player),
+        skill: winding.skill.name,
+        by: LoggedActor::new(world, striker),
+    });
+}
+
+/// The player uses a skill. What it does happens at once, or once it is wound up, and its beats pass
+/// as it plays out.
 fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
     let UsableSkill {
         player,
@@ -412,8 +468,22 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
     }
     let own_clip = draw_clip(world, &skill.clips);
     let swing = own_clip.as_ref().map(SkillClip::swing).unwrap_or_default();
-    let status = apply_effects(world, player, &skill, foe.unwrap_or(player), swing);
     let beat_secs = world.resource::<ActiveCombatRules>().beat_secs;
+    let wind_up = skill.beats_to_wind_up();
+    let winding_up = foe.filter(|_| wind_up > 0).map(|foe| SkillWindUp {
+        skill: skill.clone(),
+        foe,
+        beats_left: wind_up,
+        line: swing.line,
+    });
+    let lands_in = winding_up.as_ref().map(|_| {
+        let clock = world.resource::<CombatClock>();
+        clock.secs_until_beat(wind_up, beat_secs)
+    });
+    let status = match winding_up {
+        Some(_) => None,
+        None => apply_effects(world, player, &skill, foe.unwrap_or(player), swing),
+    };
     let holds_on = status.filter(|_| skill.price == SkillPrice::WhileStatusLasts);
     // One that holds poses for as long as it could: its end takes the clip away.
     let hold = holds_on
@@ -427,6 +497,7 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
     let mut skills = world.resource_mut::<PlayerSkills>();
     skills.in_use = Some(press.slot);
     skills.queued = None;
+    skills.winding_up = winding_up;
     if skill.cooldown > 0 {
         let own_beats = match holds_on {
             Some(_) => 0,
@@ -448,7 +519,10 @@ fn use_skill(world: &mut World, usable: UsableSkill, press: QueuedSkill) {
     if let Some(clip) = clip {
         actor.insert(PlayClip {
             hold: hold.or(clip.hold),
-            ..clip.play()
+            ..match lands_in {
+                Some(secs) => clip.play_to_connect_in(secs),
+                None => clip.play(),
+            }
         });
     }
     pulse_slot(world, press.slot);

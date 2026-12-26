@@ -35,6 +35,14 @@ pub struct CombatSkill {
     pub strike_sound: SoundFile,
     #[reflect(@DisplayName("Price"))]
     pub price: SkillPrice,
+    /// How many beats of its price pass before its effects happen, when the player uses it: 0 for at
+    /// once. A heavy blow that lands on them undefended meanwhile interrupts it. A foe counts the
+    /// whole price first, whatever this is.
+    #[reflect(@DisplayName("Wind-up"))]
+    pub wind_up: u32,
+    /// Its blow, undefended, interrupts a skill being wound up.
+    #[reflect(@DisplayName("Heavy"))]
+    pub heavy: bool,
     /// How many beats must pass after it before the player can use it again. One that holds counts
     /// them from its start.
     #[reflect(@DisplayName("Cooldown"))]
@@ -140,6 +148,16 @@ impl SkillClip {
         }
     }
 
+    /// Plays it at whatever speed has its blow connect in `secs` seconds, for a skill wound up.
+    pub(crate) fn play_to_connect_in(self, secs: f32) -> PlayClip {
+        let speed = if self.connects > 0.0 && secs > 0.0 {
+            self.connects / secs
+        } else {
+            self.speed
+        };
+        Self { speed, ..self }.play()
+    }
+
     /// Its blow, as the clip starts.
     pub(crate) fn swing(&self) -> BlowSwing {
         BlowSwing {
@@ -176,8 +194,8 @@ pub(crate) fn draw_clip(world: &mut World, clips: &[SkillClip]) -> Option<SkillC
     }
 }
 
-/// What a skill costs. The player's effects happen at once, and its beats pass after; a foe counts
-/// the beats first.
+/// What a skill costs. The player's effects happen at once, or once wound up, and the rest of its
+/// beats pass after; a foe counts them all first.
 #[derive(Reflect, Clone, Copy, Debug, PartialEq)]
 #[reflect(Default)]
 pub enum SkillPrice {
@@ -337,6 +355,17 @@ impl CombatSkill {
         match self.price {
             SkillPrice::Beats(beats) => beats.max(1),
             SkillPrice::WhileStatusLasts => 1,
+        }
+    }
+
+    /// The beats that pass before it lands on a foe when the player uses it, at most its price; 0 if
+    /// it lands at once.
+    pub(crate) fn beats_to_wind_up(&self) -> u32 {
+        match (self.price, self.target) {
+            (SkillPrice::Beats(_), SkillTarget::Foe { .. }) => {
+                self.wind_up.min(self.beats_to_count())
+            }
+            _ => 0,
         }
     }
 
@@ -576,6 +605,19 @@ pub(crate) mod tests {
         ] {
             let played = answer(lead).answer(swing.swing().connects);
             assert!((played.delay - delay).abs() < 1e-5, "{swing:?}, {lead:?}");
+        }
+    }
+
+    #[test]
+    fn a_wound_up_clip_connects_as_its_blow_lands() {
+        let clip = SkillClip {
+            connects: 0.8,
+            ..default()
+        };
+        for secs in [0.7, 1.2] {
+            let played = clip.clone().play_to_connect_in(secs);
+            assert!((0.8 / played.speed - secs).abs() < 1e-5);
+            assert!((played.hit_ends_after.unwrap() - secs).abs() < 1e-5);
         }
     }
 

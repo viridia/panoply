@@ -11,6 +11,8 @@
   orbs over it. Checked by eye in `orbs.png`: an arc of glass orbs along each bar's curve,
   blue up to one past his count and dark beyond.
 - Hit reactions: a henchman struck twice plays two different hit clips.
+- Thrust: it lands as its two beats end, or an Overhead interrupts it. Checked by eye in
+  `thrust.png`.
 - Defenses: a blow due next is guarded, which takes 60% off it, and another dodged, which avoids
   it, the dodge then taking some beats to recover. Checked by eye in `parry.png`: the player's
   weapon, or fists, up against the henchman's swing, and past the bar's dingbat a fourth slot, orange
@@ -391,6 +393,28 @@ def check_hit_clips(driver):
         clips.append(struck_clip(driver, target))
 
 
+def check_thrust(driver):
+    """A thrust at the target takes two beats, and lands its 25 as they end, unless an Overhead lands
+    on the player first and interrupts it. Checked by eye in `thrust.png`: the player winding up."""
+    wait_foes_still(driver)
+    heal_all(driver)
+    beat, logged = clock(driver)["beat"], len(driver.combat_log())
+    use_slot(driver, "Digit2")
+    driver.screenshot("thrust")
+    wait_played_out(driver)
+    passed = clock(driver)["beat"] - beat
+    player = driver.select("Actor")[0]
+    dealt = [
+        blow["amount"]
+        for blow in driver.combat_events("HealthLost", since=logged)
+        if blow["striker"]["entity"] == player
+    ]
+    if driver.combat_events("SkillInterrupted", since=logged):
+        assert not dealt and passed <= 2, f"interrupted, yet dealt {dealt} in {passed} beats"
+    else:
+        assert (dealt, passed) == ([25.0], 2), f"the thrust dealt {dealt} in {passed} beats"
+
+
 def beats_left(foe):
     wind = wind_up(foe)
     return beats(wind) - wind["count"] if wind else math.inf
@@ -423,6 +447,7 @@ def check_fight(driver):
     driver.frames(3)
     assert newtype(driver.get_resource(PLAYER_TARGET)) not in (None, "None"), "E targeted no one"
     check_hit_clips(driver)
+    check_thrust(driver)
     lost = 0.0
     for _ in range(25):
         lost += strike(driver)
@@ -537,7 +562,7 @@ def check_defenses(driver):
     driver.expect("Actor/HumanoidArmature", ANIMATION_STATE, idle)
     stood = [how_he_stands(driver, foe) for foe in foes(driver) if engaged(foe)]
     logged = len(driver.combat_log())
-    lost, passed = use_defense(driver, "Digit2")
+    lost, passed = use_defense(driver, "Digit5")
     stood += [how_he_stands(driver, foe) for foe in foes(driver) if engaged(foe)]
     # The answer starts with the blow and outlasts the guard, so it is playing still.
     clip = driver.get("Actor", PLAY_CLIP)["clip"]

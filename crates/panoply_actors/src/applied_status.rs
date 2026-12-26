@@ -96,6 +96,16 @@ pub(crate) fn will_answer(world: &World, bearer: Entity) -> bool {
     })
 }
 
+/// Whether a status on `bearer` would take anything off a blow.
+pub(crate) fn defends(world: &World, bearer: Entity) -> bool {
+    world.get::<Statuses>(bearer).is_some_and(|statuses| {
+        statuses
+            .iter()
+            .filter_map(|status| world.get::<AppliedStatus>(status))
+            .any(|applied| intercept_blow(1.0, &applied.status.interceptors) < 1.0)
+    })
+}
+
 /// Has the statuses on `target` meet a blow of `amount` by `striker`, seen as `swing`, and returns
 /// what is left of it, and what each took off. The first blow one meets has its bearer play an
 /// answer that suits it. Every striker a status that opens them meets is left open.

@@ -898,9 +898,6 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X249** Status icons beside the portrait, on the player's and the target's, so a status gains an
   icon; PAN218's tooltip names each. The author has drawn some, and Dodge's is to come, perhaps a
   winged boot: it borrows the sidestep's. *Gate:* that icon is drawn.
-- **X250** A pane in the character menu to view the player's skills and choose those on the bar, in
-  place of the combat rules' plain list, `prepared_skills`. *Gate:* a second prepared skill lands,
-  giving something to choose.
 - **X252** What hovering shows in combat, without a pointer: a foe's name, PAN218's tooltips. On a
   gamepad, the bar could have a focused slot, which stands for the hovered one and is used by a
   second button; on a touch screen, a press held on a slot could show its tooltip, and sliding off

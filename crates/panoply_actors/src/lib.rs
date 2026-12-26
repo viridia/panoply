@@ -111,7 +111,7 @@ pub use health_gauge::{GaugeWave, HealthGaugeStyle};
 pub use health_meter::{HealthBarStyle, HealthMeter};
 pub use hit_reaction::{BodySide, DamageTaken, HitReaction, UnseenBlow, UnseenBlows};
 pub use nameplate::NameplateStyle;
-pub use player_skills::{PlayerSkills, QueuedSkill, SkillCooldown};
+pub use player_skills::{PlayerSkills, QueuedSkill, SkillCooldown, SkillWindUp};
 pub use portrait::{
     ActorPortrait, PortraitCopy, PortraitFraming, PortraitImage, PortraitLight, PortraitReady,
     PortraitSide, PortraitStyle, PortraitUpdates,

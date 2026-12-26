@@ -42,6 +42,12 @@ pub enum CombatEvent {
         skill: String,
         reason: SkillRefusal,
     },
+    /// A heavy blow has ended the player's skill before it landed.
+    SkillInterrupted {
+        user: LoggedActor,
+        skill: String,
+        by: LoggedActor,
+    },
     /// A foe has committed to a move.
     MoveDrawn {
         foe: LoggedActor,

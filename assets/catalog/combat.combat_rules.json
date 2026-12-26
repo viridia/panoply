@@ -3,7 +3,7 @@
     "beat_secs": 0.6,
     "armed_skills": [
       "catalog/skills.skill.json#Cut",
-      "catalog/skills.skill.json#GuardArmed",
+      "catalog/skills.skill.json#Thrust",
       "catalog/skills.skill.json#Dodge"
     ],
     "unarmed_skills": [
@@ -11,7 +11,11 @@
       "catalog/skills.skill.json#Guard",
       "catalog/skills.skill.json#Dodge"
     ],
-    "prepared_skills": [
+    "armed_prepared": [
+      "catalog/skills.skill.json#Riposte",
+      "catalog/skills.skill.json#GuardArmed"
+    ],
+    "unarmed_prepared": [
       "catalog/skills.skill.json#Riposte"
     ],
     "circle": {
