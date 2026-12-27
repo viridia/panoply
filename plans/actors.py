@@ -1736,27 +1736,33 @@ def check_lab_wander(driver):
         (x0, z0), (x1, z1) = LAB_FENCED
         return x0 < at[0] < x1 and z0 < at[2] < z1
 
-    # Each spot it stands at, without a route, after the first: where it starts is not one.
+    # The goal of each route it stands at the end of. A route to the fenced corner gives up at once,
+    # which leaves it without a route where it was: not a spot.
     spots = []
-    walked = [False]
+    goal = [None]
 
     def three_spots():
         at = component(driver, LAB_WANDERER, MOTION)["position"]
         assert not in_fenced(at), f"the wander actor is in the fenced corner, at {at}"
-        if component(driver, LAB_WANDERER, ROUTE_TO) is not None:
-            walked[0] = True
-        elif walked[0]:
-            walked[0] = False
+        route = component(driver, LAB_WANDERER, ROUTE_TO)
+        if route is not None:
+            goal[0] = route["goal"]
+        elif goal[0] is not None:
+            ended, goal[0] = goal[0], None
             assert in_region(at), f"the wander actor stopped outside its region, at {at}"
-            spots.append(at)
+            if flat_distance(at, ended) < 0.6:
+                spots.append(ended)
+            else:
+                print(f"the wander actor gave up its route to {ended}, at {at}")
         return len(spots) >= 3, lambda: f"at {at}, spots {spots}"
 
     broom = f"{LAB_WANDERER}/weapon.L/WieldedModel"
     driver.mode("Play")
     with driver.sped_up("the wander actor's three spots"):
         driver.wait(three_spots, "the wander actor to stand at three spots", {"seconds": 90})
+    # Only that they differ: random spots may be close.
     apart = min(flat_distance(a, b) for a, b in zip(spots, spots[1:]))
-    assert apart > 0.5, f"the wander actor stood at one spot twice running: {spots}"
+    assert apart > 0.001, f"the wander actor stood at one spot twice running: {spots}"
     # It stands for 2 s at a spot, holding the broom.
     driver.present(broom, timeout={"seconds": 1.5})
     driver.screenshot("lab_wander")

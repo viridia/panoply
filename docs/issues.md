@@ -148,14 +148,6 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I135** The target's ring (`target.rs`) is faery's `TargetingCircle` as it was, two flat yellow
   rings pulsing in opacity and size, unlit and blended, a stand-in for the design in
   [portraits.md](portraits.md), Target ring. Seen by the author (PAN192).
-- **I136** `plans/actors.py`'s `check_lab_wander` failed in PAN192's directory run: the wander
-  actor's last two spots were 0.37 m apart (`[2.66, 231.04]`, `[2.87, 230.73]`), under the 0.5 m it
-  asks. It passed alone minutes before on the same code. Candidates, neither checked: the plan
-  counts as a spot where a failed route ended (`RouteTo` gone, the actor barely moved) before the
-  tree's next try; or two random samples landing that close. Run. Again in PAN120b's, 0.30 m apart
-  (`[1.29, 245.84]`, `[1.04, 245.99]`), which makes the first likelier: two samples that close in
-  the 16 m square are about 0.3% a pair. The failure also ended the run, its other eight plans
-  unstarted.
 - **I140** The entity inspector (PAN190) covers the portrait being tuned in it, so `PortraitStyle`
   cannot be watched while edited. Seen by the author (PAN163c).
 - **I141** A portrait's outline thins with its species' framing: `outline_width` is in mesh units,
