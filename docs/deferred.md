@@ -441,11 +441,11 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   monsters share the combat aspects and differ by disposition and strategy package, not by which
   aspects they have. *Gate:* a combatant that is not hostile: PAN6's Sergeant Stone or a follower
   (X131).
-- **X147** Regeneration in ticks: current health (PAN111a) rises in steps, about once a second, not
-  every frame, so the formulas reading it (`badly_hurt`, PAN171's utility scores) wake once a tick
-  per healing actor rather than every frame. Storing a value, its time and a rate, so that only a
-  hit or a heal changes the component, wakes nothing between events, but every reader would need to
-  evaluate it at the current time. *Gate:* PAN235, the first thing that heals.
+- **X147** Regeneration in ticks: current health (PAN111a) rises by the tick ([stats.md](stats.md),
+  Statuses), not every frame, so the formulas reading it (`badly_hurt`, PAN171's utility scores)
+  wake once a tick per healing actor rather than every frame. Storing a value, its time and a rate,
+  so that only a hit or a heal changes the component, wakes nothing between events, but every reader
+  would need to evaluate it at the current time. *Gate:* PAN235, the first thing that heals.
 - **X148** Adjectives, so that monsters of one kind are not clones whose fixed aggro radius players
   camp just outside: most orcs are Orcs, and now and then one is a Watchful, Cowardly, Angry or
   Robust Orc. An adjective is a list of modifiers, a status that never expires
@@ -463,7 +463,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   skill used under it. Damage with its source, typed entries and resist tags, as faery's damage
   event had ([faery.md](faery.md), Combat), for an interceptor to match: poison resistance weakens
   each poison tick. What follows damage observes `DamageTaken`; threat does not yet, since a skill
-  gives it whether or not it does damage. *Gate:* the first armor or resistance.
+  gives it whether or not it does damage. What a resistance does is proposed in
+  [stats.md](stats.md), Resistances. *Gate:* the first armor or resistance.
 - **X150** Additive blending for overlays, as faery drew many of its own: `AlphaMode::Add` beside
   the overlay materials' `Blend` (`panoply_overlays`' `material.rs`), chosen per overlay. It reads
   better over a dark or busy scene, and overlapping shapes brighten rather than hide each other.

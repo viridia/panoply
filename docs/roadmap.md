@@ -1020,12 +1020,11 @@ of the first quest.
   reuses. Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point,
   not to a nearer one never seen. The rest of R97 is X241.
 
-- **PAN265 Statuses beside the portraits.** The player's and the target's statuses as rows of icons
-  ([portraits.md](portraits.md), Statuses). A status gains an icon, and whether it is a buff or a
-  debuff; the author has drawn them, in `assets/icons/effects/`. PAN218's tooltip names each.
-  Settled in the chunk: the icons' size, whether beats left show, and whether a defense that lasts
-  only a beat or so, as Guard, shows at all. Proved in `plans/combat.py`, by a status on the player
-  and one on the target.
+- **PAN265 The other status rows.** *Needs:* PAN254a. What PAN254a's row of the player's debuffs
+  leaves out ([portraits.md](portraits.md), Statuses), each part taken with its first customer: the
+  target's debuffs, with the first lasting status the hero puts on a foe, as sunder; and buffs, in a
+  row and frame of their own, with food and potions (PAN235). PAN218's tooltip names each. Proved in
+  `plans/combat.py`, by a debuff on the target and a buff on the player.
 
 PAN236, The weapon's skills, in lettered parts: what each weapon's special is, then the building of
 it. The broadsword's Thrust came first, being the yardstick.
@@ -1201,14 +1200,24 @@ it. The broadsword's Thrust came first, being the yardstick.
 
 PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then the tactics.
 
-- **PAN254a Venomous bite.** *Needs:* PAN265. The kreekin's Bite poisons, as faery's did
-  (`KreekinBiteAttack` in `game/src/sim/skills.ts`: 20 piercing, then 50 of venom over 20 s). The
-  first status that harms as beats pass, where statuses now only soften blows ([stats.md](stats.md),
-  Statuses). A bite avoided does not poison. The player is shown that he is poisoned. Settled in the
-  chunk: whether a guarded bite poisons; whether several kreekin's venoms add up, as
-  [stats.md](stats.md) has it, or a new bite only refreshes the first, as in faery; whether venom
-  can kill; and what it does out of combat, where no beats pass. Anti-venom is X258's. Proved by
-  `cargo test`, and by a bite in `plans/species.py`'s kreekin stage.
+- **PAN254a Venomous bite.** The kreekin's Bite poisons, as faery's did (`KreekinBiteAttack` in
+  `packages/game/src/sim/skills.ts`), and the player sees that he is poisoned. The first status that
+  harms, where statuses now only soften blows, and the first to outlast a fight.
+  - Ticks, as [stats.md](stats.md), Statuses, has them: every status counts them, in combat and out.
+    A status that harms has an amount and an interval in ticks. Slow poisons are not built.
+  - To begin with, Bite deals 6 and then 1 a tick for 10 ticks, where it now deals 14.
+  - Venom needs contact, so each defense says whether it keeps a blow off its user. Guard, a parry,
+    and Dodge do, and a bite met by either does not poison; Brace, once built, will not.
+  - A second bite starts the count again, and does not add to the first, whoever bit.
+  - Venom can kill, after the fight as well as in it. Nothing cures it until there are potions
+    (PAN235) or anti-venom (X258).
+  - One row of debuffs beside the player's portrait ([portraits.md](portraits.md), Statuses), each
+    with its icon, `icons/effects/poison.png` here, and the ticks left as a digit, as a recovering
+    slot has. Guard and Dodge are over too soon to show. The rows left are PAN265's.
+  - Settled in the chunk: whether bare hands, which block with the arms, keep a bite off; and the
+    icons' size, tuned by the author.
+  - Proved by `cargo test`, and in `plans/species.py`'s kreekin stage: a bite taken poisons, one
+    guarded does not, and the count goes on after the last kreekin falls.
 - **PAN254b Kreekin tactics.** *Needs:* PAN171, PAN254a. Tactics and any further abilities of the
   kreekin's own, settled with the author as the chunk starts. Candidates: they swarm, each taking
   half a place in the circle (`CombatMoves`' `places`); and they bite a hero not yet poisoned, then

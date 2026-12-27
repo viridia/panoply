@@ -334,8 +334,8 @@ fireplace with a spoon, Poul alternating between the anvil and the forge.
   crowding, path failures, resistances. Skills and NPC strategy are the hard part of combat,
   turn-based or not.
 - **R66** Effects (buffs, debuffs) tick every 0.5 s of effect time, which advances only on the
-  actor's turn in turn-based mode. They have attach, tick and detach hooks, a duration, and
-  can be dispelled by predicate.
+  actor's turn in turn-based mode. They have attach, tick and detach hooks, a duration, and can be
+  dispelled by predicate. Revised: a tick is a beat ([stats.md](stats.md), Statuses).
 - **R67** Being hit plays take damage when standing. A dead actor plays dying then dead, keeps
   its body in place, and can still wait (cut scenes).
 - **R97** A fallen player is revived at minimal health by any follower who survives the fight. If

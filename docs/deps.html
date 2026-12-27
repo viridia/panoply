@@ -73,7 +73,7 @@ li .id { color: var(--accent); }
     <div class="chains">
 <p class="chain"><b>PAN120b</b> → <b>PAN120l</b> → <b>PAN120m</b> → <b>PAN120n</b> → <b>PAN120o</b> → <b>PAN120p</b> → <b>PAN6</b> → <b>PAN195</b></p>
     </div>
-    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN212</span>, <span class="id">PAN104d</span>, <span class="id">PAN127b</span>, <span class="id">PAN167</span>, <span class="id">PAN125a</span>, <span class="id">PAN188a</span>, <span class="id">PAN34</span>, <span class="id">PAN17b</span>, <span class="id">PAN214</span>, <span class="id">PAN138a</span>, <span class="id">PAN143a</span>, <span class="id">PAN4c</span>, <span class="id">PAN221</span>, <span class="id">PAN222</span>, <span class="id">PAN257</span>, <span class="id">PAN210</span>, <span class="id">PAN116</span>, <span class="id">PAN19</span>, <span class="id">PAN198</span>, <span class="id">PAN182</span>, <span class="id">PAN120k</span>, <span class="id">PAN120i</span>, <span class="id">PAN246</span>, <span class="id">PAN265</span>, <span class="id">PAN236a</span>, <span class="id">PAN219</span>, <span class="id">PAN170a</span>, <span class="id">PAN245</span>, <span class="id">PAN216a</span>, <span class="id">PAN120b</span>.</p>
+    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN212</span>, <span class="id">PAN104d</span>, <span class="id">PAN127b</span>, <span class="id">PAN167</span>, <span class="id">PAN125a</span>, <span class="id">PAN188a</span>, <span class="id">PAN34</span>, <span class="id">PAN17b</span>, <span class="id">PAN214</span>, <span class="id">PAN138a</span>, <span class="id">PAN143a</span>, <span class="id">PAN4c</span>, <span class="id">PAN221</span>, <span class="id">PAN222</span>, <span class="id">PAN257</span>, <span class="id">PAN210</span>, <span class="id">PAN116</span>, <span class="id">PAN19</span>, <span class="id">PAN198</span>, <span class="id">PAN182</span>, <span class="id">PAN120k</span>, <span class="id">PAN120i</span>, <span class="id">PAN246</span>, <span class="id">PAN236a</span>, <span class="id">PAN219</span>, <span class="id">PAN254a</span>, <span class="id">PAN170a</span>, <span class="id">PAN245</span>, <span class="id">PAN216a</span>, <span class="id">PAN120b</span>.</p>
   </section>
 
   <div class="graph">
@@ -168,7 +168,7 @@ flowchart LR
   subgraph S15[&quot;Combat&quot;]
     PAN246[&quot;PAN246 Safe points&quot;]
     PAN233[&quot;PAN233 Player death&quot;]
-    PAN265[&quot;PAN265 Statuses beside the portraits&quot;]
+    PAN265[&quot;PAN265 The other status rows&quot;]
     PAN236a[&quot;PAN236a Weapon specials planned&quot;]
     PAN236c[&quot;PAN236c Weapon specials built&quot;]
     PAN244[&quot;PAN244 Weapons drawn to attack&quot;]
@@ -249,6 +249,7 @@ flowchart LR
   PAN165 --&gt; PAN120r
   PAN120q --&gt; PAN120r
   PAN246 --&gt; PAN233
+  PAN254a --&gt; PAN265
   PAN236a --&gt; PAN236c
   PAN236c --&gt; PAN244
   PAN236c --&gt; PAN251
@@ -262,7 +263,6 @@ flowchart LR
   PAN257 --&gt; PAN252
   PAN171 --&gt; PAN253
   PAN251 --&gt; PAN253
-  PAN265 --&gt; PAN254a
   PAN171 --&gt; PAN254b
   PAN254a --&gt; PAN254b
   PAN171 --&gt; PAN172
@@ -292,9 +292,9 @@ flowchart LR
   class PAN120l,PAN120m,PAN120n,PAN120o,PAN120p,PAN6,PAN195 crit
   class PAN120b critstart
   class I174,I175 gate
-  class PAN38d,PAN212,PAN104d,PAN127b,PAN167,PAN125a,PAN188a,PAN34,PAN17b,PAN214,PAN138a,PAN143a,PAN4c,PAN221,PAN222,PAN257,PAN210,PAN116,PAN19,PAN198,PAN182,PAN120k,PAN120i,PAN246,PAN265,PAN236a,PAN219,PAN170a,PAN245,PAN216a start
+  class PAN38d,PAN212,PAN104d,PAN127b,PAN167,PAN125a,PAN188a,PAN34,PAN17b,PAN214,PAN138a,PAN143a,PAN4c,PAN221,PAN222,PAN257,PAN210,PAN116,PAN19,PAN198,PAN182,PAN120k,PAN120i,PAN246,PAN236a,PAN219,PAN254a,PAN170a,PAN245,PAN216a start
   linkStyle 29,31,32,33,35,68,75 stroke:#d0683c,stroke-width:3px
-  linkStyle 25,45 stroke-dasharray:2 3
+  linkStyle 25,46 stroke-dasharray:2 3
     </pre>
   </div>
 

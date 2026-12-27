@@ -58,7 +58,32 @@ that changes behavior does it through the stats and flags goals read (fear raise
 threshold, a stun suspends goals), as adjectives do (X148). Given up: a list component on the actor,
 which saves as one value but changes whole with any status; PAN82 saves an actor's statuses with it,
 adjectives included. Built so far (`applied_status.rs`): Guard's and Dodge's, which last by the beat
-or until a blow, with interceptors, and with no icon (PAN265), modifiers or stacking.
+or until a blow, with interceptors, and with no icon (PAN254a), modifiers or stacking.
+
+**A tick is a beat.** Not built yet (PAN254a). A status counts ticks, and does not know whether its
+bearer is in a fight. In combat each beat that passes is a tick, so none passes while the player
+thinks; out of combat ticks pass in real time, one every `beat_secs`. A status that harms or heals
+does so every tick or every so many, and that interval is what parts a fast poison, over in seconds
+and felt within a fight, from a slow one, which gives the player minutes to go and find an antidote.
+
+## Resistances
+
+Proposed; X149 builds them. A resistance takes a share of the damage of one type, in named steps
+rather than percentages: vulnerable takes double, resistant half, immune none.
+
+- **Not a fixed amount.** No one amount suits both a poison's tick of 1 and a blast of 40: what is
+  felt against the blast stops the poison altogether, the cliff the prototype found
+  ([combat.md](combat.md), What the prototype found, Weaken). Immunity to whatever is weak enough is
+  the same cliff, and slow poisons and burning are weak by nature.
+- **Not by chance.** The player counts beats and plans on known damage.
+- **Sources do not add up:** the strongest counts, so that no pile of rings makes anyone immune.
+  Given up: loot that is a little better than the last.
+- **Of a poison it halves the harm,** not the time, which would also shorten the search for an
+  antidote. Health is not a whole number, so half of a tick of 1 needs no rounding.
+- **A creature resists only what the player has another answer to,** or the fight is longer and no
+  harder; and its looks should say so, as a skeleton's do of a sword and a mace.
+- **The player's would be temporary at first,** a draught taken for the fight ahead, which is a
+  choice each time, where a permanent one is made once. Whether there are permanent ones is open.
 
 ## Open
 
