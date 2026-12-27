@@ -270,7 +270,3 @@ confirmed by running something or only by reading. Numbers are never reused.
   had overshot: his route leads a second ahead of a retreating player (`FOLLOW_LEAD`), 1.5 m inside
   the outer ring's band once they stop, and the check looks 10 frames later. Candidate: the check
   waits for the foes to settle after the player stops. Run (PAN143a).
-- **I187** A SAGA function that calls itself without end takes memory until the game dies: `enter`,
-  in `panoply_saga`'s `vm/mod.rs`, adds to the call stack with no limit, though no script should be
-  able to bring the VM down ([saga.md](saga.md), The crate). Candidate: an error past a fixed depth.
-  Only by reading (PAN120b).

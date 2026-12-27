@@ -223,6 +223,21 @@ fn nested_blocks_parse_in_linear_time() {
 }
 
 #[test]
+fn endless_calls_are_errors() {
+    let count = "fn count(n: i32) -> i32 { if n == 0 { 0 } else { 1 + count(n - 1) } }";
+    let nested = |n: i32| format!("{count} fn test() -> i32 {{ count({n}) }}");
+    assert_eq!(eval_module(&nested(200)), Ok(200));
+    assert_eq!(eval_module::<i32>(&nested(300)), Err(VMError::CallDepth));
+    // Its frames take no slots, so only the depth of its calls gives it away.
+    let bare = "fn f() { f() } fn test() -> i32 { f(); 0 }";
+    assert_eq!(eval_module::<i32>(bare), Err(VMError::CallDepth));
+    // Never deep, but it would make 2^100 calls.
+    let twice = "fn f(n: i32) { if n > 0 { f(n - 1); f(n - 1); } }
+                 fn test() -> i32 { f(100); 0 }";
+    assert_eq!(eval_module::<i32>(twice), Err(VMError::CallCount));
+}
+
+#[test]
 fn compile_mismatched_types() {
     let host = HostState::new();
     let error = formula("20.0 + 10", &host, ExprType::F32).unwrap_err();

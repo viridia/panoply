@@ -93,9 +93,23 @@ pub enum VMError {
     ResultSlots(usize, usize),
     #[error("Division by zero")]
     DivideByZero,
+    #[error("Function calls nest more than {MAX_CALL_DEPTH} deep")]
+    CallDepth,
+    #[error("More than {MAX_CALLS} function calls in one evaluation")]
+    CallCount,
     #[error("Unsupported: {0}")]
     Unsupported(&'static str),
 }
+
+/// How deeply a script's function calls may nest, which bounds the memory an evaluation's frames
+/// take. The depth and not the size of the stack, since a function with no parameters or locals
+/// can call itself without adding a slot.
+const MAX_CALL_DEPTH: usize = 256;
+
+/// How many function calls one evaluation may make, which bounds its time: a function that calls
+/// itself twice makes 2^n calls within a depth of n.
+// Calls are the only way to repeat work. Should SAGA gain loops, backward jumps must count too.
+const MAX_CALLS: u32 = 100_000;
 
 /// A caller's state, saved during a call.
 struct CallStackEntry<'w> {
@@ -190,6 +204,9 @@ pub struct ScriptVm<'w, 'p> {
     /// The callers of the function executing.
     call_stack: Vec<CallStackEntry<'w>>,
 
+    /// The calls the evaluation has made, returned or not.
+    calls: u32,
+
     /// Where the executing function's parameters start on the stack; its locals follow them.
     frame_base: usize,
 
@@ -226,6 +243,7 @@ impl<'w, 'p> ScriptVm<'w, 'p> {
             host,
             module: None,
             call_stack: Vec::new(),
+            calls: 0,
             frame_base: 0,
             store: SlotStore::default(),
             out: Vec::new(),
@@ -350,6 +368,7 @@ impl<'w, 'p> ScriptVm<'w, 'p> {
         }
         self.module = Some(module);
         self.call_stack.clear();
+        self.calls = 0;
         self.store.clear();
         self.frame_base = 0;
         self.stack.clear();
@@ -1031,6 +1050,13 @@ fn enter<'w>(
     fn_index: usize,
     n: usize,
 ) -> Result<(), VMError> {
+    if vm.call_stack.len() >= MAX_CALL_DEPTH {
+        return Err(VMError::CallDepth);
+    }
+    if vm.calls >= MAX_CALLS {
+        return Err(VMError::CallCount);
+    }
+    vm.calls += 1;
     let base = vm.top(n)?;
     let func = module
         .functions

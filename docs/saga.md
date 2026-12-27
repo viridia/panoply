@@ -41,7 +41,8 @@ and a bytecode interpreter on a stack VM. It came from `bevy_reactor`'s formulas
 - Host reads of components record dependencies in the tracking scope.
 - No script panics it, since a mod's is untrusted input. A feature not yet supported, a runtime
   fault (division by zero) and even a compiler bug are errors; integer arithmetic wraps; nesting
-  deep enough to overflow the stack is refused before parsing.
+  deep enough to overflow the stack is refused before parsing. Nor does one hang it: an evaluation
+  whose calls nest too deep, or are too many, is an error (`MAX_CALL_DEPTH`, `MAX_CALLS`).
 - Its arenas own nothing, since a `Bump` never runs destructors: names and strings are arena `&str`,
   child lists arena slices, and a type in the typed tree is a handle into a table outside the arena.
   A `needs_drop` assertion on each node type keeps it so.
