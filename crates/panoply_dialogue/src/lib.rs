@@ -8,6 +8,7 @@ pub mod format;
 mod goal;
 mod pacing;
 mod remark;
+mod roles;
 mod screen;
 mod set;
 
@@ -69,6 +70,7 @@ impl Plugin for PanoplyDialoguePlugin {
                 )
                     .chain(),
             )
+            .add_systems(Update, roles::load_role_lines)
             .add_systems(OnEnter(GameMode::Edit), clear_floor)
             .add_plugins((screen::ConversationScreenPlugin, pacing::PacingPlugin));
     }

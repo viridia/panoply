@@ -20,6 +20,14 @@ impl TokenLocation {
         }
     }
 
+    /// Its last `len` bytes: the name at the end of `a.b.name`.
+    pub(crate) fn last(&self, len: usize) -> Self {
+        Self {
+            start: self.end.saturating_sub(len).max(self.start),
+            end: self.end,
+        }
+    }
+
     /// The start offset of the location.
     pub fn start(&self) -> usize {
         self.start

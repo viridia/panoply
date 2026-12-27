@@ -19,6 +19,8 @@ pub(crate) enum ExprKind<'e> {
     /// A function of a module the module imports: the import's index and the function's index
     /// in that module.
     ImportedFunctionRef(usize, usize),
+    /// A fact or action of a quest, by its index in the module's quest calls.
+    QuestMemberRef(usize),
     HostFunctionRef(usize),
     HostMethodRef(&'e Expr<'e>, usize),
     /// A reference to a function parameter.

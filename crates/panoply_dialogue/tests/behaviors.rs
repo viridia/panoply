@@ -1,14 +1,19 @@
 //! Every module in `assets/behaviors/` compiles against the goal types, disabling none of its
-//! packages, and every file in `assets/dialogue/` loads without an error. Here, not in
+//! packages, every file in `assets/dialogue/` loads without an error, and the index of quests lists
+//! those the assets declare. Here, not in
 //! `panoply_goals`, since `Conversation` is this crate's goal.
 
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use bevy::{platform::collections::HashMap, prelude::*};
 use panoply_dialogue::{compile_sets, format::icon_path};
 use panoply_saga::{
-    compile_module, format_error, natives::add_natives, CompilationError, ExprType, HostState,
-    InvocationContext, ModuleResolver, ScriptModule, ScriptVm, StackValue, TokenLocation, VMError,
+    compile_module, format_error, natives::add_natives, quest::QuestDecl, CompilationError,
+    ExprType, HostState, InvocationContext, ModuleResolver, QuestIndex, ScriptModule, ScriptVm,
+    StackValue, TokenLocation, VMError,
 };
 
 /// `player`, as the actors' plugin registers it, reading no world.
@@ -61,6 +66,23 @@ impl ModuleResolver for FromAssets<'_> {
             .map(ScriptModule::share)
             .map_err(|err| unresolved(format!(": {}", format_error(path, &src, &err))))
     }
+
+    async fn quest(
+        &mut self,
+        location: TokenLocation,
+        name: &str,
+    ) -> Result<Arc<QuestDecl>, CompilationError> {
+        let unknown = || CompilationError::UnknownQuest(location, name.into());
+        let index = quest_index();
+        let path = index.get(name).ok_or_else(unknown)?;
+        let module = self.resolve(location, None, path).await?;
+        module.quest(name).cloned().ok_or_else(unknown)
+    }
+}
+
+fn quest_index() -> QuestIndex {
+    let text = std::fs::read_to_string(assets().join(QuestIndex::PATH)).unwrap();
+    serde_json::from_str(&text).unwrap()
 }
 
 /// What the game registers that the assets use.
@@ -128,6 +150,58 @@ fn the_dialogue_files_load() {
         }
     }
     assert!(errors.is_empty(), "\n{}", errors.join("\n"));
+}
+
+/// The `.saga` files under `folder`, at any depth, each its asset path and its text.
+fn modules_under(folder: &Path, modules: &mut Vec<(String, String)>) {
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            modules_under(&path, modules);
+        } else if path.extension().is_some_and(|ext| ext == "saga") {
+            let name = path.strip_prefix(assets()).unwrap();
+            let name = name.to_string_lossy().replace('\\', "/");
+            modules.push((name, std::fs::read_to_string(&path).unwrap()));
+        }
+    }
+}
+
+/// Each quest in the index compiles under its name, and each quest in the assets is in the index,
+/// without which it would never start.
+#[test]
+fn the_index_lists_every_quest() {
+    let host = game_host();
+    let index = quest_index();
+    for (name, _) in index.iter() {
+        let location = TokenLocation::default();
+        let quest = futures_lite::future::block_on(FromAssets(&host).quest(location, name));
+        assert!(quest.is_ok(), "{name}: {}", quest.unwrap_err());
+    }
+    let mut modules = Vec::new();
+    modules_under(&assets(), &mut modules);
+    assert!(!modules.is_empty());
+    for (path, src) in modules {
+        // A line that starts one, since a module that declares none may need a fuller host than
+        // this to compile.
+        let declares = |line: &str| line.trim_start().starts_with("quest ") && line.contains('{');
+        if !src.lines().any(declares) {
+            continue;
+        }
+        let mut resolver = FromAssets(&host);
+        let compiled = compile_module(&path, &src, &host, &mut resolver);
+        let module = futures_lite::future::block_on(compiled)
+            .unwrap_or_else(|err| panic!("{}", format_error(&path, &src, &err)));
+        for quest in module.quests() {
+            let listed = index.get(&quest.accessor);
+            assert_eq!(
+                listed,
+                Some(path.as_str()),
+                "{path}: quest {} is not in {}",
+                quest.accessor,
+                QuestIndex::PATH
+            );
+        }
+    }
 }
 
 #[test]

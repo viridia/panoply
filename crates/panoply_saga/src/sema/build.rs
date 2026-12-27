@@ -20,9 +20,10 @@ use super::{
 };
 use crate::{
     ScriptModule,
-    compiler::CompilationError,
+    compiler::{CompilationError, QUESTS_ELSEWHERE},
     host::{HostState, HostType},
-    scripted::AspectDecl,
+    quest::{NAMESPACE, QuestCall, QuestDecl},
+    scripted::{AspectDecl, MemberKind},
     syntax::{
         ast::{ASTDecl, ASTNode, FloatSuffix, IntegerSuffix, NodeKind},
         location::TokenLocation,
@@ -149,16 +150,24 @@ fn build_member_body<'e>(
     builder.finish(body, member.ret.clone(), Vec::new())
 }
 
-/// The typed tree of a formula, which reads the scripted aspects of `scripted` through their
-/// accessors. An `effect` may also call host commands and write the components the host lets
-/// scripts write; having no aspect of its own, it has no state to write bare.
+/// What a formula embedded in an asset can name besides the host's names and those of modules.
+pub(crate) struct FormulaNames<'n> {
+    /// The scripted aspects it reads through their accessors.
+    pub(crate) scripted: &'n [Arc<AspectDecl>],
+    /// The quests it names.
+    pub(crate) quests: &'n [Arc<QuestDecl>],
+}
+
+/// The typed tree of a formula. An `effect` may also call host commands and quests' actions, and
+/// write the components the host lets scripts write; having no aspect of its own, it has no state
+/// to write bare.
 pub(crate) fn build_formula_exprs<'e>(
     host: &HostState,
     module: &mut ScriptModule,
     ast: &ASTNode,
     ret_type: ExprType,
     effect: bool,
-    scripted: &[Arc<AspectDecl>],
+    names: FormulaNames,
     arena: &'e Bump,
 ) -> Result<ModuleExprs<'e>, CompilationError> {
     // The `formula` rule produces a block.
@@ -179,12 +188,14 @@ pub(crate) fn build_formula_exprs<'e>(
     };
 
     let imports = ImportedModules::of(module);
-    let mut builder = FunctionBuilder::new(host, scripted, arena, &mut exprs.types);
+    let mut builder = FunctionBuilder::new(host, names.scripted, arena, &mut exprs.types);
     builder.effect = effect;
     builder.imports = Some(&imports);
+    builder.quests = Some(names.quests);
     let body = builder.build_block(ast, &module_scope, stmts, result)?;
     builder.take_self_components(module);
     module.scripted_reads = core::mem::take(&mut builder.scripted_reads);
+    module.quest_calls = core::mem::take(&mut builder.quest_calls);
     let function = builder.finish(body, ret_type.clone(), Vec::new())?;
     exprs.functions.push(function);
 
@@ -439,6 +450,10 @@ struct FunctionBuilder<'h, 'e, 't> {
     pure_fn: Option<&'h str>,
     /// The modules its module imports as namespaces, for names qualified through one.
     imports: Option<&'h ImportedModules>,
+    /// The quests it names, if it is embedded in an asset; only there is `quests` a namespace.
+    quests: Option<&'h [Arc<QuestDecl>]>,
+    /// The members of them it names, which `ExprKind::QuestMemberRef` names by index.
+    quest_calls: Vec<QuestCall>,
 }
 
 /// How deep a typed tree may be. A long chain of binary operators is as deep as it is long.
@@ -470,6 +485,8 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             effect: false,
             pure_fn: None,
             imports: None,
+            quests: None,
+            quest_calls: Vec::new(),
         }
     }
 
@@ -725,6 +742,13 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             }
 
             NodeKind::FieldName(base, name) => {
+                // `quests.accessor.member`: a fact or an action of a quest.
+                if let NodeKind::FieldName(namespace, accessor) = &base.kind
+                    && namespace.ident() == Some(NAMESPACE)
+                    && let Some(quests) = self.quests
+                {
+                    return self.build_quest_member(loc, quests, accessor, name);
+                }
                 // `entity.accessor.field`: a field of a scripted aspect.
                 if let NodeKind::FieldName(entity, accessor) = &base.kind
                     && let Some(aspect) = self.scripted_aspect(accessor)
@@ -861,7 +885,14 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
         scope: &Scope,
     ) -> Result<&'e Expr<'e>, CompilationError> {
         let Some((scope_type, decl)) = scope.lookup(name) else {
-            return Err(CompilationError::UnknownSymbol(loc, name.to_string()));
+            return Err(match (name, self.quests) {
+                (NAMESPACE, Some(_)) => CompilationError::Expected(
+                    loc,
+                    "a quest's fact or action, as quests.name.fact".into(),
+                ),
+                (NAMESPACE, None) => CompilationError::Unsupported(loc, QUESTS_ELSEWHERE),
+                _ => CompilationError::UnknownSymbol(loc, name.to_string()),
+            });
         };
         if let DeclKind::Function { effect_only, .. }
         | DeclKind::ImportedFunction { effect_only, .. } = decl.kind
@@ -925,6 +956,56 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
         }));
         let function = self.expr(loc, ExprKind::ScriptFunctionRef(index), typ);
         Ok(self.expr(loc, ExprKind::Call(function, &[]), ExprType::Boolean))
+    }
+
+    /// Member `name` of the quest `accessor`, one of `quests`: the value of a fact, which is a call
+    /// of it, or an action, to be called.
+    fn build_quest_member(
+        &mut self,
+        loc: TokenLocation,
+        quests: &[Arc<QuestDecl>],
+        accessor: &str,
+        name: &str,
+    ) -> Result<&'e Expr<'e>, CompilationError> {
+        let member_loc = loc.last(name.len());
+        let member = quests
+            .iter()
+            .find(|quest| quest.accessor == accessor)
+            .ok_or(CompilationError::Internal(loc, "an unresolved quest"))?
+            .state
+            .members
+            .iter()
+            .find(|member| member.name == name)
+            .ok_or_else(|| {
+                CompilationError::UnknownQuestMember(member_loc, accessor.into(), name.into())
+            })?;
+        let kind = member.kind;
+        self.check_callable(member_loc, name, kind == MemberKind::Action)?;
+        let call = QuestCall {
+            quest: accessor.into(),
+            member: name.into(),
+            kind,
+        };
+        let index = match self.quest_calls.iter().position(|seen| *seen == call) {
+            Some(index) => index,
+            None => {
+                self.quest_calls.push(call);
+                self.quest_calls.len() - 1
+            }
+        };
+        let ret = match kind {
+            MemberKind::Derived => ExprType::Boolean,
+            MemberKind::Action => ExprType::Void,
+        };
+        let typ = ExprType::Function(Arc::new(FunctionType {
+            params: Vec::new(),
+            ret: ret.clone(),
+        }));
+        let function = self.expr(loc, ExprKind::QuestMemberRef(index), typ);
+        Ok(match kind {
+            MemberKind::Derived => self.expr(loc, ExprKind::Call(function, &[]), ret),
+            MemberKind::Action => function,
+        })
     }
 
     /// Refuses `name`, a host command or an action if it is `effect_only`, outside an effect.
@@ -1269,6 +1350,9 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
         let Some(value) = value else {
             return Err(CompilationError::Expected(loc, "an initial value".into()));
         };
+        if *name == NAMESPACE && self.quests.is_some() {
+            return Err(CompilationError::NameRedefinition(loc, (*name).into()));
+        }
 
         // The initializer sees the block's earlier locals, not the one it declares.
         let (typ, init) = {

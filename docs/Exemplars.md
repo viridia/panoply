@@ -110,8 +110,7 @@ inherited, and no field inherits on its own (X99).
 
 An instance may add aspects its exemplar lacks, and never removes an inherited one (D104). So `Lock`
 is a mixin any chest takes, and a lockable chest needs no exemplar of its own. An added aspect shows
-in the property editor as an aspect, beside the inherited ones; dropping inherited content is the
-aspect's own, as `Dialogues`' `inherit` flag does (Dialogue and remarks, below).
+in the property editor as an aspect, beside the inherited ones.
 
 - Bevy's required components do not express this. `Container` cannot require `Lock`, since not every
   container is locked, and `Lock` cannot require `Container`, since doors take it too. What the
@@ -202,7 +201,7 @@ runtime instance data back into a form which is serializable.
 
 ## Composing behavior
 
-Open for goal trees, remarks among them (D172); dialogue is settled (D86), and so is presence
+Open for goal trees, remarks among them (D172); dialogue is settled (D86, D216), and so is presence
 (D123). It decides how X17's behavior reaches an actor. An instance may add aspects its exemplar
 lacks (D104), so whatever a piece of behavior becomes, an instance can take one.
 
@@ -223,27 +222,26 @@ Whatever the mechanism, these hold:
 - Formulas cannot ask which pieces an actor has, since that would tie content to how its files are
   split. Role, faction and alliance are native aspects.
 - Dialogue draws on the union of the actor's sets, by the rules in [behavior.md](behavior.md), so
-  the order of the pieces matters: farthest ancestor first, the instance last. `UpdateAspects` walks
-  the other way, instance first.
+  their order matters: its own first, then those of its roles in quests.
 
 ### Dialogue and remarks
 
 Dialogue composes apart from goals: a goal puts an actor into conversation, and what it can say
-comes from one native aspect, `Dialogues { inherit, sets }`, a list of dialogue set assets. Until
-PAN120l it is `Dialogues { sets }`, without the chain walk below: the nearest `Dialogues` is used.
-Resolving it walks from the instance up the chain to the first `Dialogues` whose `inherit` is false,
-and takes the sets farthest first, the order behavior.md's union needs. `inherit` is true by
-default, so a guard given a quest's lines lists only the quest's set; `inherit: false` starts over,
-which is how an inherited set is dropped. `Proto.NPC` carries an empty `Dialogues`, so a guard's
-quest lines override an aspect it has rather than add one. The panel shows the list and the flag,
-and while the flag is on, the inherited sets above them, read-only.
+comes from one native aspect, `Dialogues { sets }`, a list of dialogue set assets, and from quests.
+The nearest `Dialogues` along the chain is used, whole, as any aspect is (X275).
+
+A quest gives an actor lines through a role ([saga.md](saga.md), Quests), which names the actor by
+label and lists sets; nothing is written on the actor (D216). As a conversation opens, the sets of
+the roles bearing its label join its own, after them, the quests in order of accessor, so a quest's
+greeting comes before the actor's. They join whatever the quest's stage, and their options' `when:`s
+decide what is offered. The actor needs a `Dialogues` of its own to be talked to.
 
 Remarks are not listed this way: they are voice trees in packages, composed as goal trees are, each
 package's remarks competing with the others' by weight ([behavior.md](behavior.md), Trees), their
 lines in dialogue files ([dialogue.md](dialogue.md), Remarks).
 
-Two mods each adding lines to one guard override the same `Dialogues`, and the later wins; quest
-roles would let both survive (X123).
+Two mods each adding lines to one guard through quests both survive; two that override his
+`Dialogues` do not, and the later wins.
 
 ### Alternatives
 
@@ -349,19 +347,20 @@ resident with it.
 dialogue, remarks and presence would have given a quest one name to travel and page by; a quest's
 goals and its lines are now edited in two places.
 
-**Quest-side composition.** The other alternatives put a piece of behavior on the actor that has it.
-This one lets a quest name the actors it involves and carry what it gives each, as the Creation
-Kit's quest aliases do: a role, bound to an actor by name, holding goals, lines and presence. A role
-names its actor by key, which needs no precinct's path, and the actor stays a precinct actor: it
-takes the role's bindings as it spawns ([instances.md](instances.md), Instances take their bindings
-from quests), so the quest never needs it loaded. The binding is authored and static, so behavior is
-still never added or removed at runtime; the quest's stage gates what a role gives through `when`,
-as any goal is gated. What a role gives joins the actor's own in one union, competing by priority,
-its dialogue sets after the actor's own. It is a relay for actors: PAN79's argument for keeping
-wiring off its participants applies, and a quest's goals and lines travel as one bundle again, and
-two mods that each give one guard a quest both survive, since neither edits the guard. Against:
-inspecting an actor does not show what quests do to it, so the editor lists the quests that name an
-actor, as PAN79 lists relays; and a role's target may be missing (D47).
+**Quest-side composition.** Chosen for lines (D216); open for goals and presence (X123). The other
+alternatives put a piece of behavior on the actor that has it. This one lets a quest name the actors
+it involves and carry what it gives each, as the Creation Kit's quest aliases do: a role, bound to
+an actor by name, holding goals, lines and presence. A role names its actor by key, which needs no
+precinct's path, and the actor stays a precinct actor: it takes the role's bindings as it spawns
+([instances.md](instances.md), Instances take their bindings from quests), so the quest never needs
+it loaded. The binding is authored and static, so behavior is still never added or removed at
+runtime; the quest's stage gates what a role gives through `when`, as any goal is gated. What a role
+gives joins the actor's own in one union, competing by priority, its dialogue sets after the actor's
+own. It is a relay for actors: PAN79's argument for keeping wiring off its participants applies, and
+a quest's goals and lines travel as one bundle again, and two mods that each give one guard a quest
+both survive, since neither edits the guard. Against: inspecting an actor does not show what quests
+do to it, so the editor lists the quests that name an actor, as PAN79 lists relays; and a role's
+target may be missing (D47).
 
 A quest changes scenery too, and the choice is the same there: realm layers that appear at a stage
 (X109), and stateful walls and fixtures, such as a castle's portcullis open only once a stage is
@@ -454,10 +453,10 @@ The first quest, *Up in Arms*:
    the squad attack on sight through a generic hostile package on their exemplars, the same either
    way.
 2. **The sergeant offers it.** *Native:* the player targets him; his conversation goal draws on his
-   dialogue sets ([behavior.md](behavior.md)). *Asset:* the quest's lines. Actor-side, his instance
-   lists them in `Dialogues` (D86); quest-side, his role does. *Formula, effect:* the accepting
-   option starts the quest. *Formula, on demand:* until the player returns with the letter, an
-   option asks him about the task, offered across every step between.
+   dialogue sets ([behavior.md](behavior.md)). *Asset:* the quest's lines, listed by his role
+   (D216). *Formula, effect:* the accepting option starts the quest. *Formula, on demand:* until the
+   player returns with the letter, an option asks him about the task, offered across every step
+   between.
 3. **The keep.** *Native:* combat, routing through the switched door (PAN16j), the relay (PAN79). No
    quest behavior; nothing differs.
 4. **The leader.** *Asset:* her goal, on sight, to bark and attack. Actor-side, a package on her

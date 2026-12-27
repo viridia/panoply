@@ -10,6 +10,6 @@ mod precinct_index;
 
 pub use actor_instance::ActorInstanceData;
 pub use floor_region::FloorRegionSer;
-pub use instance_key::{InstanceKey, KeyedInstances};
+pub use instance_key::{InstanceKey, InstanceLabel, KeyedInstances};
 pub use precinct_asset::*;
 pub use precinct_index::*;

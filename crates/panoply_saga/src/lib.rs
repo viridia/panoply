@@ -53,6 +53,7 @@ pub mod host;
 pub mod natives;
 mod plugin;
 pub mod quest;
+mod quest_index;
 pub mod reactive;
 mod run_action;
 pub mod scripted;
@@ -74,6 +75,7 @@ pub use host::{
     InteractionField, Required,
 };
 pub use plugin::{SagaHost, SagaHostBuilder, SagaPlugin};
+pub use quest_index::{QuestIndex, QuestIndexError};
 pub use reactive::{CellId, NativeMemo, ReactionPass, ReactionReads, Reactions};
 pub use run_action::RunAction;
 pub use sema::types::{ExprType, HostParam};
@@ -84,7 +86,7 @@ pub use vm::{FromSlots, InvocationContext, ScriptVm, SlotStore, StackValue, ToSl
 use std::{any::TypeId, sync::Arc};
 
 use bevy::platform::collections::HashMap;
-use quest::QuestDecl;
+use quest::{QuestCall, QuestDecl};
 use scripted::AspectDecl;
 use sema::decl::{DeclKind, DeclTable, DeclVisibility};
 use smol_str::SmolStr;
@@ -134,6 +136,9 @@ pub struct ScriptModule {
     /// The quests the module declares.
     pub(crate) quests: Vec<Arc<QuestDecl>>,
 
+    /// The quests' facts and actions a formula names, which `call quest` names by index.
+    pub(crate) quest_calls: Vec<QuestCall>,
+
     /// The scripted aspects the module's code reads, which `load scripted` names by index.
     pub(crate) scripted_reads: Vec<Arc<AspectDecl>>,
 
@@ -169,6 +174,11 @@ impl ScriptModule {
     /// The quests the module declares.
     pub fn quests(&self) -> &[Arc<QuestDecl>] {
         &self.quests
+    }
+
+    /// The quest the module declares under the accessor `accessor`.
+    pub fn quest(&self, accessor: &str) -> Option<&Arc<QuestDecl>> {
+        self.quests.iter().find(|quest| quest.accessor == accessor)
     }
 
     /// The aspects it declares, then those it imports: what an aspect of the module may require

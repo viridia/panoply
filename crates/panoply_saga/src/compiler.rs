@@ -11,11 +11,12 @@ use crate::{
     ScriptModule,
     codegen::emit::gen_code,
     host::HostState,
+    quest::QuestDecl,
     scripted::AspectDecl,
     sema::{
-        build::{build_formula_exprs, build_module_exprs},
+        build::{FormulaNames, build_formula_exprs, build_module_exprs},
         goals::TaskScopes,
-        imports::{modules_with_tasks, resolve_full_names, resolve_imports},
+        imports::{modules_with_tasks, resolve_full_names, resolve_imports, resolve_quests},
         types::ExprType,
     },
     syntax::{
@@ -157,6 +158,13 @@ pub enum CompilationError {
     DerivedOutOfOrder(TokenLocation, SmolStr),
     #[error("A quest is not an instance, so it has no self")]
     SelfInQuest(TokenLocation),
+    #[error("Unknown quest: {1}")]
+    UnknownQuest(TokenLocation, SmolStr),
+    #[error("Quest {1} has no fact or action {2}")]
+    UnknownQuestMember(TokenLocation, SmolStr, SmolStr),
+    /// The index lists a quest its module does not declare.
+    #[error("{2} declares no quest with #[accessor({1})]")]
+    QuestNotDeclared(TokenLocation, SmolStr, String),
     /// A broken invariant in the compiler: a bug, reported rather than panicking so that it
     /// fails one script, not the game.
     #[error("Internal compiler error: {1}")]
@@ -218,6 +226,9 @@ impl CompilationError {
             | FinalStageLeads(loc, _)
             | DerivedOutOfOrder(loc, _)
             | SelfInQuest(loc)
+            | UnknownQuest(loc, _)
+            | UnknownQuestMember(loc, _, _)
+            | QuestNotDeclared(loc, _, _)
             | Internal(loc, _) => *loc,
         }
     }
@@ -234,7 +245,21 @@ pub trait ModuleResolver {
         package: Option<&str>,
         path: &str,
     ) -> impl Future<Output = Result<Arc<ScriptModule>, CompilationError>> + Send;
+
+    /// The quest whose accessor is `name`, which a formula names as `quests.name`. By default, no
+    /// formula may name quests.
+    fn quest(
+        &mut self,
+        location: TokenLocation,
+        _name: &str,
+    ) -> impl Future<Output = Result<Arc<QuestDecl>, CompilationError>> + Send {
+        async move { Err(CompilationError::Unsupported(location, QUESTS_ELSEWHERE)) }
+    }
 }
+
+/// What is unsupported about a quest named where the namespace does not reach.
+// TODO(X273): the other formulas.
+pub(crate) const QUESTS_ELSEWHERE: &str = "quests named outside dialogue";
 
 /// A resolver for modules that import nothing: it refuses every import.
 pub struct NoImports;
@@ -387,7 +412,8 @@ pub async fn compile_module(
 /// Compile a formula: statements and a result of type `result_type`, which run as the module's
 /// [`ScriptModule::DEFAULT`] function.
 /// The formula reads the scripted aspects of `scripted` through their accessors, and calls a
-/// module's functions by their full names, `package::a::b::f()`, the modules found by `resolver`.
+/// module's functions by their full names, `package::a::b::f()`, the modules found by `resolver`,
+/// as are the quests whose facts it reads, `quests.name.fact`.
 pub async fn compile_formula(
     path: &str,
     src: &str,
@@ -400,9 +426,9 @@ pub async fn compile_formula(
 }
 
 /// Compile an effect embedded in an asset, as a dialogue option's (D162): statements run as the
-/// module's [`ScriptModule::DEFAULT`] function, which may call host commands and modules' actions,
-/// and write the components the host lets scripts write. It has no aspect, so no state of its own
-/// to write.
+/// module's [`ScriptModule::DEFAULT`] function, which may call host commands, modules' actions and
+/// quests' actions (`quests.name.action()`), and write the components the host lets scripts write.
+/// It has no aspect, so no state of its own to write.
 pub async fn compile_effect(
     path: &str,
     src: &str,
@@ -430,6 +456,7 @@ async fn compile_embedded(
     let ast_arena = Bump::new();
     let ast = formula_parser::formula(src, &ast_arena).map_err(transform_parse_error)?;
     resolve_full_names(&mut module, ast, resolver).await?;
+    let quests = resolve_quests(ast, resolver).await?;
     let expr_arena = Bump::new();
     let exprs = build_formula_exprs(
         host,
@@ -437,7 +464,10 @@ async fn compile_embedded(
         ast,
         result_type,
         effect,
-        scripted,
+        FormulaNames {
+            scripted,
+            quests: &quests,
+        },
         &expr_arena,
     )?;
     gen_code(&mut module, &exprs, host)?;

@@ -11,8 +11,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::{
-    ModuleResolver, SagaHost, ScriptModule, TokenLocation,
+    ModuleResolver, QuestIndex, SagaHost, ScriptModule, TokenLocation,
     compiler::{self, CompilationError, compile_module, format_error},
+    quest::QuestDecl,
 };
 
 #[derive(TypePath, Asset)]
@@ -90,7 +91,7 @@ impl AssetLoader for ScriptModuleLoader {
     }
 }
 
-/// Resolves a module's imports, or the modules an asset's formulas name in full, by loading each
+/// Resolves a module's imports, or the modules and quests an asset's formulas name, by loading each
 /// module named as a nested asset of the importer's own load.
 ///
 /// The load is immediate (`load_value`): the importer compiles against the imported module's
@@ -148,11 +149,56 @@ impl ModuleResolver for LoadContextResolver<'_, '_> {
             .with_settings(move |settings: &mut ScriptModuleSettings| {
                 settings.importers = importers.clone();
             })
-            .load_value::<ScriptModuleAsset>(asset_path)
-            .await
-            .map_err(|err| {
-                CompilationError::UnresolvedImport(location, key.clone(), format!(": {err}"))
-            })?;
-        Ok(loaded.get().module.clone())
+            .load_value::<ScriptModuleAsset>(asset_path.clone())
+            .await;
+        match loaded {
+            Ok(loaded) => Ok(loaded.get().module.clone()),
+            Err(err) => {
+                // Bevy records a nested load as a dependency only if it succeeds. Reading the file
+                // records it whatever is in it, so an asset that loads without what this module
+                // gives it, as a dialogue file does, reloads once the module is fixed.
+                let _ = self.load_context.read_asset(asset_path).await;
+                Err(CompilationError::UnresolvedImport(
+                    location,
+                    key,
+                    format!(": {err}"),
+                ))
+            }
+        }
+    }
+
+    /// The quest the index of the asset's own source lists as `name`. The index and the quest's
+    /// module both become dependencies of the asset.
+    async fn quest(
+        &mut self,
+        location: TokenLocation,
+        name: &str,
+    ) -> Result<Arc<QuestDecl>, CompilationError> {
+        let source = self.load_context.path().source().clone_owned();
+        let index_path = AssetPath::from(QuestIndex::PATH).with_source(source);
+        let index = self
+            .load_context
+            .load_builder()
+            .load_value::<QuestIndex>(index_path.clone())
+            .await;
+        let index = match index {
+            Ok(index) => index.take(),
+            Err(err) => {
+                // As for a module.
+                let _ = self.load_context.read_asset(index_path).await;
+                return Err(CompilationError::UnresolvedImport(
+                    location,
+                    QuestIndex::PATH.into(),
+                    format!(": {err}"),
+                ));
+            }
+        };
+        let path = index
+            .get(name)
+            .ok_or_else(|| CompilationError::UnknownQuest(location, name.into()))?;
+        let module = self.resolve(location, None, path).await?;
+        module.quest(name).cloned().ok_or_else(|| {
+            CompilationError::QuestNotDeclared(location, name.into(), path.to_string())
+        })
     }
 }

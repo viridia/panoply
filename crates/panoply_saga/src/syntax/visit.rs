@@ -29,8 +29,8 @@ pub(crate) enum Visit<'a> {
 /// - an expression's operands, a block's statements and result, a call's callee and arguments;
 /// - a declaration's parts: a function's parameter types, return type and body, a `let`'s type
 ///   and value, an aspect's attribute arguments, field types and defaults, interaction fields and
-///   goal roots, a task's parameter types and defaults and its root, a quest's fields and members
-///   and its stages' fields, hooks and conditions;
+///   goal roots, a task's parameter types and defaults and its root, a quest's fields, members
+///   and roles, and its stages' fields, hooks and conditions;
 /// - a goal node's field values and its children.
 ///
 /// Imports are leaves: their paths are names, not expressions.
@@ -141,6 +141,7 @@ pub(crate) fn walk<'a, T>(
                     attrs,
                     fields,
                     members,
+                    roles,
                     stages,
                     ..
                 } => {
@@ -150,6 +151,10 @@ pub(crate) fn walk<'a, T>(
                     attr_args(attrs).for_each(|arg| push(Node(arg)));
                     fields.iter().for_each(|field| push(Node(field.value)));
                     members.iter().for_each(|member| push(Node(member.body)));
+                    for role in roles.iter() {
+                        push(Node(role.label));
+                        role.fields.iter().for_each(|f| push(Node(f.value)));
+                    }
                     for stage in stages.iter() {
                         attr_args(stage.attrs).for_each(|arg| push(Node(arg)));
                         stage.fields.iter().for_each(|f| push(Node(f.value)));

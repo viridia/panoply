@@ -4871,6 +4871,7 @@ dependencies = [
  "panoply_nav",
  "panoply_particles",
  "panoply_portals",
+ "panoply_quests",
  "panoply_render",
  "panoply_scenery",
  "panoply_terrain",
@@ -4925,9 +4926,12 @@ dependencies = [
  "panoply_exemplar",
  "panoply_game_ui",
  "panoply_goals",
+ "panoply_precinct",
+ "panoply_quests",
  "panoply_saga",
  "pulldown-cmark",
  "serde",
+ "serde_json",
  "thiserror 1.0.69",
 ]
 

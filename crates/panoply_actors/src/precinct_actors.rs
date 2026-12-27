@@ -3,7 +3,7 @@
 
 use bevy::{app::Propagate, prelude::*};
 use panoply_exemplar::{CatalogServer, Exemplar, InstanceAspects};
-use panoply_precinct::{ActorInstanceData, PrecinctAsset, SceneryInstanceId};
+use panoply_precinct::{ActorInstanceData, InstanceLabel, PrecinctAsset, SceneryInstanceId};
 use panoply_scenery::precinct::Precinct;
 
 use crate::{
@@ -186,7 +186,11 @@ pub(crate) fn spawn_precinct_actors(
         for (data, exemplar) in asset.actors.iter().zip(handles) {
             let placement = PlacedAs::of(data);
             if let Some(index) = existing.iter().position(|(_, p)| **p == placement) {
-                existing.swap_remove(index);
+                let (actor, _) = existing.swap_remove(index);
+                match &data.label {
+                    Some(label) => commands.entity(actor).insert(InstanceLabel(label.clone())),
+                    None => commands.entity(actor).remove::<InstanceLabel>(),
+                };
             } else {
                 spawned.push((data, exemplar, placement));
             }
@@ -211,6 +215,9 @@ pub(crate) fn spawn_precinct_actors(
             ));
             if let Some(key) = key {
                 actor.insert(key);
+            }
+            if let Some(label) = &data.label {
+                actor.insert(InstanceLabel(label.clone()));
             }
         }
     }

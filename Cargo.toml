@@ -71,6 +71,7 @@ panoply_overlays = { path = "crates/panoply_overlays" }
 panoply_particles = { path = "crates/panoply_particles" }
 panoply_portals = { path = "crates/panoply_portals" }
 panoply_precinct = { path = "crates/panoply_precinct" }
+panoply_quests = { path = "crates/panoply_quests" }
 panoply_render = { path = "crates/panoply_render" }
 panoply_saga = { path = "crates/panoply_saga" }
 panoply_scenery = { path = "crates/panoply_scenery" }
@@ -104,6 +105,7 @@ panoply_items = { workspace = true }
 panoply_nav = { workspace = true }
 panoply_particles = { workspace = true }
 panoply_portals = { workspace = true }
+panoply_quests = { workspace = true }
 panoply_render = { workspace = true }
 panoply_scenery = { workspace = true }
 panoply_terrain = { workspace = true }

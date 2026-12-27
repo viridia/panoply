@@ -31,6 +31,7 @@ use panoply_items::ItemsPlugin;
 use panoply_nav::PanoplyNavPlugin;
 use panoply_particles::PanoplyParticlesPlugin;
 use panoply_portals::PanoplyPortalsPlugin;
+use panoply_quests::PanoplyQuestsPlugin;
 use panoply_render::PanoplyRenderPlugin;
 use panoply_scenery::PanoplySceneryPlugin;
 use panoply_terrain::PanoplyTerrainPlugin;
@@ -107,6 +108,7 @@ fn main() {
         ActorsPlugin,
         PanoplyGoalsPlugin,
         PanoplyDialoguePlugin,
+        PanoplyQuestsPlugin,
         PanoplyNavPlugin,
         PanoplyPortalsPlugin,
         PanoplyParticlesPlugin,

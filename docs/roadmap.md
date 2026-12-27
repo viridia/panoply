@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN271.**
+**Next: PAN272.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -953,21 +953,14 @@ are the Dialogue thread's.
   take items, wrapping `add_items` and `remove_items`. `add_items` needs its definition resolved, so
   a gift of an item still loading waits for it. Proved by `cargo test`, each called from a dialogue
   option.
-- **PAN120l Quests in dialogue.** A dialogue set reads a quest's facts and runs its actions through
-  the `quests` namespace (D198): `when: quests.free_lunch.active`,
-  `effect: quests.free_lunch.accept()`, a misspelt name an error as the set loads. An index lists
-  the quests, which load before the formulas naming them compile, and the game gains
-  `PanoplyQuestsPlugin`, which runs them. A module edited while its quest runs keeps the quest at
-  its stage, by name. Settled in the chunk: X123's question of what attaches a quest's dialogue set
-  to its actor: the quest, as a role, or the actor's own `Dialogues`, which then gains `inherit` and
-  the walk up the exemplar chain ([Exemplars.md](Exemplars.md), Dialogue and remarks). Proved by
-  `cargo test`.
-- **PAN120m A Free Lunch.** *Needs:* PAN120k, PAN120l. The quest itself, converted from faery's
+- **PAN120m A Free Lunch.** *Needs:* PAN120k. The quest itself, converted from faery's
   `Guardsman.Lunch` (`los-data/meta/regional/tambry.json`) and `Freelunch`
   (`regional/playground.json`): accepted in conversation, advanced by the lunch in the player's
   inventory, completed by handing it over, which takes it. The lunch is in a stone sarcophagus near
   the guardsman, its `StartingContents`, taken on the container screen; the quest's "Goodbye." takes
-  `id: @exit`. Proved in `plans/actors.py`, from the offer to the end.
+  `id: @exit`. Leaving play in the editor puts quests' stages and the dialogue memory back, so the
+  quest can be tried again without a restart. Proved in `plans/actors.py`, from the offer to the
+  end.
 - **PAN120n Quests in the character menu.** *Needs:* PAN120m. A Quests tab with a key of its own:
   the active quests by title, the chosen one's current hint, or else its description, and the
   finished ones after them, completed or failed. faery's `QuestPanel.tsx` filtered by status
@@ -1021,6 +1014,9 @@ of the first quest.
   shows them as diagnostics. It checks what the file settles alone: the format, reachability, names,
   variants, icons, formulas that fail to parse. What needs other assets, such as a quest and its
   stages, stays with the test `the_dialogue_files_load`.
+- **PAN271 Imports in dialogue files.** A dialogue file's front matter imports modules,
+  `import: package::trials::playground`, so an effect calls `playground::one_henchman()` in place of
+  the action's full name. For modules only: quests keep their namespace (D198).
 
 ## Combat
 

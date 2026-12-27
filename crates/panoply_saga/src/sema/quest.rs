@@ -14,11 +14,11 @@ use super::{
 use crate::{
     ScriptModule,
     compiler::CompilationError,
-    quest::{QuestDecl, QuestOutcome, QuestStage, StageDecl, TransitionDecl},
+    quest::{QuestDecl, QuestOutcome, QuestStage, RoleDecl, StageDecl, TransitionDecl},
     scripted::{AspectDecl, AspectField, FormulaDecl, MemberDecl, MemberKind},
     syntax::{
         ast::{
-            ASTAttribute, ASTDecl, ASTInteractionField, ASTMember, ASTMemberKind, ASTNode,
+            ASTAttribute, ASTDecl, ASTInteractionField, ASTMember, ASTMemberKind, ASTNode, ASTRole,
             ASTStage, NodeKind,
         },
         location::TokenLocation,
@@ -41,6 +41,7 @@ pub(crate) fn build_quests<'a>(
             name,
             fields,
             members,
+            roles,
             stages,
         }) = &ast_decl.kind
         else {
@@ -63,12 +64,24 @@ pub(crate) fn build_quests<'a>(
             ));
         }
         let [title, description] = texts("A quest", fields, ["title", "description"])?;
-        let title = title.ok_or_else(|| {
-            CompilationError::MissingArgument(ast_decl.location, (*name).into(), "title".into())
-        })?;
+        let missing = |what: &str| {
+            CompilationError::MissingArgument(ast_decl.location, (*name).into(), what.into())
+        };
+        let title = title.ok_or_else(|| missing("title"))?;
         // Any attribute but these is an error.
         attributes(&[], attrs, &["accessor"])?;
-        check_names(members, stages)?;
+        let accessor = accessor(attrs)?.ok_or_else(|| missing("#[accessor(name)]"))?;
+        if module.quest(&accessor).is_some() {
+            return Err(CompilationError::NameRedefinition(
+                ast_decl.location,
+                accessor.into(),
+            ));
+        }
+        check_names(members, roles, stages)?;
+        let roles = roles
+            .iter()
+            .map(|role| role_decl(role))
+            .collect::<Result<Vec<_>, _>>()?;
 
         let outcomes = stages
             .iter()
@@ -184,7 +197,8 @@ pub(crate) fn build_quests<'a>(
         let state = Arc::new(AspectDecl {
             key: aspect_key(&module.path, name),
             name: (*name).into(),
-            accessor: accessor(attrs)?,
+            // The quest's own names it from outside; no entity has it to read as an aspect.
+            accessor: None,
             kinds: Vec::new(),
             attributes: CustomAttributes::default(),
             requires: Vec::new(),
@@ -229,8 +243,10 @@ pub(crate) fn build_quests<'a>(
         }));
         module.quests.push(Arc::new(QuestDecl {
             state,
+            accessor,
             title,
             description,
+            roles,
             stages: stage_decls,
         }));
     }
@@ -279,9 +295,13 @@ const BUILT_IN: [&str; 5] = [
     "failed",
 ];
 
-/// Refuses a name that two of a quest's members and stages share, or one of [`BUILT_IN`], since a
-/// formula names them all bare; and a hook, which only a stage has.
-fn check_names(members: &[&ASTMember], stages: &[&ASTStage]) -> Result<(), CompilationError> {
+/// Refuses a name that two of a quest's members, roles and stages share, or one of [`BUILT_IN`],
+/// since they are all names of the quest's one scope; and a hook, which only a stage has.
+fn check_names(
+    members: &[&ASTMember],
+    roles: &[&ASTRole],
+    stages: &[&ASTStage],
+) -> Result<(), CompilationError> {
     if let Some(hook) = members.iter().find(|m| m.kind == ASTMemberKind::Hook) {
         return Err(CompilationError::UnknownHook(
             hook.location,
@@ -292,6 +312,7 @@ fn check_names(members: &[&ASTMember], stages: &[&ASTStage]) -> Result<(), Compi
     let declared = members
         .iter()
         .map(|member| (member.location, member.name))
+        .chain(roles.iter().map(|role| (role.location, role.name)))
         .chain(stages.iter().map(|stage| (stage.location, stage.name)));
     for (location, name) in declared {
         if names.contains(&name) {
@@ -300,6 +321,56 @@ fn check_names(members: &[&ASTMember], stages: &[&ASTStage]) -> Result<(), Compi
         names.push(name);
     }
     Ok(())
+}
+
+/// A role's declaration. Only an actor plays one, and lines are all it adds.
+fn role_decl(role: &ASTRole) -> Result<RoleDecl, CompilationError> {
+    let expected = |what: &str| CompilationError::Expected(role.location, what.into());
+    let NodeKind::LitString(label) = &role.label.kind else {
+        return Err(expected("a role as actor(\"label\")"));
+    };
+    if role.kind != "actor" {
+        return Err(expected("a role as actor(\"label\")"));
+    }
+    let mut lines = None;
+    for field in role.fields {
+        if field.name != "lines" {
+            return Err(CompilationError::UnknownDeclField(
+                field.location,
+                "A role",
+                field.name.into(),
+            ));
+        }
+        if lines.is_some() {
+            return Err(CompilationError::NameRedefinition(
+                field.location,
+                field.name.into(),
+            ));
+        }
+        let sets = match &field.value.kind {
+            NodeKind::ArrayLit(sets) => sets
+                .iter()
+                .map(|set| match &set.kind {
+                    NodeKind::LitString(set) => Some(set.to_string()),
+                    _ => None,
+                })
+                .collect::<Option<Vec<_>>>(),
+            _ => None,
+        };
+        lines = Some(sets.ok_or_else(|| {
+            CompilationError::Expected(
+                field.value.location,
+                "a list of dialogue sets, each a string".into(),
+            )
+        })?);
+    }
+    Ok(RoleDecl {
+        name: role.name.into(),
+        label: label.to_string(),
+        lines: lines.ok_or_else(|| {
+            CompilationError::MissingArgument(role.location, role.name.into(), "lines".into())
+        })?,
+    })
 }
 
 /// The string `fields` give each of `names`. Any other field is an error, which calls what has

@@ -5,11 +5,13 @@ use std::sync::{Arc, OnceLock};
 use bevy::{app::MainScheduleOrder, prelude::*};
 
 use crate::{
-    HostState, ReactionPass, ReactionReads, Reactions, RunAction, ScriptModuleAsset,
-    ScriptModuleLoader, natives::add_natives, reactive::run_reactions, run_action::run_actions,
+    HostState, QuestIndex, ReactionPass, ReactionReads, Reactions, RunAction, ScriptModuleAsset,
+    ScriptModuleLoader, natives::add_natives, quest::RunningQuests, quest_index::QuestIndexLoader,
+    reactive::run_reactions, run_action::run_actions,
 };
 
-/// Builds the host as plugins build, then freezes it, and loads `.saga` modules.
+/// Builds the host as plugins build, then freezes it, and loads `.saga` modules and the index of
+/// quests.
 pub struct SagaPlugin;
 
 /// The host while plugins build, for them to register their types and functions with. Gone
@@ -47,6 +49,9 @@ impl Plugin for SagaPlugin {
             .register_type::<ReactionReads>()
             .init_asset::<ScriptModuleAsset>()
             .register_asset_loader(ScriptModuleLoader { host })
+            .init_asset::<QuestIndex>()
+            .register_asset_loader(QuestIndexLoader)
+            .init_resource::<RunningQuests>()
             .init_schedule(ReactionPass)
             .add_systems(ReactionPass, run_reactions)
             .register_type::<RunAction>()

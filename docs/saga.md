@@ -274,6 +274,8 @@ quest FreeLunch {
     title: "A Free Lunch",
     description: "The guardsman has not eaten.",
 
+    role guard = actor("lunch-guard") { lines: ["dialogue/tambry.dialogue.md#GuardsmanLunch"] }
+
     derived can_deliver = stage == Found;
 
     action accept { stage = Accepted }
@@ -294,6 +296,14 @@ quest FreeLunch {
 - Its state is `stage`, a state field on an entity of its own (D215). `stage` compares only with the
   names of stages, in the order they are declared: `stage < Done`, `stage in Accepted..=Found`, and
   `..Found`, which includes unstarted.
+- `#[accessor(name)]` is required: it is the quest's name everywhere outside it, and its line in
+  `quests/index.quests.json`, a map from accessor to module path. A quest missing from the index
+  never loads, which a `cargo test` over `assets/` catches.
+- Outside the quest, `quests.free_lunch.can_deliver` reads a fact and `quests.free_lunch.accept()`
+  asks for an action, with no import (D198). Both run on the live quest, by name (D217); a misspelt
+  one is a compile error. Only dialogue may name quests yet (X273).
+- A **`role`** names an actor by its label and what the quest gives it: `lines`, dialogue sets
+  ([Exemplars.md](Exemplars.md), Dialogue and remarks). Goals and presence wait for X123.
 - `title` is required. A stage without a `hint` shows the quest's `description`, and having neither
   is an error.
 - `#[complete]` and `#[fail]` mark final stages, which lead nowhere.
@@ -310,7 +320,8 @@ quest FreeLunch {
 
 `crates/panoply_quests` runs them, once a frame after the reaction pass. A quest moves at most one
 stage a frame, so a stage whose `next` already holds is still entered, and stages in a circle cannot
-hang the game.
+hang the game. A quest whose module is edited as it runs stays at its stage, by name, without
+entering it again; if the stage is gone, it goes back to unstarted, with a warning.
 
 ## Formulas in assets
 
@@ -437,8 +448,8 @@ which a headless balance simulator needs ([combat.md](combat.md)).
 
 Quests are SAGA modules, rather than JSON with embedded formulas, as faery's were. This is faery's
 "Up in Arms" (`los-data/meta/regional/heroncreek.json`) written as a module, its state the stage
-index of [instances.md](instances.md) (Quest state). Not built yet: its `role`s, those of
-[Exemplars.md](Exemplars.md) (Quest-side composition), its `setting`s, `item`s and `marker`s.
+index of [instances.md](instances.md) (Quest state). Not built yet: its roles' goals and presence
+([Exemplars.md](Exemplars.md), Quest-side composition), its `setting`s, `item`s and `marker`s.
 
 ```rust
 import package::quests::common::{arrived, holds, reward};
@@ -460,7 +471,7 @@ quest UpInArms {
 
     role sergeant = actor("stone") {
         present: stage < Done,
-        lines: ["heroncreek.dialogue#Stone.UpInArms"],
+        lines: ["dialogue/heroncreek.dialogue.md#Stone.UpInArms"],
     }
 
     role leader = actor("rosseau") {

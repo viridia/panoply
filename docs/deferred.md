@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X273.**
+**Next: X276.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -323,25 +323,22 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X121** The editor flags door volumes that touch, which merge into one door polygon. A double
   door is one double-wide element today (`IronFenceGate`), whose two leaves are named as one door.
   *Gate:* the first door made of two door elements opened in tandem.
-- **X123** How what a quest changes reaches the things it changes: actors' goals, lines and
-  presence, realm layers (X109), and stateful walls and fixtures, such as a portcullis open once a
-  stage is reached. World-side, each thing carries its own condition, naming the quest, which is
-  global, and the logic is spread across the world's data. Quest-side, the quest's file holds a
-  binding for each thing, by key, which the thing takes as it spawns ([instances.md](instances.md),
-  Instances take their bindings from quests): a quest stays in one place, and two mods can each give
-  one character lines or a quest, both surviving, which D86 gave up, but inspecting a thing does not
-  show what quests do to it. Exported, the facts a quest offers (D198) are D122's signals too, and
-  each thing binds to one, picked rather than typed: the world reads them with the machinery
-  mechanisms use, and the reverse index shows what binds to each, so inspecting a thing shows what
-  quests do to it. A binding's source is then an instance or a global, a quest or later the game
-  clock. With keys, no way needs global actors or names a precinct. Settled for lines: they are
-  written in dialogue files, never in SAGA, which would repeat that format's syntax, and condition
-  themselves on the quest's facts; what attaches their set to the actor is open. Or split by kind
+- **X123** How what a quest changes reaches the things it changes: actors' goals and presence (their
+  lines come by role, D216), realm layers (X109), and stateful walls and fixtures, such as a
+  portcullis open once a stage is reached. World-side, each thing carries its own condition, naming
+  the quest, which is global, and the logic is spread across the world's data. Quest-side, the
+  quest's file holds a binding for each thing, by key, which the thing takes as it spawns
+  ([instances.md](instances.md), Instances take their bindings from quests): a quest stays in one
+  place, and two mods can each give one character a quest, both surviving, but inspecting a thing
+  does not show what quests do to it. Exported, the facts a quest offers (D198) are D122's signals
+  too, and each thing binds to one, picked rather than typed: the world reads them with the
+  machinery mechanisms use, and the reverse index shows what binds to each, so inspecting a thing
+  shows what quests do to it. A binding's source is then an instance or a global, a quest or later
+  the game clock. With keys, no way needs global actors or names a precinct. Or split by kind
   ([Exemplars.md](Exemplars.md), Quest-side composition, Worked example: three quests, Leaning).
   Settled by reading one quest written each of the three ways, as example code side by side. *Gate:*
-  the first quest that gives an actor goals or lines, or changes scenery: PAN120l, for the lines "A
-  Free Lunch" gives the guardsman. For presence the author leans quest-side: the quest supplies the
-  bound actor's `Presence` (D123).
+  PAN6, whose quest gives actors goals and presence. For presence the author leans quest-side: the
+  quest supplies the bound actor's `Presence` (D123).
 - **X125** Seams beside obstacles: each precinct's mesh is built from its own geometry alone, so an
   obstacle just across a seam does not narrow this side's mesh, and a route along the seam may pass
   within the agent's radius of it. *Gate:* a route seen clipping an obstacle across a seam.
@@ -955,3 +952,12 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   and trait [species.md](species.md) gives it, a chunk for each. None has combat moves yet.
   Skeletons and slimes need damage types too (X149), wraiths and rusalkas their model (I186), and
   the critters models of their own, the slime's from PAN270. *Gate:* PAN269 has tried the rhythms.
+- **X273** The `quests` namespace beyond dialogue: in goals, exemplars, modules and other quests
+  (D198, D217). Those formulas are reactive, and a memo that a quest's fact calls is keyed by its
+  call site, which two cells naming one fact would share. *Gate:* the first formula outside dialogue
+  that must read a quest.
+- **X274** The editor lists the quests whose roles name the selected actor, as PAN79 lists the
+  relays that name an instance (D216). *Gate:* PAN120m has landed, and inspecting its guardsman
+  misleads.
+- **X275** An `inherit` flag on `Dialogues`, by which an instance adds sets to its exemplar's rather
+  than replacing them (D86, D216). *Gate:* the first instance that must add to its exemplar's sets.

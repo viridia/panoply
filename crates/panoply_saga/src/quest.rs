@@ -5,13 +5,35 @@
 //! aspect's ([`QuestDecl::state`]), so reading it, writing it and noticing that it changed are
 //! what they are for any aspect. The declaration is the quest's alone: the module does not list
 //! it among its aspects, and no exemplar can name it.
+//!
+//! # Naming a quest from outside
+//!
+//! A formula in a dialogue names a quest's facts and actions through a namespace,
+//! `quests.free_lunch.active`. Compiling it checks the names against the quest's declaration, and
+//! keeps only the names ([`QuestCall`]). Running it finds the quest's entity by accessor in
+//! [`RunningQuests`], and calls the function in the module that entity's [`QuestInstance`] holds,
+//! with the entity as the owner. So the formula always runs the quest as last loaded, and never
+//! writes a stage numbered by an older version of it.
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
-use bevy::reflect::Reflect;
+use bevy::{
+    ecs::{
+        component::Component, entity::Entity, lifecycle::HookContext, resource::Resource,
+        world::DeferredWorld,
+    },
+    log::warn,
+    reflect::Reflect,
+};
 use smol_str::SmolStr;
 
-use crate::scripted::{AspectDecl, FormulaDecl, ScriptedFields};
+use crate::{
+    ScriptModule,
+    scripted::{AspectDecl, FormulaDecl, MemberKind, ScriptedFields},
+};
+
+/// The namespace through which a formula names quests.
+pub(crate) const NAMESPACE: &str = "quests";
 
 /// A quest's stage: 0 before it starts, then its stages from 1, in the order it declares them.
 /// Scripts see it as a type of its own, which compares only with the names of stages.
@@ -37,13 +59,29 @@ pub enum QuestOutcome {
 /// A quest a `.saga` module declares (`quest FreeLunch { ... }`).
 #[derive(Debug)]
 pub struct QuestDecl {
-    /// Its key, name and accessor, its one state field, [`QuestDecl::STAGE`], and its facts and
-    /// actions, `unstarted`, `active`, `completed` and `failed` first.
+    /// Its key and name, its one state field, [`QuestDecl::STAGE`], and its facts and actions,
+    /// `unstarted`, `active`, `completed` and `failed` first.
     pub state: Arc<AspectDecl>,
+    /// The name formulas and the [`QuestIndex`](crate::QuestIndex) know it by, from
+    /// `#[accessor(...)]`.
+    pub accessor: SmolStr,
     pub title: String,
     pub description: Option<String>,
+    /// The parts instances play in it, in declaration order.
+    pub roles: Vec<RoleDecl>,
     /// Its stages, in declaration order.
     pub stages: Vec<StageDecl>,
+}
+
+/// A part an actor plays in a quest (`role guard = actor("lunch-guard") { ... }`).
+// TODO(PAN6): its presence and goals.
+#[derive(Debug)]
+pub struct RoleDecl {
+    pub name: SmolStr,
+    /// The label a precinct gives the actor.
+    pub label: String,
+    /// The dialogue sets it adds to the actor's own, each a `file#Heading` path.
+    pub lines: Vec<String>,
 }
 
 /// One stage of a quest.
@@ -94,5 +132,80 @@ impl QuestDecl {
     /// The quest's state at `stage`, to insert on its entity.
     pub fn state_at(&self, stage: QuestStage) -> Option<ScriptedFields> {
         ScriptedFields::new(self.state.clone(), true, vec![Box::new(stage)])
+    }
+}
+
+/// A fact or action of a quest that a formula names through the `quests` namespace.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct QuestCall {
+    /// The quest's accessor.
+    pub(crate) quest: SmolStr,
+    pub(crate) member: SmolStr,
+    pub(crate) kind: MemberKind,
+}
+
+/// What a quest's entity runs: its declaration, and the module whose functions are its facts and
+/// actions, held because the declaration refers to it only weakly. Inserting it is what makes the
+/// quest one that formulas can name; an edit to the quest replaces it.
+#[derive(Component, Debug, Clone)]
+#[component(immutable, on_insert = add_running, on_discard = remove_running)]
+pub struct QuestInstance {
+    quest: Arc<QuestDecl>,
+    module: Arc<ScriptModule>,
+}
+
+impl QuestInstance {
+    /// `None` if the module that declares `quest` is gone.
+    pub fn new(quest: Arc<QuestDecl>) -> Option<Self> {
+        let module = quest.state.module()?;
+        Some(Self { quest, module })
+    }
+
+    pub fn quest(&self) -> &Arc<QuestDecl> {
+        &self.quest
+    }
+
+    pub fn module(&self) -> &Arc<ScriptModule> {
+        &self.module
+    }
+}
+
+/// The entity of each quest, by accessor, kept as [`QuestInstance`]s come and go.
+#[derive(Resource, Default, Debug)]
+pub struct RunningQuests(BTreeMap<SmolStr, Entity>);
+
+impl RunningQuests {
+    pub fn get(&self, accessor: &str) -> Option<Entity> {
+        self.0.get(accessor).copied()
+    }
+
+    /// Each quest's accessor and entity, in order of accessor.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, Entity)> {
+        self.0.iter().map(|(name, entity)| (name.as_str(), *entity))
+    }
+}
+
+/// Records the entity under its quest's accessor. If another entity has it already, that one keeps
+/// it, with a warning.
+fn add_running(mut world: DeferredWorld, context: HookContext) {
+    let Some(instance) = world.get::<QuestInstance>(context.entity) else {
+        return;
+    };
+    let accessor = instance.quest.accessor.clone();
+    let running = &mut world.resource_mut::<RunningQuests>().0;
+    let first = *running.entry(accessor.clone()).or_insert(context.entity);
+    if first != context.entity {
+        warn!("Quest {accessor} already runs as {first}, so formulas do not reach the second");
+    }
+}
+
+fn remove_running(mut world: DeferredWorld, context: HookContext) {
+    let Some(instance) = world.get::<QuestInstance>(context.entity) else {
+        return;
+    };
+    let accessor = instance.quest.accessor.clone();
+    let running = &mut world.resource_mut::<RunningQuests>().0;
+    if running.get(&accessor) == Some(&context.entity) {
+        running.remove(&accessor);
     }
 }

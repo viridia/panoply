@@ -11,6 +11,7 @@ use super::decl::{Decl, DeclKind, DeclVisibility};
 use crate::{
     ScriptModule,
     compiler::{CompilationError, ModuleResolver},
+    quest::{NAMESPACE, QuestDecl},
     syntax::{
         ast::{ASTNode, NodeKind},
         location::TokenLocation,
@@ -146,6 +147,32 @@ pub(crate) async fn resolve_full_names(
         module.imports.push(imported);
     }
     Ok(())
+}
+
+/// The quests `ast`, a formula or effect embedded in an asset, names as `quests.name`, each once.
+/// They are declarations to check its uses against, and become no part of its module.
+pub(crate) async fn resolve_quests(
+    ast: &ASTNode<'_>,
+    resolver: &mut impl ModuleResolver,
+) -> Result<Vec<Arc<QuestDecl>>, CompilationError> {
+    let mut names: Vec<(TokenLocation, &str)> = Vec::new();
+    walk(ast, |visit| {
+        if let Visit::Node(ASTNode {
+            kind: NodeKind::FieldName(base, name),
+            location,
+        }) = visit
+            && base.ident() == Some(NAMESPACE)
+            && !names.iter().any(|(_, seen)| seen == name)
+        {
+            names.push((location.last(name.len()), *name));
+        }
+        ControlFlow::<()>::Continue(())
+    });
+    let mut quests = Vec::with_capacity(names.len());
+    for (location, name) in names {
+        quests.push(resolver.quest(location, name).await?);
+    }
+    Ok(quests)
 }
 
 /// The declaration `name` of `imported`, the importer's import `index`, as `module` binds it.

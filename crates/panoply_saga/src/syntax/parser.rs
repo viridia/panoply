@@ -1,7 +1,7 @@
 use super::ast::{
     ASTAspectField, ASTAttribute, ASTDecl, ASTFunctionParam, ASTGoalNode, ASTInteraction,
-    ASTInteractionField, ASTMember, ASTMemberKind, ASTNode, ASTStage, ASTTaskParam, ASTTransition,
-    FloatSuffix, IntegerSuffix, NodeKind,
+    ASTInteractionField, ASTMember, ASTMemberKind, ASTNode, ASTRole, ASTStage, ASTTaskParam,
+    ASTTransition, FloatSuffix, IntegerSuffix, NodeKind,
 };
 use super::location::TokenLocation;
 use super::oper::{BinaryOp, UnaryOp};
@@ -19,6 +19,7 @@ enum AspectItem<'a> {
 enum QuestItem<'a> {
     Field(&'a ASTInteractionField<'a>),
     Member(&'a ASTMember<'a>),
+    Role(&'a ASTRole<'a>),
     Stages(&'a [&'a ASTStage<'a>]),
 }
 
@@ -742,9 +743,25 @@ peg::parser! {
             "stages" kw_end() _ "{" _ stages:(s:stage_defn() _ ("," _)? { s })* "}"
         { arena.alloc_slice_copy(stages.as_slice()) }
 
+        rule role_defn() -> &'a ASTRole<'a> =
+            start:position!()
+            "role" kw_end() _ n:name() _ "=" _ kind:name() _ "(" _ label:expr() _ ")" _
+            "{" _ fields:(interaction_field() ** (_ "," _)) _ ("," _)? "}"
+            end:position!()
+        {
+            arena.alloc(ASTRole {
+                location: TokenLocation::new(start, end),
+                name: n,
+                kind,
+                label,
+                fields: arena.alloc_slice_copy(fields.as_slice()),
+            })
+        }
+
         rule quest_item() -> QuestItem<'a> =
             m:(derived_member() / action_member() / hook_member()) _ ("," _)?
             { QuestItem::Member(m) }
+            / r:role_defn() _ ("," _)? { QuestItem::Role(r) }
             / s:stages_block() _ ("," _)? { QuestItem::Stages(s) }
             / f:interaction_field() item_end() { QuestItem::Field(f) }
 
@@ -757,11 +774,13 @@ peg::parser! {
         {?
             let mut fields = Vec::new();
             let mut members = Vec::new();
+            let mut roles = Vec::new();
             let mut stages = None;
             for item in items {
                 match item {
                     QuestItem::Field(field) => fields.push(field),
                     QuestItem::Member(member) => members.push(member),
+                    QuestItem::Role(role) => roles.push(role),
                     QuestItem::Stages(s) if stages.is_none() => stages = Some(s),
                     QuestItem::Stages(_) => return Err("one stages block"),
                 }
@@ -771,6 +790,7 @@ peg::parser! {
                 name: n,
                 fields: arena.alloc_slice_copy(fields.as_slice()),
                 members: arena.alloc_slice_copy(members.as_slice()),
+                roles: arena.alloc_slice_copy(roles.as_slice()),
                 stages: stages.unwrap_or_default(),
             });
             Ok(arena.alloc(ASTNode::new((start, end), NodeKind::Decl(decl))))

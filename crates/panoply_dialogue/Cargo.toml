@@ -11,6 +11,7 @@ panoply_core = { workspace = true }
 panoply_exemplar = { workspace = true }
 panoply_game_ui = { workspace = true }
 panoply_goals = { workspace = true }
+panoply_precinct = { workspace = true }
 panoply_saga = { workspace = true }
 pulldown-cmark = { workspace = true }
 serde = { workspace = true }
@@ -18,6 +19,8 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 futures-lite = { workspace = true }
+panoply_quests = { workspace = true }
+serde_json = { workspace = true }
 
 [lints.clippy]
 type_complexity = "allow"

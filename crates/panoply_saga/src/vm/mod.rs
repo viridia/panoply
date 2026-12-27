@@ -13,6 +13,7 @@ use bevy::{
     },
     reflect::{PartialReflect, TypeInfo},
 };
+use smol_str::SmolStr;
 use thiserror::Error;
 
 use crate::{
@@ -22,7 +23,7 @@ use crate::{
         ComponentAccess, HostMember, HostState,
         layout::{Layout, Leaf, SlotSink, flatten},
     },
-    quest::QuestStage,
+    quest::{NAMESPACE, QuestInstance, QuestStage, RunningQuests},
     reactive::MemoTable,
     scripted,
     sema::types::ExprType,
@@ -72,6 +73,9 @@ pub enum VMError {
     InvalidString(u32),
     #[error("Function not found: {0}")]
     MissingFunction(String),
+    /// A formula names a quest, by its accessor, that has not loaded.
+    #[error("Quest {0} is not running")]
+    QuestNotRunning(SmolStr),
     /// The entity lacks a component the script reads, named by its Rust type.
     #[error("No component {0}")]
     MissingComponent(&'static str),
@@ -114,6 +118,7 @@ const MAX_CALLS: u32 = 100_000;
 /// A caller's state, saved during a call.
 struct CallStackEntry<'w> {
     module: Option<&'w ScriptModule>,
+    owner: Entity,
     frame_base: usize,
     iptr: *const u8,
 }
@@ -192,7 +197,7 @@ impl<'w> InvocationContext<'_, 'w> {
 pub struct ScriptVm<'w, 'p> {
     pub world: &'w World,
 
-    /// The entity the script runs on.
+    /// The entity the script runs on, which while a quest's function runs is the quest's.
     pub owner: Entity,
 
     /// Globals and entity members.
@@ -328,6 +333,7 @@ impl<'w, 'p> ScriptVm<'w, 'p> {
                     return Ok(n);
                 };
                 self.module = caller.module;
+                self.owner = caller.owner;
                 self.frame_base = caller.frame_base;
                 self.iptr = caller.iptr;
                 continue;
@@ -376,8 +382,12 @@ impl<'w, 'p> ScriptVm<'w, 'p> {
         self.stack
             .resize(self.stack.len() + function.num_locals, StackValue::Void);
         self.iptr = function.code.as_ptr();
-        let n = self.start()?;
-        Ok(&self.stack[..n])
+        let result = self.start();
+        // An error leaves its callers on the stack, and may have come from a quest's function.
+        if let Some(outermost) = self.call_stack.first() {
+            self.owner = outermost.owner;
+        }
+        Ok(&self.stack[..result?])
     }
 
     /// Run a compiled function that takes no parameters, by name, returning its result's slots.
@@ -471,6 +481,7 @@ const fn build_jump_table() -> [InstrHandler; 256] {
 
     table[OP_CALL as usize] = call;
     table[OP_CALL_IMPORTED as usize] = call_imported;
+    table[OP_CALL_QUEST as usize] = call_quest;
     table[OP_CALL_HOST_METHOD as usize] = call_host_method;
     table[OP_CALL_HOST_FUNCTION as usize] = call_host_function;
 
@@ -1043,6 +1054,38 @@ fn call_imported(vm: &mut ScriptVm) -> Result<(), VMError> {
     enter(vm, module, fn_index, n)
 }
 
+/// Calls a fact or action of a quest, found by name in the quest as it now runs, whose entity owns
+/// the function while it runs. Finding the quest is tracked as two reads, so that a reaction runs
+/// again when the quest starts running or is replaced by an edit.
+fn call_quest(vm: &mut ScriptVm) -> Result<(), VMError> {
+    let call = vm.read_u16();
+    let call = vm
+        .module
+        .and_then(|module| module.quest_calls.get(call))
+        .ok_or(VMError::Unsupported("a quest the module does not name"))?;
+    let world = vm.world;
+    let not_running = || VMError::QuestNotRunning(call.quest.clone());
+    vm.tracking.track_resource::<RunningQuests>(world);
+    let entity = world
+        .get_resource::<RunningQuests>()
+        .and_then(|running| running.get(&call.quest))
+        .ok_or_else(not_running)?;
+    let instance = world.get::<QuestInstance>(entity);
+    vm.tracking
+        .track_component::<QuestInstance>(entity, world, instance.is_some());
+    let instance = instance.ok_or_else(not_running)?;
+    let index = instance
+        .quest()
+        .state
+        .member(call.kind, &call.member)
+        .ok_or_else(|| {
+            VMError::MissingFunction(format!("{NAMESPACE}.{}.{}", call.quest, call.member))
+        })?;
+    enter(vm, instance.module(), index, 0)?;
+    vm.owner = entity;
+    Ok(())
+}
+
 /// Enters function `fn_index` of `module`, its arguments the top `n` slots.
 fn enter<'w>(
     vm: &mut ScriptVm<'w, '_>,
@@ -1064,6 +1107,7 @@ fn enter<'w>(
         .ok_or(VMError::InvalidFunction(fn_index))?;
     vm.call_stack.push(CallStackEntry {
         module: vm.module,
+        owner: vm.owner,
         frame_base: vm.frame_base,
         iptr: vm.iptr,
     });

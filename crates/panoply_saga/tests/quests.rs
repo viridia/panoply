@@ -6,9 +6,10 @@ use std::sync::Arc;
 use bevy::ecs::{entity::Entity, resource::Resource, world::World};
 use futures_lite::future;
 use panoply_saga::{
-    CompilationError, ExprType, HostState, InvocationContext, NoImports, ScriptModule, VMError,
-    compile_formula, compile_module,
-    quest::{QuestDecl, QuestOutcome, QuestStage},
+    CompilationError, ExprType, HostParam, HostState, InvocationContext, ModuleResolver, NoImports,
+    ScriptModule, ScriptVm, TokenLocation, TrackingScope, VMError, compile_effect, compile_formula,
+    compile_module,
+    quest::{QuestDecl, QuestInstance, QuestOutcome, QuestStage, RunningQuests},
     scripted::{self, MemberKind},
 };
 
@@ -96,7 +97,8 @@ fn a_module_declares_a_quest() {
     assert!(module.aspects().is_empty());
     assert!(module.self_aspects().is_empty());
     assert_eq!(&*quest.state.key, "quests::lunch::FreeLunch");
-    assert_eq!(quest.state.accessor.as_deref(), Some("free_lunch"));
+    assert_eq!(quest.accessor, "free_lunch");
+    assert!(Arc::ptr_eq(quest, module.quest("free_lunch").unwrap()));
     assert!(Arc::ptr_eq(&quest.state.module().unwrap(), &module));
     assert_eq!(quest.title, "A Free Lunch");
 
@@ -233,13 +235,20 @@ fn ranges_hold_any_ordered_type() {
 fn bad_quests_are_errors() {
     let host = host();
     let stages = "stages { A { hint: \"a\", next: B when true } #[complete] B { hint: \"b\" } }";
-    let with = |items: &str| format!("quest Q {{ title: \"Q\", {items} {stages} }}");
-    let staged = |stages: &str| format!("quest Q {{ title: \"Q\", stages {{ {stages} }} }}");
+    let bare = |items: &str| format!("quest Q {{ title: \"Q\", {items} {stages} }}");
+    let with = |items: &str| format!("#[accessor(q)] {}", bare(items));
+    let staged =
+        |stages: &str| format!("#[accessor(q)] quest Q {{ title: \"Q\", stages {{ {stages} }} }}");
     let cases = [
         // What a quest holds.
         (format!("quest Q {{ {stages} }}"), "Q needs title"),
+        (bare(""), "Q needs #[accessor(name)]"),
         (
-            "quest Q { title: \"Q\" }".into(),
+            format!("{} {}", with(""), with("").replace("quest Q", "quest R")),
+            "Name redefinition: q",
+        ),
+        (
+            "#[accessor(q)] quest Q { title: \"Q\" }".into(),
             "Expected at least one stage",
         ),
         (with("reward: \"gold\","), "A quest has no field reward"),
@@ -264,6 +273,28 @@ fn bad_quests_are_errors() {
         (
             with("derived x = true; action x { }"),
             "Name redefinition: x",
+        ),
+        // Roles.
+        (
+            with("role A = actor(\"a\") { lines: [\"x\"] }"),
+            "Name redefinition: A",
+        ),
+        (
+            with("role guard = prop(\"a\") { lines: [\"x\"] }"),
+            "Expected a role as actor(\"label\")",
+        ),
+        (
+            with("role guard = actor(3) { lines: [\"x\"] }"),
+            "Expected a role as actor(\"label\")",
+        ),
+        (with("role guard = actor(\"a\") { }"), "guard needs lines"),
+        (
+            with("role guard = actor(\"a\") { lines: [\"x\"], present: true }"),
+            "A role has no field present",
+        ),
+        (
+            with("role guard = actor(\"a\") { lines: \"x\" }"),
+            "Expected a list of dialogue sets, each a string",
         ),
         // Stages.
         (
@@ -346,11 +377,234 @@ fn bad_quests_are_errors() {
             with("derived x = self == self;"),
             "A quest is not an instance, so it has no self",
         ),
+        // Nor other quests, nor itself from outside.
+        (
+            with("derived x = quests.q.active;"),
+            "Not supported yet: quests named outside dialogue",
+        ),
+        (
+            format!("fn f() -> bool {{ quests.q.active }} {}", with("")),
+            "Not supported yet: quests named outside dialogue",
+        ),
     ];
     for (src, message) in cases {
         let err = module(&src, &host).unwrap_err();
         assert_eq!(err.to_string(), message, "{src}");
     }
+}
+
+#[test]
+fn a_role_names_its_actor_and_lines() {
+    let src = r#"#[accessor(q)] quest Q {
+        title: "Q",
+        role guard = actor("lunch-guard") {
+            lines: ["dialogue/lunch.dialogue.md#Guard", "dialogue/lunch.dialogue.md#Late"],
+        }
+        role cook = actor("cook") { lines: ["dialogue/lunch.dialogue.md#Cook"] }
+        stages { A { hint: "a" } }
+    }"#;
+    let module = module(src, &host()).unwrap();
+    let roles: Vec<_> = module.quests()[0]
+        .roles
+        .iter()
+        .map(|role| (role.name.as_str(), role.label.as_str(), role.lines.len()))
+        .collect();
+    assert_eq!(roles, [("guard", "lunch-guard", 2), ("cook", "cook", 1)]);
+}
+
+/// Resolves the quests of one module.
+struct QuestsOf(Arc<ScriptModule>);
+
+impl ModuleResolver for QuestsOf {
+    async fn resolve(
+        &mut self,
+        location: TokenLocation,
+        package: Option<&str>,
+        path: &str,
+    ) -> Result<Arc<ScriptModule>, CompilationError> {
+        NoImports.resolve(location, package, path).await
+    }
+
+    async fn quest(
+        &mut self,
+        location: TokenLocation,
+        name: &str,
+    ) -> Result<Arc<QuestDecl>, CompilationError> {
+        self.0
+            .quest(name)
+            .cloned()
+            .ok_or_else(|| CompilationError::UnknownQuest(location, name.into()))
+    }
+}
+
+fn formula(
+    src: &str,
+    host: &HostState,
+    module: &Arc<ScriptModule>,
+) -> Result<ScriptModule, CompilationError> {
+    let mut resolver = QuestsOf(module.clone());
+    let typ = ExprType::Boolean;
+    future::block_on(compile_formula("test", src, host, &mut resolver, typ, &[]))
+}
+
+fn effect(
+    src: &str,
+    host: &HostState,
+    module: &Arc<ScriptModule>,
+) -> Result<ScriptModule, CompilationError> {
+    let mut resolver = QuestsOf(module.clone());
+    future::block_on(compile_effect("test", src, host, &mut resolver, &[]))
+}
+
+/// A formula reads a quest's facts, and an effect runs its actions, on the quest's entity, and
+/// goes on with its own `self`.
+#[test]
+fn formulas_and_effects_name_a_running_quest() {
+    let mut host = host();
+    let same = |name: &str| HostParam {
+        name: name.into(),
+        ty: ExprType::Entity,
+    };
+    host.add_function(
+        "same",
+        |ctx: &mut InvocationContext| -> Result<(), VMError> {
+            let (a, b): (Entity, Entity) = (ctx.arg()?, ctx.arg()?);
+            ctx.ret(a == b)
+        },
+        vec![same("a"), same("b")],
+        ExprType::Boolean,
+    );
+    let module = module(LUNCH, &host).unwrap();
+    let quest = &module.quests()[0];
+    let mut world = World::new();
+    world.init_resource::<RunningQuests>();
+    let speaker = world.spawn_empty().id();
+
+    let seeking = formula("quests.free_lunch.seeking", &host, &module).unwrap();
+    let read = |world: &World| seeking.run_formula::<bool>(world, &host, speaker, 0);
+    let not_running = Err(VMError::QuestNotRunning("free_lunch".into()));
+    assert_eq!(read(&world), not_running);
+
+    let entity = spawn(&mut world, quest, QuestStage::UNSTARTED);
+    let instance = QuestInstance::new(quest.clone()).unwrap();
+    world.entity_mut(entity).insert(instance);
+    assert_eq!(read(&world), Ok(false));
+
+    let accept = effect("quests.free_lunch.accept();", &host, &module).unwrap();
+    let writes = accept.run_effect(&world, &host, speaker, 0).unwrap();
+    writes.apply(&mut world);
+    assert_eq!(stage_of(&world, entity, quest).0, 1);
+    assert_eq!(read(&world), Ok(true));
+
+    // `self` is the speaker's again once the fact returns.
+    let src = "let me = self; quests.free_lunch.seeking && same(me, self)";
+    let after = formula(src, &host, &module).unwrap();
+    assert_eq!(after.run_formula(&world, &host, speaker, 0), Ok(true));
+
+    world.despawn(entity);
+    assert_eq!(read(&world), not_running);
+}
+
+/// An evaluation tracks the quest it names, so that a reaction would notice the quest starting,
+/// its stage changing and its declaration being replaced.
+#[test]
+fn a_formula_tracks_the_quest_it_names() {
+    let host = host();
+    let module = module(LUNCH, &host).unwrap();
+    let quest = &module.quests()[0];
+    let mut world = World::new();
+    world.init_resource::<RunningQuests>();
+    let seeking = formula("quests.free_lunch.seeking", &host, &module).unwrap();
+    let changed = |world: &mut World, change: &dyn Fn(&mut World)| {
+        let mut tracking = TrackingScope::default();
+        let _ = ScriptVm::new(world, &host, &mut tracking).run(&seeking, ScriptModule::DEFAULT);
+        let last_run = world.change_tick();
+        world.increment_change_tick();
+        change(world);
+        let this_run = world.change_tick();
+        tracking.changed_since(world, last_run, this_run)
+    };
+    let start = |world: &mut World| {
+        let entity = spawn(world, quest, QuestStage::UNSTARTED);
+        let instance = QuestInstance::new(quest.clone()).unwrap();
+        world.entity_mut(entity).insert(instance);
+    };
+    let entity = |world: &World| world.resource::<RunningQuests>().get("free_lunch").unwrap();
+    assert!(changed(&mut world, &start));
+    assert!(!changed(&mut world, &|_| {}));
+    assert!(changed(&mut world, &|world| {
+        let state = quest.state_at(QuestStage(1)).unwrap();
+        let entity = entity(world);
+        scripted::insert(&mut world.entity_mut(entity), state);
+    }));
+    assert!(changed(&mut world, &|world| {
+        let entity = entity(world);
+        let instance = QuestInstance::new(quest.clone()).unwrap();
+        world.entity_mut(entity).insert(instance);
+    }));
+}
+
+#[test]
+fn bad_names_of_quests_are_errors() {
+    let host = host();
+    let module = module(LUNCH, &host).unwrap();
+    // Each formula, what is wrong, and the text the error is located at.
+    let formulas = [
+        ("quests.lunch.active", "Unknown quest: lunch", "lunch"),
+        (
+            "true && quests.free_lunch.hungry",
+            "Quest free_lunch has no fact or action hungry",
+            "hungry",
+        ),
+        (
+            "quests.free_lunch.stage == 1",
+            "Quest free_lunch has no fact or action stage",
+            "stage",
+        ),
+        (
+            "{ quests.free_lunch.accept(); true }",
+            "Only an effect may call accept",
+            "accept",
+        ),
+        (
+            "quests.free_lunch",
+            "Expected a quest's fact or action, as quests.name.fact",
+            "quests",
+        ),
+        (
+            "let quests = true; quests",
+            "Name redefinition: quests",
+            "let quests = true;",
+        ),
+        (
+            "quests.free_lunch.active()",
+            "Call expression requires function",
+            "quests.free_lunch.active()",
+        ),
+    ];
+    for (src, message, at) in formulas {
+        let err = formula(src, &host, &module).unwrap_err();
+        assert_eq!(err.to_string(), message, "{src}");
+        let span = err.location();
+        assert_eq!(&src[span.start()..span.end()], at, "{src}");
+    }
+    // An action named without its call does nothing, so it is refused.
+    for src in ["quests.free_lunch.accept;", "quests.free_lunch.accept"] {
+        assert!(effect(src, &host, &module).is_err(), "{src}");
+    }
+    let err = future::block_on(compile_formula(
+        "test",
+        "quests.free_lunch.active",
+        &host,
+        &mut NoImports,
+        ExprType::Boolean,
+        &[],
+    ))
+    .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "Not supported yet: quests named outside dialogue"
+    );
 }
 
 /// A module's functions cannot see its quests' stages, which are private to them (D198).
@@ -361,7 +615,7 @@ fn stages_are_private_to_their_quest() {
     let err = module(&src, &host).unwrap_err();
     assert_eq!(err.to_string(), "Can't find the name 'stage' in this scope");
     // An action may use a fact declared below it.
-    let src = r#"quest Q {
+    let src = r#"#[accessor(q)] quest Q {
         title: "Q",
         action go { if ready { stage = A } }
         derived ready = unstarted;

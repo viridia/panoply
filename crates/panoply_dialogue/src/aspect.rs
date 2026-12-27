@@ -14,7 +14,7 @@ use crate::DialogueSet;
 pub struct DialogueSetRef(pub String);
 
 /// The dialogue sets an actor draws on in conversation, in order: options pool in this order, and
-/// a later set's intro comes before an earlier's.
+/// a later set's intro comes before an earlier's. Those of the quests it plays a role in follow.
 #[derive(Component, Debug, Reflect, Clone, Default, Serialize, Deserialize)]
 #[reflect(Aspect, Component, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/message-circle.png"))]

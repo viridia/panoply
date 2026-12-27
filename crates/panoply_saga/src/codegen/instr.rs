@@ -60,6 +60,9 @@ pub const OP_CALL_HOST_FUNCTION: u8 = 72; // Native function (imm u16, u16, u16)
 pub const OP_CALL_IMPORTED: u8 = 73;
 /// Moves the top `count` slots to the frame's base and returns to the caller. (imm u16 count)
 pub const OP_RET: u8 = 74;
+/// Calls a fact or action of a running quest, by its index in the module's quest calls, in the
+/// module the quest runs and with the quest's entity as the owner. (imm u16 call)
+pub const OP_CALL_QUEST: u8 = 75;
 
 // Binary operators: consume two values and push the result.
 pub const OP_ADD_I32: u8 = 100;
@@ -392,6 +395,7 @@ fn disassemble_one(reader: &mut InstructionReader, offset: usize, out: &mut Stri
                 let (import, index) = (reader.u16()?, reader.u16()?);
                 format!("call import[{import}][{index}] {}", reader.u16()?)
             }
+            OP_CALL_QUEST => format!("call quest[{}]", reader.u16()?),
             OP_CALL_HOST_METHOD | OP_CALL_HOST_FUNCTION => {
                 let name = match op {
                     OP_CALL_HOST_METHOD => "call host method",

@@ -12,6 +12,7 @@ use panoply_saga::HostState;
 
 use crate::{
     format::{Next, DEFAULT_ICON, END, EXIT, START},
+    roles::role_sets,
     DialogueOption, DialogueSet, Dialogues, SpeechFloor,
 };
 
@@ -104,18 +105,20 @@ fn sets<'a>(world: &'a World, handles: &[Handle<DialogueSet>]) -> Vec<&'a Dialog
         .collect()
 }
 
-/// Opens a conversation with `speaker` on its [`Dialogues`]: its greeting, the first intro whose
-/// `when` holds that it has not spoken if `once`, a later set's before an earlier's, then the
-/// options of the state it goes to. The speaker becomes the player's target. False, with nothing
-/// opened, if one is open already or the speaker has no sets.
+/// Opens a conversation with `speaker` on its [`Dialogues`], then the sets that running quests add
+/// to it: its greeting, the first intro whose `when` holds that it has not spoken if `once`, a
+/// later set's before an earlier's, then the options of the state it goes to. The speaker becomes
+/// the player's target. False, with nothing opened, if one is open already or the speaker has no
+/// [`Dialogues`].
 pub fn open_conversation(world: &mut World, host: &HostState, speaker: Entity) -> bool {
     if world.contains_resource::<OpenConversation>() {
         return false;
     }
-    let Some(handles) = world.get::<Dialogues>(speaker).map(|d| d.handles.clone()) else {
+    let Some(mut handles) = world.get::<Dialogues>(speaker).map(|d| d.handles.clone()) else {
         warn!("Actor {speaker} has no dialogue to talk with");
         return false;
     };
+    handles.extend(role_sets(world, speaker));
     let memory = world
         .get_resource_or_init::<DialogueMemory>()
         .chosen

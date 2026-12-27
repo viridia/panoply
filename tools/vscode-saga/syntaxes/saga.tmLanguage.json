@@ -11,6 +11,7 @@
     { "include": "#aspect" },
     { "include": "#task" },
     { "include": "#quest" },
+    { "include": "#role" },
     { "include": "#derived" },
     { "include": "#hook" },
     { "include": "#interaction" },
@@ -54,6 +55,13 @@
       "captures": {
         "1": { "name": "keyword.other.quest.saga" },
         "2": { "name": "entity.name.type.quest.saga" }
+      }
+    },
+    "role": {
+      "match": "\\b(role)\\s+([A-Za-z_][A-Za-z0-9_]*)(?=\\s*=)",
+      "captures": {
+        "1": { "name": "keyword.other.role.saga" },
+        "2": { "name": "variable.other.property.saga" }
       }
     },
     "derived": {

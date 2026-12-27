@@ -1,7 +1,7 @@
 # Dialogue
 
 A dialogue set's text format and the checks run as it loads, and those of remarks. Which sets an
-actor draws on is [Exemplars.md](Exemplars.md)'s (Dialogue and remarks, D86); the controller is
+actor draws on is [Exemplars.md](Exemplars.md)'s (Dialogue and remarks); the controller is
 PAN120a's, its screen PAN120a, PAN120d and PAN120e's, remarks PAN120c's, exchanges PAN120i's,
 cutscenes PAN199's.
 
@@ -135,6 +135,10 @@ A condition holds an on-demand formula (D116), and it does one of two things:
   interaction offered in a menu. In `@intro`, the same `when` decides whether the game may take that
   intro.
 - **Which phrasing is spoken.** An `if` picks among a reply's variants, below.
+
+A set moves a quest on through the quest's own facts and actions ([saga.md](saga.md), Quests), so an
+offer is `when: quests.free_lunch.unstarted` and `effect: quests.free_lunch.accept()`. The action
+takes effect as the option is chosen, so the options listed next already see it.
 
 ## Variants
 

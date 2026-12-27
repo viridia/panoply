@@ -109,4 +109,6 @@ pub(crate) enum StackOp<'e> {
         method: u16,
         num_args: u16,
     },
+    /// A call to a quest's fact or action, by its index in the module's quest calls.
+    CallQuest(u16),
 }

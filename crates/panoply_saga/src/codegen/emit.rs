@@ -348,6 +348,7 @@ impl<'f, 'e> Emitter<'f, 'e> {
                 let (index, base) = match func.kind {
                     ExprKind::HostFunctionRef(index)
                     | ExprKind::ScriptFunctionRef(index)
+                    | ExprKind::QuestMemberRef(index)
                     | ExprKind::ImportedFunctionRef(_, index) => (index, None),
                     ExprKind::HostMethodRef(base, index) => (index, Some(base)),
                     _ => return Err(CompilationError::NotCallable(loc)),
@@ -378,6 +379,7 @@ impl<'f, 'e> Emitter<'f, 'e> {
                         method,
                         num_args,
                     },
+                    ExprKind::QuestMemberRef(_) => StackOp::CallQuest(method),
                     _ => StackOp::CallHostMethod {
                         method,
                         num_args,
@@ -438,6 +440,7 @@ impl<'f, 'e> Emitter<'f, 'e> {
             }
             ExprKind::ScriptFunctionRef(_)
             | ExprKind::ImportedFunctionRef(..)
+            | ExprKind::QuestMemberRef(_)
             | ExprKind::HostFunctionRef(_)
             | ExprKind::HostMethodRef(..) => {
                 // TODO(X92): functions as values, for closures.
@@ -844,6 +847,10 @@ fn visit_stack_op(op: &StackOp, out: &mut InstructionBuilder) -> Result<(), Comp
             out.push_immediate(*import);
             out.push_immediate(*method);
             out.push_immediate(*num_args);
+        }
+        StackOp::CallQuest(call) => {
+            out.push_op(instr::OP_CALL_QUEST);
+            out.push_immediate(*call);
         }
     }
     Ok(())

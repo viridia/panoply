@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D216.**
+**Next: D218.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -666,13 +666,13 @@ never reused.
   landed on an arbitrary line. Order means nothing to these maps: each is looked up by key, and the
   panel shows keys sorted anyway. The catalogs' maps were sorted once, here. Reversing it means an
   ordered map keeping each file's order, with undo putting a removed key back at its index. (PAN28k)
-- **D86** Revised by D172 for remarks. Dialogue and remarks compose apart from goals, each through
-  one native aspect listing set assets, with a flag to inherit the parent's list
-  ([Exemplars.md](Exemplars.md), Dialogue and remarks). An aspect per package needs keyed or
-  external aspects, still open for goals; one ordinary aspect needs neither, can be built now, and
-  keeps a guard's quest lines an override, not an added aspect. Given up: a quest's goals and lines
-  travelling as one bundle, and two mods adding lines to one character both surviving (X123).
-  Reversing it means dialogue in behavior packages. (PAN99)
+- **D86** Revised by D172 for remarks, and by D216 for quests' lines and the flag. Dialogue and
+  remarks compose apart from goals, each through one native aspect listing set assets, with a flag
+  to inherit the parent's list ([Exemplars.md](Exemplars.md), Dialogue and remarks). An aspect per
+  package needs keyed or external aspects, still open for goals; one ordinary aspect needs neither,
+  can be built now, and keeps a guard's quest lines an override, not an added aspect. Given up: a
+  quest's goals and lines travelling as one bundle, and two mods adding lines to one character both
+  surviving (X123). Reversing it means dialogue in behavior packages. (PAN99)
 - **D87** A precinct instance's `SceneryInstanceId` is `Keyed`, a key saved with it, or `Internal`,
   a number assigned as the precinct loads, neither saved nor stable across edits. Its label, the
   name text uses, is kept beside the id, so a rename changes no identity. Scripting and saved state
@@ -1798,10 +1798,25 @@ never reused.
   counter was refused: with a foe open, parrying again to open another is a real choice. Given up:
   Fate's slot, defenses that differ by weapon, and the dagger as a class. Reversing it means D203's
   prepared defenses, and Dodge back in the group. (PAN236a)
-- **D215** A quest is an entity of its own, and its stage a scripted state field on it, of a
-  declaration no exemplar sees ([saga.md](saga.md), Quests). So reading it, buffering its writes and
-  noticing its changes are an aspect's, with no new VM instruction, and one quest advancing does not
-  wake the formulas that read another, as one resource holding every stage would. Given up: a
-  quest's state is reached through its entity, by a component id made at runtime, where a map from
-  quest to stage would be a lookup, and would save as one value. Reversing it means state
-  instructions for quests in the VM. (PAN120b)
+- **D215** Amended by D217 for the VM. A quest is an entity of its own, and its stage a scripted
+  state field on it, of a declaration no exemplar sees ([saga.md](saga.md), Quests). So reading it,
+  buffering its writes and noticing its changes are an aspect's, with no new VM instruction, and one
+  quest advancing does not wake the formulas that read another, as one resource holding every stage
+  would. Given up: a quest's state is reached through its entity, by a component id made at runtime,
+  where a map from quest to stage would be a lookup, and would save as one value. Reversing it means
+  state instructions for quests in the VM. (PAN120b)
+- **D216** A quest's lines reach an actor through a role in the quest, which names him by label
+  (revises D86; [Exemplars.md](Exemplars.md), Dialogue and remarks). So a quest stays in one file,
+  and two quests, or two mods, can each give one guard lines without editing him. `Dialogues` lists
+  only what the actor says himself, and needs no flag to inherit (X275). Given up: inspecting an
+  actor does not show what quests add to him (X274). Reversing it means quests' sets listed on
+  instances, and that flag. (PAN120l)
+- **D217** A formula outside a quest compiles its members to names, and the VM looks up the running
+  quest and calls its function (amends D215, which needed no instruction). An import instead copies
+  what it calls, and a dialogue set compiled before an edit would write an old stage's number into
+  the edited quest. Quests are found through an index, a map from accessor to module, not a list of
+  modules, so that a file compiles only the quests it names; a quest therefore must have an
+  accessor. Given up: each name is written twice, checked as the module loads, and a quest not
+  running is an error only as the formula runs. Reversing it means quests imported as modules are. A
+  second kind of scripted global, such as a faction, would make this a registry of namespaces, each
+  finding its declarations by name as a formula compiles. (PAN120l)

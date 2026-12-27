@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I188.**
+**Next: I189.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -262,3 +262,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   had overshot: his route leads a second ahead of a retreating player (`FOLLOW_LEAD`), 1.5 m inside
   the outer ring's band once they stop, and the check looks 10 frames later. Candidate: the check
   waits for the foes to settle after the player stops. Run (PAN143a).
+- **I188** What loads a module that fails because of a module it imports, as a dialogue file does a
+  quest's, is not reloaded when only the import is fixed; saving the module itself reloads it. Bevy
+  drops the dependencies of a nested load that fails, and `LoadContextResolver` records only the
+  failed module. By reading (PAN120l).

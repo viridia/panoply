@@ -8,7 +8,7 @@ use bevy::{
     prelude::*,
 };
 use serde::{Deserialize, Serialize};
-use std::{fmt, str::FromStr};
+use std::{fmt, str::FromStr, sync::Arc};
 
 /// An instance's key: generated once, by the editor, and never changed. A precinct file holds it as
 /// 16 bytes, JSON and the screen in its hyphenated form. On a live instance, as a component, it
@@ -45,6 +45,10 @@ impl From<Uuid> for InstanceKey {
         Self(uuid)
     }
 }
+
+/// The label a precinct gives a live instance, by which scripts name it: a quest's role does.
+#[derive(Component, Clone, PartialEq, Eq, Debug)]
+pub struct InstanceLabel(pub Arc<str>);
 
 /// The live entity of each key, kept as instances with an [`InstanceKey`] spawn and despawn.
 #[derive(Resource, Default, Debug)]

@@ -3,9 +3,9 @@
 How an instance (an actor, wall, fixture or relay) is named, how a reference finds it anywhere in
 the world, and what of it stays in memory while its precinct is not loaded. The Ids section is
 built, but for references, which PAN79 adds; PAN6 builds the latches, and X131 global actors, while
-X123 decides whether bindings are needed. Parts marked *Settled* are decided, those marked
-*Provisional* hang on a choice not yet made, the rest is the current leaning, and the last section
-lists what is still open.
+X123 decides whether bindings are needed beyond lines. Parts marked *Settled* are decided, those
+marked *Provisional* hang on a choice not yet made, the rest is the current leaning, and the last
+section lists what is still open.
 
 ## What "global" means
 
@@ -88,8 +88,10 @@ How each edit treats a key:
 
 ## Instances take their bindings from quests
 
-*Provisional:* this section applies only if quests compose quest-side, which X123 has not decided.
-World-side, each thing's own formulas name the quest, and need no bindings.
+*Provisional,* but for lines: this section applies only if quests compose quest-side, which X123 has
+not decided for the rest. World-side, each thing's own formulas name the quest, and need no
+bindings. Lines are built (D216), and simpler than below: a role names its actor by label, and its
+sets are found as a conversation with that actor opens, not attached as it spawns.
 
 A **binding** is behavior written in a quest's file for one instance, named by its key: goals,
 lines, presence, or a formula for some state of the instance, each conditioned on the quest's state.
