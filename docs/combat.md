@@ -850,9 +850,10 @@ Proposed, to go with it:
 - **Eating is a row's action in the inventory,** as reading is, and what it is doing shows as a
   status on the portrait.
 
-Open: dying restores all health too (R97), so it is a free night's sleep; perhaps the walk back, to
-foes who have healed, is price enough. And whether potions drunk in a lost fight come back: if not,
-those who most need the insurance pay for it at every try.
+Open: what eating does; healing, as above, is one candidate (X270). Dying restores all health too
+(R97), so it is a free night's sleep; perhaps the walk back, to foes who have healed, is price
+enough. And whether potions drunk in a lost fight come back: if not, those who most need the
+insurance pay for it at every try.
 
 ## Lethality
 

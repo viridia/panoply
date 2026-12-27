@@ -16,7 +16,7 @@
 - Defenses: a blow due next is guarded, which takes 60% off it, and another dodged, which avoids
   it, the dodge then taking some beats to recover. Checked by eye in `parry.png`: the player's
   weapon, or fists, up against the henchman's swing, a dagger in a burst at the right end of his
-  health bar, and past the bar's dingbat a fourth slot, orange to red, where `orbs.png` has it gray;
+  health bar, and past the bar's dingbat the fifth slot, orange to red, where `orbs.png` has it gray;
   in `dodge.png`: the player in the air or down
   low as it passes, and the bar's third slot dark, with a 4 on it; and in `recovering.png`: a 3, and
   a quarter of the dark gone, clockwise from the top.
@@ -529,15 +529,15 @@ def use_defense(driver, key):
 def check_riposte(driver, struck):
     """The foes `struck` have just been guarded against, so the riposte is lit, and its one use hits
     one of them for its 20 and closes it."""
-    state = driver.get("BarSlot4", BAR_SLOT)["state"]
+    state = driver.get("BarSlot5", BAR_SLOT)["state"]
     assert state == "Ready", f"the riposte is {state} after a guarded blow"
     marked = [row["components"][MARK]["actor"] for row in by_name(driver, "NameplateMark", [MARK])]
     opened = [foe["entity"] for foe in struck]
     assert sorted(marked) == sorted(opened), f"marked {marked}, where {opened} are open"
     logged = len(driver.combat_log())
-    use_slot(driver, "Digit4")
+    use_slot(driver, "Digit5")
     wait_played_out(driver)
-    player = driver.select("Actor")[0]
+    player =driver.select("Actor")[0]
     dealt = [
         blow
         for blow in driver.combat_events("HealthLost", since=logged)
@@ -545,7 +545,7 @@ def check_riposte(driver, struck):
     ]
     assert len(dealt) == 1 and dealt[0]["amount"] == 20.0, f"the riposte dealt {dealt}"
     assert dealt[0]["target"]["entity"] in opened, f"{dealt} struck none of {opened}"
-    state = driver.get("BarSlot4", BAR_SLOT)["state"]
+    state = driver.get("BarSlot5", BAR_SLOT)["state"]
     assert state == "NoOccasion", f"the riposte is {state} once used"
     assert not driver.select("Nameplate/NameplateMark"), "still marked open a beat later"
 
@@ -568,7 +568,7 @@ def check_defenses(driver):
     driver.expect("Actor/HumanoidArmature", ANIMATION_STATE, idle)
     stood = [how_he_stands(driver, foe) for foe in foes(driver) if engaged(foe)]
     logged = len(driver.combat_log())
-    lost, passed = use_defense(driver, "Digit5")
+    lost, passed = use_defense(driver, "Digit4")
     stood += [how_he_stands(driver, foe) for foe in foes(driver) if engaged(foe)]
     # The answer starts with the blow and outlasts the guard, so it is playing still.
     clip = driver.get("Actor", PLAY_CLIP)["clip"]

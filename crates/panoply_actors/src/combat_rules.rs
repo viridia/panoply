@@ -90,7 +90,7 @@ impl Default for CombatRules {
             beat_secs: 0.6,
             armed_skills: basic(["Cut", "Thrust", "Dodge"]),
             unarmed_skills: basic(["Punch", "Guard", "Dodge"]),
-            armed_prepared: vec![skill_ref("Riposte"), skill_ref("GuardArmed")],
+            armed_prepared: vec![skill_ref("GuardArmed"), skill_ref("Riposte")],
             unarmed_prepared: vec![skill_ref("Riposte")],
             circle: CircleRules::default(),
         }

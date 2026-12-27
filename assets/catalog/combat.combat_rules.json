@@ -12,8 +12,8 @@
       "catalog/skills.skill.json#Dodge"
     ],
     "armed_prepared": [
-      "catalog/skills.skill.json#Riposte",
-      "catalog/skills.skill.json#GuardArmed"
+      "catalog/skills.skill.json#GuardArmed",
+      "catalog/skills.skill.json#Riposte"
     ],
     "unarmed_prepared": [
       "catalog/skills.skill.json#Riposte"

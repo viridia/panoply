@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X270.**
+**Next: X271.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -439,8 +439,7 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   when struck. faery's `enemy` and `combatant` aspects mixed up whether an actor can fight with
   whether it is hostile. Hostility changes during play, so the player, followers, friendly NPCs and
   monsters share the combat aspects and differ by disposition and strategy package, not by which
-  aspects they have. *Gate:* a combatant that is not hostile: PAN6's Sergeant Stone or a follower
-  (X131).
+  aspects they have. *Gate:* the first combatant that is not hostile, PAN172's follower.
 - **X147** Regeneration in ticks: current health (PAN111a) rises by the tick ([stats.md](stats.md),
   Statuses), not every frame, so the formulas reading it (`badly_hurt`, PAN171's utility scores)
   wake once a tick per healing actor rather than every frame. Storing a value, its time and a rate,
@@ -688,7 +687,7 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   naming its exemplar, not an aspect), a shop's panel showing the count of it held, and selling,
   which a quest item's category forbids ([items.md](items.md), Categories). Food is what gives coin
   a steady use ([combat.md](combat.md), Healing), so a cook or a grocer is the natural first
-  merchant. *Gate:* PAN235, or the first merchant if sooner.
+  merchant, if eating heals (X270). *Gate:* PAN235, or the first merchant if sooner.
 - **X206** Dropping an item into a pile: the world entity a dropped item's entry is moved into, its
   look from the item's `ItemModel` or a sack for several ([items.md](items.md)). *Gate:* the
   inventory screen offering Drop.
@@ -944,3 +943,6 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X267** An icon by the health bar of a foe winding up a special action, a spell or an area
   attack, but not a plain blow ([combat.md](combat.md), Wind-ups). A skill has an icon already; what
   is new is which skills count as special. *Gate:* the first foe with an action that is not a blow.
+- **X270** Food: eating from an item's row in the inventory, which uses it up. What it does is not
+  settled; healing slowly is one candidate ([combat.md](combat.md), Healing), and sleep restores
+  health whatever is chosen (X243). *Gate:* the author settles what eating does.

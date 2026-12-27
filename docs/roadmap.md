@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN266.**
+**Next: PAN267.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1003,29 +1003,6 @@ of the first quest.
 
 ## Combat
 
-- **PAN246 Safe points.** Which nav points the player has visited, and which of them are safe to
-  return to (R97). `NavPoint` gains `safe`, off by default, set in `world.locations.json` by hand
-  until PAN28q. Every nav point can be visited, since the map shows more than the safe ones
-  (PAN165): one is when the player, not the camera, comes within about 30 m of it in its realm.
-  Visits are play state, a set of names and the last safe point visited, kept by a save (PAN82).
-  - One lookup gives where to return: the nearest visited safe point in the realm, or else the last
-    visited anywhere, or else, with none visited, where the game started the player.
-  - A few points in the playground are marked safe, one near the arena; those in Holm are the
-    author's to choose, its towns and villages first, where faery revived the player.
-  - Proved by `cargo test`, for the lookup, and by one walk up to a point in `plans/actors.py`.
-- **PAN233 Player death.** *Needs:* PAN246. A lost fight ends as R97 has it, for a player alone: a
-  short pause on the aftermath, a slow fade to black, and a fade in on the player getting up, at
-  full health, at the safe point PAN246 finds. The black holds until the ground there has loaded,
-  and is where the first death's cutscene will go (X241). The fade is a host command, which PAN199
-  reuses. Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point,
-  not to a nearer one never seen. The rest of R97 is X241.
-
-- **PAN265 The other status rows.** *Needs:* PAN254a. What PAN254a's row of the player's debuffs
-  leaves out ([portraits.md](portraits.md), Statuses), each part taken with its first customer: the
-  target's debuffs, with the first lasting status the hero puts on a foe, as sunder; and buffs, in a
-  row and frame of their own, with food and potions (PAN235). PAN218's tooltip names each. Proved in
-  `plans/combat.py`, by a debuff on the target and a buff on the player.
-
 PAN236, The weapon's skills, in lettered parts: what each weapon's special is, then the building of
 it. The broadsword's Thrust came first, being the yardstick.
 
@@ -1049,17 +1026,17 @@ it. The broadsword's Thrust came first, being the yardstick.
     shows ([combat.md](combat.md), Statuses on foes), and what it needs that is not built, as
     displacement (PAN170e) or facing. A class with nothing good yet waits, and does not hold up
     PAN236c.
-  - Also settled: whether Parry, a prepared skill (D203), now takes one of the prepared slots. The
-    other classes' defenses wait.
+  - The other classes' defenses wait.
 - **PAN236c Weapon specials built.** *Needs:* PAN236a. The bar's skills come from the weapon in
   hand, or bare hands, and change with it, so the combat rules' lists, `armed_skills` and
   `armed_prepared` and those for bare hands, move to the weapons. The weapon fills two basic slots
   and Dodge the third, and offers its defense to prepare (D203); Guard becomes the broadsword's
   Parry. The specials PAN236a chose are built, each with its clips. For bare hands the author picked
-  `Melee_Hook`, strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs.
-- **PAN263 Skills pane.** A pane in the character menu to view the player's skills and choose those
-  prepared on the bar, in place of the combat rules' plain lists, `armed_prepared` and
-  `unarmed_prepared`.
+  `Melee_Hook`, strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs. The first
+  special to leave a lasting status on a foe, as sunder, brings the row of debuffs beside the
+  target's portrait ([portraits.md](portraits.md), Statuses).
+- **PAN263 Skills pane.** *Needs:* PAN236c. A pane in the character menu to view the player's skills
+  and choose those prepared on the bar, in place of the plain lists PAN236c moves to the weapons.
 - **PAN244 Weapons drawn to attack.** *Needs:* PAN236c. Every actor's weapon state, drawn by the
   attack that needs it rather than by a goal's `Equip`, as a work tool is: each attack names its
   weapon, or none (a claw, a bite), and one whose weapon is not in hand starts with drawing it, or
@@ -1078,13 +1055,14 @@ it. The broadsword's Thrust came first, being the yardstick.
   Cut takes one beat where a Jab takes two, or variants of them (D151); and what an axe's or a
   sabre's special, made for crowds, does to a hero alone. Proved in the arena with the weapons
   carried there now: broadsword, warhammer, mace, sabre, cutlass and battle axe.
-- **PAN234b Encounters.** Random fights in the world, after faery's `encounter.ts` and
-  `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
+- **PAN234b Encounters.** *Needs:* PAN249. Random fights in the world, after faery's `encounter.ts`
+  and `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
   fixture naming a table, how many, a radius and a cooldown. The player coming within the radius
   spawns a group drawn from the table, as the arena's trials spawn theirs, at reachable spots out of
-  view, where faery's appeared in sight; the cooldown runs once all are dead. The group is linked by
-  an `Ally` of its own, as faery's was, whatever kinds were drawn. Proved by `cargo test`, for the
-  draw and the cooldown, and one walk into a radius in `plans/combat.py`.
+  view, where faery's appeared in sight; the cooldown runs once all are dead, or gone from play, as
+  when the player flees. The group is linked by an `Ally` of its own, as faery's was, whatever kinds
+  were drawn. Proved by `cargo test`, for the draw and the cooldown, and one walk into a radius in
+  `plans/combat.py`.
 - **PAN249 Territorial.** faery's `territorialAspect`, which its kreekin had (R93): an aspect that
   gives threat toward a player who comes within a distance (13 m in faery), only while its actor is
   within 3 m of home, clears it past 20 m from home, and sends him home, to within 2 m, whenever he
@@ -1130,12 +1108,13 @@ it. The broadsword's Thrust came first, being the yardstick.
   as blows come and go ([combat.md](combat.md), During an action). Settled by the author's play:
   whether it reads, whether it is still too busy, and whether Dodge becomes a button to press
   whenever it lights. Kept or taken out in the same chunk; if taken out, `forecast_blows` goes too.
-- **PAN235 Food and potions.** The first healing ([combat.md](combat.md), Healing): one food, eaten
-  from its row in the inventory, and one potion, drunk there or from a prepared slot for a price in
-  beats. Each is used up and leaves a status that heals in steps (X147), by time out of combat and
-  by the beat in it; a second potion replaces the first's. Proved in `plans/combat.py`: a potion
-  drunk in a fight heals as beats pass, and not while they stand still. Sleep is X243.
-- **PAN241 Shoot.** *Needs:* PAN182, PAN236c, I174. The hero's first ranged attack
+- **PAN235 Potions.** *Needs:* PAN254a. The first healing ([combat.md](combat.md), Healing): one
+  potion, drunk from its row in the inventory, or from a prepared slot for a price in beats. It is
+  used up and leaves a status that heals by the tick (X147); a second potion replaces the first's.
+  The status is the first buff, and brings the row of buffs beside the player's portrait
+  ([portraits.md](portraits.md), Statuses). Proved in `plans/combat.py`: a potion drunk in a fight
+  heals as beats pass, and not while they stand still. Food is X270, and sleep X243.
+- **PAN241 Shoot.** *Needs:* PAN87, PAN182, PAN236c, I174. The hero's first ranged attack
   ([combat.md](combat.md), The bow): a prepared skill, dark while the ranged slot is empty, that
   brings out the bow, winds up, is interrupted by any blow taken undefended, and looses an arrow
   that flies to its target. The bow's draw clip plays in step with the archer's, the arrow held on
@@ -1159,17 +1138,16 @@ it. The broadsword's Thrust came first, being the yardstick.
   named set of health, weapon and skills given directly, without waiting for X53's trees. Proved by
   the prototype's fight with two henchmen, whose result should come out about the same, and by the
   Dabori Forgesworn, who beat a starting hero and lose to a mid-game build.
-- **PAN171 Henchman tactics.** *Needs:* PAN138. Combat strategy in goals, faery's weakest area: rush
-  the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band still wins
-  over the bands below it; within a band a utility score decides, a formula computed from the
-  situation (threat, range, health, what is ready), as dual utility (Kevin Dill, _Game AI Pro_) has
-  it, priority the rank and utility the weight. `utility` is a node field as `when` is
+- **PAN171 Henchman tactics.** *Needs:* PAN138a, PAN251. Combat strategy in goals, faery's weakest
+  area: rush the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band
+  still wins over the bands below it; within a band a utility score decides, a formula computed from
+  the situation (threat, range, health, what is ready), as dual utility (Kevin Dill, _Game AI Pro_)
+  has it, priority the rank and utility the weight. `utility` is a node field as `when` is
   ([behavior.md](behavior.md), Format), read by whichever parent chooses: the root, among goals of
   one band, or `Choose`, a composite picking one child, as "kill the player" picks its tactic.
   `Random`'s constant `weight` is the same choice without the formulas. PAN138a builds the
-  mechanism, and PAN138 proves it on the smithy's work; what is left is combat's scores. A
-  henchman's abilities are the hero's assets (D151), so the tactics choose among attack, wait and
-  wind up.
+  mechanism; what is left is combat's scores. A henchman's abilities are the hero's assets (D151),
+  so the tactics choose among attack, wait and wind up.
   - One competing goal for each class of attack, "melee", "missile" and "area" at the coarsest, and
     the tactics narrow it to a skill. A goal for each skill is too fine: the choice that matters is
     whether to close or stand off, and code that predicts the fight should be able to weigh that. It
@@ -1187,14 +1165,19 @@ it. The broadsword's Thrust came first, being the yardstick.
   - Coordination: a tactic scores lower when allies already hold it (two in melee, one healing), as
     _F.E.A.R._'s squads did, so the chosen tactic is state on its node that other actors' formulas
     read.
-- **PAN252 Reshari in combat.** *Needs:* PAN171, PAN251, PAN257. Abilities and tactics of the
-  reshari's own, so that fighting them is a different problem from fighting henchmen, whose moves
-  and goal they borrow now. The first: three of them fit in the circle, where two henchmen do, each
-  taking two thirds of a place (`CombatMoves`' `places`, 0.667). In the prototype a third henchman
-  engaged cut the bot's wins from 80% to 30% ([combat.md](combat.md), The circle), so each reshari
-  is weaker than a henchman to match, in health or in blows, tuned in play. The others are the
-  author's to settle as the chunk starts, with [foe-tricks.md](foe-tricks.md) to draw from for an
-  elite. Proved on the Reshari Ambushers' trial, all three engaged at once.
+  - No foe can shoot or heal yet, so it is proved on the melee moves PAN251 gives each weapon: by
+    `cargo test`, that the same situation and seed choose the same tactic, and one ally's choice
+    lowers another's; and in the arena, by the author's play.
+- **PAN266 More foes in the circle.** Three reshari fit in the circle, where two henchmen do, each
+  taking two thirds of a place (`CombatMoves`' `places`, 0.667), and four kreekin, each taking half
+  of one. In the prototype a third henchman engaged cut the bot's wins from 80% to 30%
+  ([combat.md](combat.md), The circle), so each is weaker than a henchman to match, in health or in
+  blows, tuned in play. Proved by the author's play of the Reshari Ambushers' trial and the
+  kreekin's, and in `plans/species.py`: three reshari engaged at once.
+- **PAN252 Reshari in combat.** *Needs:* PAN171, PAN251, PAN257, PAN266. Abilities and tactics of
+  the reshari's own, so that fighting them is a different problem from fighting henchmen, whose
+  moves and goal they borrow now. They are the author's to settle as the chunk starts, with
+  [foe-tricks.md](foe-tricks.md) to draw from for an elite. Proved on the Reshari Ambushers' trial.
 - **PAN253 Dabori in combat.** *Needs:* PAN171, PAN251. The same for the dabori, proved on the
   Dabori Forgesworn's trial.
 
@@ -1213,15 +1196,15 @@ PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then
     (PAN235) or anti-venom (X258).
   - One row of debuffs beside the player's portrait ([portraits.md](portraits.md), Statuses), each
     with its icon, `icons/effects/poison.png` here, and the ticks left as a digit, as a recovering
-    slot has. Guard and Dodge are over too soon to show. The rows left are PAN265's.
+    slot has. Guard and Dodge are over too soon to show. The row of buffs is PAN235's, and the
+    target's debuffs PAN236c's.
   - Settled in the chunk: whether bare hands, which block with the arms, keep a bite off; and the
     icons' size, tuned by the author.
   - Proved by `cargo test`, and in `plans/species.py`'s kreekin stage: a bite taken poisons, one
     guarded does not, and the count goes on after the last kreekin falls.
-- **PAN254b Kreekin tactics.** *Needs:* PAN171, PAN254a. Tactics and any further abilities of the
-  kreekin's own, settled with the author as the chunk starts. Candidates: they swarm, each taking
-  half a place in the circle (`CombatMoves`' `places`); and they bite a hero not yet poisoned, then
-  claw. Proved on the kreekin's trial.
+- **PAN254b Kreekin tactics.** *Needs:* PAN171, PAN254a, PAN266. Tactics and any further abilities
+  of the kreekin's own, settled with the author as the chunk starts. A candidate: they bite a hero
+  not yet poisoned, then claw. Proved on the kreekin's trial.
 - **PAN172 Followers fight.** *Needs:* PAN171. One follower, placed in the arena, fights by the same
   utility choice, as Dragon Age's party did: AI unless the player steps in. It commits to its next
   move a beat ahead and chooses again only when the move stops making sense (its target falls or
@@ -1253,8 +1236,8 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   that admits no third fighter; a mage's fire is the same primitive.
 - **PAN170e Displacement and props.** *Needs:* PAN170a. Pushing, pulling and swapping places, and
   attacking with an adjacent prop ([combat.md](combat.md), Props).
-- **PAN170f Wounds after combat.** *Needs:* PAN170a. A status that outlasts the fight: a blow
-  dismissed now lands as an injury once combat ends, needing rest or a healer.
+- **PAN170f Wounds after combat.** *Needs:* PAN170a, PAN254a. A blow dismissed now lands as an
+  injury once combat ends, a status with no count of ticks, needing rest or a healer.
 - **PAN170g Beats given and taken.** *Needs:* PAN170a. An actor slowed or hastened by whole beats: a
   wind-up lengthened, an action that costs one less (D200 rules out a steady rate).
 - **PAN170h Copied techniques.** *Needs:* PAN170a. A technique seen used becomes one the copier can
@@ -1274,6 +1257,25 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   faery's `start` (`los-data/meta/scenes.json`), converted: Ivy walks to the player and wakes them,
   then hands them to her conversation. faery's other scenes are not cutscenes: `start-dev` and
   `debug` are starting contents (PAN196), and `player-death` waits for death.
+- **PAN246 Safe points.** Which nav points the player has visited, and which of them are safe to
+  return to (R97). `NavPoint` gains `safe`, off by default, set in `world.locations.json` by hand
+  until PAN28q. Every nav point can be visited, since the map shows more than the safe ones
+  (PAN165): one is when the player, not the camera, comes within about 30 m of it in its realm.
+  Visits are play state, a set of names and the last safe point visited, kept by a save (PAN82).
+  - One lookup gives where to return: the nearest visited safe point in the realm, or else the last
+    visited anywhere, or else, with none visited, where the game started the player.
+  - A few points in the playground are marked safe, one near the arena; those in Holm are the
+    author's to choose, its towns and villages first, where faery revived the player.
+  - Proved by `cargo test`, for the lookup, and by one walk up to a point in `plans/actors.py`.
+- **PAN233 Player death.** *Needs:* PAN246. The player's death, by a lost fight or by venom after
+  one, ends as R97 has it, for a player alone: a short pause on the aftermath, a slow fade to black,
+  and a fade in on the player getting up, at full health and with no status left, at the safe point
+  PAN246 finds. The black holds until the ground there has loaded, and is where the first death's
+  cutscene will go (X241). The fade is a host command, which PAN199 reuses. The rest of R97 is X241.
+  - Settled first: how testing a fight stays as quick as it is now, with the player lying where they
+    fell and F5 starting the fight over.
+  - Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a
+    nearer one never seen.
 - **PAN6 Up in Arms.** *Needs:* PAN79, PAN120p, PAN120q, PAN125b, PAN143, PAN198, PAN233. The first
   playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
   [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
