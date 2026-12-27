@@ -256,9 +256,10 @@ Sitting in a chair or sleeping in a bed.
   position, which would tilt the body through the bed. Each step has a pose clip, a duration, a
   facing (the fixture's rotation plus an offset) with a turn rate, and an optional precise move
   (R32). Getting out runs the steps in reverse. From faery (`packages/game/src/goals`):
-  - Chair (`Sit.ts`): `SitPrep` turning to 45° off the chair's facing; `SitPrep` turning to
-    its facing while moving onto the `sit` mark; then `Sit`, looping. Out: `Sit`, then `SitPrep`
-    moving to the `enter` mark, turned 90°.
+  - Chair (`Sit.ts`): `SitPrep` turning to 45° off the chair's facing, in Panoply always away from
+    the chair, whichever side the actor is on; `SitPrep` turning to its facing while moving onto the
+    `sit` mark; then `Sit`, looping. Out: `Sit`, then `SitPrep` moving to the `enter` mark, turned
+    90°.
   - Bed (`Sleep.ts`): `Sit` turning to face away from the `sleep` mark (sitting on the edge);
     `SleepPrep` swinging round to the bed's facing while moving onto the `sleep` mark; then
     `SleepBed`, looping, with snoring particles. Out: `SleepPrep`, then `Sit` moving to the

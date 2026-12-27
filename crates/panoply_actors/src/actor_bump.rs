@@ -9,8 +9,8 @@ use bevy::prelude::*;
 use panoply_core::Viewpoint;
 
 use crate::{
-    actor_physics::capsule, Actor, ActorHeld, ActorMotion, ActorResting, ActorScale, CollisionSize,
-    PlayClip,
+    actor_physics::capsule, Actor, ActorHeld, ActorMotion, ActorParking, ActorResting, ActorScale,
+    CollisionSize, PlayClip,
 };
 
 /// How an actor stands its ground against being pushed. Not an aspect: being immovable, as a guard
@@ -27,11 +27,11 @@ pub enum ActorFooting {
 }
 
 impl ActorFooting {
-    /// How an actor with `footing` stands its ground while `playing` a clip or not: immovable while
-    /// it plays one, as an actor at work or striking a pose does, so it is not pushed off the place
-    /// its clip was meant for.
-    pub fn now(footing: Option<&ActorFooting>, playing: bool) -> ActorFooting {
-        if playing {
+    /// How an actor with `footing` stands its ground, `placed` or not: immovable while it plays a
+    /// clip, as an actor at work or striking a pose does, or is parked in a fixture, so it is not
+    /// pushed off the place that was meant for.
+    pub fn now(footing: Option<&ActorFooting>, placed: bool) -> ActorFooting {
+        if placed {
             ActorFooting::Immovable
         } else {
             footing.copied().unwrap_or_default()
@@ -43,7 +43,7 @@ impl ActorFooting {
 /// negative, they overlap by that much first. A capsule is the actor's personal space, wider than
 /// its body, so even overlapping capsules leave a pushed actor seeming to step aside rather than
 /// be struck, and the player can walk up close to an actor to talk without shoving it.
-const AURA_GAP: f32 = -0.1;
+pub(crate) const AURA_GAP: f32 = -0.1;
 
 /// The speed two actors separate at, in m/s, per metre they are past `AURA_GAP`. An actor walking
 /// into another settles about its speed over this further in.
@@ -145,7 +145,7 @@ pub(crate) fn bump_actors(
             Option<&CollisionSize>,
             Option<&ActorScale>,
             Option<&ActorFooting>,
-            Has<PlayClip>,
+            (Has<PlayClip>, Has<ActorParking>),
             Has<ActorResting>,
         ),
         Without<ActorHeld>,
@@ -160,7 +160,7 @@ pub(crate) fn bump_actors(
     };
     let dt = time.timestep().as_secs_f32();
     bodies.clear();
-    for (entity, actor, motion, size, scale, footing, playing, resting) in &actors {
+    for (entity, actor, motion, size, scale, footing, (playing, parked), resting) in &actors {
         if actor.realm != realm {
             continue;
         }
@@ -170,7 +170,7 @@ pub(crate) fn bump_actors(
             position: motion.position,
             radius: shape.radius,
             height: 2.0 * (shape.half_height() + shape.radius),
-            weight: actor_weight(size, scale, ActorFooting::now(footing, playing)),
+            weight: actor_weight(size, scale, ActorFooting::now(footing, playing || parked)),
             resting,
         });
     }
@@ -239,7 +239,7 @@ mod tests {
     }
 
     #[test]
-    fn an_actor_playing_a_clip_stands_its_ground() {
+    fn an_actor_playing_a_clip_or_parked_stands_its_ground() {
         assert_eq!(ActorFooting::now(None, true), ActorFooting::Immovable);
         assert_eq!(ActorFooting::now(None, false), ActorFooting::Free);
         let immovable = Some(&ActorFooting::Immovable);

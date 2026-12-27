@@ -12,7 +12,7 @@ use crate::{
     actor_control::angle_between,
     flinch::FlinchBones,
     hit_reaction::{draw_hit_clip, shown_dead, HitClipRng},
-    ActionFinished, ActorIntent, ActorMotion, HealthState, HitReaction, UnseenBlows,
+    ActionFinished, ActorIntent, ActorMotion, ActorParking, HealthState, HitReaction, UnseenBlows,
 };
 
 /// Gaits by ground speed, in m/s (R18): walk up to `MAX_WALK_SPEED`, fast walk up to
@@ -59,6 +59,8 @@ pub enum ActorAnimationState {
     Blocked,
     /// Playing the clip its `PlayClip` names.
     Pose,
+    /// Parked in a fixture, or on its way in or out: playing the clip of its `ActorParking`'s step.
+    Parked,
     /// Reacting to a blow, with the clip drawn for its `HitReaction`.
     Hit,
     Walk,
@@ -133,6 +135,8 @@ impl ActorAnimationState {
             Self::Blocked => looping(&["Stand"], 300),
             // Its clip and fade are its `PlayClip`'s, once or held, so it is not in `ALL`.
             Self::Pose => looping(&[], 0),
+            // Its clip and fade are its step's, so it is not in `ALL` either.
+            Self::Parked => looping(&[], 0),
             // Its clip is drawn, so it is not in `ALL` either. The clips are short, and a longer
             // fade would blend away the blow.
             Self::Hit => StateClips {
@@ -490,7 +494,9 @@ pub(crate) fn build_actor_graph(
 /// in at the old one's phase of the stride (R19), and any other state starts its clip from the
 /// beginning, as does a new `PlayClip`, even of the clip already playing, unless the clip loops
 /// and is still fading out, when it carries on where it was. A pose ends when its
-/// clip has played once, or for its `hold`; one interrupted starts again when it resumes.
+/// clip has played once, or for its `hold`; one interrupted starts again when it resumes. A living
+/// actor that is parked plays its pose if it has one, or its parking step's clip, and none of the
+/// rest.
 pub(crate) fn animate_actor_state(
     mut commands: Commands,
     mut armatures: Query<(
@@ -509,6 +515,7 @@ pub(crate) fn animate_actor_state(
         Option<&UnseenBlows>,
         Option<&mut PlayClip>,
         Option<&mut HitReaction>,
+        Option<&ActorParking>,
     )>,
     mut hit_rng: Local<HitClipRng>,
     clip_assets: Res<Assets<AnimationClip>>,
@@ -518,7 +525,7 @@ pub(crate) fn animate_actor_state(
     frame_time: Res<Time>,
 ) {
     use ActorAnimationState::{
-        Blocked, Dead, Dying, Falling, Hit, Landing, Pose, Stand, Stumble, Turn,
+        Blocked, Dead, Dying, Falling, Hit, Landing, Parked, Pose, Stand, Stumble, Turn,
     };
     let dt = time.timestep().as_secs_f32();
     let duration = |clip: &StateClip| {
@@ -528,7 +535,7 @@ pub(crate) fn animate_actor_state(
             .filter(|duration| *duration > 0.0)
     };
     for (armature, mut clips, graph, mut state, mut player, mut transitions) in &mut armatures {
-        let Ok((motion, intent, idle, health, unseen, mut play, mut hit)) =
+        let Ok((motion, intent, idle, health, unseen, mut play, mut hit, parking)) =
             actors.get_mut(armature.actor)
         else {
             continue;
@@ -604,6 +611,12 @@ pub(crate) fn animate_actor_state(
             } else {
                 Dying
             }
+        } else if parking.is_some() {
+            if pose.is_some() {
+                Pose
+            } else {
+                Parked
+            }
         } else if motion.falling {
             Falling
         } else if touched_down || still_landing {
@@ -643,8 +656,19 @@ pub(crate) fn animate_actor_state(
         }
         // Every chain but the gaits', landing's and death's ends in `Stand`, which every species
         // has.
+        let step = parking.map(ActorParking::clip);
         let next_clip = match (next, hit_clip) {
             (Pose, _) => pose.flatten(),
+            (Parked, _) => step.and_then(|(clip, _)| {
+                clips
+                    .pose(armature, clip, &gltfs, &mut graphs, graph)
+                    .or_else(|| {
+                        if *state != Parked {
+                            error!("Actor clip [{clip}] not found; standing instead");
+                        }
+                        clips.get(Stand).cloned()
+                    })
+            }),
             (Hit, Some(clip)) => clips.pose(armature, clip, &gltfs, &mut graphs, graph),
             _ => clips.get(next).or(clips.get(Stand)).cloned(),
         };
@@ -653,7 +677,8 @@ pub(crate) fn animate_actor_state(
         };
         let held = play.as_ref().and_then(|play| play.hold);
         let new_pose = next == Pose && play.as_ref().is_some_and(|play| play.is_changed());
-        if next != *state || new_pose || new_hit {
+        let new_step = next == Parked && transitions.get_main_animation() != Some(next_clip.node);
+        if next != *state || new_pose || new_hit || new_step {
             let old = clips
                 .get(*state)
                 .filter(|_| state.nominal_speed().is_some());
@@ -675,10 +700,11 @@ pub(crate) fn animate_actor_state(
                     .filter(|_| next != Pose && !once)
                     .map(ActiveAnimation::seek_time);
                 // A new pose starts from its beginning, even of the clip already playing.
-                let (fade, clip_speed) = match &play {
-                    Some(play) if next == Pose => {
+                let (fade, clip_speed) = match (&play, step) {
+                    (Some(play), _) if next == Pose => {
                         (Duration::from_secs_f32(play.fade.max(0.0)), play.speed)
                     }
+                    (_, Some((_, fade))) if next == Parked => (Duration::from_secs_f32(fade), 1.0),
                     _ => (next.clips().fade, 1.0),
                 };
                 let active = transitions.play(&mut player, next_clip.node, fade);

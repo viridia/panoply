@@ -8,7 +8,7 @@ use panoply_scenery::precinct::Precinct;
 
 use crate::{
     actor_aspect::WieldedItems, actor_wield::put_back_wielded_items, Actor, ActorIntent,
-    ActorMotion, ActorRebuildAspects, RouteTo, TravelTo,
+    ActorMotion, ActorParking, ActorRebuildAspects, RouteTo, TravelTo,
 };
 
 /// The precinct that placed an actor, which owns it: the actor despawns with the precinct.
@@ -119,7 +119,7 @@ pub(crate) fn put_back_actor(
         Transform::from_translation(placed.position).with_rotation(Quat::from_rotation_y(facing));
     commands
         .entity(entity)
-        .remove::<(ActorMotion, TravelTo, RouteTo)>()
+        .remove::<(ActorMotion, ActorParking, TravelTo, RouteTo)>()
         .insert(ActorIntent {
             heading: facing,
             speed: 0.0,

@@ -5,9 +5,9 @@ use bevy::{
     state::{app::StatesPlugin, state::StateTransition},
 };
 use panoply_actors::{
-    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, BlowSwing, CircleStand,
-    DamageCause, DamageTaken, DoorWork, HomePrecinct, Pace, PlayClip, RouteTo, TurnTo, WieldedItem,
-    Wielding,
+    heading_toward, ActionFailed, ActionFinished, ActorIntent, ActorMotion, ActorParking,
+    BlowSwing, CircleStand, DamageCause, DamageTaken, DoorWork, HomePrecinct, Pace, ParkingPose,
+    ParkingStep, PlayClip, RouteTo, TurnTo, WieldedItem, Wielding,
 };
 use panoply_core::{GameMode, GameScreen, ScreenExempt};
 use panoply_exemplar::{Aspect, ScriptedAspect};
@@ -26,8 +26,8 @@ use crate::{
     goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalClock, GoalContext,
     GoalCooldown, GoalCooldownEnded, GoalEval, GoalLane, GoalOf, GoalOutcome, GoalPriority,
     GoalRng, GoalTarget, GoalTimeout, GoalWake, GoalWeight, LookAt, Maneuver, PanoplyGoalsPlugin,
-    Patrol, PatrolState, Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel, Unequip,
-    VoiceQuiet, Wait, Wander, WanderState,
+    Park, Patrol, PatrolState, Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel,
+    Unequip, VoiceQuiet, Wait, Wander, WanderState,
 };
 
 /// A voice goal, as `Speak` is: says `line` for `seconds` (1 without), then is satisfied, leaving
@@ -1694,6 +1694,163 @@ fn travel_waits_for_its_fixtures_marks() {
     ));
     advance(&mut app, 1.0);
     assert!(route_goal(&app, actor).is_some(), "no route");
+}
+
+/// The test chair's `enter` and `sit` marks, relative to the bench at the precinct's corner.
+const BESIDE_CHAIR: Vec3 = Vec3::new(9.5, 0.0, 1.0);
+const CHAIR_SEAT: Vec3 = Vec3::new(9.5, 0.5, 1.5);
+
+/// Spawns the bench as a chair, and stands the actor at `BENCH_START`.
+fn spawn_chair(app: &mut App, actor: Entity) {
+    spawn_bench(app, actor, vec![]);
+    let mut marks = app
+        .world_mut()
+        .query::<&mut SceneryMarks>()
+        .single_mut(app.world_mut())
+        .unwrap();
+    marks.0 = [
+        ("enter".to_owned(), vec![BESIDE_CHAIR]),
+        ("sit".to_owned(), vec![CHAIR_SEAT]),
+    ]
+    .into();
+}
+
+/// Whether the actor is parked, and if so, whether it is leaving.
+fn leaving(app: &App, actor: Entity) -> Option<bool> {
+    app.world()
+        .get::<ActorParking>(actor)
+        .map(|parking| parking.leaving)
+}
+
+/// Ends the actor's way in, as `park_actors` does once it is seated.
+fn settle(app: &mut App, actor: Entity) {
+    let world = app.world_mut();
+    world.get_mut::<ActorParking>(actor).unwrap().step = ParkingStep::Parked;
+    world.trigger(ActionFinished { entity: actor });
+    world.flush();
+}
+
+/// Ends the actor's way out, as `park_actors` does once it stands.
+fn stand_up(app: &mut App, actor: Entity) {
+    let world = app.world_mut();
+    world.entity_mut(actor).remove::<ActorParking>();
+    world.trigger(ActionFinished { entity: actor });
+    world.flush();
+}
+
+/// Sits the actor down in the chair for `tree`, whose `Park` runs first.
+fn sit_down(app: &mut App, actor: Entity, tree: impl Scene) {
+    spawn_chair(app, actor);
+    root(app, actor, tree);
+    assert!(route_goal(app, actor).is_some(), "not on its way");
+    finish_leg_at(app, actor, on_bench_floor(BESIDE_CHAIR), 0.0);
+    assert_eq!(leaving(app, actor), Some(false), "not getting in");
+    settle(app, actor);
+}
+
+/// Sits for 5 s, then waves.
+fn sit_then_wave() -> impl Scene {
+    bsn! {
+        Sequence
+        Subgoals [
+            Park { fixture: "bench" } Subgoals [ Wait { delay: 5.0 } ]
+            --
+            Pose { clip: "Wave" }
+        ]
+    }
+}
+
+#[test]
+fn park_sits_while_its_child_runs_and_gets_up_before_the_next_goal() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    sit_down(&mut app, actor, sit_then_wave());
+    let parking = app.world().get::<ActorParking>(actor).unwrap();
+    assert_eq!(parking.pose, ParkingPose::Sit);
+    let seat = on_bench_floor(CHAIR_SEAT.with_y(0.0));
+    assert!(parking.mark.distance(seat) < 1e-3, "{}", parking.mark);
+    advance(&mut app, 4.0);
+    assert_eq!(leaving(&app, actor), Some(false), "up too soon");
+    advance(&mut app, 1.0);
+    assert_eq!(leaving(&app, actor), Some(true), "still sitting");
+    assert_eq!(playing(&app, actor), None, "waving as it gets up");
+    stand_up(&mut app, actor);
+    assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn park_without_a_child_lasts_until_a_higher_tree_which_waits_for_it_to_stand() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    sit_down(&mut app, actor, bsn! { Park { fixture: "bench" } });
+    advance(&mut app, 1000.0);
+    assert_eq!(leaving(&app, actor), Some(false));
+    root(
+        &mut app,
+        actor,
+        bsn! { Pose { clip: "Wave" } GoalPriority::Safety },
+    );
+    assert_eq!(leaving(&app, actor), Some(true), "kept its seat");
+    assert_eq!(playing(&app, actor), None, "waving in its seat");
+    stand_up(&mut app, actor);
+    assert_eq!(playing(&app, actor), wave());
+}
+
+/// Its child's clip plays where it sits.
+#[test]
+fn park_runs_a_pose_in_the_seat() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    sit_down(
+        &mut app,
+        actor,
+        bsn! { Park { fixture: "bench" } Subgoals [ Pose { clip: "Wave" } ] },
+    );
+    assert_eq!(playing(&app, actor), wave());
+    assert_eq!(leaving(&app, actor), Some(false));
+}
+
+#[test]
+fn park_timed_out_gets_up() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    sit_down(
+        &mut app,
+        actor,
+        bsn! { Park { fixture: "bench" } GoalTimeout(60.0) },
+    );
+    advance(&mut app, 60.0);
+    assert_eq!(leaving(&app, actor), Some(true));
+}
+
+/// The travel is still where it was going, so the actor does not get up to go there again.
+#[test]
+fn a_travel_to_where_it_parked_does_not_get_it_up() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    spawn_chair(&mut app, actor);
+    let beside = on_bench_floor(BESIDE_CHAIR);
+    root(
+        &mut app,
+        actor,
+        bsn! {
+            Contingent
+            Subgoals [
+                Travel { to: {GoalTarget::Point(beside)} }
+                --
+                Park { fixture: "bench" }
+            ]
+        },
+    );
+    finish_leg_at(&mut app, actor, beside, 0.0);
+    assert_eq!(leaving(&app, actor), Some(false), "not getting in");
+    settle(&mut app, actor);
+    wake(&mut app, actor);
+    assert_eq!(leaving(&app, actor), Some(false), "got up");
+}
+
+#[test]
+fn a_parked_actor_starts_no_remark() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    sit_down(&mut app, actor, bsn! { Park { fixture: "bench" } });
+    root(&mut app, actor, bsn! { Say { line: "Ah." } });
+    assert_eq!(saying(&app, actor), None);
+    assert_eq!(leaving(&app, actor), Some(false), "got up to speak");
 }
 
 #[test]

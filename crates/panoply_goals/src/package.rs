@@ -12,8 +12,8 @@ use panoply_saga::{
 
 use crate::{
     goal::exit_tree, Approach, BodyAction, Contingent, Equip, FaceToward, GoalCooldown, GoalLane,
-    GoalOf, GoalPriority, GoalTimeout, GoalWeight, GoalWhen, Goals, LookAt, Maneuver, Patrol, Pose,
-    Random, Repeat, Sequence, SubgoalOf, Travel, Unequip, Wait, Wander,
+    GoalOf, GoalPriority, GoalTimeout, GoalWeight, GoalWhen, Goals, LookAt, Maneuver, Park, Patrol,
+    Pose, Random, Repeat, Sequence, SubgoalOf, Travel, Unequip, Wait, Wander,
 };
 
 /// Registers the goal types, which a package's trees name, and their priorities on `host`.
@@ -24,6 +24,7 @@ pub fn add_goals(host: &mut HostState) {
     host.add_goal::<FaceToward>("FaceToward");
     host.add_goal::<LookAt>("LookAt");
     host.add_goal::<Maneuver>("Maneuver");
+    host.add_goal::<Park>("Park");
     host.add_goal::<Patrol>("Patrol");
     host.add_goal::<Pose>("Pose");
     host.add_weighted_goal::<Random>("Random");

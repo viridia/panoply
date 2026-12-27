@@ -32,6 +32,7 @@ impl Goal for Conversation {
     type State = ConversationState;
     // Its gesture is its child's: the conversation itself needs neither lane.
     const LANE: GoalLane = GoalLane::Derived;
+    const STANDS: bool = true;
 
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let started = cx

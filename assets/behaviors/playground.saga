@@ -142,6 +142,19 @@ aspect Toppler for Actor {
     }
 }
 
+// The goal lab's parking actor, `lab.park.actor`: sits on the chair at its table, lies in the
+// double bed, sits on a bench and lies in the single bed, a while in each.
+aspect Parker for Actor {
+    goals {
+        Sequence { looping: true } [
+            Park { fixture: "lab.park.chair" } [ Wait { delay: 6 } ],
+            Park { fixture: "lab.park.bed.double" } [ Wait { delay: 6 } ],
+            Park { fixture: "lab.park.bench1" } [ Wait { delay: 6 } ],
+            Park { fixture: "lab.park.bed" } [ Wait { delay: 6 } ],
+        ],
+    }
+}
+
 // The goal lab's arena actor, `lab.arena.actor`: comes up to whoever is within 12 m, round the
 // pillars, and stays with them, facing them, until they are 14 m off; then goes home.
 aspect Approacher for Actor {

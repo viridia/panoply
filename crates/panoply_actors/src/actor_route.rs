@@ -14,7 +14,7 @@ use crate::{
     actor_control::PlayerActor,
     actor_doors::{DoorWork, RouteSteps},
     capsule, ActionFailed, ActionFinished, Actor, ActorFooting, ActorHeld, ActorIntent,
-    ActorMotion, ActorScale, CollisionSize, PlayClip, TravelTo,
+    ActorMotion, ActorParking, ActorScale, CollisionSize, PlayClip, TravelTo,
 };
 
 /// How long an actor stays blocked before it replans, in seconds (R22).
@@ -138,7 +138,7 @@ pub(crate) fn plan_routes(
             &ActorMotion,
             ActorSize,
             Option<&ActorFooting>,
-            Has<PlayClip>,
+            (Has<PlayClip>, Has<ActorParking>),
         ),
         (Without<RouteTo>, Without<ActorHeld>),
     >,
@@ -158,11 +158,14 @@ pub(crate) fn plan_routes(
             actors: standing
                 .iter()
                 .filter(|(other, ..)| other.realm == actor.realm)
-                .map(|(_, other, (size, scale), footing, playing)| RouteActor {
-                    position: other.position,
-                    radius: capsule(size, scale).radius,
-                    immovable: ActorFooting::now(footing, playing) == ActorFooting::Immovable,
-                })
+                .map(
+                    |(_, other, (size, scale), footing, (playing, parked))| RouteActor {
+                        position: other.position,
+                        radius: capsule(size, scale).radius,
+                        immovable: ActorFooting::now(footing, playing || parked)
+                            == ActorFooting::Immovable,
+                    },
+                )
                 .collect(),
         };
         match routes.route(actor.realm, &query) {

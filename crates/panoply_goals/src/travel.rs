@@ -69,6 +69,8 @@ pub struct TravelState {
 
 impl Goal for Travel {
     type State = TravelState;
+    // One parked where it was going has arrived: `advance` asks only when it has not.
+    const STANDS: bool = false;
 
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let Some(travel) = cx.world.get::<Travel>(node).cloned() else {
@@ -86,7 +88,7 @@ impl Goal for Travel {
 }
 
 /// Evaluates `travel` on `node`, from `state`, which it updates.
-fn advance(
+pub(crate) fn advance(
     cx: &mut GoalContext,
     node: Entity,
     travel: &Travel,
@@ -98,6 +100,7 @@ fn advance(
             ..Destination::at(*point)
         },
         (_, Some(stand)) => Destination::stand(stand),
+        (_, None) if cx.must_stand_first(node) => return GoalOutcome::Waiting,
         (_, None) => match choose_stand(cx, node, travel, &mut state.reported) {
             Ok(stand) => {
                 state.stand = Some(stand);
@@ -129,6 +132,9 @@ fn advance(
             BodyAction::stop(&mut cx.world.entity_mut(cx.actor));
         }
         return GoalOutcome::Satisfied;
+    }
+    if cx.must_stand_first(node) {
+        return GoalOutcome::Waiting;
     }
     if !state.started {
         state.started = true;

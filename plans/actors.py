@@ -30,7 +30,9 @@ and shuts it behind, then walks its square and, at the corner by the sign, faces
 waits. Approached within 2 m on its square, it stops and faces the player, and once the player
 leaves, walks on to the end of its leg. The lab's smith works at the nearer side of its anvil and is not pushed while it works;
 its cook, sent nearer its pot than anyone can stand, stays put. Its arena's actor follows the
-player round a pillar without a stop, and goes home once they leave. A click on the ground sends the player there by a route. In a house, in
+player round a pillar without a stop, and goes home once they leave. Its parking actor sits on a
+chair whose table leaves no room to stand, and lies in a bed, which it leaves by the side the player
+does not stand at. A click on the ground sends the player there by a route. In a house, in
 play,
 the floor above is cut away (R15).
 The navigation input of precincts (0, 0) and (1, 0) is written to `panoply_nav`'s fixtures, which
@@ -49,7 +51,8 @@ In `guard.png`, the guardsman poses at his path's last corner; in `conversation.
 greeting over four options; in `lab_path.png`, the lab's path
 actor faces the signpost from the square's corner; in `lab_face.png`, it faces the player who
 stopped it on its square; in `lab_fixture.png`, the lab's smith works
-at its anvil's west side; in `lab_arena.png`, the arena's actor faces the player it followed.
+at its anvil's west side; in `lab_arena.png`, the arena's actor faces the player it followed; in
+`lab_park.png`, the parking actor lies on the double bed, its head at the headboard.
 """
 
 import math
@@ -191,6 +194,13 @@ LAB_ARENA = [53.5, 0.0, 226.5]
 LAB_ARENA_HOME = [53.5, 0.0, 218.5]
 LAB_ARENA_PLAYER = [53.5, 0.2, 224.0]
 LAB_ARENA_WALK = [[53.5, 0.0, 233.0], [60.5, 0.0, 233.0], [60.5, 0.0, 224.0]]
+# The goal lab's park stage, in precinct (0, 3): the seat of `lab.park.chair`, whose table's edge is
+# inside the capsule of whoever sits there, and the player south of the stage, out of the way.
+LAB_PARKER = "Actor:lab.park.actor"
+LAB_PARK = [35.5, 0.0, 203.0]
+LAB_CHAIR_SEAT = [33.85, 0.0, 205.09]
+LAB_PARK_PLAYER = [36.0, 0.2, 208.5]
+PARKING = "panoply_actors::actor_parking::ActorParking"
 # `Approach`'s range without one, in `panoply_goals`.
 APPROACH_RANGE = 1.5
 # How far from a heading an actor faces it, `FACING_DISTANCE` in `panoply_actors`.
@@ -1942,6 +1952,65 @@ def check_lab_arena(driver):
 
     with driver.sped_up("the arena actor home"):
         driver.wait(home, "the arena actor to go home", {"seconds": 30})
+    driver.mode("Edit")
+
+
+@stage
+def check_lab_park(driver):
+    """The goal lab's parking actor, its package `Parker` in `behaviors/playground.saga`: in play it
+    sits exactly on the chair's mark, though the table is in its way, then lies in the double bed.
+    With the player at the `enter` mark nearest it, it gets out at the other. The steps in and out,
+    and what gets it up, are checked by `cargo test`."""
+    driver.mode("Edit")
+    driver.goto(LAB_PARK, 14.0)
+    place(driver, LAB_PARK_PLAYER)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    driver.present(LAB_PARKER, timeout=WAIT)
+    driver.wait(
+        lambda: (component(driver, LAB_PARKER, MOTION) is not None, "no motion"),
+        "the lab's parking actor",
+        WAIT,
+    )
+    driver.wait(
+        lambda: (component(driver, LAB_PRECINCT, NAV_MESH) is not None, "no mesh"),
+        "the navigation mesh under the lab",
+        {"seconds": 30},
+    )
+
+    def parked(pose):
+        def check():
+            parking = component(driver, LAB_PARKER, PARKING)
+            ok = parking is not None and parking["pose"] == pose and parking["step"] == "Parked"
+            return ok, lambda: f"parking {parking}"
+
+        return check
+
+    driver.mode("Play")
+    driver.wait(parked("Sit"), "the parking actor to sit down", {"seconds": 20})
+    sat = component(driver, LAB_PARKER, MOTION)["position"]
+    assert flat_distance(sat, LAB_CHAIR_SEAT) < 0.02, f"sat at {sat}, not on the chair"
+    state = component(driver, f"{LAB_PARKER}/HumanoidArmature", STATE)
+    assert state == "Parked", f"playing {state} in the chair"
+
+    driver.wait(parked("Sleep"), "the parking actor to lie down", {"seconds": 30})
+    lying = component(driver, LAB_PARKER, MOTION)["position"]
+    near, far = sorted(
+        component(driver, LAB_PARKER, PARKING)["exits"], key=lambda at: flat_distance(at, lying)
+    )
+    place(driver, [near[0], near[1] + 0.2, near[2]])
+    driver.screenshot("lab_park")
+    exits = []
+
+    def out():
+        parking = component(driver, LAB_PARKER, PARKING)
+        if parking is not None and parking["exit"] is not None:
+            exits.append(parking["exit"])
+        return parking is None, lambda: f"parking {parking}"
+
+    driver.wait(out, "the parking actor to get up", {"seconds": 15})
+    print(f"got out at {exits[-1:]}, the player at {near}")
+    assert exits, "never saw where it got out"
+    assert flat_distance(exits[-1], far) < 0.02, f"got out at {exits[-1]}, not at {far}"
     driver.mode("Edit")
 
 

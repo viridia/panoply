@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I185.**
+**Next: I186.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -261,3 +261,9 @@ confirmed by running something or only by reading. Numbers are never reused.
   protanopia it barely does. A lighter fill, or a bright line at its end, would tell it. The orbs
   and the action bar's ready slots passed the same check, in gray and all three kinds of color
   blindness. Run, on one screenshot of a half-full bar (PAN111d).
+- **I185** `plans/combat.py`'s `check_kiting` fails on some draws: once, a waiting henchman stood
+  2.56 m from the player and an engaged one 2.67 m. Foes draw from the clock's seed. The engaged one
+  had just jabbed, and stands while he swings, as the player walks on. The waiting one, by reading,
+  had overshot: his route leads a second ahead of a retreating player (`FOLLOW_LEAD`), 1.5 m inside
+  the outer ring's band once they stop, and the check looks 10 frames later. Candidate: the check
+  waits for the foes to settle after the player stops. Run (PAN143a).

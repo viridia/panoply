@@ -24,8 +24,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   placement skips picked cells. With merged flora (X15), hide an instance by collapsing its vertex
   range in the parcel's herb mesh. *Gate:* PAN235 has landed, for the potions herbs make (X258).
 - **X17** What goals still lack after PAN134's parts, as [behavior.md](behavior.md) designs them:
-  the editor's goal inspector (R55) beyond the text dump, saves of goal state, and the testing
-  tools. *Gate:* PAN134s, the last of PAN134's parts.
+  the editor's goal inspector (R55) beyond the text dump, saves of goal state and of parking (R58),
+  and the testing tools. *Gate:* PAN134s, the last of PAN134's parts.
 - **X20** Keep unknown aspects lossless (D25) in precincts: hold each as an opaque value that saves
   back unchanged, so the editor cannot drop data owned by a mod or module that is not loaded.
   Catalogs already keep them, since a save merges edits into the file (D73). faery's data does not
@@ -490,12 +490,12 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   ranged combat's approach, or `Accompany` (X226).
 - **X157** Ivy's full day and night: her day's work (`behaviors/tambry.saga`) by daylight, and by
   night asleep in `tambry.ivy.bed`, as faery's `ivy` was (`behaviors/tambry.tsx`), the switch a
-  condition on the clock. *Gate:* PAN121, PAN134b and PAN143a.
+  condition on the clock. *Gate:* PAN121 and PAN134b.
 - **X158** Spooksy's later behaviors, after PAN144's, each taken up when its clips are drawn and its
   goals have landed: tagging along at the player's heel round town, and drifting home past the walls
   (followers, R86); making the rounds, sitting by a townsperson at work and leaving Sigrid be while
   she sweeps (PAN138a's reading of another actor's state; a Sit clip); begging by the cook pot while
-  Ivy uses it; napping by the inn's hearth at night (PAN121's clock, PAN143a if he gets a bed);
+  Ivy uses it; napping by the inn's hearth at night (PAN121's clock, `Park` if he gets a bed);
   barking at guards and the Watch passing through (disposition, X146; a Bark clip and sound).
   *Gate:* PAN144, then each behavior's clip and goals.
 - **X159** A `Ranked` composite (R51), an if / else-if chain: the first of its children whose `when`
@@ -809,7 +809,7 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   `tambry.inn.bench.1` to `.6` with a free seat. So `Park` skips a fixture whose seats are taken,
   and a `Random` over the benches tries the next. The hour counts from when he sits, not from when
   he sets out: at faery's clock, 100 times real time (R99), it is 36 s, which the walk could use up.
-  *Gate:* PAN121 and PAN143a.
+  *Gate:* PAN121.
 - **X229** Route searches that outgrow the queue (D188). First, a search paused across frames, which
   restarts when a precinct it touched gets a new mesh; then, if that falls short, searches in tasks
   off the main thread. *Gate:* one search measured well over `ROUTE_BUDGET`, or a crowd seen walking
@@ -873,8 +873,7 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X243** The player sleeps: lying in a bed passes the night and restores all health
   ([combat.md](combat.md), Healing). The player comes back from death with little health (R97), so
   each safe point needs somewhere to sleep near it. Open: where else one may sleep (an inn's room
-  for a price, a camp), and whether a bed's owner objects. *Gate:* PAN121's clock and PAN143a's
-  beds.
+  for a price, a camp), and whether a bed's owner objects. *Gate:* PAN121's clock.
 - **X244** A ranged foe's line of fire: his bearing keeps off those of the engaged melee foes
   between him and the hero, one more gap along the ring ([combat.md](combat.md), The circle).
   *Gate:* the first ranged foe.

@@ -20,7 +20,9 @@ use rapier3d::{
     },
 };
 
-use crate::{actor_control::angle_between, Actor, ActorIntent, ActorScale, CollisionSize};
+use crate::{
+    actor_control::angle_between, Actor, ActorIntent, ActorParking, ActorScale, CollisionSize,
+};
 
 /// Downward acceleration, in m/s².
 const GRAVITY: f32 = 9.81;
@@ -211,7 +213,7 @@ pub(crate) struct GroundReady<'w, 's> {
 impl GroundReady<'_, '_> {
     /// Whether everything under the footprint of a capsule of `radius` at `position` in `realm`
     /// is built.
-    fn under(&self, realm: Entity, position: Vec3, radius: f32) -> bool {
+    pub(crate) fn under(&self, realm: Entity, position: Vec3, radius: f32) -> bool {
         let reach = Vec2::splat(radius + FOOTPRINT_MARGIN);
         let footprint = Rect::from_corners(position.xz() - reach, position.xz() + reach);
         self.terrain.area_waiting(realm, footprint).is_none()
@@ -265,7 +267,8 @@ pub(crate) fn start_actor_physics(
 /// Runs after the realm steps, so colliders inserted since the last tick are in its broad phase.
 /// Only the viewpoint's realm steps, so actors in other realms hold still, and so do actors whose
 /// ground is not built (`GroundReady`), mid-fall included, until it is. Resting actors
-/// (`ActorResting`) are skipped, and so are held ones (`ActorHeld`).
+/// (`ActorResting`) are skipped, and so are held ones (`ActorHeld`) and parked ones
+/// (`ActorParking`).
 pub(crate) fn move_actors(
     mut commands: Commands,
     mut actors: Query<
@@ -277,6 +280,7 @@ pub(crate) fn move_actors(
             Option<&CollisionSize>,
             Option<&ActorScale>,
             Option<&ActorResting>,
+            Has<ActorParking>,
         ),
         Without<ActorHeld>,
     >,
@@ -287,10 +291,10 @@ pub(crate) fn move_actors(
 ) {
     let dt = time.timestep().as_secs_f32();
     let controller = controller();
-    for (entity, actor, mut motion, intent, size, scale, resting) in &mut actors {
+    for (entity, actor, mut motion, intent, size, scale, resting, parked) in &mut actors {
         motion.previous = motion.position;
         motion.previous_facing = motion.facing;
-        if viewpoint.realm != Some(actor.realm) {
+        if parked || viewpoint.realm != Some(actor.realm) {
             continue;
         }
         let Ok(physics) = realms.get(actor.realm) else {

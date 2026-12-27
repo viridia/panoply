@@ -461,7 +461,8 @@ components and every layer restartable from saved state (R104).
   them (R79), which this chunk introduces, or else within the interaction distance (1.5 m, the
   probe's reach), facing it. A door is clicked the same way. W or S on the way cancels it, as for a
   ground click. An actor is clicked the same way: the skirmisher's Attack (PAN111a), within its
-  reach, facing it.
+  reach, facing it. For one that is parked, the position leaves it room to get out: off its
+  fixture's `enter` marks.
 - **PAN183 Out of a door's swing.** *Needs:* PAN17b. A player opening a door from within its leaf's
   swing first steps back out of it, so the leaf never shoves them aside (push-out, R26, stays for
   others in the way). The trigger is a probe perform that turned the door's `DoorState` from shut to
@@ -571,42 +572,26 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
     so the station is a wall, which a `SceneryLabel` may name.
   - The grindstone (`tambry.bsmith.gs.wheel`) has use marks but no clip of its own yet (I148), so
     its task plays `Labor`, as faery's `UseGrindstone` did, with no tool. Its stool
-    (`tambry.bsmith.gs.stool`) waits for parking (`PAN143a`), so it is worked standing.
+    (`tambry.bsmith.gs.stool`) is a `SmallStool`, which needs `enter` and `sit` marks before `Park`
+    can seat a worker on it; until then it is worked standing.
   - Each worker's leaning to its own trade, which stations each favours, is config its formulas
     read, the author's to set.
   - Proved in `plans/actors.py`: the two are never at one station at once, and each works more than
     one station over a dozen picks.
-- **PAN143a Parking.** `Park { fixture }`, sitting in a chair or sleeping in a bed (R56): the actor
-  travels to the fixture's nearest `enter` mark, gets in by R82's steps onto its `sit` or `sleep`
-  mark, and stays parked until the goal ends; however it ends, its exit runs the steps back out, a
-  scoped goal (D130). The clips are in `humanoid-armature.glb` (`SitPrep`, `Sit`, `SleepPrep`,
-  `SleepBed`).
-  - Each step's motion is a precise move (R32): a straight line to an exact point, height included,
-    with physics off while parking, parked and unparking (R78), since `TravelTo` goes through the
-    character controller and furniture would stop it.
-  - Getting out picks where to stand: the nearest `enter` mark the actor would not collide at, so a
-    player standing at one side of the bed sends it out the other; with none free, the nearest point
-    on the mesh beside the fixture that is free. A parked actor unparks before any other body action
-    or speech (R57).
-  - Not yet: saving parking state (R58), with goal state's saves (X17); snoring (PAN184).
-  - It serves Ivy's night (X157) and the grindstone's stool (PAN138).
-  - Proved on the lab's park stage, a bed and a table with chairs: `lab.park.actor` alternates
-    between a chair and the bed; with the player on the `enter` mark it would use, it gets out at
-    another.
-- **PAN184 Snoring.** *Needs:* PAN143a. The `Snoring` effect, which a test fixture shows today, over
-  a sleeping actor: started while it is parked on a `sleep` mark and stopped as it gets out.
-  `ParticleEmitters` attaches only to walls and fixtures, so this is an emitter an actor's state
-  starts, at its head.
-- **PAN143 Talking to the parked.** *Needs:* PAN143a. Talked to, PAN120a's `Converse` pre-empts
-  `Park`, whose exit stands the actor up, and the conversation is held standing; there are no seated
-  conversations. It serves Sergeant Stone seated as "Up in Arms" begins (PAN6). Proved on the park
-  stage: talked to while parked, the actor gets out at a free `enter` mark and the conversation
-  opens.
-- **PAN267 Places, everyone!** *Needs:* PAN143a. After a hard cut (Go To, a respawn, a load, a
-  cutscene that moves the player), the player finds the NPCs already where their goals put them,
-  seated, asleep or at work, not setting out from their authored places (D80), since no actor can be
-  authored in a sitting or sleeping pose. It runs once the area's navigation meshes are built,
-  before the player sees it.
+- **PAN184 Snoring.** The `Snoring` effect, which a test fixture shows today, over a sleeping actor:
+  started while it is parked on a `sleep` mark and stopped as it gets out. `ParticleEmitters`
+  attaches only to walls and fixtures, so this is an emitter an actor's state starts, at its head.
+- **PAN143 Talking to the parked.** Two kinds of conversation, chosen for each character by
+  temperament. In one, PAN120a's `Converse` pre-empts `Park`, whose exit stands the actor up, and
+  the conversation is held standing. In the other, the actor stays in its seat and speaks from it,
+  an exception to R57. It serves Sergeant Stone seated as "Up in Arms" begins (PAN6). Settled first:
+  how a package chooses, and what a seated speaker does for a gesture, since `Converse`'s
+  `StandGesture` is a standing clip. Proved on the park stage, talked to while parked: one actor
+  gets out at a free `enter` mark and the conversation opens; another keeps its seat as it opens.
+- **PAN267 Places, everyone!** After a hard cut (Go To, a respawn, a load, a cutscene that moves the
+  player), the player finds the NPCs already where their goals put them, seated, asleep or at work,
+  not setting out from their authored places (D80), since no actor can be authored in a sitting or
+  sleeping pose. It runs once the area's navigation meshes are built, before the player sees it.
   - Settled first: how they get there. Either game time runs fast while the view is hidden, which
     needs nothing of the goals, but at the 4× that D68's cap allows, a 20 s walk is a 5 s wait; or
     each goal is settled at once, as a skipped cutscene's are ([dialogue.md](dialogue.md),

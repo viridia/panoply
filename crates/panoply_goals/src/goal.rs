@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 use panoply_actors::{
-    ActionFailed, ActionFinished, ActorIntent, DamageTaken, PlayClip, RouteTo, TurnTo,
+    ActionFailed, ActionFinished, ActorIntent, ActorParking, DamageTaken, PlayClip, RouteTo, TurnTo,
 };
 use panoply_core::{screen_open, GameMode, ScreenExempt};
 use panoply_saga::Reactions;
@@ -109,6 +109,11 @@ pub trait Goal: Component + std::fmt::Debug {
     /// The lane a tree holding this goal runs in ([`GoalLane`]).
     const LANE: GoalLane = GoalLane::Body;
 
+    /// Whether the actor must be standing for this goal to be evaluated: one that is parked gets
+    /// out first ([`GoalContext::must_stand_first`]). A goal that says no but moves the actor asks
+    /// that itself.
+    const STANDS: bool = !matches!(Self::LANE, GoalLane::Derived);
+
     /// Evaluates the goal on entity `node`.
     fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome;
 
@@ -128,12 +133,15 @@ pub struct GoalEval {
     pub describe: fn(&World, Entity) -> Option<String>,
     /// The goal's [`Goal::LANE`].
     pub lane: GoalLane,
+    /// The goal's [`Goal::STANDS`].
+    stands: bool,
 }
 
 impl GoalEval {
     pub fn of<T: Goal>() -> Self {
         Self {
             lane: T::LANE,
+            stands: T::STANDS,
             evaluate: T::evaluate,
             exit: T::exit,
             reset: |world, node| {
@@ -174,11 +182,34 @@ impl GoalContext<'_> {
             return GoalOutcome::Failed;
         };
         let outcome = match before_node(self, node) {
+            BeforeNode::Evaluate if eval.stands && self.must_stand_first(node) => {
+                GoalOutcome::Waiting
+            }
             BeforeNode::Evaluate => (eval.evaluate)(self, node),
             BeforeNode::Outcome(outcome) => outcome,
         };
         after_node(self, node, &outcome);
         outcome
+    }
+
+    /// Whether the goal on `node` must wait for its actor to get out of what it is parked in, which
+    /// this starts (R57). `ActionFinished` evaluates the actor's trees again once it is out. A goal
+    /// under the one that parked it runs where it is, until it is getting out, and so does a voice
+    /// tree already under way.
+    pub fn must_stand_first(&mut self, node: Entity) -> bool {
+        if self.lane == GoalLane::Voice {
+            return false;
+        }
+        let Some(parking) = self.world.get::<ActorParking>(self.actor) else {
+            return false;
+        };
+        if !parking.leaving && is_under(self.world, node, parking.goal) {
+            return false;
+        }
+        if let Some(mut parking) = self.world.get_mut::<ActorParking>(self.actor) {
+            parking.leave();
+        }
+        true
     }
 
     /// Puts the goal on `node`, and every goal under it, back in its starting state, each scoped
@@ -400,9 +431,9 @@ fn evaluate_goals(world: &mut World, actor: Entity) {
 ///
 /// In each band from the top, the tree that has the voice is evaluated first, and keeps it while
 /// it acts or waits; otherwise the band's trees are drawn by their weight, one that does not act
-/// or wait put aside and another drawn, as a `Random` picks. While [`VoiceQuiet`] holds, nothing is
-/// drawn. A tree that had the voice and was not evaluated, or lost it to another, is pre-empted
-/// and resets.
+/// or wait put aside and another drawn, as a `Random` picks. While [`VoiceQuiet`] holds, or the
+/// actor is parked, nothing is drawn. A tree that had the voice and was not evaluated, or lost it to
+/// another, is pre-empted and resets.
 fn evaluate_voice(
     world: &mut World,
     actor: Entity,
@@ -459,6 +490,10 @@ fn evaluate_voice(
         }
         if let Some(until) = quiet(world) {
             GoalContext { world, actor, lane }.wake_at(until);
+            continue;
+        }
+        // Its trees are evaluated again once it is out.
+        if world.get::<ActorParking>(actor).is_some() {
             continue;
         }
         while !candidates.is_empty() {
@@ -578,8 +613,19 @@ pub(crate) fn priority_problems(world: &World, root: Entity) -> Vec<String> {
     out
 }
 
+/// Whether `ancestor` is above `node` in its tree.
+fn is_under(world: &World, mut node: Entity, ancestor: Entity) -> bool {
+    while let Some(&SubgoalOf(parent)) = world.get::<SubgoalOf>(node) {
+        if parent == ancestor {
+            return true;
+        }
+        node = parent;
+    }
+    false
+}
+
 /// The actor whose tree holds `node`, found up its tree.
-fn actor_of(world: &World, mut node: Entity) -> Option<Entity> {
+pub(crate) fn actor_of(world: &World, mut node: Entity) -> Option<Entity> {
     loop {
         if let Some(&GoalOf(actor)) = world.get::<GoalOf>(node) {
             return Some(actor);

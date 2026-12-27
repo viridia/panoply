@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D213.**
+**Next: D214.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1784,3 +1784,9 @@ never reused.
   reach is only targeted. Given up: a gray slot no longer says that the target is out of reach, and
   a press meant for a foe nearby may set off a walk. Reversing it is a change to `player_skills.rs`
   and the bar. (PAN220)
+- **D213** Parking is the actor's state (`ActorParking`), not its goal's, since getting out takes a
+  second and `Goal::exit` returns at once: the exit only starts the way out. Any goal that acts or
+  speaks waits until the actor stands (`Goal::STANDS`), so no goal type handles parking itself. A
+  voice tree does not get it up: a parked actor starts no remark. Given up: seated remarks, and an
+  actor with nowhere to get out to holds up its other goals until there is. Reversing it means each
+  goal type running the way out itself. (PAN143a)

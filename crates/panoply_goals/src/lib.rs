@@ -19,6 +19,7 @@ mod maneuver;
 mod marker;
 mod node_fields;
 mod package;
+mod park;
 mod patrol;
 mod pose;
 mod random;
@@ -44,6 +45,7 @@ pub use node_fields::{
     GoalTimeoutState, GoalWhen, GoalWhenState,
 };
 pub use package::{add_goals, GoalPackage, GoalSource};
+pub use park::{Park, ParkState};
 pub use patrol::{Patrol, PatrolState};
 pub use pose::{Pose, PoseState};
 pub use random::{GoalRng, GoalWeight, Random, RandomLastPick, RandomState};
@@ -89,6 +91,8 @@ impl Plugin for PanoplyGoalsPlugin {
             .register_type::<LookAtState>()
             .register_type::<Maneuver>()
             .register_type::<ManeuverState>()
+            .register_type::<Park>()
+            .register_type::<ParkState>()
             .register_type::<Patrol>()
             .register_type::<PatrolState>()
             .register_type::<Pose>()
