@@ -454,13 +454,13 @@ it may surprise once and reads from then on. The tell is a shape or a posture, n
 
 ## The action bar
 
-At most ten slots, on the keys 1 to 0, in four groups (D194):
+Dodge, on the tilde key left of 1, then ten slots on the keys 1 to 0, in three groups (D194, D214):
 
-- **Basic**, three: the weapon's two, or bare hands', and Dodge (Basic skills, below).
+- **Basic**, four: the weapon's, or bare hands' (Basic skills, below).
 - **Prepared** (perhaps to be named Mastery), three, chosen before an encounter, at the stand-off,
-  as part of the build, from five to eight in the game, beside each weapon class's defense (D203). A
-  slot holds an active, always usable at its tempo price, or an opportunity action, dark until its
-  trigger holds.
+  as part of the build, from five to eight in the game. A slot holds an active, always usable at its
+  tempo price, or an opportunity action, dark until its trigger holds. The group starts empty, so
+  whatever fills it is power the foes must grow to match.
 - **Fortune**, three: a hand dealt from a deck of ten that the player builds from about fifteen
   cards. Cards need not be balanced: hunting the best edge is part of a deck-builder's fun, and
   rarity bounds what a strong card does. Some modify other skills, which is part of what makes them
@@ -470,10 +470,11 @@ At most ten slots, on the keys 1 to 0, in four groups (D194):
   moment is right, and stays special by being rare, where a skill always at hand would make it
   routine. A skill whose worth is choosing its moment, as Swift Justice's is, is prepared (What the
   prototype found).
-- **Fate**, one, the hourglass. For now it spends tempo for a new hand, a stand-in for something
-  stranger and rarer, once play shows what the bar can bear. With slots from the deck (below), the
-  tenth card brings it: a free redeal on a long cooldown. A redeal may not be worth having, the hand
-  being dealt to fit the moment; with each card dealt once a fight, it could bring a spent one back.
+- **Fate**, the hourglass, has given up its slot to the basic group; if it returns, it takes the key
+  after 0. It would spend tempo for a new hand, a stand-in for something stranger and rarer, once
+  play shows what the bar can bear. With slots from the deck (below), the tenth card brings it: a
+  free redeal on a long cooldown. A redeal may not be worth having, the hand being dealt to fit the
+  moment; with each card dealt once a fight, it could bring a spent one back.
 
 - **Slots light up in place.** An opportunity action keeps its slot and hotkey, lit while its
   trigger holds or for a window of beats after it, and dims where it sits; a slot can show that its
@@ -636,19 +637,19 @@ A skill is one choice from each row:
 | What   | damage, beats taken or given, a move, a status                                               |
 | Lasts  | at once; some beats, actions of the bearer's, blows taken or blows dealt; until an event     |
 | Form   | a fixed amount for each event, or a share                                                    |
-| Vector | what it is, for interceptors to match (X149): edge, blunt, poison, fire; melee, ranged, area |
+| Vector | what it is, for interceptors (X149): point, edge, blunt, poison, fire; melee, ranged, area   |
 | Opens  | nothing, or a state that another skill's trigger reads                                       |
 
 Most combinations are pointless. One earns a slot by answering a question the others leave, so the
-table is for finding gaps and near-duplicates, not for filling in. The ten defenses, sorted by it,
-are four kinds:
+table is for finding gaps and near-duplicates, not for filling in. The defenses, sorted by it, are
+four kinds:
 
-| Kind     | Does                                      | Opens       | Skills                    |
-| -------- | ----------------------------------------- | ----------- | ------------------------- |
-| Soften   | Takes part off the blows of a beat        | the riposte | Guard, Parry, Bind, Brace |
-| Avoid    | Takes all off, then has to recover        | nothing yet | Dodge, Slip               |
-| Delay    | Takes the foe's beats, so no blow lands   | nothing     | Beat Aside, Snap Shot     |
-| Displace | Moves the foe, or his weapon, out of line | varies      | Shove, Hook               |
+| Kind     | Does                                    | Opens       | Skills              |
+| -------- | --------------------------------------- | ----------- | ------------------- |
+| Soften   | Takes part off the blows of a beat      | the counter | Guard, Parry, Block |
+| Avoid    | Takes all off, then has to recover      | nothing yet | Dodge               |
+| Delay    | Takes the foe's beats, so no blow lands | nothing     | Slam, Snap Shot     |
+| Displace | Moves the foe out of line               | varies      | Shove               |
 
 Within a kind, skills differ by which blows they meet (one foe's or all, light or heavy), how much
 they take off, how long they last and what they open. Avoid opening something of its own, a blow
@@ -682,20 +683,19 @@ on it multiplies everything, as Quicken showed one beat to be worth a slot, and 
 
 ## Basic skills
 
-The basic group is the regular attack of the weapon in hand, or of bare hands, priced at a beat, its
-special, and Dodge, which every weapon has (D203, D205). Each class also offers a defense, a
-prepared skill that only it can take. Its special and its defense meet two of a fight's three needs:
+The basic group is four skills, all from the weapon in hand, or from bare hands (D214). Dodge is the
+hero's own, the same with any weapon, and has a slot and a key apart.
 
-- **A hard hit.** It costs more beats, some of them before it lands, when the enemies may strike, so
-  it can be interrupted as theirs can.
-- **A crowd.** Every foe within reach at once, each hit for less than one alone. It is a hit, not an
-  area state (Areas, below), which lasts.
-- **A defense**: how the weapon deals with a wind-up. Hitting back is the riposte's, an opportunity
-  action.
+- **The attack**, priced at a beat.
+- **The special**, which costs more beats, some of them before it lands, when the enemies may
+  strike, so it can be interrupted as theirs can.
+- **Parry**, the same 70% with every weapon, the one defense the others are balanced around.
+- **The counter**, for a beat after a parry, on the foe who struck. It keeps the guard up, as
+  Riposte does, and is where the weapons' defenses differ.
 
-The need a weapon leaves is its gap, which the bar's other groups fill: a second weapon, a prepared
-skill, a dealt card. Dodge answers a wind-up with any weapon, so a weapon whose defense is not
-prepared still has one.
+Parry and the counter are separate slots, since with a foe open the player may still parry: when two
+foes strike on consecutive beats, countering the first gives up the opening on the second, who may
+be the one worth hitting.
 
 A basic skill asks only about this beat and the next, so that it can become a reflex, as Dodge did
 and Sidestep did not. One that asks the player to look further is advanced, and pays enough more to
@@ -706,65 +706,57 @@ Overhead is, that lands undefended first interrupts it, even on the beat it woul
 strike first. The beats spent are lost and the rest are not. Its clip plays at the speed that has it
 connect on that beat, where other swings start on theirs.
 
-The specials and defenses below are older than Dodge. Only Thrust and Parry have been measured; the
-rest are candidates (PAN236a).
+Each class has its own way to use a free beat. The sword's skills are played and measured; the rest
+are candidates, their numbers guesses (PAN236a).
 
-| Weapon                 | Regular | Special      | Defense    | Gap      |
-| ---------------------- | ------- | ------------ | ---------- | -------- |
-| Broadsword, shortsword | Cut     | Thrust       | Parry      | crowd    |
-| Sabre, cutlass         | Slash   | Crescent Cut | Beat Aside | hard hit |
-| Dagger                 | Stab    | Backstab     | Bind       | crowd    |
-| Battleaxe              | Chop    | Cleave       | Hook       | hard hit |
-| Mace, warhammer        | Bash    | Slam         | Brace      | crowd    |
-| Staff                  | Rap     | Sweep        | Shove      | hard hit |
-| Unarmed                | Punch   | Throw        | Slip       | crowd    |
+| Class           | Way               | Attack   | Special | Counter |
+| --------------- | ----------------- | -------- | ------- | ------- |
+| Sword           | Wait for openings | Cut, 10  | Thrust  | Riposte |
+| Battleaxe       | Kill              | Chop, 8  | Hew     | Hook    |
+| Mace, warhammer | Disrupt           | Bash, 10 | Slam    | Sunder  |
 
-| Special      | Meets    | Does                                                   |
-| ------------ | -------- | ------------------------------------------------------ |
-| Thrust       | hard hit | Extra reach                                            |
-| Backstab     | hard hit | Hits hard from behind                                  |
-| Slam         | hard hit | Breaks a guard                                         |
-| Throw        | hard hit | Moves the foe                                          |
-| Crescent Cut | crowd    | Each foe in front, in an arc                           |
-| Cleave       | crowd    | Each foe in reach                                      |
-| Sweep        | crowd    | Each foe in reach                                      |
-| Parry        | defense  | Opens the riposte                                      |
-| Beat Aside   | defense  | The foe loses some beats                               |
-| Bind         | defense  | Catches the blade on the dagger's guard                |
-| Hook         | defense  | Drags the weapon down, leaving the foe open            |
-| Brace        | defense  | Takes the blow, reduced                                |
-| Shove        | defense  | Pushes the foe back                                    |
-| Slip         | defense  | The foe overbalances                                   |
+| Skill   | Does                                                       |
+| ------- | ---------------------------------------------------------- |
+| Thrust  | 25 over 2 beats                                            |
+| Hew     | 35 over 2 beats, ignoring a guard                          |
+| Slam    | 15 over 2 beats; the foe starts his wind-up over           |
+| Riposte | 20                                                         |
+| Hook    | Drags the foe's weapon down; the next hit on him is harder |
+| Sunder  | The foe takes more from later hits, and it stacks          |
 
-- **A pair shares its skills.** The second of each pair differs in its numbers: a shortsword has
-  less reach, a cutlass less reach and more damage.
-- **The axe and the sabre** both meet crowds and lack a hard hit; their defenses part them. Hook
-  leaves the foe open, for a fighter who presses; Beat Aside takes his beats, for one who sets the
-  pace.
-- **The dagger** may not read at the camera's 20 m, as a rapier's thin blade did not, which is why
-  there is none. If its motion does not carry it, Backstab's step behind the foe, it is a sidearm
-  that Quick Change brings out ([learned-skills.md](learned-skills.md)). Backstab needs facing.
+- **The axe and the hammer** both carry their weight at the head. The axe spends it on damage at one
+  point, and its weak Chop has the player looking for two free beats; the hammer spends it on the
+  foe's time.
+- **Likely too strong:** Slam, since putting off the blow that is coming was among the best effects
+  measured (What the prototype found), and Hook followed by Hew.
+- **The battleaxe takes both hands,** being long in the handle, so it has no off hand (X247).
+- **The staff and bare hands wait.** The staff's would be Sweep, for a crowd, and Shove, which needs
+  displacement (PAN170e). Bare hands keep Punch, Guard and Riposte until they have a special.
+- **The dagger is no class.** It lacks the reach, and may not read at the camera's 20 m, as a
+  rapier's thin blade did not. In the main hand it is a tool; in the off hand, a main-gauche (X247).
 
 ### Tools and weapons
 
-A weapon improves in two ways, which do different things:
+What a weapon is has three layers:
 
-- **Its class changes the skills.** A tool fought with has the regular attack and one special, and
-  offers no defense, so only Dodge answers a wind-up. A weapon made for fighting offers one.
-- **Its quality changes the numbers.** A pot-metal sword, a rusty one and a good broadsword have the
-  same three skills, at different damage, speed and reach.
+- **Its class gives the skills.** A tool has only an attack and Parry: a woodsman's axe, a smithing
+  hammer, a pickaxe, a kitchen knife. With Dodge, that is the bar of the prototype's first findings,
+  enough for early fights.
+- **Its grade gives the numbers,** in two or three steps: a pot-metal sword, a rusty one and a good
+  broadsword have the same four skills.
+- **Its kind, for a few, swaps one skill for a variant** ([learned-skills.md](learned-skills.md),
+  Variants of basic skills): a cutlass or a sabre has Crescent Cut, which hits each foe in an arc in
+  front, in Thrust's place. A variant is balanced against the one skill it replaces. A name earns
+  one if someone would keep the weapon over a better-graded plain one; otherwise it is only a name.
 
-| Tool                     | Skills         | Becomes         | Adds  |
-| ------------------------ | -------------- | --------------- | ----- |
-| Axe                      | Chop, Cleave   | Battleaxe       | Hook  |
-| Smithing hammer, pickaxe | Bash, Slam     | Mace, warhammer | Brace |
-| Kitchen knife            | Stab, Backstab | Dagger          | Bind  |
+Grades rank and kinds do not, so a plain cutlass found after a fine broadsword is still a find,
+where one more broadsword would be junk. Proposed: a smith raises a weapon's grade, so that grade
+does not decide which one the player keeps.
 
-The first weapon offers a defense to prepare, so the bar grows from gear before talents: the
-farmhand becomes a fighter. A tool still serves against a wolf, and is what villagers and bandits
-carry, which tells the player whom they face. Bare hands offer Slip, so dropping a pickaxe to fight
-unarmed trades the hard hit for a defense. Open: the staff is both a tool and a weapon; the plain
-staff could be the tool, and the orbed one is a mage's.
+The first real weapon lights two slots, so the bar grows from gear before talents: the farmhand
+becomes a fighter. A tool still serves against a wolf, and is what villagers and bandits carry,
+which tells the player whom they face. Open: the staff is both a tool and a weapon; the plain staff
+could be the tool, and the orbed one is a mage's.
 
 ### The bow
 

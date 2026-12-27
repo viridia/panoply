@@ -55,16 +55,19 @@ not a skill taught (The action bar, there).
 ## Variants of basic skills
 
 Each takes the place of one basic skill ([combat.md](combat.md), Basic skills), and gives something
-up to do so.
+up to do so. A trainer teaches one, or a kind of weapon carries it, as the cutlass does Crescent Cut
+(Tools and weapons, there).
 
-| Weapon          | Replaces     | With         | Gains and gives up                              |
-| --------------- | ------------ | ------------ | ----------------------------------------------- |
-| Broadsword      | Thrust       | Low Line     | A leg wound that slows, for less damage         |
-| Sabre, cutlass  | Crescent Cut | Hilt Punch   | Staggers one foe at close quarters, not the arc |
-| Battleaxe       | Cleave       | Rend         | One foe, and the wound keeps bleeding           |
-| Mace, warhammer | Slam         | Kneecapper   | Slows the foe, but does not break a guard       |
-| Staff           | Sweep        | Long Thrust  | Extra reach, against one foe                    |
-| Unarmed         | Slip         | Arm Catch    | Holds the foe's weapon arm, and your own hands  |
+| Weapon          | Replaces | With         | Gains and gives up                             |
+| --------------- | -------- | ------------ | ---------------------------------------------- |
+| Sword           | Thrust   | Crescent Cut | Each foe in an arc, for less on any one        |
+| Sword           | Thrust   | Low Line     | A leg wound that slows, for less damage        |
+| Sword           | Riposte  | Beat Aside   | Takes the foe's beats, for less damage         |
+| Sword           | Thrust   | Hilt Punch   | Staggers one foe, at close quarters            |
+| Battleaxe       | Hew      | Rend         | The wound keeps bleeding, for less at once     |
+| Mace, warhammer | Slam     | Kneecapper   | Slows the foe, but his wind-up goes on         |
+| Staff           | Sweep    | Long Thrust  | Extra reach, against one foe                   |
+| Unarmed         | Riposte  | Arm Catch    | Holds the foe's weapon arm, and your own hands |
 
 ## Out of combat
 

@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X271.**
+**Next: X272.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -881,13 +881,16 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   is free ([combat.md](combat.md), The circle); giving one up is X260's `StandReady`. Over-booked,
   the circle refills only once the places held fall below its size. When to escalate is the goals'
   call, on damage waking them, as it does (`wake_on_damage`). *Gate:* the first brute.
-- **X247** A shield in the off hand, round, a targe or a buckler rather than a heater, which would
-  read as medieval: firearms, which drove shields off our battlefields, are absent, and the Highland
-  broadsword and targe lasted into the 1740s. With any one-handed weapon it offers a defense of its
-  own, Block, a soften (D203), and costs both hands' other uses: no two-handed weapon, no bow. Block
-  must differ from Parry, or the broadsword never needs it: by meeting heavy blows, or by opening a
-  shield bash in place of the riposte. The model is authored, unused. *Gate:* PAN236 builds the
-  weapon classes.
+- **X247** The off hand. With a one-handed weapon, what it holds replaces the weapon's Parry or its
+  counter (D214), and costs the hand's other uses: no two-handed weapon, no bow.
+  - A shield, round, a targe or a buckler rather than a heater, which would read as medieval:
+    firearms, which drove shields off our battlefields, are absent, and the Highland broadsword and
+    targe lasted into the 1740s. Its Block must differ from Parry, or the broadsword never needs it:
+    by meeting heavy blows, or by opening a shield bash in place of the riposte. The model is
+    authored, unused.
+  - A dagger, as a main-gauche, whose Bind catches the blade and costs the foe beats.
+
+  *Gate:* PAN236 builds the weapon classes.
 - **X248** Sidestep, an advanced skill, which must offer something Dodge does not (D205), enough to
   pay for looking two beats ahead ([combat.md](combat.md), Basic skills). Dodge has the step aside
   that ends back where it began (`SidestepLeft`, `SidestepRight`), so it needs a look of its own.
@@ -947,3 +950,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X270** Food: eating from an item's row in the inventory, which uses it up. What it does is not
   settled; healing slowly is one candidate ([combat.md](combat.md), Healing), and sleep restores
   health whatever is chosen (X243). *Gate:* the author settles what eating does.
+- **X271** Beasts, undead and dungeon critters in combat: feral dogs and wolves, bears, war wasps,
+  red jackets, skeletons, wraiths, rusalkas, rats, spiders, snakes and slimes, each with the moves
+  and trait [species.md](species.md) gives it, a chunk for each. None has combat moves yet.
+  Skeletons and slimes need damage types too (X149), wraiths and rusalkas their model (I186), and
+  the critters models of their own, the slime's from PAN270. *Gate:* PAN269 has tried the rhythms.

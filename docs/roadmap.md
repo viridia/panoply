@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN268.**
+**Next: PAN271.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -227,9 +227,11 @@ options.
   - The left stick walks and turns, the right stick turns too, and L3, held, is Fast. Walking has a
     threshold of its own beyond the radial dead zone, since `drive_player` reads only its sign, and
     a push to the side a little off level would start a trot.
-  - A, X and Y are the bar's basic group, slots 1 to 3; with RT held, the prepared group, 4 to 6. LT
-    is kept for fortune, 7 to 9, and LT+B for Fate. A chord must not also fire the plain button,
-    which `PlayerControl` reads in another context.
+  - A, X and Y are the first three of the bar's basic group, slots 1 to 3; with RT held, the
+    prepared group, 5 to 7. LT is kept for fortune, 8 to 0. Settled in the chunk: a button for slot
+    4, the counter, perhaps RB, with target switching on the d-pad; and whether B is Dodge in combat
+    (D214). A chord must not also fire the plain button, which `PlayerControl` reads in another
+    context.
   - A is bound to interact alone, or to bevy_action_map's accept role if its chunk 191 has landed,
     so a Nintendo pad interacts on its A. Interacting already attacks a foe in reach; with the
     target out of reach and nothing else in front, it uses slot 1 instead, which walks to him.
@@ -246,7 +248,7 @@ options.
   pad reports a brand the crate recognizes over Bluetooth is checked and, if not, noted. Proved in
   `plans/actors.py` with the driver's virtual gamepad: the stick walks the player, the prompt
   changes to the pad's label once the pad is used, the pad's button opens the chest, and RT+A uses
-  slot 4 without interacting.
+  slot 5 without interacting.
 
 ## Interaction
 
@@ -734,6 +736,35 @@ D111.
   into it. The four readers that take a handle from `named_animations` (`actor_animation.rs`,
   `clip_sounds.rs`, `animation_aspect.rs`) take `animations[i].clip`, and whatever else the bump
   breaks is fixed with it.
+- **PAN268 The hip draw by script.** Whether Claude can make I175's `DrawWeapon` by editing a clip
+  from the packs (D197) rather than inventing one, whose timing would be a machine's: precise and
+  lifeless. The donor gives the timing and the body's motion; the script gives what must be exact.
+  - Donors, found by measuring the packs' right hand against a hilt at the left hip, and not yet
+    watched: `Farm_ScatteringSeeds` comes within 16 cm at 0.37 s, then by its name sweeps outward;
+    `Sword_Light_B` begins 31 cm off and swings out, for the follow-through. The author watches both
+    in the packs' viewer first.
+  - Exact: `Stand` at the start, the hand meeting the hilt, the blade leaving along the scabbard's
+    line, the feet planted, and `CombatStance`'s first pose at the end. Each correction is spread
+    over shoulder, ribs and hips with staggered timing, not left to the arm's IK.
+  - The clip as a score, text that Claude can read and edit: its phases, when each joint starts,
+    peaks and settles, overshoot, arcs, weight shift. Compared with the packs' sword clips' scores,
+    it shows defects (joints in lockstep, dead holds, speed spikes, sliding feet, straight hand
+    paths), not beauty: tuned to the packs' average, a clip turns bland. Only what this clip needs
+    is built.
+  - Made in a copy of `humanoid-armature.blend` and judged by the author, in motion. Close but
+    wrong, the author adjusts two or three key poses and the script retimes around them. Plainly bad
+    after two or three rounds, I175 stays the author's. The finding goes to [notes.md](notes.md),
+    for PAN160 too, though a dog has no packs to borrow from.
+- **PAN270 A slime moved by code.** Whether a creature can be animated with no bones and no clips
+  ([species.md](species.md), Moved by code), from a plain blob, perhaps with the skeleton's skull
+  afloat inside. A vertex shader deforms it, its volume kept constant, driven by a few springs:
+  - the hop: it flattens, stretches upward, lands and flattens again;
+  - the jiggle: it overshoots after each move and hit, over a slow ripple of the surface;
+  - the attack: it draws back and swells as its beats are counted, then lunges;
+  - the split: it pinches in the middle and parts in two.
+
+  The outline must deform with the body, and the translucent material must look right with it, which
+  settles the wraith's too. Combat is X271's. Judged by the author, in motion.
 - **PAN223 Drawing and sheathing.** *Needs:* PAN221, PAN222, I175. `Equip` plays the actor's draw
   clip where its `ClipNames` has one (`DrawWeapon`, in `humanoid-armature.blend`), the item riding
   its carry bone (`sheath`, `sheathback`) until the clip's `handoff` marker moves it to its slot's
@@ -741,12 +772,13 @@ D111.
   way at its marker. An actor without the clip stays instant, as a `Pose` stands for a clip its
   species lacks. Markers load from `GltfAnimation::extras` beside the clips. faery played a
   placeholder and attached the item at the clip's end (`Equip.ts`). The clip goes by the carry bone.
-  A sword is drawn from the hip by the author's new `DrawWeapon` (I175), since on the back it would
-  show that it has no scabbard. A staff or an axe is drawn from the back by the packs' `Sword_Enter`
-  and put away by `Sword_Exit`; at 1.3 s each, over two beats, they may need speeding up for a
-  switch within a fight (PAN244). Settled in the chunk: where an item names its carry bone (beside
-  `EquipSlot`'s, likely), whether a put-away item stays on it or goes, and whether sheathing at the
-  hip is a clip of its own or `DrawWeapon` played backward. Proved in `plans/actors.py`: an actor
+  A sword is drawn from the hip by a new `DrawWeapon` (I175), since on the back it would show that
+  it has no scabbard. A staff or an axe is drawn from the back by the packs' `Sword_Enter` and put
+  away by `Sword_Exit`; at 1.3 s each, over two beats, they may need speeding up for a switch within
+  a fight (PAN244). Settled in the chunk: where an item names its carry bone (beside `EquipSlot`'s,
+  likely), whether a put-away item stays on it or goes, and whether sheathing at the hip is a clip
+  of its own or `DrawWeapon` played backward, as `Sword_Exit` appears to be `Sword_Enter` backward
+  (each joint's peak speed is the same, at the mirrored time). Proved in `plans/actors.py`: an actor
   draws, the sword at the hip before the marker and in hand after.
 - **PAN24 Clip audit.** A script in `scripts/`, as `outlines.py`, lists clips whose bones' roll
   strays far from their mirror or from `Stand`, as the hand-keyed `Punch` had until a Quaternius
@@ -1011,32 +1043,33 @@ PAN236, The weapon's skills, in lettered parts: what each weapon's special is, t
 it. The broadsword's Thrust came first, being the yardstick.
 
 - **PAN236a Weapon specials planned.** Design, with the author, in the prototype, and no game code:
-  for each weapon class a mechanic of its own, roughly as good as the others'. The specials in
-  [combat.md](combat.md), Basic skills, are older than Dodge and were never measured, so they are
-  candidates and no more. Thrust is the yardstick, the prototype's Lunge, the one special whose
-  worth is known.
-  - Each candidate takes Lunge's place on a bar otherwise the same, and the searching bot plays it
+  the battleaxe's and the hammer's skills, and the cutlass's Crescent Cut, roughly as good as the
+  sword's (D214). Those in [combat.md](combat.md), Basic skills, are candidates with guessed
+  numbers. The sword's are the yardstick, its Thrust the prototype's Lunge.
+  - Each special takes Lunge's place on a bar otherwise the same, and the searching bot plays it
     through the same set of fights: a duel, a brute and a henchman, two, three and four henchmen,
     and a swarm. The health each fight costs a hero with too much to die is compared with Lunge's,
-    as `tools/experiments/run.ts` measures it ([combat.md](combat.md), Healing).
+    as `tools/experiments/run.ts` measures it ([combat.md](combat.md), Healing). Each counter takes
+    Riposte's place likewise, and then each class's whole set is run, since its skills can compound,
+    as Hook does into Hew.
   - Roughly as good means close over the whole set, not in each fight: a class should be the best
     choice somewhere and hopeless nowhere. Its regular attack may be tuned too.
   - The author plays those that pass, since the bots miss some skills' worth (Flurry), and a
     mechanic must feel unlike the others as well as measure like them.
-  - Two more candidates: a mace's sunder, which stacks on the foe; and an attack that grows as it is
-    used without pause, tried both ways, its count on the hero, who takes it to the next foe
-    (perhaps the sabre's or the axe's), and on the foe, where changing targets loses it (the
-    dagger's).
+  - One more candidate, with no weapon yet: an attack that grows as it is used without pause, tried
+    both ways, its count on the hero, who takes it to the next foe, and on the foe, where changing
+    targets loses it.
   - Each one kept is written down with its numbers, its clip, whose status it leaves and where that
     shows ([combat.md](combat.md), Statuses on foes), and what it needs that is not built, as
     displacement (PAN170e) or facing. A class with nothing good yet waits, and does not hold up
     PAN236c.
-  - The other classes' defenses wait.
 - **PAN236c Weapon specials built.** *Needs:* PAN236a. The bar's skills come from the weapon in
   hand, or bare hands, and change with it, so the combat rules' lists, `armed_skills` and
-  `armed_prepared` and those for bare hands, move to the weapons. The weapon fills two basic slots
-  and Dodge the third, and offers its defense to prepare (D203); Guard becomes the broadsword's
-  Parry. The specials PAN236a chose are built, each with its clips. For bare hands the author picked
+  `armed_prepared` and those for bare hands, move to the weapons. The weapon fills the four basic
+  slots, or a tool two of them, and Dodge moves to a slot of its own at the bar's left end (D214).
+  Its key is `Backquote`, and `IntlBackslash` too, which some European Mac keyboards have left of 1;
+  its slot shows `~`, since a backquote is too faint to read there. Guard with a weapon is named
+  Parry. The skills PAN236a chose are built, each with its clips. For bare hands the author picked
   `Melee_Hook`, strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs. The first
   special to leave a lasting status on a foe, as sunder, brings the row of debuffs beside the
   target's portrait ([portraits.md](portraits.md), Statuses).
@@ -1055,11 +1088,12 @@ it. The broadsword's Thrust came first, being the yardstick.
   player reads the weapon and answers it. Today it is only looks: every armed foe has the same Jab
   and Overhead, whether he carries a sabre or a warhammer. His moves come from his weapon's class,
   as the hero's do ([combat.md](combat.md), Basic skills), and differ in what the player can act on:
-  the beats they take, how hard they hit, the line they come on, and what they do besides damage, as
-  a Slam breaks a guard. Settled in the chunk: whether foes use the hero's skills as they are, whose
-  Cut takes one beat where a Jab takes two, or variants of them (D151); and what an axe's or a
-  sabre's special, made for crowds, does to a hero alone. Proved in the arena with the weapons
-  carried there now: broadsword, warhammer, mace, sabre, cutlass and battle axe.
+  the beats they take, how hard they hit, the line they come on, their reach, and any status they
+  leave on him. They need not be equal, only call for different answers. They are variants of the
+  hero's skills, not the same ones (D151): his Cut takes one beat where a Jab takes two, he has no
+  count for a Slam to set back, and a Crescent Cut means little to a hero alone. Tools have no
+  special, for foes too. Proved in the arena with the weapons carried there now: broadsword,
+  warhammer, mace, sabre, cutlass and battle axe.
 - **PAN234b Encounters.** *Needs:* PAN249. Random fights in the world, after faery's `encounter.ts`
   and `SpawnTable.ts`: a spawn table, a catalog entry (D90) of exemplars by weight, and an encounter
   fixture naming a table, how many, a radius and a cooldown. The player coming within the radius
@@ -1174,18 +1208,22 @@ it. The broadsword's Thrust came first, being the yardstick.
   - No foe can shoot or heal yet, so it is proved on the melee moves PAN251 gives each weapon: by
     `cargo test`, that the same situation and seed choose the same tactic, and one ally's choice
     lowers another's; and in the arena, by the author's play.
-- **PAN266 More foes in the circle.** Three reshari fit in the circle, where two henchmen do, each
-  taking two thirds of a place (`CombatMoves`' `places`, 0.667), and four kreekin, each taking half
-  of one. In the prototype a third henchman engaged cut the bot's wins from 80% to 30%
-  ([combat.md](combat.md), The circle), so each is weaker than a henchman to match, in health or in
-  blows, tuned in play. Proved by the author's play of the Reshari Ambushers' trial and the
+- **PAN269 Species' rhythms tried.** In the prototype, and no game code: foes with the beats of
+  [species.md](species.md) and none of their traits, to learn how far timing alone tells species
+  apart, by the author's play, and what damage makes each group cost what two henchmen do, by the
+  searching bot. Then the two traits cheapest to try there: the dabori's armor and the war wasp's
+  counted dodges, which the page's light feet nearly are. The numbers found go to species.md.
+- **PAN266 More foes in the circle.** *Needs:* PAN269. Three reshari fit in the circle, where two
+  henchmen do, each taking two thirds of a place (`CombatMoves`' `places`, 0.667), and four kreekin,
+  each taking half of one. In the prototype a third henchman engaged cut the bot's wins from 80% to
+  30% ([combat.md](combat.md), The circle), so each is weaker than a henchman to match, in health or
+  in blows, tuned in play. Proved by the author's play of the Reshari Ambushers' trial and the
   kreekin's, and in `plans/species.py`: three reshari engaged at once.
-- **PAN252 Reshari in combat.** *Needs:* PAN171, PAN251, PAN257, PAN266. Abilities and tactics of
-  the reshari's own, so that fighting them is a different problem from fighting henchmen, whose
-  moves and goal they borrow now. They are the author's to settle as the chunk starts, with
+- **PAN252 Reshari in combat.** *Needs:* PAN171, PAN251, PAN257, PAN266. Moves and tactics of the
+  reshari's own, as [species.md](species.md) has them, in place of the henchmen's, with
   [foe-tricks.md](foe-tricks.md) to draw from for an elite. Proved on the Reshari Ambushers' trial.
-- **PAN253 Dabori in combat.** *Needs:* PAN171, PAN251. The same for the dabori, proved on the
-  Dabori Forgesworn's trial.
+- **PAN253 Dabori in combat.** *Needs:* PAN171, PAN251, PAN269. The same for the dabori, whose armor
+  is the first interceptor to take off a fixed amount. Proved on the Dabori Forgesworn's trial.
 
 PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then the tactics.
 
@@ -1196,7 +1234,7 @@ PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then
     A status that harms has an amount and an interval in ticks. Slow poisons are not built.
   - To begin with, Bite deals 6 and then 1 a tick for 10 ticks, where it now deals 14.
   - Venom needs contact, so each defense says whether it keeps a blow off its user. Guard, a parry,
-    and Dodge do, and a bite met by either does not poison; Brace, once built, will not.
+    and Dodge do, and a bite met by either does not poison.
   - A second bite starts the count again, and does not add to the first, whoever bit.
   - Venom can kill, after the fight as well as in it. Nothing cures it until there are potions
     (PAN235) or anti-venom (X258).
@@ -1209,8 +1247,9 @@ PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then
   - Proved by `cargo test`, and in `plans/species.py`'s kreekin stage: a bite taken poisons, one
     guarded does not, and the count goes on after the last kreekin falls.
 - **PAN254b Kreekin tactics.** *Needs:* PAN171, PAN254a, PAN266. Tactics and any further abilities
-  of the kreekin's own, settled with the author as the chunk starts. A candidate: they bite a hero
-  not yet poisoned, then claw. Proved on the kreekin's trial.
+  of the kreekin's own, settled with the author as the chunk starts. Candidates: they bite a hero
+  not yet poisoned, then claw; and the venoms by color and the scout's call
+  ([species.md](species.md)). Proved on the kreekin's trial.
 - **PAN172 Followers fight.** *Needs:* PAN171. One follower, placed in the arena, fights by the same
   utility choice, as Dragon Age's party did: AI unless the player steps in. It commits to its next
   move a beat ahead and chooses again only when the move stops making sense (its target falls or

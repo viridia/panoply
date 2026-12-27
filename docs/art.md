@@ -78,11 +78,16 @@ when done; numbers come from issues.md's counter.
   aim and release, and there is no arrow model.
 - **I175** `DrawWeapon` made again for PAN223: the sword drawn from the hip, ending in the first
   pose of `CombatStance`, the feet planted throughout. The packs' `Sword_Enter` draws from the back,
-  where a sword's missing scabbard shows.
-- **I176** The battle axe has the wrong model. The `BattleAxe` exemplar names the object of that
-  name in `weapons.glb`, so the fix is in `artwork/props/weapons.blend`.
+  where a sword's missing scabbard shows. PAN268 tries it by script first.
+- **I176** The battle axe has the wrong model, two-bladed: it should be a Viking axe, one small
+  blade on a long handle ([combat.md](combat.md), Basic skills). The `BattleAxe` exemplar names the
+  object of that name in `weapons.glb`, so the fix is in `artwork/props/weapons.blend`.
 - **I177** Weapons look small in the dabori's hand, and its weapon bone is slightly off position.
 - **I183** The slot color of Wit's skills (`artwork/icons/skills.svg`, Backdrops), revisited once
   the action bar has its final design, the present one being a placeholder. The 3-stop gold is
   lighter than the slot's rim, so the rim and the icon's white strokes are lost on it. If `util` and
   `special` come into use, their 2-stop versions are dark enough to pass for a grayed slot.
+- **I186** A rusalka, made to serve for several creatures ([species.md](species.md), One model,
+  several creatures). Suggested: begin from a copy of a dressed woman already on the humanoid rig,
+  so that its clips work, with a long ragged dress that hides the feet, and hair, hem and claws as
+  separate pieces. Weights, export and clips can be Claude's.
