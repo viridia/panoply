@@ -944,8 +944,7 @@ What a wind-up must say, and what says it:
 - **An icon for special actions only,** at the left end of the health bar (X267). A grunt's body can
   show which blow he winds up for, but what tells one spell from another is too small to see at the
   camera's distance, so the UI makes up for it. A caster's incantation could tell it too, if the
-  audio can be had. Open: at the right end, a hint of the defense that answers it; not statuses, of
-  which a foe may have several.
+  audio can be had. The right end is for a status (Statuses on foes, below).
 - **An orb flashes once as it lights,** then holds steady, to be counted. Two lit by one action
   flash in turn.
 - **The arc is full when the next beat strikes:** an orb lights for each beat counted, and one more,
@@ -970,6 +969,32 @@ Open: whether posture reads at the camera's distance; how a swarm's shared warni
 blow about to land needs a sound, and whether that is the foe's own (a grunt, a drawn breath) or a
 prompt; and, if a full arc is missed in play, a bright outline around the health bar, outside its
 black one.
+
+### Statuses on foes
+
+Only the mark for open is built (`foe_mark.rs`). The field shows only what changes the player's next
+action, and the target's portrait shows everything ([portraits.md](portraits.md), Statuses). Another
+foe's are a Tab away, at no cost in beats.
+
+| State              | Told on the field by                                          |
+| ------------------ | ------------------------------------------------------------- |
+| Open               | A mark at the right end of the health bar                     |
+| Stunned, slowed    | The orbs: the count stands still, or orbs are added           |
+| Sprawling, netted  | The body                                                      |
+| Poisoned, bleeding | The health bar's liquid, by its motion as well as its color   |
+| Sundered           | A mark in the same place, a broken shield                     |
+| Weakened           | Nothing, unless play shows that it is needed sooner           |
+
+- **One mark at most,** at the right end of the bar, the status of highest priority, since a row of
+  them would cover the foe beside him. Two at once are rare, most marks being left by the weapon in
+  hand. Open comes before sundered, which lasts longer and shows again once the opening closes.
+- **The hero's own statuses are not marked on a foe.** One that strengthens an attack, such as a
+  ramp built by striking without pause, shows as pips on that attack's slot, and beside his
+  portrait.
+- **The mark for open** is a dagger striking a burst (`artwork/icons/effects.svg`), which says what
+  can be done to him, not what is wrong with him, as sundered's broken shield does. It appears as
+  the slot that needs the opening lights. The slot has no mark of its own: its lighting is far
+  plainer, and a badge covered its icon.
 
 ## Areas
 

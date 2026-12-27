@@ -15,11 +15,13 @@ use panoply_render::{HealthBarMaterial, WindUpOrbsMaterial};
 
 use crate::{
     actor_physics::pick_capsule,
+    foe_mark::{load_mark_images, settle_marks, spawn_mark, FoeMarkImages},
     health_meter::{follow_health, tick_health_meters},
+    player_skills::can_use_opening,
     wind_up_orbs::{arc_height, draw_orbs, spawn_orbs, OrbCount},
-    Actor, ActorScale, CollisionSize, CombatMoves, Engaged, HealthBarStyle, HealthMeter,
-    HealthState, LandedBlow, PlayerActor, PlayerTarget, WindUp, WindUpOrbStyle, WindUpOrbs,
-    TARGET_RANGE,
+    Actor, ActorScale, CollisionSize, CombatClock, CombatMoves, Engaged, FoeMark, FoeMarkIcon,
+    FoeMarkStyle, HealthBarStyle, HealthMeter, HealthState, LandedBlow, LeftOpen, PlayerActor,
+    PlayerTarget, WindUp, WindUpOrbStyle, WindUpOrbs, TARGET_RANGE,
 };
 
 /// How a nameplate's name looks, tuned live in the inspector. Lengths are logical pixels.
@@ -96,6 +98,8 @@ struct Nameplate {
     /// In `gauges`, as the orbs are.
     bar: Option<Entity>,
     orbs: Option<Entity>,
+    /// Past the box's right side, so that it moves nothing.
+    mark: Option<(FoeMark, Entity)>,
 }
 
 /// A nameplate's bar, which shows `actor`'s [`HealthMeter`].
@@ -118,9 +122,14 @@ impl Plugin for NameplatePlugin {
             .register_type::<NameplateStyle>()
             .register_type::<WindUpOrbStyle>()
             .register_type::<WindUpOrbs>()
+            .register_type::<FoeMarkStyle>()
+            .register_type::<FoeMarkIcon>()
             .init_resource::<HealthBarStyle>()
             .init_resource::<NameplateStyle>()
             .init_resource::<WindUpOrbStyle>()
+            .init_resource::<FoeMarkStyle>()
+            .init_resource::<FoeMarkImages>()
+            .add_systems(Startup, load_mark_images)
             .add_systems(
                 Update,
                 (
@@ -129,6 +138,7 @@ impl Plugin for NameplatePlugin {
                     show_nameplates,
                     draw_health_bars,
                     draw_orbs,
+                    settle_marks,
                 )
                     .chain(),
             );
@@ -143,6 +153,7 @@ struct Shown {
     bar: bool,
     engaged: bool,
     orbs: bool,
+    mark: Option<FoeMark>,
     /// The actor's, in meters.
     height: f32,
 }
@@ -153,13 +164,18 @@ struct PlateArt<'w> {
     style: Res<'w, NameplateStyle>,
     bar_style: Res<'w, HealthBarStyle>,
     orb_style: Res<'w, WindUpOrbStyle>,
+    mark_style: Res<'w, FoeMarkStyle>,
     bars: ResMut<'w, Assets<HealthBarMaterial>>,
     orbs: ResMut<'w, Assets<WindUpOrbsMaterial>>,
+    marks: Res<'w, FoeMarkImages>,
 }
 
 impl PlateArt<'_> {
     fn restyled(&self) -> bool {
-        self.style.is_changed() || self.bar_style.is_changed() || self.orb_style.is_changed()
+        self.style.is_changed()
+            || self.bar_style.is_changed()
+            || self.orb_style.is_changed()
+            || self.mark_style.is_changed()
     }
 
     /// Where in the gauges' box the point midway between the bar's ends is.
@@ -190,7 +206,7 @@ impl PlateArt<'_> {
         if plate.gauges.is_some() != shown.gauges {
             if let Some(gauges) = plate.gauges.take() {
                 commands.entity(gauges).try_despawn();
-                (plate.bar, plate.orbs) = (None, None);
+                (plate.bar, plate.orbs, plate.mark) = (None, None, None);
             } else {
                 let gauges = self.spawn_gauges(commands);
                 commands.entity(root).add_child(gauges);
@@ -225,6 +241,18 @@ impl PlateArt<'_> {
                 let orbs = spawn_orbs(commands, &mut self.orbs, actor, bar, style, origin);
                 commands.entity(gauges).add_child(orbs);
                 plate.orbs = Some(orbs);
+            }
+        }
+        if plate.mark.map(|(mark, _)| mark) != shown.mark {
+            if let Some((_, icon)) = plate.mark.take() {
+                commands.entity(icon).try_despawn();
+            }
+            if let Some(mark) = shown.mark {
+                let bar_end = Vec2::new(self.bar_style.width, origin.y);
+                let style = &self.mark_style;
+                let icon = spawn_mark(commands, &self.marks, actor, mark, style, bar_end);
+                commands.entity(gauges).add_child(icon);
+                plate.mark = Some((mark, icon));
             }
         }
     }
@@ -264,11 +292,12 @@ fn show_nameplates(
             Option<&CollisionSize>,
             Option<&ActorScale>,
             (Option<&HealthState>, Option<&WindUp>, Option<&LandedBlow>),
-            (Has<CombatMoves>, Has<Engaged>),
+            (Has<CombatMoves>, Has<Engaged>, Has<LeftOpen>),
         ),
         Without<PlayerActor>,
     >,
     time: Res<Time>,
+    clock: Res<CombatClock>,
     mut plates: Query<(Entity, &WorldAnchor, &mut Nameplate)>,
 ) {
     let playing = mode.is_some_and(|mode| *mode.get() == GameMode::Play);
@@ -287,7 +316,7 @@ fn show_nameplates(
                     .get()
                     .then(|| Exemplar::display_name_of(&exemplars, &actor.exemplar))
                     .flatten();
-                let (fights, engaged) = fight;
+                let (fights, engaged, open) = fight;
                 let bar = meter.is_some_and(|meter| meter.shows(&art.bar_style, engaged))
                     && near_player(actor, at);
                 let capsule = pick_capsule(size, scale);
@@ -295,13 +324,17 @@ fn show_nameplates(
                 let (health, wind_up, landed) = blows;
                 let orbs = OrbCount::of(wind_up, landed, time.elapsed_secs()).is_some()
                     && !health.is_some_and(HealthState::dead);
-                let any = name.is_some() || bar || orbs;
+                // As the skill that needs it lights.
+                let mark =
+                    (engaged && can_use_opening(open, health, &clock)).then_some(FoeMark::Open);
+                let any = name.is_some() || bar || orbs || mark.is_some();
                 let shown = Shown {
                     name,
-                    gauges: fights || bar || orbs,
+                    gauges: fights || bar || orbs || mark.is_some(),
                     bar,
                     engaged,
                     orbs,
+                    mark,
                     height,
                 };
                 any.then_some((entity, shown))
@@ -547,6 +580,9 @@ mod tests {
         world.init_resource::<HealthBarStyle>();
         world.init_resource::<NameplateStyle>();
         world.init_resource::<WindUpOrbStyle>();
+        world.init_resource::<FoeMarkStyle>();
+        world.init_resource::<FoeMarkImages>();
+        world.init_resource::<CombatClock>();
         world.init_resource::<Assets<Exemplar>>();
         world.init_resource::<Assets<HealthBarMaterial>>();
         world.init_resource::<Assets<WindUpOrbsMaterial>>();
@@ -679,6 +715,28 @@ mod tests {
         let (with_orbs, room_for_orbs) = parts(&mut world);
         assert_eq!(with_orbs, ["NameplateGauges", "WindUpOrbs"]);
         assert_eq!((&room, &room), (&room_for_both, &room_for_orbs));
+    }
+
+    #[test]
+    fn only_an_engaged_foe_left_open_is_marked() {
+        let (mut world, realm) = world();
+        let mut spawn = || {
+            let at = GlobalTransform::IDENTITY;
+            let meter = HealthMeter::resting(0.5);
+            world.spawn((actor(realm), at, meter, LeftOpen)).id()
+        };
+        let engaged = spawn();
+        // Open, but waiting for a place.
+        spawn();
+        world.entity_mut(engaged).insert(Engaged);
+        let marked = |world: &mut World| {
+            world.run_system_cached(show_nameplates).unwrap();
+            let mut icons = world.query::<&FoeMarkIcon>();
+            icons.iter(world).map(|icon| icon.actor).collect::<Vec<_>>()
+        };
+        assert_eq!(marked(&mut world), [engaged]);
+        world.entity_mut(engaged).remove::<LeftOpen>();
+        assert_eq!(marked(&mut world), []);
     }
 
     #[test]

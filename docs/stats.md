@@ -58,7 +58,7 @@ that changes behavior does it through the stats and flags goals read (fear raise
 threshold, a stun suspends goals), as adjectives do (X148). Given up: a list component on the actor,
 which saves as one value but changes whole with any status; PAN82 saves an actor's statuses with it,
 adjectives included. Built so far (`applied_status.rs`): Guard's and Dodge's, which last by the beat
-or until a blow, with interceptors, and with no icon (X249), modifiers or stacking.
+or until a blow, with interceptors, and with no icon (PAN265), modifiers or stacking.
 
 ## Open
 

@@ -96,8 +96,17 @@ pub(crate) fn skill_at<'a>(
 /// A foe with a place in the circle, as [`fight_occasion`] reads him.
 pub(crate) type EngagedFoe<'a> = (Entity, Option<&'a HealthState>, Has<LeftOpen>);
 
-/// What the player's skills may be lit by. An opening closes with the next beat, so while an action
-/// with beats to run is under way, no foe is open to the one after it.
+/// Whether the player's next action can use a foe's opening, if he is `open`. It closes with the next
+/// beat, so while an action with beats to run is under way, no foe is open to the one after it.
+pub(crate) fn can_use_opening(
+    open: bool,
+    health: Option<&HealthState>,
+    clock: &CombatClock,
+) -> bool {
+    open && !clock.acting() && !health.is_some_and(HealthState::dead)
+}
+
+/// What the player's skills may be lit by.
 pub(crate) fn fight_occasion<'a>(
     engaged: impl Iterator<Item = (Entity, Option<&'a HealthState>, bool)>,
     clock: &CombatClock,
@@ -105,7 +114,7 @@ pub(crate) fn fight_occasion<'a>(
     let mut occasion = FightOccasion::default();
     for (foe, health, open) in engaged {
         occasion.foe_engaged = true;
-        if open && !clock.acting() && !health.is_some_and(HealthState::dead) {
+        if can_use_opening(open, health, clock) {
             occasion.open_foes.push(foe);
         }
     }

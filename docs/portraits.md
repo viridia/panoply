@@ -135,6 +135,15 @@ health's surface still shows through. A loss opens above the band. Its waves are
 health's, so that color is not the only cue, and it is not gold, which is pride's (X233); a pale,
 cold blue is the first to try.
 
+## Statuses
+
+Proposed. The statuses on the player and on the target are icons beside their portraits, in two rows
+that run toward the middle of the screen: buffs above, debuffs below, each kind with a frame of its
+own shape, so that color is not alone in telling them apart. The other foes' are not shown in full:
+what matters at once shows on the field ([combat.md](combat.md), Statuses on foes). Given up: a
+small portrait for each engaged foe, since like foes have like portraits, and nothing would say
+whose is whose.
+
 ## Names
 
 The nameplate holds the actor's display name, the nearest up its exemplar chain, in the game UI's

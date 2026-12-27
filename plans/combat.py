@@ -15,11 +15,13 @@
   `thrust.png`.
 - Defenses: a blow due next is guarded, which takes 60% off it, and another dodged, which avoids
   it, the dodge then taking some beats to recover. Checked by eye in `parry.png`: the player's
-  weapon, or fists, up against the henchman's swing, and past the bar's dingbat a fourth slot, orange
-  to red, where `orbs.png` has it gray; in `dodge.png`: the player in the air or down
+  weapon, or fists, up against the henchman's swing, a dagger in a burst at the right end of his
+  health bar, and past the bar's dingbat a fourth slot, orange to red, where `orbs.png` has it gray;
+  in `dodge.png`: the player in the air or down
   low as it passes, and the bar's third slot dark, with a 4 on it; and in `recovering.png`: a 3, and
   a quarter of the dark gone, clockwise from the top.
-- The riposte: a guarded blow lights it, and it hits one who struck, once.
+- The riposte: a guarded blow lights it, and marks those who struck as open; it hits one of them,
+  once, and the marks go.
 - The log: it is on throughout, and tells of the guarded blow who struck it and what the guard took
   off. If the plan fails, its last beats are printed.
 - Screens: the character menu, opened as a Strike plays out, stops the clock.
@@ -59,6 +61,7 @@ CLOCK = "panoply_actors::combat_clock::CombatClock"
 WIND_UP = "panoply_actors::combat_moves::WindUp"
 LANDED = "panoply_actors::combat_moves::LandedBlow"
 ORBS = "panoply_actors::wind_up_orbs::WindUpOrbs"
+MARK = "panoply_actors::foe_mark::FoeMarkIcon"
 HEALTH_STATE = "panoply_actors::health::HealthState"
 THREAT = "panoply_actors::threat::PlayerThreat"
 ENGAGED = "panoply_actors::combat_circle::Engaged"
@@ -528,6 +531,9 @@ def check_riposte(driver, struck):
     one of them for its 20 and closes it."""
     state = driver.get("BarSlot4", BAR_SLOT)["state"]
     assert state == "Ready", f"the riposte is {state} after a guarded blow"
+    marked = [row["components"][MARK]["actor"] for row in by_name(driver, "NameplateMark", [MARK])]
+    opened = [foe["entity"] for foe in struck]
+    assert sorted(marked) == sorted(opened), f"marked {marked}, where {opened} are open"
     logged = len(driver.combat_log())
     use_slot(driver, "Digit4")
     wait_played_out(driver)
@@ -537,11 +543,11 @@ def check_riposte(driver, struck):
         for blow in driver.combat_events("HealthLost", since=logged)
         if blow["striker"]["entity"] == player
     ]
-    opened = [foe["entity"] for foe in struck]
     assert len(dealt) == 1 and dealt[0]["amount"] == 20.0, f"the riposte dealt {dealt}"
     assert dealt[0]["target"]["entity"] in opened, f"{dealt} struck none of {opened}"
     state = driver.get("BarSlot4", BAR_SLOT)["state"]
     assert state == "NoOccasion", f"the riposte is {state} once used"
+    assert not driver.select("Nameplate/NameplateMark"), "still marked open a beat later"
 
 
 @stage

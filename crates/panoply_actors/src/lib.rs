@@ -47,6 +47,7 @@ mod combat_stance;
 mod container_screen;
 mod entry_rows;
 mod flinch;
+mod foe_mark;
 mod health;
 mod health_gauge;
 mod health_meter;
@@ -106,6 +107,7 @@ pub use combat_skill::{
 };
 pub use container_screen::{ContainerRow, ContainerScreen, OpenContainerScreen};
 pub use flinch::{Flinch, FlinchStyle};
+pub use foe_mark::{FoeMark, FoeMarkIcon, FoeMarkStyle};
 pub use health::{Damage, DamageCause, Health, HealthMax, HealthState};
 pub use health_gauge::{GaugeWave, HealthGaugeStyle};
 pub use health_meter::{HealthBarStyle, HealthMeter};

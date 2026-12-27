@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN264.**
+**Next: PAN266.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1020,6 +1020,13 @@ of the first quest.
   reuses. Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point,
   not to a nearer one never seen. The rest of R97 is X241.
 
+- **PAN265 Statuses beside the portraits.** The player's and the target's statuses as rows of icons
+  ([portraits.md](portraits.md), Statuses). A status gains an icon, and whether it is a buff or a
+  debuff; the author has drawn them, in `assets/icons/effects/`. PAN218's tooltip names each.
+  Settled in the chunk: the icons' size, whether beats left show, and whether a defense that lasts
+  only a beat or so, as Guard, shows at all. Proved in `plans/combat.py`, by a status on the player
+  and one on the target.
+
 PAN236, The weapon's skills, in lettered parts: what each weapon's special is, then the building of
 it. The broadsword's Thrust came first, being the yardstick.
 
@@ -1035,7 +1042,12 @@ it. The broadsword's Thrust came first, being the yardstick.
     choice somewhere and hopeless nowhere. Its regular attack may be tuned too.
   - The author plays those that pass, since the bots miss some skills' worth (Flurry), and a
     mechanic must feel unlike the others as well as measure like them.
-  - Each one kept is written down with its numbers, its clip and what it needs that is not built, as
+  - Two more candidates: a mace's sunder, which stacks on the foe; and an attack that grows as it is
+    used without pause, tried both ways, its count on the hero, who takes it to the next foe
+    (perhaps the sabre's or the axe's), and on the foe, where changing targets loses it (the
+    dagger's).
+  - Each one kept is written down with its numbers, its clip, whose status it leaves and where that
+    shows ([combat.md](combat.md), Statuses on foes), and what it needs that is not built, as
     displacement (PAN170e) or facing. A class with nothing good yet waits, and does not hold up
     PAN236c.
   - Also settled: whether Parry, a prepared skill (D203), now takes one of the prepared slots. The
@@ -1189,14 +1201,14 @@ it. The broadsword's Thrust came first, being the yardstick.
 
 PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then the tactics.
 
-- **PAN254a Venomous bite.** The kreekin's Bite poisons, as faery's did (`KreekinBiteAttack` in
-  `game/src/sim/skills.ts`: 20 piercing, then 50 of venom over 20 s). The first status that harms as
-  beats pass, where statuses now only soften blows ([stats.md](stats.md), Statuses). A bite avoided
-  does not poison. The player is shown that he is poisoned (X249). Settled in the chunk: whether a
-  guarded bite poisons; whether several kreekin's venoms add up, as [stats.md](stats.md) has it, or
-  a new bite only refreshes the first, as in faery; whether venom can kill; and what it does out of
-  combat, where no beats pass. Anti-venom is X258's. Proved by `cargo test`, and by a bite in
-  `plans/species.py`'s kreekin stage.
+- **PAN254a Venomous bite.** *Needs:* PAN265. The kreekin's Bite poisons, as faery's did
+  (`KreekinBiteAttack` in `game/src/sim/skills.ts`: 20 piercing, then 50 of venom over 20 s). The
+  first status that harms as beats pass, where statuses now only soften blows ([stats.md](stats.md),
+  Statuses). A bite avoided does not poison. The player is shown that he is poisoned. Settled in the
+  chunk: whether a guarded bite poisons; whether several kreekin's venoms add up, as
+  [stats.md](stats.md) has it, or a new bite only refreshes the first, as in faery; whether venom
+  can kill; and what it does out of combat, where no beats pass. Anti-venom is X258's. Proved by
+  `cargo test`, and by a bite in `plans/species.py`'s kreekin stage.
 - **PAN254b Kreekin tactics.** *Needs:* PAN171, PAN254a. Tactics and any further abilities of the
   kreekin's own, settled with the author as the chunk starts. Candidates: they swarm, each taking
   half a place in the circle (`CombatMoves`' `places`); and they bite a hero not yet poisoned, then

@@ -895,9 +895,6 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   for a showier evade: `BackFlip`, "a wonderful evasion clip". The blow's `line` chooses Dodge's
   clip, across or down; a low sweep jumped and a high one ducked would be more lines. *Gate:* PAN236
   gives the bar skills beyond the basic group.
-- **X249** Status icons beside the portrait, on the player's and the target's, so a status gains an
-  icon; PAN218's tooltip names each. The author has drawn some, and Dodge's is to come, perhaps a
-  winged boot: it borrows the sidestep's. *Gate:* that icon is drawn.
 - **X252** What hovering shows in combat, without a pointer: a foe's name, PAN218's tooltips. On a
   gamepad, the bar could have a focused slot, which stands for the hovered one and is used by a
   second button; on a touch screen, a press held on a slot could show its tooltip, and sliding off

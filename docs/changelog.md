@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN264** Guard a blow and a dagger by the striker's health bar marks him open to a Riposte.
 - **PAN236b** Thrust, on 2 with a sword: slow and hard, and a heavy blow stops it. Guard is on 5.
 - **PAN159** Black and unlit materials are built as unlit; the asset build prints its warnings.
 - **PAN193** The editor shows colors and features an actor's skin has no slot for, to remove.
