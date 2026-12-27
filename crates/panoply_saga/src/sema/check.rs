@@ -12,19 +12,18 @@ use crate::{
 /// Whether `op` accepts operands of type `typ`.
 pub(crate) fn binary_op_accepts(op: BinaryOp, typ: &ExprType) -> bool {
     match op {
-        BinaryOp::Add
-        | BinaryOp::Sub
-        | BinaryOp::Mul
-        | BinaryOp::Div
-        | BinaryOp::Mod
-        | BinaryOp::Lt
-        | BinaryOp::Le
-        | BinaryOp::Gt
-        | BinaryOp::Ge => typ.is_number(),
+        BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod => {
+            typ.is_number()
+        }
+        BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge => {
+            typ.is_number() || *typ == ExprType::Stage
+        }
         BinaryOp::BitAnd | BinaryOp::BitOr | BinaryOp::BitXor | BinaryOp::Shl | BinaryOp::Shr => {
             typ.is_integer()
         }
-        BinaryOp::Eq | BinaryOp::Ne => typ.is_number() || *typ == ExprType::Boolean,
+        BinaryOp::Eq | BinaryOp::Ne => {
+            typ.is_number() || matches!(typ, ExprType::Boolean | ExprType::Stage)
+        }
         BinaryOp::LogAnd | BinaryOp::LogOr => *typ == ExprType::Boolean,
     }
 }

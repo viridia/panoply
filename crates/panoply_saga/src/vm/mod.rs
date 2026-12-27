@@ -22,6 +22,7 @@ use crate::{
         ComponentAccess, HostMember, HostState,
         layout::{Layout, Leaf, SlotSink, flatten},
     },
+    quest::QuestStage,
     reactive::MemoTable,
     scripted,
     sema::types::ExprType,
@@ -802,6 +803,7 @@ fn reflect_slot(
         (ExprType::F32, StackValue::F32(v)) => Box::new(v),
         (ExprType::F64, StackValue::F64(v)) => Box::new(v),
         (ExprType::Entity, StackValue::Entity(v)) => Box::new(v),
+        (ExprType::Stage, StackValue::I32(v)) => Box::new(QuestStage(v)),
         (ExprType::String, StackValue::Str(index)) => Box::new(
             vm.store
                 .str(index)

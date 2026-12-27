@@ -56,11 +56,33 @@ pub struct AspectDecl {
     pub fields: Vec<AspectField>,
     /// The interactions it offers, in declaration order.
     pub interactions: Vec<InteractionDecl>,
+    /// Its `derived` facts and its actions, in declaration order. Only a quest's state has any.
+    // TODO(X238): aspects' own.
+    pub members: Vec<MemberDecl>,
     /// The roots of the goal trees its `goals` block declares, which make it a behavior package.
     pub goals: Vec<GoalNodeDecl>,
     /// The module that declares it, whose functions its interactions run. Set once the module
     /// is shared ([`ScriptModule::share`]); weak, since the module holds the declaration.
     pub(crate) module: OnceLock<Weak<ScriptModule>>,
+}
+
+/// What a [`MemberDecl`] is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MemberKind {
+    /// A fact: a formula over the state, returning a `bool`.
+    Derived,
+    /// An effect others may ask for, which may write the state.
+    Action,
+}
+
+/// A member of a declaration with state: a function of its module that takes no arguments and runs
+/// on the entity holding the state.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MemberDecl {
+    pub name: SmolStr,
+    pub kind: MemberKind,
+    /// The index of its function in the module.
+    pub index: usize,
 }
 
 /// An interaction an aspect declares: its name, its constant fields' values, and each formula
@@ -112,14 +134,14 @@ pub struct GoalNodeDecl {
     /// Its `cooldown`, in seconds.
     pub cooldown: Option<f32>,
     /// Its `when`, a formula returning a `bool`.
-    pub when: Option<GoalFormulaDecl>,
+    pub when: Option<FormulaDecl>,
     /// Its `priority`, a value of the host's priority type, on a root only.
     pub priority: Option<Box<dyn PartialReflect>>,
     /// Its `lane`, a value of the host's lane type, on a root only.
     pub lane: Option<Box<dyn PartialReflect>>,
     /// Its goal's formula fields, by name, left at their defaults in `value`: the tree's spawn
     /// sets each to [`Formula::in_module`](crate::Formula::in_module) on the package's module.
-    pub formulas: Vec<(SmolStr, GoalFormulaDecl)>,
+    pub formulas: Vec<(SmolStr, FormulaDecl)>,
     /// Where the node is written.
     pub source: SourceLine,
     /// The uses of tasks it was expanded from, outermost first.
@@ -127,9 +149,9 @@ pub struct GoalNodeDecl {
     pub children: Vec<GoalNodeDecl>,
 }
 
-/// A formula in a goal tree: a function of the package's module, taking no arguments.
+/// A formula in a goal tree or a quest's stage: a function of its module, taking no arguments.
 #[derive(Debug, Clone, PartialEq)]
-pub struct GoalFormulaDecl {
+pub struct FormulaDecl {
     /// The index of its function in the module.
     pub index: usize,
     /// The formula as written, for messages.
@@ -197,6 +219,14 @@ impl AspectDecl {
     /// The field `name`.
     pub fn field(&self, name: &str) -> Option<&AspectField> {
         self.fields.iter().find(|field| field.name == name)
+    }
+
+    /// The index of the function of its member `name`, if it has one of that kind.
+    pub fn member(&self, kind: MemberKind, name: &str) -> Option<usize> {
+        self.members
+            .iter()
+            .find(|member| member.kind == kind && member.name == name)
+            .map(|member| member.index)
     }
 
     /// The module that declares the aspect, while something holds it.
@@ -473,6 +503,7 @@ mod tests {
                 },
             ],
             interactions: Vec::new(),
+            members: Vec::new(),
             goals: Vec::new(),
             module: OnceLock::new(),
         })

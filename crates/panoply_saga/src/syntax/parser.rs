@@ -1,6 +1,7 @@
 use super::ast::{
     ASTAspectField, ASTAttribute, ASTDecl, ASTFunctionParam, ASTGoalNode, ASTInteraction,
-    ASTInteractionField, ASTNode, ASTTaskParam, FloatSuffix, IntegerSuffix, NodeKind,
+    ASTInteractionField, ASTMember, ASTMemberKind, ASTNode, ASTStage, ASTTaskParam, ASTTransition,
+    FloatSuffix, IntegerSuffix, NodeKind,
 };
 use super::location::TokenLocation;
 use super::oper::{BinaryOp, UnaryOp};
@@ -12,6 +13,48 @@ enum AspectItem<'a> {
     Field(&'a ASTAspectField<'a>),
     Interaction(&'a ASTInteraction<'a>),
     Goals(&'a [&'a ASTGoalNode<'a>]),
+}
+
+/// What a quest's braces hold, in the order written.
+enum QuestItem<'a> {
+    Field(&'a ASTInteractionField<'a>),
+    Member(&'a ASTMember<'a>),
+    Stages(&'a [&'a ASTStage<'a>]),
+}
+
+/// What a stage's braces hold, in the order written.
+enum StageItem<'a> {
+    Field(&'a ASTInteractionField<'a>),
+    Hook(&'a ASTMember<'a>),
+    Next(&'a ASTTransition<'a>),
+}
+
+/// The right side of `in`. An upper bound comes with the comparison it makes: `<` after `..`, `<=`
+/// after `..=`.
+enum RangeBounds<'a> {
+    /// `low..`
+    From(&'a ASTNode<'a>),
+    /// `..high`
+    To(BinaryOp, &'a ASTNode<'a>),
+    /// `low..high`
+    Between(&'a ASTNode<'a>, BinaryOp, &'a ASTNode<'a>),
+}
+
+/// `value in range` as the comparisons it stands for, which share `value`'s tree and so evaluate
+/// it once for each bound.
+fn in_range<'a>(
+    arena: &'a Bump,
+    value: &'a ASTNode<'a>,
+    range: RangeBounds<'a>,
+) -> &'a ASTNode<'a> {
+    match range {
+        RangeBounds::From(low) => binary(arena, BinaryOp::Ge, value, low),
+        RangeBounds::To(op, high) => binary(arena, op, value, high),
+        RangeBounds::Between(low, op, high) => {
+            let low = binary(arena, BinaryOp::Ge, value, low);
+            binary(arena, BinaryOp::LogAnd, low, binary(arena, op, value, high))
+        }
+    }
 }
 
 fn binary<'a>(
@@ -42,6 +85,21 @@ fn unary<'a>(arena: &'a Bump, op: UnaryOp, start: usize, arg: &'a ASTNode<'a>) -
     arena.alloc(ASTNode::new(location, NodeKind::UnaryExpr { op, arg }))
 }
 
+fn member<'a>(
+    arena: &'a Bump,
+    (start, end): (usize, usize),
+    kind: ASTMemberKind,
+    name: &'a str,
+    body: &'a ASTNode<'a>,
+) -> &'a ASTMember<'a> {
+    arena.alloc(ASTMember {
+        location: TokenLocation::new(start, end),
+        kind,
+        name,
+        body,
+    })
+}
+
 peg::parser! {
     pub(crate) grammar formula_parser<'a>(arena: &'a Bump) for str {
         rule ws() = quiet!{[' ' | '\n' | '\r' | '\t']}
@@ -58,8 +116,9 @@ peg::parser! {
         rule lit_float() -> &'a ASTNode<'a> =
             start:position!()
             n:$(
-                digits() &(['.' | 'e' | 'f'])
-                ("." ['0'..='9' | '_']*)?
+                // Two dots are a range's: `0..10`.
+                digits() &("." !"." / ['e' | 'f'])
+                ("." !"." ['0'..='9' | '_']*)?
                 ("e" ['+' | '-']? digits())?
             )
             s:("f32" { FloatSuffix::F32 } / "f64" { FloatSuffix::F64 })?
@@ -103,7 +162,10 @@ peg::parser! {
             start:position!()
             ['"']
             s:(
-                (['\\'] ch:(
+                // As in Rust, a backslash at a line's end continues the string at the next line's
+                // first character.
+                "\\" "\r"? "\n" ws()* { None }
+                / (['\\'] ch:(
                     ['n'] { '\n' }
                     / ['r'] { '\r' }
                     / ['t'] { '\t' }
@@ -112,14 +174,14 @@ peg::parser! {
                     / ['\\'] { '\\' }
                     / ['0'] { '\0' }
                     / unicode_escape()
-                ) { ch })
-                / [^'"' | '\\']
+                ) { Some(ch) })
+                / ch:[^'"' | '\\'] { Some(ch) }
                 / expected!("string char")
             )*
             ['"']
             end:position!()
         {
-            let value: String = s.into_iter().collect();
+            let value: String = s.into_iter().flatten().collect();
             arena.alloc(ASTNode::new((start, end), NodeKind::LitString(arena.alloc_str(&value))))
         }
 
@@ -139,7 +201,11 @@ peg::parser! {
             arena.alloc(ASTNode::new((start, end), NodeKind::Ident(n)))
         }
 
-        rule primary() -> &'a ASTNode<'a> =
+        /// An operand. An `if` or a block is an expression anywhere, as in Rust.
+        rule primary() -> &'a ASTNode<'a> = if_stmt() / block() / atom()
+
+        /// An operand but for a bare `if` or block.
+        rule atom() -> &'a ASTNode<'a> =
         e:(
             lit_float()
             / lit_int()
@@ -177,6 +243,7 @@ peg::parser! {
             lhs:(@) _ "<=" _ rhs:@ { binary(arena, BinaryOp::Le, lhs, rhs) }
             lhs:(@) _ ">" !['>' | '='] _ rhs:@ { binary(arena, BinaryOp::Gt, lhs, rhs) }
             lhs:(@) _ "<" !['<' | '='] _ rhs:@ { binary(arena, BinaryOp::Lt, lhs, rhs) }
+            value:(@) _ "in" kw_end() _ range:range() { in_range(arena, value, range) }
             --
             lhs:(@) _ "|" !['|' | '='] _ rhs:@ { binary(arena, BinaryOp::BitOr, lhs, rhs) }
             --
@@ -221,6 +288,20 @@ peg::parser! {
             }
             p:primary() { p }
         }
+
+        /// A name, a literal, a negated one, or anything in parentheses. Not a bare block, which in
+        /// `if x in 3.. { }` is the `if`'s.
+        rule range_bound() -> &'a ASTNode<'a> =
+            start:position!() "-" _ arg:atom() { unary(arena, UnaryOp::Neg, start, arg) }
+            / atom()
+
+        rule range_end() -> (BinaryOp, &'a ASTNode<'a>) =
+            op:("..=" { BinaryOp::Le } / ".." { BinaryOp::Lt }) _ high:range_bound() { (op, high) }
+
+        rule range() -> RangeBounds<'a> =
+            low:range_bound() _ end:range_end() { RangeBounds::Between(low, end.0, end.1) }
+            / low:range_bound() _ ".." !"=" { RangeBounds::From(low) }
+            / end:range_end() { RangeBounds::To(end.0, end.1) }
 
         pub rule expr() -> &'a ASTNode<'a> = l:binop() { l } / expected!("expression")
 
@@ -282,9 +363,12 @@ peg::parser! {
 
         pub rule condition() -> &'a ASTNode<'a> = e:expr() { e } / expected!("condition")
 
+        // Cached, as `block` is: one that ends a block is tried as a statement, an expression and
+        // the block's result, so without it nested ones would take time exponential in their depth.
+        #[cache]
         pub(crate) rule if_stmt() -> &'a ASTNode<'a> =
             start:position!()
-            "if"
+            "if" kw_end()
             _ condition:condition()
             _ then_block:block()
             else_block: (
@@ -297,7 +381,8 @@ peg::parser! {
             end:position!()
             {
                 let location = (start, end);
-                arena.alloc(ASTNode::new(location, NodeKind::If {
+                // Shared, since the cache clones it.
+                &*arena.alloc(ASTNode::new(location, NodeKind::If {
                     condition, then_block, else_block
                 }))
             }
@@ -307,11 +392,14 @@ peg::parser! {
             s:(
                 s0:empty_stmt() { s0 }
                 / v:var_decl() { v }
-                / i:if_stmt() !(_ "}") [_] { i }
-                / b:block() !(_ "}") [_] { b }
+                / i:if_stmt() !contents_end() { i }
+                / b:block() !contents_end() { b }
                 / s:expr() (";" / expected!("semicolon")) { s }
             )
             { s } / expected!("statement")
+
+        /// The end of a block or formula: an `if` or block just before it is its result.
+        rule contents_end() = _ ("}" / ![_])
 
         rule block_contents() -> (Vec<&'a ASTNode<'a>>, Option<&'a ASTNode<'a>>)  =
             l:(stmt()*)
@@ -325,6 +413,7 @@ peg::parser! {
             (l, f)
         }
 
+        #[cache]
         pub(crate) rule block() -> &'a ASTNode<'a> =
             start:position!()
             "{"
@@ -334,7 +423,7 @@ peg::parser! {
         {
             let location = (start, end);
             let stmts = arena.alloc_slice_copy(c.0.as_slice());
-            arena.alloc(ASTNode::new(location, NodeKind::Block(stmts, c.1)))
+            &*arena.alloc(ASTNode::new(location, NodeKind::Block(stmts, c.1)))
         }
 
         rule visibility() -> DeclVisibility =
@@ -589,6 +678,104 @@ peg::parser! {
             arena.alloc(ASTNode::new((start, end), NodeKind::Decl(decl)))
         }
 
+        rule derived_member() -> &'a ASTMember<'a> =
+            start:position!()
+            "derived" kw_end() _ n:name() _ "=" _ body:expr() _ ";"
+            end:position!()
+        { member(arena, (start, end), ASTMemberKind::Derived, n, body) }
+
+        rule action_member() -> &'a ASTMember<'a> =
+            start:position!() "action" kw_end() _ n:name() _ body:block() end:position!()
+        { member(arena, (start, end), ASTMemberKind::Action, n, body) }
+
+        rule hook_member() -> &'a ASTMember<'a> =
+            start:position!() "on" kw_end() _ n:name() _ body:block() end:position!()
+        { member(arena, (start, end), ASTMemberKind::Hook, n, body) }
+
+        rule transition() -> &'a ASTTransition<'a> =
+            start:position!()
+            "next" _ ":" _ target:name() _ "when" kw_end() _ when:expr()
+            end:position!()
+        {
+            arena.alloc(ASTTransition {
+                location: TokenLocation::new(start, end),
+                target,
+                when,
+            })
+        }
+
+        /// The end of an item that a comma ends unless it is last.
+        rule item_end() = _ ("," _ / &"}")
+
+        rule stage_item() -> StageItem<'a> =
+            t:transition() item_end() { StageItem::Next(t) }
+            / h:hook_member() _ ("," _)? { StageItem::Hook(h) }
+            / !("next" kw_end()) f:interaction_field() item_end() { StageItem::Field(f) }
+
+        rule stage_defn() -> &'a ASTStage<'a> =
+            start:position!()
+            attrs:(a:attribute() _ { a })*
+            n:name() _ "{" _ items:(stage_item()*) "}"
+            end:position!()
+        {
+            let mut fields = Vec::new();
+            let mut hooks = Vec::new();
+            let mut next = Vec::new();
+            for item in items {
+                match item {
+                    StageItem::Field(field) => fields.push(field),
+                    StageItem::Hook(hook) => hooks.push(hook),
+                    StageItem::Next(transition) => next.push(transition),
+                }
+            }
+            arena.alloc(ASTStage {
+                location: TokenLocation::new(start, end),
+                attrs: arena.alloc_slice_copy(attrs.as_slice()),
+                name: n,
+                fields: arena.alloc_slice_copy(fields.as_slice()),
+                hooks: arena.alloc_slice_copy(hooks.as_slice()),
+                next: arena.alloc_slice_copy(next.as_slice()),
+            })
+        }
+
+        rule stages_block() -> &'a [&'a ASTStage<'a>] =
+            "stages" kw_end() _ "{" _ stages:(s:stage_defn() _ ("," _)? { s })* "}"
+        { arena.alloc_slice_copy(stages.as_slice()) }
+
+        rule quest_item() -> QuestItem<'a> =
+            m:(derived_member() / action_member() / hook_member()) _ ("," _)?
+            { QuestItem::Member(m) }
+            / s:stages_block() _ ("," _)? { QuestItem::Stages(s) }
+            / f:interaction_field() item_end() { QuestItem::Field(f) }
+
+        rule quest_defn() -> &'a ASTNode<'a> =
+            start:position!()
+            attrs:(a:attribute() _ { a })*
+            "quest" kw_end() _ n:name() _
+            "{" _ items:(quest_item()*) "}"
+            end:position!()
+        {?
+            let mut fields = Vec::new();
+            let mut members = Vec::new();
+            let mut stages = None;
+            for item in items {
+                match item {
+                    QuestItem::Field(field) => fields.push(field),
+                    QuestItem::Member(member) => members.push(member),
+                    QuestItem::Stages(s) if stages.is_none() => stages = Some(s),
+                    QuestItem::Stages(_) => return Err("one stages block"),
+                }
+            }
+            let decl = arena.alloc(ASTDecl::Quest {
+                attrs: arena.alloc_slice_copy(attrs.as_slice()),
+                name: n,
+                fields: arena.alloc_slice_copy(fields.as_slice()),
+                members: arena.alloc_slice_copy(members.as_slice()),
+                stages: stages.unwrap_or_default(),
+            });
+            Ok(arena.alloc(ASTNode::new((start, end), NodeKind::Decl(decl))))
+        }
+
         rule import_items() -> Vec<&'a str> = "{" _ n:(name() ** (_ "," _)) _ ("," _)? "}" { n }
 
         rule import_decl() -> &'a ASTNode<'a> =
@@ -610,6 +797,7 @@ peg::parser! {
             / s:struct_defn() { s }
             / a:aspect_defn() { a }
             / t:task_defn() { t }
+            / q:quest_defn() { q }
             / v:var_decl() { v }
             / expected!("declaration")
 

@@ -186,6 +186,43 @@ fn compile_literals_and_arithmetic() {
 }
 
 #[test]
+fn blocks_and_ifs_are_expressions() {
+    let cases = [
+        ("let x = if true { 1 } else { 2 }; x", 1),
+        ("let x = { let y = 2; y + 1 }; x * 2", 6),
+        ("1 + if false { 10 } else if true { 20 } else { 30 }", 21),
+        ("({ 3 }) + 1", 4),
+        ("(if true { 5 } else { 6 }) - { 1 }", 4),
+        // The outer operand waits on the stack while the branch runs.
+        ("100 - if 1 < 2 { let a = 7; a * 2 } else { 0 } - 1", 85),
+        // One that starts a statement is the whole statement, as in Rust.
+        ("if true { } { 4 }", 4),
+        ("let b = 4; if true { }b", 4),
+        ("if true { 4 } else { 5 }\n", 4),
+        // A name may start with the keyword.
+        ("let iffy = 8; iffy", 8),
+    ];
+    for (src, expected) in cases {
+        assert_eq!(eval(src, ExprType::I32), Ok(expected), "{src}");
+    }
+    let host = HostState::new();
+    assert!(formula("{ 3 } + 1", &host, ExprType::I32).is_err());
+    let call = "fn twice(x: i32) -> i32 { x * 2 }
+                fn test() -> i32 { twice(if true { let y = 4; y } else { 0 }) }";
+    assert_eq!(eval_module(call), Ok(8));
+}
+
+/// Each block is parsed once, however many ways the parser tries it. Were each level to double
+/// the work, this would never end.
+#[test]
+fn nested_blocks_parse_in_linear_time() {
+    let blocks = format!("{}1{}", "{".repeat(100), "}".repeat(100));
+    assert_eq!(eval(&blocks, ExprType::I32), Ok(1));
+    let ifs = format!("{}1{}", "if true { ".repeat(60), " } else { 0 }".repeat(60));
+    assert_eq!(eval(&ifs, ExprType::I32), Ok(1));
+}
+
+#[test]
 fn compile_mismatched_types() {
     let host = HostState::new();
     let error = formula("20.0 + 10", &host, ExprType::F32).unwrap_err();

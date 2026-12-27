@@ -4,7 +4,7 @@ use bevy::platform::collections::HashMap;
 use smol_str::SmolStr;
 
 use super::types::ExprType;
-use crate::syntax::location::TokenLocation;
+use crate::{quest::QuestStage, syntax::location::TokenLocation};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum DeclVisibility {
@@ -64,9 +64,17 @@ pub enum DeclKind {
         id: TypeId,
     },
     TypeAlias,
-    /// A field of the aspect whose interaction is being compiled, named bare: a field of that
-    /// aspect on `self`.
+    /// A field of the aspect whose member is being compiled, named bare: a field of that aspect
+    /// on `self`.
     AspectField,
+    /// A `derived` fact of the declaration whose member is being compiled, named bare, which
+    /// calls its function. Its action is a [`DeclKind::Function`].
+    Derived {
+        /// Index of its function in the module's functions.
+        index: usize,
+    },
+    /// A stage of the quest whose member is being compiled.
+    Stage(QuestStage),
 }
 
 /// Declaration for a function parameter
@@ -88,7 +96,7 @@ pub enum ScopeType {
     Host,
     Module,
     Param,
-    /// The fields of the aspect an interaction belongs to.
+    /// The fields and members of the aspect or quest a function belongs to, and a quest's stages.
     Aspect,
     Local,
 }

@@ -40,6 +40,9 @@
 //! - **Action:** a function of a module that has effects, declared `action` where a `fn` is a pure
 //!   function. Only an effect or another action may call it, and its writes go to its caller's
 //!   effect buffer.
+//! - **Quest:** a sequence of stages a module declares, its state one of them ([`quest`]).
+//! - **Member:** a function that belongs to a declaration with state and names its fields bare: a
+//!   fact (`derived`), an action, or a hook (`on`), which the engine runs.
 
 pub mod asset;
 mod codegen;
@@ -49,6 +52,7 @@ pub mod embed;
 pub mod host;
 pub mod natives;
 mod plugin;
+pub mod quest;
 pub mod reactive;
 mod run_action;
 pub mod scripted;
@@ -80,6 +84,7 @@ pub use vm::{FromSlots, InvocationContext, ScriptVm, SlotStore, StackValue, ToSl
 use std::{any::TypeId, sync::Arc};
 
 use bevy::platform::collections::HashMap;
+use quest::QuestDecl;
 use scripted::AspectDecl;
 use sema::decl::{DeclKind, DeclTable, DeclVisibility};
 use smol_str::SmolStr;
@@ -126,6 +131,9 @@ pub struct ScriptModule {
     /// The aspects the module declares.
     pub(crate) aspects: Vec<Arc<AspectDecl>>,
 
+    /// The quests the module declares.
+    pub(crate) quests: Vec<Arc<QuestDecl>>,
+
     /// The scripted aspects the module's code reads, which `load scripted` names by index.
     pub(crate) scripted_reads: Vec<Arc<AspectDecl>>,
 
@@ -158,6 +166,11 @@ impl ScriptModule {
         &self.aspects
     }
 
+    /// The quests the module declares.
+    pub fn quests(&self) -> &[Arc<QuestDecl>] {
+        &self.quests
+    }
+
     /// The aspects it declares, then those it imports: what an aspect of the module may require
     /// by name, and so where a required aspect's declaration is found.
     pub fn required_decls(&self) -> &[Arc<AspectDecl>] {
@@ -169,11 +182,12 @@ impl ScriptModule {
         &self.disabled
     }
 
-    /// The module, shared, with each aspect it declares pointing back to it, so that an aspect's
-    /// interactions can run its functions.
+    /// The module, shared, with each aspect and quest it declares pointing back to it, so that
+    /// an aspect's interactions and a quest's members can run its functions.
     pub fn share(self) -> Arc<Self> {
         let module = Arc::new(self);
-        for aspect in module.aspects.iter() {
+        let quests = module.quests.iter().map(|quest| &quest.state);
+        for aspect in module.aspects.iter().chain(quests) {
             // A declaration belongs to one module, which is shared once.
             let _ = aspect.module.set(Arc::downgrade(&module));
         }

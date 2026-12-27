@@ -30,7 +30,7 @@ use crate::{
     compiler::{CompilationError, format_error},
     embed::goal_formula_result,
     host::{GOAL_NODE_FIELDS, HostState, Required},
-    scripted::{GoalFormulaDecl, GoalNodeDecl, SourceLine},
+    scripted::{FormulaDecl, GoalNodeDecl, SourceLine},
     syntax::{
         ast::{ASTDecl, ASTGoalNode, ASTInteractionField, ASTNode, ASTTaskParam, NodeKind},
         location::TokenLocation,
@@ -544,7 +544,7 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
         frame: usize,
         ret: ExprType,
         exprs: &mut ModuleExprs,
-    ) -> Result<GoalFormulaDecl, CompilationError> {
+    ) -> Result<FormulaDecl, CompilationError> {
         if self.frames[frame].home != 0 {
             // A formula compiles into the module compiling, whose names are not the task's
             // module's, so a formula written in an imported task cannot compile here.
@@ -574,7 +574,7 @@ impl<'a, 'h> GoalBuilder<'a, 'h> {
             .src
             .get(span.start()..span.end())
             .unwrap_or_default();
-        Ok(GoalFormulaDecl {
+        Ok(FormulaDecl {
             index,
             source: source.into(),
         })

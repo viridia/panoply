@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I187.**
+**Next: I188.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -152,7 +152,10 @@ confirmed by running something or only by reading. Numbers are never reused.
   actor's last two spots were 0.37 m apart (`[2.66, 231.04]`, `[2.87, 230.73]`), under the 0.5 m it
   asks. It passed alone minutes before on the same code. Candidates, neither checked: the plan
   counts as a spot where a failed route ended (`RouteTo` gone, the actor barely moved) before the
-  tree's next try; or two random samples landing that close. Run.
+  tree's next try; or two random samples landing that close. Run. Again in PAN120b's, 0.30 m apart
+  (`[1.29, 245.84]`, `[1.04, 245.99]`), which makes the first likelier: two samples that close in
+  the 16 m square are about 0.3% a pair. The failure also ended the run, its other eight plans
+  unstarted.
 - **I140** The entity inspector (PAN190) covers the portrait being tuned in it, so `PortraitStyle`
   cannot be watched while edited. Seen by the author (PAN163c).
 - **I141** A portrait's outline thins with its species' framing: `outline_width` is in mesh units,
@@ -267,3 +270,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   had overshot: his route leads a second ahead of a retreating player (`FOLLOW_LEAD`), 1.5 m inside
   the outer ring's band once they stop, and the check looks 10 frames later. Candidate: the check
   waits for the foes to settle after the player stops. Run (PAN143a).
+- **I187** A SAGA function that calls itself without end takes memory until the game dies: `enter`,
+  in `panoply_saga`'s `vm/mod.rs`, adds to the call stack with no limit, though no script should be
+  able to bring the VM down ([saga.md](saga.md), The crate). Candidate: an error past a fixed depth.
+  Only by reading (PAN120b).

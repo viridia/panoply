@@ -24,6 +24,7 @@ members = [
   "crates/panoply_particles",
   "crates/panoply_portals",
   "crates/panoply_precinct",
+  "crates/panoply_quests",
   "crates/panoply_render",
   "crates/panoply_saga",
   "crates/panoply_scenery",

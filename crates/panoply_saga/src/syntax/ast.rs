@@ -140,6 +140,55 @@ pub(crate) enum ASTDecl<'a> {
         params: &'a [&'a ASTTaskParam<'a>],
         root: &'a ASTGoalNode<'a>,
     },
+    /// `#[attr] quest Name { title: "...", members, stages { ... } }`.
+    Quest {
+        attrs: &'a [&'a ASTAttribute<'a>],
+        name: &'a str,
+        /// Its title and description.
+        fields: &'a [&'a ASTInteractionField<'a>],
+        members: &'a [&'a ASTMember<'a>],
+        stages: &'a [&'a ASTStage<'a>],
+    },
+}
+
+/// What kind of member a declaration with state has, and so the keyword it is written with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ASTMemberKind {
+    /// `derived name = expression;`, a formula over the state.
+    Derived,
+    /// `action name { ... }`, an effect others may ask for.
+    Action,
+    /// `on name { ... }`, an effect the engine runs.
+    Hook,
+}
+
+/// A member of a declaration with state.
+#[derive(Debug)]
+pub(crate) struct ASTMember<'a> {
+    pub(crate) location: TokenLocation,
+    pub(crate) kind: ASTMemberKind,
+    pub(crate) name: &'a str,
+    pub(crate) body: &'a ASTNode<'a>,
+}
+
+/// A quest's stage: `#[attr] Name { hint: "...", next: Stage when condition, on enter { ... } }`.
+#[derive(Debug)]
+pub(crate) struct ASTStage<'a> {
+    pub(crate) location: TokenLocation,
+    pub(crate) attrs: &'a [&'a ASTAttribute<'a>],
+    pub(crate) name: &'a str,
+    /// Its hint.
+    pub(crate) fields: &'a [&'a ASTInteractionField<'a>],
+    pub(crate) hooks: &'a [&'a ASTMember<'a>],
+    pub(crate) next: &'a [&'a ASTTransition<'a>],
+}
+
+/// A stage a quest's stage leads to, and when: `next: Stage when condition`.
+#[derive(Debug)]
+pub(crate) struct ASTTransition<'a> {
+    pub(crate) location: TokenLocation,
+    pub(crate) target: &'a str,
+    pub(crate) when: &'a ASTNode<'a>,
 }
 
 /// A node of a goal tree: `Type { field: value, ... } [ child, ... ]`, the type a goal type or a
@@ -172,7 +221,8 @@ pub(crate) struct ASTInteraction<'a> {
     pub(crate) fields: &'a [&'a ASTInteractionField<'a>],
 }
 
-/// One field of an interaction: its name and the expression or block giving its value.
+/// One field of an interaction, a goal node, a quest or a stage: its name and the expression or
+/// block giving its value.
 #[derive(Debug)]
 pub(crate) struct ASTInteractionField<'a> {
     pub(crate) location: TokenLocation,
@@ -217,3 +267,6 @@ const _: () = assert!(!needs_drop::<ASTInteraction<'static>>());
 const _: () = assert!(!needs_drop::<ASTInteractionField<'static>>());
 const _: () = assert!(!needs_drop::<ASTGoalNode<'static>>());
 const _: () = assert!(!needs_drop::<ASTTaskParam<'static>>());
+const _: () = assert!(!needs_drop::<ASTMember<'static>>());
+const _: () = assert!(!needs_drop::<ASTStage<'static>>());
+const _: () = assert!(!needs_drop::<ASTTransition<'static>>());

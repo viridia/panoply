@@ -7,13 +7,14 @@ use bumpalo::Bump;
 use smol_str::SmolStr;
 
 use super::{
-    aspect::{InteractionFieldFn, build_aspects},
+    aspect::{MemberFn, build_aspects},
     check::check_types,
     decl::{Decl, DeclKind, DeclTable, DeclVisibility, FunctionParam, Scope, ScopeType},
     expr::{Expr, ExprKind, FunctionBody},
     goals::TaskScopes,
     imports::ImportedModules,
     infer::TypeInference,
+    quest::build_quests,
     resolve_types::resolve_types,
     types::{ExprType, FunctionType, TypeTable},
 };
@@ -36,10 +37,24 @@ pub(crate) struct ModuleExprs<'e> {
     pub(crate) types: TypeTable,
 }
 
+impl ModuleExprs<'_> {
+    /// Reserves a function, to be filled in once every declaration exists, and returns its index.
+    pub(crate) fn reserve(&mut self) -> usize {
+        self.functions.push(FunctionBody {
+            body: None,
+            params: Vec::new(),
+            locals: Vec::new(),
+            ret: ExprType::Void,
+        });
+        self.functions.len() - 1
+    }
+}
+
 pub(crate) fn build_module_exprs<'a, 'e>(
     host: &HostState,
     module: &mut ScriptModule,
     ast: &'a ASTNode<'a>,
+    ast_arena: &'a Bump,
     tasks: &TaskScopes<'a>,
     arena: &'e Bump,
 ) -> Result<ModuleExprs<'e>, CompilationError> {
@@ -48,40 +63,42 @@ pub(crate) fn build_module_exprs<'a, 'e>(
     };
     let mut exprs = ModuleExprs::default();
     create_decls(module, &mut exprs, ast_decls)?;
-    let interaction_fields = build_aspects(host, module, &mut exprs, ast_decls, tasks)?;
+    let mut members = build_aspects(host, module, &mut exprs, ast_decls, tasks)?;
+    members.extend(build_quests(module, &mut exprs, ast_decls, ast_arena)?);
     resolve_decl_types(host, module, ast_decls)?;
     build_function_bodies(host, module, ast_decls, &mut exprs, arena)?;
-    build_interaction_bodies(host, module, &interaction_fields, &mut exprs, arena)?;
+    build_member_bodies(host, module, &members, &mut exprs, arena)?;
     Ok(exprs)
 }
 
-/// Builds the function of each field the module's interactions set, and of each goal's `when`.
-/// Each names its aspect's fields bare, and reads the module's aspects through their accessors.
-/// A goal's that fails disables its aspect, leaving its function empty.
-fn build_interaction_bodies<'e>(
+/// Builds the functions that belong to the module's aspects and quests. Each names its owner's
+/// fields bare, and reads the module's aspects through their accessors. A goal's that fails
+/// disables its aspect, leaving its function empty.
+fn build_member_bodies<'e>(
     host: &HostState,
     module: &mut ScriptModule,
-    fields: &[InteractionFieldFn<'_>],
+    members: &[MemberFn<'_>],
     exprs: &mut ModuleExprs<'e>,
     arena: &'e Bump,
 ) -> Result<(), CompilationError> {
     let aspects = in_scope(module);
     let imports = ImportedModules::of(module);
-    for field in fields {
-        let disabled = !module
-            .aspects
-            .iter()
-            .any(|aspect| Arc::ptr_eq(aspect, &field.aspect));
+    for member in members {
+        let disabled = !member.quest
+            && !module
+                .aspects
+                .iter()
+                .any(|aspect| Arc::ptr_eq(aspect, &member.aspect));
         if disabled {
             continue;
         }
-        match build_interaction_body(host, module, &aspects, &imports, field, exprs, arena) {
-            Ok(function) => exprs.functions[field.index] = function,
-            Err(err) if field.goal => {
+        match build_member_body(host, module, &aspects, &imports, member, exprs, arena) {
+            Ok(function) => exprs.functions[member.index] = function,
+            Err(err) if member.goal => {
                 module
                     .aspects
-                    .retain(|aspect| !Arc::ptr_eq(aspect, &field.aspect));
-                module.disabled.push((field.aspect.name.clone(), err));
+                    .retain(|aspect| !Arc::ptr_eq(aspect, &member.aspect));
+                module.disabled.push((member.aspect.name.clone(), err));
             }
             Err(err) => return Err(err),
         }
@@ -89,13 +106,13 @@ fn build_interaction_bodies<'e>(
     Ok(())
 }
 
-/// The function of one field [`build_interaction_bodies`] builds.
-fn build_interaction_body<'e>(
+/// One function [`build_member_bodies`] builds.
+fn build_member_body<'e>(
     host: &HostState,
     module: &mut ScriptModule,
     aspects: &[Arc<AspectDecl>],
     imports: &ImportedModules,
-    field: &InteractionFieldFn<'_>,
+    member: &MemberFn<'_>,
     exprs: &mut ModuleExprs<'e>,
     arena: &'e Bump,
 ) -> Result<FunctionBody<'e>, CompilationError> {
@@ -104,18 +121,6 @@ fn build_interaction_body<'e>(
         decls: &host.decls,
         scope_type: ScopeType::Host,
     };
-    let mut aspect_decls = DeclTable::default();
-    for aspect_field in field.aspect.fields.iter() {
-        aspect_decls.insert(
-            aspect_field.name.clone(),
-            Decl {
-                location: TokenLocation::default(),
-                visibility: DeclVisibility::Public,
-                typ: ExprType::from_type_info(aspect_field.info),
-                kind: DeclKind::AspectField,
-            },
-        );
-    }
     let module_scope = Scope {
         parent: Some(&host_scope),
         decls: &module.module_decls,
@@ -123,20 +128,25 @@ fn build_interaction_body<'e>(
     };
     let aspect_scope = Scope {
         parent: Some(&module_scope),
-        decls: &aspect_decls,
+        decls: &member.scope,
         scope_type: ScopeType::Aspect,
     };
     let mut builder = FunctionBuilder::new(host, aspects, arena, &mut exprs.types);
-    builder.own_aspect = Some(field.aspect.clone());
-    builder.effect = field.effect;
+    builder.own_aspect = Some(member.aspect.clone());
+    builder.own_index = Some(member.index);
+    builder.quest = member.quest;
+    builder.effect = member.effect;
     builder.imports = Some(imports);
     // One list of reads for the module, which every function's indices name.
     builder.scripted_reads = core::mem::take(&mut module.scripted_reads);
-    let body = builder.build_expr(field.value, &aspect_scope);
+    let body = builder.build_expr(member.value, &aspect_scope);
     module.scripted_reads = core::mem::take(&mut builder.scripted_reads);
     let body = body?;
-    builder.take_self_components(module);
-    builder.finish(body, field.ret.clone(), Vec::new())
+    // A quest's functions run only on its own entity, which has all they read.
+    if !member.quest {
+        builder.take_self_components(module);
+    }
+    builder.finish(body, member.ret.clone(), Vec::new())
 }
 
 /// The typed tree of a formula, which reads the scripted aspects of `scripted` through their
@@ -219,13 +229,7 @@ fn create_decls(
                     ));
                 }
                 // The parameter and return types are filled in once every declaration exists.
-                let index = exprs.functions.len();
-                exprs.functions.push(FunctionBody {
-                    body: None,
-                    params: Vec::new(),
-                    locals: Vec::new(),
-                    ret: ExprType::Void,
-                });
+                let index = exprs.reserve();
                 module.module_decls.insert(
                     (*name).into(),
                     Decl {
@@ -253,8 +257,8 @@ fn create_decls(
                     "struct declarations",
                 ));
             }
-            // Declared by `build_aspects`.
-            NodeKind::Decl(ASTDecl::Aspect { .. }) => {}
+            // Declared by `build_aspects` and `build_quests`.
+            NodeKind::Decl(ASTDecl::Aspect { .. } | ASTDecl::Quest { .. }) => {}
             // Expanded where goal trees use them; listed for the modules importing them.
             NodeKind::Decl(ASTDecl::Task {
                 name, visibility, ..
@@ -390,7 +394,7 @@ fn build_function_bodies<'e>(
         builder.imports = Some(&imports);
         builder.effect = effect_only;
         builder.pure_fn = (!effect_only).then_some(*name);
-        // One list of reads for the module, as `build_interaction_body` has it.
+        // One list of reads for the module, as `build_member_body` has it.
         builder.scripted_reads = core::mem::take(&mut module.scripted_reads);
         let body_expr = builder.build_expr(body, &param_scope)?;
         module.scripted_reads = core::mem::take(&mut builder.scripted_reads);
@@ -422,8 +426,12 @@ struct FunctionBuilder<'h, 'e, 't> {
     scripted_reads: Vec<Arc<AspectDecl>>,
     /// The scripted aspects it reads from `self`.
     self_aspects: Vec<Arc<AspectDecl>>,
-    /// The aspect whose interaction this function is a field of, whose fields it names bare.
+    /// The aspect, or the quest's state, this function belongs to, whose fields it names bare.
     own_aspect: Option<Arc<AspectDecl>>,
+    /// Its index in the module, if it belongs to one.
+    own_index: Option<usize>,
+    /// Whether it belongs to a quest, which has no `self`.
+    quest: bool,
     /// Whether it is an effect, which may write its aspect's state, and call host commands and
     /// actions.
     effect: bool,
@@ -457,6 +465,8 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             scripted_reads: Vec::new(),
             self_aspects: Vec::new(),
             own_aspect: None,
+            own_index: None,
+            quest: false,
             effect: false,
             pure_fn: None,
             imports: None,
@@ -862,7 +872,8 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             (DeclKind::Function { index, .. }, ScopeType::Host) => {
                 ExprKind::HostFunctionRef(*index)
             }
-            (DeclKind::Function { index, .. }, ScopeType::Module) => {
+            // In an aspect's scope, its action.
+            (DeclKind::Function { index, .. }, ScopeType::Module | ScopeType::Aspect) => {
                 ExprKind::ScriptFunctionRef(*index)
             }
             (DeclKind::Function { .. }, _) => {
@@ -872,7 +883,14 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
                 ExprKind::ImportedFunctionRef(*import, *index)
             }
             (DeclKind::Local { index, .. }, _) => ExprKind::LocalRef(*index),
-            (DeclKind::Global { index, .. }, _) => ExprKind::GlobalRef(*index),
+            (DeclKind::Global { index, .. }, _) => {
+                if self.quest && Some(*index) == self.host.self_index {
+                    return Err(CompilationError::SelfInQuest(loc));
+                }
+                ExprKind::GlobalRef(*index)
+            }
+            (DeclKind::Derived { index }, _) => return self.build_derived(loc, name, *index),
+            (DeclKind::Stage(stage), _) => ExprKind::ConstInteger(stage.0.into()),
             (DeclKind::Param { index }, _) => ExprKind::ParamRef(*index),
             (
                 DeclKind::NativeType { .. }
@@ -886,6 +904,27 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             (DeclKind::AspectField, _) => return self.build_own_field(loc, name),
         };
         Ok(self.expr(loc, kind, decl.typ.clone()))
+    }
+
+    /// The value of the fact `name`, function `index`, of this function's owner: a call of it.
+    ///
+    /// A fact may use only those declared above it, whose indices are lower, so no facts can call
+    /// each other in a circle. Every other function's index is higher than any fact's.
+    fn build_derived(
+        &mut self,
+        loc: TokenLocation,
+        name: &str,
+        index: usize,
+    ) -> Result<&'e Expr<'e>, CompilationError> {
+        if self.own_index.is_some_and(|own| index >= own) {
+            return Err(CompilationError::DerivedOutOfOrder(loc, name.into()));
+        }
+        let typ = ExprType::Function(Arc::new(FunctionType {
+            params: Vec::new(),
+            ret: ExprType::Boolean,
+        }));
+        let function = self.expr(loc, ExprKind::ScriptFunctionRef(index), typ);
+        Ok(self.expr(loc, ExprKind::Call(function, &[]), ExprType::Boolean))
     }
 
     /// Refuses `name`, a host command or an action if it is `effect_only`, outside an effect.
@@ -1290,6 +1329,7 @@ fn one_slot(typ: &ExprType) -> bool {
             | ExprType::F32
             | ExprType::F64
             | ExprType::Entity
+            | ExprType::Stage
             | ExprType::String
     )
 }

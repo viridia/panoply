@@ -11,7 +11,7 @@
 
 use core::ops::ControlFlow;
 
-use super::ast::{ASTDecl, ASTGoalNode, ASTNode, NodeKind};
+use super::ast::{ASTAttribute, ASTDecl, ASTGoalNode, ASTNode, NodeKind};
 use Visit::{Goal, Node};
 
 /// What the walk visits: an expression or declaration, or a node of a goal tree, which has a type
@@ -29,7 +29,8 @@ pub(crate) enum Visit<'a> {
 /// - an expression's operands, a block's statements and result, a call's callee and arguments;
 /// - a declaration's parts: a function's parameter types, return type and body, a `let`'s type
 ///   and value, an aspect's attribute arguments, field types and defaults, interaction fields and
-///   goal roots, a task's parameter types and defaults and its root;
+///   goal roots, a task's parameter types and defaults and its root, a quest's fields and members
+///   and its stages' fields, hooks and conditions;
 /// - a goal node's field values and its children.
 ///
 /// Imports are leaves: their paths are names, not expressions.
@@ -135,6 +136,26 @@ pub(crate) fn walk<'a, T>(
                         param.default.iter().for_each(|default| push(Node(default)));
                     }
                     push(Goal(root));
+                }
+                ASTDecl::Quest {
+                    attrs,
+                    fields,
+                    members,
+                    stages,
+                    ..
+                } => {
+                    let attr_args = |attrs: &'a [&'a ASTAttribute<'a>]| {
+                        attrs.iter().flat_map(|attr| attr.args.iter())
+                    };
+                    attr_args(attrs).for_each(|arg| push(Node(arg)));
+                    fields.iter().for_each(|field| push(Node(field.value)));
+                    members.iter().for_each(|member| push(Node(member.body)));
+                    for stage in stages.iter() {
+                        attr_args(stage.attrs).for_each(|arg| push(Node(arg)));
+                        stage.fields.iter().for_each(|f| push(Node(f.value)));
+                        stage.hooks.iter().for_each(|hook| push(Node(hook.body)));
+                        stage.next.iter().for_each(|next| push(Node(next.when)));
+                    }
                 }
             },
             NodeKind::Empty

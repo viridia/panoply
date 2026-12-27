@@ -138,6 +138,25 @@ pub enum CompilationError {
     /// A task's use with children, which only its declaration gives.
     #[error("Task {1} takes no children")]
     TaskWithChildren(TokenLocation, SmolStr),
+    /// A field a quest or a stage, as the message names it, does not have.
+    #[error("{1} has no field {2}")]
+    UnknownDeclField(TokenLocation, &'static str, SmolStr),
+    /// An `on` naming nothing the engine tells what holds it.
+    #[error("There is no hook {1} here")]
+    UnknownHook(TokenLocation, SmolStr),
+    /// A stage that would give the player nothing to read.
+    #[error("Stage {1} needs a hint, since its quest has no description")]
+    MissingHint(TokenLocation, SmolStr),
+    #[error("Unknown stage: {1}")]
+    UnknownStage(TokenLocation, SmolStr),
+    /// A `next` on a stage marked `#[complete]` or `#[fail]`.
+    #[error("The quest ends at {1}, which leads nowhere")]
+    FinalStageLeads(TokenLocation, SmolStr),
+    /// A `derived` naming itself or one declared after it.
+    #[error("A derived may use only those declared above it, and {1} is not")]
+    DerivedOutOfOrder(TokenLocation, SmolStr),
+    #[error("A quest is not an instance, so it has no self")]
+    SelfInQuest(TokenLocation),
     /// A broken invariant in the compiler: a bug, reported rather than panicking so that it
     /// fails one script, not the game.
     #[error("Internal compiler error: {1}")]
@@ -192,6 +211,13 @@ impl CompilationError {
             | MissingArgument(loc, _, _)
             | RecursiveTask(loc, _)
             | TaskWithChildren(loc, _)
+            | UnknownDeclField(loc, _, _)
+            | UnknownHook(loc, _)
+            | MissingHint(loc, _)
+            | UnknownStage(loc, _)
+            | FinalStageLeads(loc, _)
+            | DerivedOutOfOrder(loc, _)
+            | SelfInQuest(loc)
             | Internal(loc, _) => *loc,
         }
     }
@@ -347,7 +373,7 @@ pub async fn compile_module(
     let task_modules = modules_with_tasks(&module);
     let tasks = TaskScopes::new(host, &module, ast, src, &task_modules, &ast_arena)?;
     let expr_arena = Bump::new();
-    let exprs = build_module_exprs(host, &mut module, ast, &tasks, &expr_arena)?;
+    let exprs = build_module_exprs(host, &mut module, ast, &ast_arena, &tasks, &expr_arena)?;
     gen_code(&mut module, &exprs, host)?;
     module.required_decls = module
         .aspects

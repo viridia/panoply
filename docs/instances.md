@@ -219,15 +219,14 @@ town, whose `Follow` is active from the start, so that dismissing them sends the
 
 ## Quest state
 
-*Settled:* a quest's state is one index into a sequence of stages, each numbered and optionally
-named, and saving a quest saves its index. Unstarted comes before the first stage. The quest's own
-formulas test the index against ranges of stages, as faery's quest stage predicate did, and
-everything outside it reads the facts it derives from them (D198). A branching quest is flattened
-into one sequence that jumps within itself, so each choice is its own span of stages. How the player
-persuades the official in [Exemplars.md](Exemplars.md)'s third quest is such a span, which later
-quests test through a fact. Objectives completed in any order are subquests, each with its own entry
-and hints in the quest log, and the main quest names them by id. So the stage is all the state a
-quest has.
+*Settled:* a quest's state is one index into a sequence of named stages, numbered from 1, and saving
+a quest saves its index. Unstarted is 0, before the first stage. The quest's own formulas test the
+index against ranges of stages, as faery's quest stage predicate did, and everything outside it
+reads the facts it derives from them (D198). A branching quest is flattened into one sequence that
+jumps within itself, so each choice is its own span of stages. How the player persuades the official
+in [Exemplars.md](Exemplars.md)'s third quest is such a span, which later quests test through a
+fact. Objectives completed in any order are subquests, each with its own entry and hints in the
+quest log, and the main quest names them by id. So the stage is all the state a quest has.
 
 Each quest marks its final stages as completing or failing. The quest log reads them, and so does a
 parent quest, whose condition is that its subquests are all in completing stages.

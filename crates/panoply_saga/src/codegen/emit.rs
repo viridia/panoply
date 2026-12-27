@@ -127,7 +127,7 @@ enum Place<'e> {
 fn op_type(location: TokenLocation, typ: &ExprType) -> Result<StackOpType, CompilationError> {
     match typ {
         ExprType::Boolean => Ok(StackOpType::Bool),
-        ExprType::I32 => Ok(StackOpType::I32),
+        ExprType::I32 | ExprType::Stage => Ok(StackOpType::I32),
         ExprType::I64 => Ok(StackOpType::I64),
         ExprType::F32 => Ok(StackOpType::F32),
         ExprType::F64 => Ok(StackOpType::F64),
@@ -248,7 +248,7 @@ impl<'f, 'e> Emitter<'f, 'e> {
             ExprKind::Empty => {}
             ExprKind::ConstBool(b) => self.out.add_op(StackOp::ConstBool(*b)),
             ExprKind::ConstInteger(n) => match self.type_of(expr) {
-                ExprType::I32 => {
+                ExprType::I32 | ExprType::Stage => {
                     let n = i32::try_from(*n)
                         .map_err(|_| CompilationError::Internal(loc, "i32 constant range"))?;
                     self.out.add_op(StackOp::ConstI32(n));

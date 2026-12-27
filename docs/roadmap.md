@@ -149,7 +149,8 @@ scripted aspects were, with fields and hooks. Precedents for its field kinds: Un
 
 - **PAN104d Hooks.** An aspect's hooks are not methods but a fixed set of reactive callbacks the
   engine knows, written `on <name>(...)` and checked by name against a table the host registers, as
-  an interaction's fields are (D120), so a misspelled hook is an error. The first fires when a
+  an interaction's fields are (D120), so a misspelled hook is an error. The parser has `on` already,
+  and compiles its body as a member (`MemberFn`), for a quest's `on enter`. The first fires when a
   deadline the aspect set passes ([saga.md](saga.md), When reactions run), for a door's auto-close
   or a button's release, where faery's `init` subscribed to every frame; `attach` is X189.
   - The reaction pass gains its queue: hooks are the first effects run inside a pass, so later
@@ -948,35 +949,19 @@ whose steps are in [goals.md](goals.md). It needs no combat, so the quest path (
 stages, inventory) is proved before "Up in Arms". The parts that grew from it but belong to no quest
 are the Dialogue thread's.
 
-- **PAN120b Quest language.** A quest as a SAGA module, after [saga.md](saga.md)'s sketch: the
-  `quest` declaration, its title, an optional description and its stages, each with an optional
-  hint, an `on enter` hook, and the stages it leads to, each with its condition; final stages marked
-  as completing or failing. A stage with no hint shows the quest's description, and having neither
-  is an error. Its state is its stage's index ([instances.md](instances.md), Quest state).
-  - A condition is any reactive formula, so an item held, a place reached or an enemy dead needs a
-    host function, never a kind of transition.
-  - Stages are private to the quest, which exports `derived` facts and `action`s (D198).
-    `unstarted`, `active`, `completed` and `failed` are built in. A stage is tested against ranges
-    in Rust's syntax, `stage in Accepted..=Investigating`.
-  - `derived`, `action` and `on` are built as members of any declaration with state, not of quests
-    (D199), though only quests take the first two yet (X238). Actions and hooks are one kind of
-    member underneath, which whichever of this and PAN104d lands first builds. Settled in the chunk:
-    how much of an aspect's state and accessor code a quest shares.
-  - Not yet: roles (X123), map markers (PAN120r), subquests, restarting, parameters (X239).
-  - Proved by `cargo test`: a quest advances by a formula and by an action, its facts follow, it
-    runs each entry effect once, one of them calling an imported action, and completes; a formula
-    calling an action is a compile error.
 - **PAN120k Items in scripts.** `has_item`, a reactive host function, and host commands to give and
   take items, wrapping `add_items` and `remove_items`. `add_items` needs its definition resolved, so
   a gift of an item still loading waits for it. Proved by `cargo test`, each called from a dialogue
   option.
-- **PAN120l Quests in dialogue.** *Needs:* PAN120b. A dialogue set reads a quest's facts and runs
-  its actions through the `quests` namespace (D198): `when: quests.free_lunch.active`,
+- **PAN120l Quests in dialogue.** A dialogue set reads a quest's facts and runs its actions through
+  the `quests` namespace (D198): `when: quests.free_lunch.active`,
   `effect: quests.free_lunch.accept()`, a misspelt name an error as the set loads. An index lists
-  the quests, which load before the formulas naming them compile. Settled in the chunk: X123's
-  question of what attaches a quest's dialogue set to its actor: the quest, as a role, or the
-  actor's own `Dialogues`, which then gains `inherit` and the walk up the exemplar chain
-  ([Exemplars.md](Exemplars.md), Dialogue and remarks). Proved by `cargo test`.
+  the quests, which load before the formulas naming them compile, and the game gains
+  `PanoplyQuestsPlugin`, which runs them. A module edited while its quest runs keeps the quest at
+  its stage, by name. Settled in the chunk: X123's question of what attaches a quest's dialogue set
+  to its actor: the quest, as a role, or the actor's own `Dialogues`, which then gains `inherit` and
+  the walk up the exemplar chain ([Exemplars.md](Exemplars.md), Dialogue and remarks). Proved by
+  `cargo test`.
 - **PAN120m A Free Lunch.** *Needs:* PAN120k, PAN120l. The quest itself, converted from faery's
   `Guardsman.Lunch` (`los-data/meta/regional/tambry.json`) and `Freelunch`
   (`regional/playground.json`): accepted in conversation, advanced by the lunch in the player's
@@ -1002,10 +987,10 @@ are the Dialogue thread's.
   item ([items.md](items.md), Categories), so it needs nothing more. A skill learned is a notice of
   the same kind, added with the first skill a quest teaches (X231). `reward`, shared by every quest
   in `quests/common.saga`, gives by tier. "A Free Lunch" gains a small reward to prove it.
-- **PAN120q Reaching a place.** *Needs:* PAN120b. A quest names a fixture by its label, as a
-  `setting`, and a stage advances as the player nears it (`arrived`, over `proximity`), false while
-  its precinct is not loaded. The player may already be there as the stage begins, which counts.
-  Proved by `cargo test`; its first customer is "Up in Arms" (PAN6).
+- **PAN120q Reaching a place.** A quest names a fixture by its label, as a `setting`, and a stage
+  advances as the player nears it (`arrived`, over `proximity`), false while its precinct is not
+  loaded. The player may already be there as the stage begins, which counts. Proved by `cargo test`;
+  its first customer is "Up in Arms" (PAN6).
 - **PAN120r Map hints.** *Needs:* PAN165, PAN120q. A stage's `marker`, the setting or actor it
   points to, shown on the map for each active quest. The place must be known while its precinct is
   not loaded, so the instance index carries it. Settled in the chunk: whether a stage may mark an

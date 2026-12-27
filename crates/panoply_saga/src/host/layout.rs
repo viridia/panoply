@@ -134,7 +134,8 @@ pub(crate) fn slot_count(typ: &ExprType) -> Option<usize> {
         | ExprType::F32
         | ExprType::F64
         | ExprType::String
-        | ExprType::Entity => Some(1),
+        | ExprType::Entity
+        | ExprType::Stage => Some(1),
         ExprType::Array(element, len) => Some(slot_count(element)? * len),
         ExprType::Reflected(info) => Some(Layout::of(info).slots()),
         ExprType::None | ExprType::Infer(_) | ExprType::Function(_) => None,

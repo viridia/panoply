@@ -8,5 +8,6 @@ pub(crate) mod expr;
 pub(crate) mod goals;
 pub(crate) mod imports;
 pub(crate) mod infer;
+pub(crate) mod quest;
 pub(crate) mod resolve_types;
 pub mod types;

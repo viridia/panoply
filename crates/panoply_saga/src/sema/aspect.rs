@@ -13,27 +13,27 @@ use smol_str::SmolStr;
 
 use super::{
     build::ModuleExprs,
-    decl::{DeclKind, Scope, ScopeType},
-    expr::FunctionBody,
+    decl::{Decl, DeclKind, DeclTable, DeclVisibility, Scope, ScopeType},
     goals::{GoalBuilder, TaskScopes},
     imports::ImportedModules,
     resolve_types::resolve_types,
-    types::ExprType,
+    types::{ExprType, FunctionType},
 };
 use crate::{
     ScriptModule,
     compiler::CompilationError,
     host::{FieldKind, HostAttribute, HostState},
-    scripted::{AspectDecl, AspectField, InteractionDecl},
+    scripted::{AspectDecl, AspectField, InteractionDecl, MemberKind},
     syntax::{
         ast::{ASTAttribute, ASTDecl, ASTInteraction, ASTNode, NodeKind},
+        location::TokenLocation,
         oper::UnaryOp,
     },
 };
 
 /// The aspect key of aspect `name` in the module at `path`: the path from the asset root, its
 /// extension dropped, then the name, joined by `::`.
-fn aspect_key(path: &str, name: &str) -> Arc<str> {
+pub(crate) fn aspect_key(path: &str, name: &str) -> Arc<str> {
     let module = path.strip_suffix(".saga").unwrap_or(path);
     let mut key: String = module.split('/').collect::<Vec<_>>().join("::");
     key.push_str("::");
@@ -57,7 +57,7 @@ pub(crate) fn field_type_info(typ: &ExprType) -> Option<&'static TypeInfo> {
 }
 
 /// A literal's value as a field of type `typ`: a boolean, number or string, a number negated.
-fn literal(ast: &ASTNode, typ: &ExprType) -> Option<Box<dyn Reflect>> {
+pub(crate) fn literal(ast: &ASTNode, typ: &ExprType) -> Option<Box<dyn Reflect>> {
     let (value, negated) = match &ast.kind {
         NodeKind::UnaryExpr {
             op: UnaryOp::Neg,
@@ -83,7 +83,7 @@ fn literal(ast: &ASTNode, typ: &ExprType) -> Option<Box<dyn Reflect>> {
 
 /// The custom attributes `attrs` give, each found in `table`, the host's, its arguments literals
 /// of its parameters' types. `skip` names the attributes read elsewhere, which are left out.
-fn attributes(
+pub(crate) fn attributes(
     table: &[HostAttribute],
     attrs: &[&ASTAttribute],
     skip: &[&str],
@@ -131,8 +131,8 @@ fn attribute_form(attr: &HostAttribute) -> SmolStr {
     format!("#[{}({})]", attr.name, params.join(", ")).into()
 }
 
-/// The accessor `attrs` give an aspect, from `#[accessor(name)]`.
-fn accessor(attrs: &[&ASTAttribute]) -> Result<Option<SmolStr>, CompilationError> {
+/// The accessor `attrs` give an aspect or a quest, from `#[accessor(name)]`.
+pub(crate) fn accessor(attrs: &[&ASTAttribute]) -> Result<Option<SmolStr>, CompilationError> {
     let Some(attr) = attrs.iter().find(|attr| attr.name == "accessor") else {
         return Ok(None);
     };
@@ -202,10 +202,46 @@ fn requires(
         .collect()
 }
 
-/// A field an interaction sets, or a goal node's `when`, whose function [`build_aspects`]
-/// reserves and the builder then fills.
-pub(crate) struct InteractionFieldFn<'a> {
+/// The names a function of `aspect` uses bare: its fields, facts and actions.
+pub(crate) fn member_scope(aspect: &AspectDecl) -> DeclTable {
+    let decl = |typ, kind| Decl {
+        location: TokenLocation::default(),
+        visibility: DeclVisibility::Public,
+        typ,
+        kind,
+    };
+    let fields = aspect.fields.iter().map(|field| {
+        let typ = ExprType::from_type_info(field.info);
+        (field.name.clone(), decl(typ, DeclKind::AspectField))
+    });
+    let members = aspect.members.iter().map(|member| {
+        let index = member.index;
+        let decl = match member.kind {
+            MemberKind::Derived => decl(ExprType::Boolean, DeclKind::Derived { index }),
+            MemberKind::Action => decl(
+                ExprType::Function(Arc::new(FunctionType {
+                    params: Vec::new(),
+                    ret: ExprType::Void,
+                })),
+                DeclKind::Function {
+                    index,
+                    effect_only: true,
+                },
+            ),
+        };
+        (member.name.clone(), decl)
+    });
+    fields.chain(members).collect()
+}
+
+/// A function that belongs to an aspect or a quest and runs on the entity holding its state: a
+/// field an interaction sets, a goal's formula, or a quest's fact, action, hook or condition. What
+/// declares it reserves its index, and the builder then fills it.
+pub(crate) struct MemberFn<'a> {
+    /// The aspect, or the quest's state.
     pub(crate) aspect: Arc<AspectDecl>,
+    /// The names it uses bare, from [`member_scope`], a quest's stages among them.
+    pub(crate) scope: Arc<DeclTable>,
     /// The function's index in the module.
     pub(crate) index: usize,
     pub(crate) value: &'a ASTNode<'a>,
@@ -213,6 +249,8 @@ pub(crate) struct InteractionFieldFn<'a> {
     pub(crate) effect: bool,
     /// It is a goal's, whose error disables its aspect rather than failing the module (D108).
     pub(crate) goal: bool,
+    /// It is a quest's, which is no instance, so it has no `self`.
+    pub(crate) quest: bool,
 }
 
 /// The interactions `ast` declares, each field checked against the host's interaction type and
@@ -261,13 +299,7 @@ fn build_interactions<'a>(
                 continue;
             }
             // Its parameter and return types are the field's; the builder fills in its body.
-            let index = exprs.functions.len();
-            exprs.functions.push(FunctionBody {
-                body: None,
-                params: Vec::new(),
-                locals: Vec::new(),
-                ret: ExprType::Void,
-            });
+            let index = exprs.reserve();
             decl.fields.push((field.name.into(), index));
             let effect = host_field.kind == FieldKind::Effect;
             fields.push((index, field.value, host_field.typ(), effect));
@@ -298,7 +330,7 @@ pub(crate) fn build_aspects<'a>(
     exprs: &mut ModuleExprs,
     ast_decls: &[&'a ASTNode<'a>],
     tasks: &TaskScopes<'a>,
-) -> Result<Vec<InteractionFieldFn<'a>>, CompilationError> {
+) -> Result<Vec<MemberFn<'a>>, CompilationError> {
     let scope = Scope {
         parent: None,
         decls: &host.decls,
@@ -387,31 +419,35 @@ pub(crate) fn build_aspects<'a>(
             kinds: kinds.iter().map(|kind| (*kind).into()).collect(),
             fields,
             interactions,
+            members: Vec::new(),
             goals,
             module: OnceLock::new(),
         });
-        interaction_fields.extend(fns.into_iter().map(|(index, value, ret, effect)| {
-            InteractionFieldFn {
-                aspect: aspect.clone(),
-                index,
-                value,
-                ret,
-                effect,
-                goal: false,
-            }
+        let scope = Arc::new(member_scope(&aspect));
+        interaction_fields.extend(fns.into_iter().map(|(index, value, ret, effect)| MemberFn {
+            aspect: aspect.clone(),
+            scope: scope.clone(),
+            index,
+            value,
+            ret,
+            effect,
+            goal: false,
+            quest: false,
         }));
         // A goal's formulas run on the actor, as an interaction's run on its entity.
         interaction_fields.extend(
             goal_builder
                 .formulas
                 .into_iter()
-                .map(|(index, value, ret)| InteractionFieldFn {
+                .map(|(index, value, ret)| MemberFn {
                     aspect: aspect.clone(),
+                    scope: scope.clone(),
                     index,
                     value,
                     ret,
                     effect: false,
                     goal: true,
+                    quest: false,
                 }),
         );
         module.aspects.push(aspect);

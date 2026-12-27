@@ -151,6 +151,10 @@ and a bytecode interpreter on a stack VM. It came from `bevy_reactor`'s formulas
   abilities are a pipeline over pending commands, not skills reaching into each other (X149).
 - Entry points take parameters: an ability's `on_hit(caster, target)` runs once per target.
 - Inside a script, locals and loops are ordinary and mutable.
+- As in Rust, a block or an `if` is an expression anywhere (`1 + if on { 2 } else { 3 }`), but one
+  that starts a statement is the whole statement. `x in a..b` tests a range, of any type that has an
+  order; either end may be left out, and `..=` includes the last. A range is not a value. A `\` at
+  the end of a line continues a string on the next.
 
 ## Modules
 
@@ -258,6 +262,54 @@ aspect ToggleSwitch for Wall, Fixture {
 - Attached, its config and its state are each a component, registered at runtime (D113): the config
   inserted as it attaches and removed as it detaches, the state inserted only where the entity has
   none.
+
+## Quests
+
+A module declares quests:
+
+```rust
+#[accessor(free_lunch)]
+quest FreeLunch {
+    title: "A Free Lunch",
+    description: "The guardsman has not eaten.",
+
+    derived can_deliver = stage == Found;
+
+    action accept { stage = Accepted }
+    action deliver { if can_deliver { stage = Done } }
+
+    stages {
+        Accepted {
+            hint: "Find the lunch.",
+            next: Found when has_lunch(),
+        }
+        Found { }
+        #[complete]
+        Done { on enter { reward() } }
+    }
+}
+```
+
+- Its state is `stage`, a state field on an entity of its own (D215). `stage` compares only with the
+  names of stages, in the order they are declared: `stage < Done`, `stage in Accepted..=Found`, and
+  `..Found`, which includes unstarted.
+- `title` is required. A stage without a `hint` shows the quest's `description`, and having neither
+  is an error.
+- `#[complete]` and `#[fail]` mark final stages, which lead nowhere.
+- A **`derived`** is a fact, a formula returning a `bool`. It may use only the facts declared above
+  it, so that none can depend on itself. `unstarted`, `active`, `completed` and `failed` are built
+  in.
+- An **`action`** is an effect others ask for, and takes no parameters yet. Nothing stops one from
+  moving a finished quest: whoever offers it guards that.
+- **`on enter`** is a hook, an effect run once as its stage is reached. One that fails is logged,
+  and the quest goes on (D108).
+- Each **`next`** names a stage and, after `when`, a reactive formula, alive only while its stage is
+  current. Of two that hold, the first written wins, and an action beats both.
+- A quest is no instance, so its members have no `self`.
+
+`crates/panoply_quests` runs them, once a frame after the reaction pass. A quest moves at most one
+stage a frame, so a stage whose `next` already holds is still entered, and stages in a circle cannot
+hang the game.
 
 ## Formulas in assets
 
@@ -382,10 +434,10 @@ which a headless balance simulator needs ([combat.md](combat.md)).
 
 ## Sketch: a quest as a module
 
-PAN120b builds quests as SAGA modules, rather than JSON with embedded formulas, as faery's were.
-This is faery's "Up in Arms" (`los-data/meta/regional/heroncreek.json`) written as a module, its
-state the stage index of [instances.md](instances.md) (Quest state), its roles those of
-[Exemplars.md](Exemplars.md) (Quest-side composition).
+Quests are SAGA modules, rather than JSON with embedded formulas, as faery's were. This is faery's
+"Up in Arms" (`los-data/meta/regional/heroncreek.json`) written as a module, its state the stage
+index of [instances.md](instances.md) (Quest state). Not built yet: its `role`s, those of
+[Exemplars.md](Exemplars.md) (Quest-side composition), its `setting`s, `item`s and `marker`s.
 
 ```rust
 import package::quests::common::{arrived, holds, reward};
@@ -467,11 +519,6 @@ pub action reward(tier: Tier) {
 }
 ```
 
-- **Stages are declared in order,** so `stage < Done` and ranges are the index comparisons
-  [instances.md](instances.md) settles. Ranges are Rust's: `Accepted..Found` leaves out `Found`,
-  `Accepted..=Found` includes it, and `..Found` includes unstarted. faery's named ranges included
-  their end. Each `next` is a reactive formula, a cell only while its stage is current. `on enter`
-  is a hook, run once as its stage is reached.
 - **`on` is what the engine tells a script; `action` is what others may ask of it.** A hook's name
   comes from the host's table, and the engine runs it (PAN104d); an action's is the author's, and
   other scripts and dialogue call it. Underneath they are one kind of member: a name, optional
@@ -492,12 +539,11 @@ pub action reward(tier: Tier) {
 - **The world reads facts and runs actions, never stages** (D198). Where faery's dialogue had
   `"ifstage": [["start", "investigate"]]` and `"gostage": "end"`, strings resolved at runtime, an
   option has `when: quests.up_in_arms.seeking` and `effect: quests.up_in_arms.finish()`, with no
-  import, a misspelt name a compile error. A `derived` is any reactive formula over the stage and
-  global state. `unstarted`, `active`, `completed` and `failed` come with every quest; `Accepted..`
-  is rarely what is meant, since it holds after the quest ends.
+  import, a misspelt name a compile error. `stage in Accepted..` is rarely what is meant, since it
+  holds after the quest ends: `active` is.
 - **A static declaration can be checked.** faery's `confront` stage is unreachable, since no stage
-  or line leads to it, and its `next` repeats `investigate`'s; a compiler warns of both. The quest
-  log and the editor read stages, hints and markers without running anything.
+  or line leads to it, and its `next` repeats `investigate`'s; a compiler could warn of both (X272).
+  The quest log and the editor read stages, hints and markers without running anything.
 - **Roles live with the stages.** Exemplars.md's leaning already declares roles in SAGA, so as JSON
   a quest would be split across two formats.
 - **Hints have stable ids by their place:** `UpInArms.Accepted` is the key of that stage's hint in a

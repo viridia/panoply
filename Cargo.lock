@@ -5082,6 +5082,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "panoply_quests"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "panoply_saga",
+]
+
+[[package]]
 name = "panoply_render"
 version = "0.1.0"
 dependencies = [

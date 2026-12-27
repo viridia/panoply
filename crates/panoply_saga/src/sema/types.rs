@@ -5,6 +5,7 @@ use bevy::{ecs::entity::Entity, reflect::TypeInfo};
 use smol_str::SmolStr;
 
 use super::decl::FunctionParam;
+use crate::quest::QuestStage;
 
 /// Represents the type of an expression.
 #[derive(Debug, Default, Clone)]
@@ -23,6 +24,8 @@ pub enum ExprType {
     F64,
     String,
     Entity,
+    /// A quest's stage ([`QuestStage`]), one `i32` slot, which compares only with other stages.
+    Stage,
     Function(Arc<FunctionType>),
     /// A fixed-size array: its element type and length.
     Array(Arc<ExprType>, usize),
@@ -45,6 +48,8 @@ impl ExprType {
             ExprType::Entity
         } else if type_info.is::<String>() {
             ExprType::String
+        } else if type_info.is::<QuestStage>() {
+            ExprType::Stage
         } else {
             ExprType::Reflected(type_info)
         }
@@ -96,6 +101,7 @@ impl Display for ExprType {
             ExprType::F64 => write!(f, "f64"),
             ExprType::String => write!(f, "String"),
             ExprType::Entity => write!(f, "Entity"),
+            ExprType::Stage => write!(f, "stage"),
             ExprType::Reflected(type_info) => write!(f, "{}", type_info.type_path()),
             ExprType::Array(element, len) => write!(f, "[{element}; {len}]"),
             ExprType::Function(ftype) => {

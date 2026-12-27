@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D215.**
+**Next: D216.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1798,3 +1798,10 @@ never reused.
   counter was refused: with a foe open, parrying again to open another is a real choice. Given up:
   Fate's slot, defenses that differ by weapon, and the dagger as a class. Reversing it means D203's
   prepared defenses, and Dodge back in the group. (PAN236a)
+- **D215** A quest is an entity of its own, and its stage a scripted state field on it, of a
+  declaration no exemplar sees ([saga.md](saga.md), Quests). So reading it, buffering its writes and
+  noticing its changes are an aspect's, with no new VM instruction, and one quest advancing does not
+  wake the formulas that read another, as one resource holding every stage would. Given up: a
+  quest's state is reached through its entity, by a component id made at runtime, where a map from
+  quest to stage would be a lookup, and would save as one value. Reversing it means state
+  instructions for quests in the VM. (PAN120b)

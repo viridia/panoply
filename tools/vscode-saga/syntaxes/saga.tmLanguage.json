@@ -10,6 +10,9 @@
     { "include": "#struct" },
     { "include": "#aspect" },
     { "include": "#task" },
+    { "include": "#quest" },
+    { "include": "#derived" },
+    { "include": "#hook" },
     { "include": "#interaction" },
     { "include": "#strings" },
     { "include": "#numbers" },
@@ -44,6 +47,27 @@
       "captures": {
         "1": { "name": "keyword.other.task.saga" },
         "2": { "name": "entity.name.function.task.saga" }
+      }
+    },
+    "quest": {
+      "match": "\\b(quest)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.other.quest.saga" },
+        "2": { "name": "entity.name.type.quest.saga" }
+      }
+    },
+    "derived": {
+      "match": "\\b(derived)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.other.derived.saga" },
+        "2": { "name": "variable.other.property.saga" }
+      }
+    },
+    "hook": {
+      "match": "\\b(on)\\s+([a-z_][A-Za-z0-9_]*)(?=\\s*\\{)",
+      "captures": {
+        "1": { "name": "keyword.other.on.saga" },
+        "2": { "name": "entity.name.function.hook.saga" }
       }
     },
     "interaction": {
@@ -91,7 +115,7 @@
       "begin": "\"",
       "end": "\"",
       "patterns": [
-        { "name": "constant.character.escape.saga", "match": "\\\\(?:[nrt\"'\\\\0]|u\\{[0-9A-Fa-f]{1,6}\\})" }
+        { "name": "constant.character.escape.saga", "match": "\\\\(?:[nrt\"'\\\\0]|$|u\\{[0-9A-Fa-f]{1,6}\\})" }
       ]
     },
     "numbers": {
@@ -109,6 +133,9 @@
     "keywords": {
       "patterns": [
         { "name": "keyword.control.saga", "match": "\\b(if|else)\\b" },
+        { "name": "keyword.control.saga", "match": "\\bnext\\b(?=\\s*:)|\\bwhen\\b(?!\\s*:)" },
+        { "name": "keyword.operator.in.saga", "match": "\\bin\\b" },
+        { "name": "keyword.other.stages.saga", "match": "\\bstages\\b(?=\\s*\\{)" },
         { "name": "keyword.other.saga", "match": "\\b(let|const|pub|as)\\b" },
         { "name": "keyword.other.goals.saga", "match": "\\bgoals\\b(?=\\s*\\{)" },
         { "name": "storage.modifier.state.saga", "match": "\\bstate\\b(?=\\s+[A-Za-z_][A-Za-z0-9_]*\\s*:)" },
