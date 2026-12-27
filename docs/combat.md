@@ -454,13 +454,19 @@ it may surprise once and reads from then on. The tell is a shape or a posture, n
 
 ## The action bar
 
-Dodge, on the tilde key left of 1, then ten slots on the keys 1 to 0, in three groups (D194, D214):
+Dodge, on the tilde key left of 1, then ten slots on the keys 1 to 0, in three groups (D194, D219):
 
-- **Basic**, four: the weapon's, or bare hands' (Basic skills, below).
-- **Prepared** (perhaps to be named Mastery), three, chosen before an encounter, at the stand-off,
-  as part of the build, from five to eight in the game. A slot holds an active, always usable at its
-  tempo price, or an opportunity action, dark until its trigger holds. The group starts empty, so
-  whatever fills it is power the foes must grow to match.
+- **Prepared**, six, one set for each weapon type and one for bare hands, filled by the player from
+  the skills the hero knows, before an encounter. A slot holds an active, always usable at its tempo
+  price, or an opportunity action, dark until its trigger holds.
+  - Changing the weapon type in hand changes the set, and nothing else does. A change within a fight
+    costs beats (PAN244), and a skill's cooldown is its own, the same on every set.
+  - A type's set fills itself when the hero first holds one: attack, special, Parry and counter on 1
+    to 4 (Basic skills, below), then the skills that suit any weapon. A new skill takes an empty
+    slot. So a new player's bar works untouched, and a key means much the same with every weapon.
+  - A skill that could never work with a type, as Thrust with a hammer, cannot be put in its set.
+    One that depends on what is worn is dimmed while it is lacking: Shoot with no bow, Crescent Cut
+    with a broadsword.
 - **Fortune**, three: a hand dealt from a deck of ten that the player builds from about fifteen
   cards. Cards need not be balanced: hunting the best edge is part of a deck-builder's fun, and
   rarity bounds what a strong card does. Some modify other skills, which is part of what makes them
@@ -470,11 +476,20 @@ Dodge, on the tilde key left of 1, then ten slots on the keys 1 to 0, in three g
   moment is right, and stays special by being rare, where a skill always at hand would make it
   routine. A skill whose worth is choosing its moment, as Swift Justice's is, is prepared (What the
   prototype found).
-- **Fate**, the hourglass, has given up its slot to the basic group; if it returns, it takes the key
-  after 0. It would spend tempo for a new hand, a stand-in for something stranger and rarer, once
-  play shows what the bar can bear. With slots from the deck (below), the tenth card brings it: a
-  free redeal on a long cooldown. A redeal may not be worth having, the hand being dealt to fit the
-  moment; with each card dealt once a fight, it could bring a spent one back.
+- **Fate**, one, the hourglass, not settled. If it does not prove its worth, its slot becomes the
+  seventh prepared. Proposed, after the fate points of _Fate Core_, which can take back a roll:
+  turning the hourglass takes back the hero's last action. Fights here have few rolls, and the
+  player's own mistakes are the main chance in them (Tempo, above), so a decision is what is worth
+  taking back.
+  - The fight goes back to just before that action, with everyone's health, places, counts, statuses
+    and cooldowns, and the hand. One action and no more, so it undoes a mistake, not a fight.
+  - The foes' moves and the cards come out as they did, so the player uses what he has just learned,
+    and cannot fish for better luck.
+  - It works on a killing blow, and lights as the hero falls.
+  - It spends a point, and points last from fight to fight: one free in each would make careless
+    play cost nothing. To begin with there is a single point, which sleep restores. Later, points
+    might be earned by accepting trouble, as in _Fate Core_: a quest or a conversation offers one
+    for the choice that costs the hero something.
 
 - **Slots light up in place.** An opportunity action keeps its slot and hotkey, lit while its
   trigger holds or for a window of beats after it, and dims where it sits; a slot can show that its
@@ -482,17 +497,16 @@ Dodge, on the tilde key left of 1, then ten slots on the keys 1 to 0, in three g
 - **Fortune deals from the situation.** Dealt blind, a reaction can be dead: a riposte when nothing
   was parried. The prototype dealt only cards whose triggers held, by chance among them, into one
   slot: a card stayed three beats, and the next came no sooner than four beats after. The bot won
-  more by it. What the hourglass buys is open, when the fight, not the player, calls the cards.
-- **A hand, and a moment,** being tried, since three slots dealt so would flicker. Two slots hold
-  cards of use almost any time, dealt by chance from the start of a fight and kept until played. The
-  third holds a card that answers what just happened, and goes when that has passed. Neither kind
-  replaces the other. When two moments come at once, the deck's order settles it, and the card
-  showing stays. The player sees only Fortune, and is not told of two kinds.
+  more by it.- **A hand, and a moment,** being tried, since three slots dealt so would flicker. Two
+  slots hold cards of use almost any time, dealt by chance from the start of a fight and kept until
+  played. The third holds a card that answers what just happened, and goes when that has passed.
+  Neither kind replaces the other. When two moments come at once, the deck's order settles it, and
+  the card showing stays. The player sees only Fortune, and is not told of two kinds.
 - **Slots grow with the deck,** proposed, in place of a deck not filled dealing empty slots: the
-  first card brings a fortune slot, the fourth a second, the seventh a third, and the tenth Fate.
-  Size is then a choice, a thin deck of the strongest dealing fewer at once. Each card is dealt at
-  most once a fight, or a deck of one strong card deals it whenever its moment comes, as Charmed
-  Life alone did (What the prototype found): rarity is the card's, not the deck size's.
+  first card brings a fortune slot, the fourth a second and the seventh a third. Size is then a
+  choice, a thin deck of the strongest dealing fewer at once. Each card is dealt at most once a
+  fight, or a deck of one strong card deals it whenever its moment comes, as Charmed Life alone did
+  (What the prototype found): rarity is the card's, not the deck size's.
 - **Cards to try,** beside the prototype's. A stun adds beats to a foe's count.
   - _Flurry_ (a working name; tried): Quicken for the next three attacks, any attack using one.
   - _Charmed Life_ (tried): for its beat and the next three, every blow misses the hero, whatever he
@@ -531,9 +545,9 @@ Dodge, on the tilde key left of 1, then ten slots on the keys 1 to 0, in three g
 - **Nothing out of turn.** A reaction is a window after an event (a riposte), a window during an
   enemy's wind-up (an interrupt, taking the action before his count fills), or automatic, a modifier
   with no button and no slot.
-- **Option escalation** unlocks the groups in stages: the basic group first, then prepared slots,
-  then the fortune hand once the pool can fill it. Past ten slots, complexity grows through wider
-  triggers, enemies with more kinds of telegraph, and stances, each a bar of its own, unlocked late.
+- **Option escalation:** the prepared slots fill as skills are learned, from a tool's two, and the
+  fortune hand comes once the pool can fill it. Past ten slots, complexity grows through wider
+  triggers, enemies with more kinds of telegraph, and a second weapon's set.
 - **Against a single best path:**
   - Encounters vary and can be read beforehand (at the stand-off), so no loadout suits every mix of
     enemies: archers want gap closers, a healer behind the line wants interrupts, a crowd wants area
@@ -554,8 +568,8 @@ Dodge, on the tilde key left of 1, then ten slots on the keys 1 to 0, in three g
 The bar is a row of separate slots between two end caps, its groups parted by a small gold dingbat.
 Until there is artwork, a slot is a gold square with rounded corners, holding the action's icon and,
 boxed in the top right corner, its hotkey's digit. It is filled with a gradient, red for an action
-that strikes a foe and blue for one that does not, whatever its group, muted for a basic skill and
-vivid for a prepared one (`artwork/icons/skills.svg`, Backdrops). An action that cannot be used is
+that strikes a foe and blue for one that does not, whatever its slot, muted for a basic skill and
+vivid for any other (`artwork/icons/skills.svg`, Backdrops). An action that cannot be used is
 grayed. A hovered slot lifts a little, and a used one pulses. Showing, the bar slides up from the
 bottom; hiding, down; the end slots lag behind the middle, so that in motion it is a shallow
 chevron. When a slot is added, the others part to open a gap, and it slides in.
@@ -683,8 +697,9 @@ on it multiplies everything, as Quicken showed one beat to be worth a slot, and 
 
 ## Basic skills
 
-The basic group is four skills, all from the weapon in hand, or from bare hands (D214). Dodge is the
-hero's own, the same with any weapon, and has a slot and a key apart.
+Each weapon class, and bare hands, brings four skills, which fill the first slots of its set until
+the player chooses otherwise (D219). Dodge is the hero's own, the same with any weapon, and has a
+slot and a key apart.
 
 - **The attack**, priced at a beat.
 - **The special**, which costs more beats, some of them before it lands, when the enemies may
@@ -741,19 +756,20 @@ What a weapon is has three layers:
 
 - **Its class gives the skills.** A tool has only an attack and Parry: a woodsman's axe, a smithing
   hammer, a pickaxe, a kitchen knife. With Dodge, that is the bar of the prototype's first findings,
-  enough for early fights.
+  enough for early fights. A tool uses its class's set, the skills it lacks dimmed.
 - **Its grade gives the numbers,** in two or three steps: a pot-metal sword, a rusty one and a good
   broadsword have the same four skills.
-- **Its kind, for a few, swaps one skill for a variant** ([learned-skills.md](learned-skills.md),
-  Variants of basic skills): a cutlass or a sabre has Crescent Cut, which hits each foe in an arc in
-  front, in Thrust's place. A variant is balanced against the one skill it replaces. A name earns
-  one if someone would keep the weapon over a better-graded plain one; otherwise it is only a name.
+- **Its kind, for a few, lends a variant** ([learned-skills.md](learned-skills.md), Variants of
+  basic skills): with a cutlass or a sabre in hand the hero can use Crescent Cut, which hits each
+  foe in an arc in front. The slot it takes is its price, and it is balanced against the skill it
+  would replace, here Thrust. A name earns one if someone would keep the weapon over a better-graded
+  plain one; otherwise it is only a name.
 
 Grades rank and kinds do not, so a plain cutlass found after a fine broadsword is still a find,
 where one more broadsword would be junk. Proposed: a smith raises a weapon's grade, so that grade
 does not decide which one the player keeps.
 
-The first real weapon lights two slots, so the bar grows from gear before talents: the farmhand
+The first real weapon fills two more slots, so the bar grows from gear before talents: the farmhand
 becomes a fighter. A tool still serves against a wolf, and is what villagers and bandits carry,
 which tells the player whom they face. Open: the staff is both a tool and a weapon; the plain staff
 could be the tool, and the orbed one is a mage's.
@@ -764,8 +780,8 @@ A bow is for a foe who cannot reach the hero: an opener before the lines meet, a
 follower tanks, or one at the healer or hype man waiting outside the circle. It has a slot of its
 own among the hero's equipment and no basic skills (D207).
 
-- **Shoot is a prepared skill,** dark while the ranged slot is empty. The basic group stays the
-  melee weapon's, or bare hands'.
+- **Shoot is a prepared skill,** which any weapon's set may hold, dark while the ranged slot is
+  empty. The bow has no set of its own, and using it does not change the bar.
 - **The skill used last decides what is in hand.** Shoot brings out the bow, and any melee skill the
   melee weapon, at no price in beats. So nobody parries with a bow: Parry draws the sword.
 - **Any blow taken undefended interrupts it,** where only a heavy one interrupts Thrust. It winds up
@@ -787,9 +803,9 @@ own among the hero's equipment and no basic skills (D207).
 - **Aimed Shot's close-up**, down the arrow's shaft to the archer's eye in bullet time, is kept for
   a shot that kills or turns the fight, as time scale follows significance, if it survives the
   overhead camera at all.
-- **Upgrades.** A trainer swaps a basic skill for a variant in the same slot (Thrust for a low one
-  that slows), a choice rather than a pure gain. A talent modifies whichever is there: after a
-  parry, the next hard hit has no wind-up.
+- **Upgrades.** A trainer teaches a variant of a basic skill (a low Thrust that slows), a choice for
+  its slot rather than a pure gain. A talent modifies whichever is there: after a parry, the next
+  hard hit has no wind-up.
 - **Names.** WoW's plain verbs suit (Slam, Rend, Sap, Overpower); its coined names (Kidney Shot,
   Slice and Dice) read as borrowed.
 

@@ -11,14 +11,15 @@ shown once what it lists is built.
 | Tab | Key | List | Detail |
 | --- | --- | --- | --- |
 | Items | I | entries by category, then by name, the equipped marked | description, numbers beside those of what is equipped, the item's interactions |
-| Skills | K | the action bar's slots: the weapon's, prepared, then fortune | the skill in the slot, and what could replace it |
+| Skills | K | the action bar's slots: one weapon type's six, then fortune | the skill in the slot, and what could replace it |
 | Party | P | the hero, then each follower | portrait, health, stats and equipment; the hero's virtues, a follower's biography |
 | Quests | L | the active, then the finished | the current hint, or else the description |
 
 - **Skills** holds the fortune deck too, whether it is ten cards or a card for each moment
-  ([combat.md](combat.md), The action bar): both are rows of slots, each with its candidates. The
-  weapon's skills are shown and cannot be changed. In combat the whole tab can only be read, since
-  prepared skills are chosen before the encounter.
+  ([combat.md](combat.md), The action bar): both are rows of slots, each with its candidates. It
+  opens on the set of the weapon in hand, and the player can turn to another type's. Only skills
+  that can work with the type are offered. In combat the whole tab can only be read, since skills
+  are prepared before the encounter.
 - **Party** is where the hero's stats are, so it has a use before there are followers.
 
 ## Not tabs

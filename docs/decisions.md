@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D219.**
+**Next: D220.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1631,8 +1631,8 @@ never reused.
   more than the color does. The shader moves the waves by the global time, so the material is
   written only while a blow moves something; and it recolors the border by its own blue, so one
   image serves every metal. Reversing the shared timing means a meter of the gauge's own. (PAN217)
-- **D194** Amended by D203 and D214 for the basic group and fate. The action bar holds at most ten
-  slots in four groups (supersedes D150): three basic, from the weapon; three prepared, chosen
+- **D194** Amended by D219, which merges the basic and prepared groups. The action bar holds at most
+  ten slots in four groups (supersedes D150): three basic, from the weapon; three prepared, chosen
   before the encounter; three fortune, a hand dealt from a pool the player curates; and fate, the
   hourglass, its effect not settled ([combat.md](combat.md), The action bar). D150 refused a dealt
   hand because thinning a deck to its best cards makes it a fixed bar again; a pool not filled deals
@@ -1739,12 +1739,13 @@ never reused.
   on frame time, so where foes stand varies, and with it the fight. Given up: a fight that repeats
   exactly, which needs an engine in lockstep. Reversing it means a catalog entry, and an editor pane
   for it. (PAN234a)
-- **D207** The bow has an equipment slot of its own and no basic skills: Shoot is a prepared skill,
-  and the basic group always belongs to the melee weapon or bare hands (amends D203;
-  [combat.md](combat.md), The bow). Were the bar to follow the bow into the hand, it would hold no
-  melee skill to change back with, and the player would open the character menu in a fight. Given
-  up: an archer's own basic group, so a dedicated archer is built from prepared slots and talents.
-  Reversing it means a bow in the weapon slot, and a way to swap weapons on the bar.
+- **D207** Amended by D219, which has no basic group. The bow has an equipment slot of its own and
+  no basic skills: Shoot is a prepared skill, and the basic group always belongs to the melee weapon
+  or bare hands (amends D203; [combat.md](combat.md), The bow). Were the bar to follow the bow into
+  the hand, it would hold no melee skill to change back with, and the player would open the
+  character menu in a fight. Given up: an archer's own basic group, so a dedicated archer is built
+  from prepared slots and talents. Reversing it means a bow in the weapon slot, and a way to swap
+  weapons on the bar.
 - **D208** A SAGA `fn` is a pure function, and one with effects is declared `action`, a keyword of
   its own ([saga.md](saga.md), Formulas and effects). A formula runs whenever the engine likes, so
   it must never reach an effect, and a declaration puts the error where the mistake is. Not an
@@ -1791,14 +1792,15 @@ never reused.
   voice tree does not get it up: a parked actor starts no remark. Given up: seated remarks, and an
   actor with nowhere to get out to holds up its other goals until there is. Reversing it means each
   goal type running the way out itself. (PAN143a)
-- **D214** The basic group is four slots, all the weapon's: an attack, a special, Parry and a
-  counter (supersedes D203, amends D194; [combat.md](combat.md), Basic skills). Dodge, which no
-  weapon changes, has a slot of its own on the tilde key. Parry is the same with every weapon, since
-  a fight without a strong defense cannot be won, so it is the one baseline D203 wanted, and only
-  the counter differs. A tool has the attack and Parry alone. One slot turning from Parry into the
-  counter was refused: with a foe open, parrying again to open another is a real choice. Given up:
-  Fate's slot, defenses that differ by weapon, and the dagger as a class. Reversing it means D203's
-  prepared defenses, and Dodge back in the group. (PAN236a)
+- **D214** Amended by D219: the four are a weapon's defaults, not fixed. The basic group is four
+  slots, all the weapon's: an attack, a special, Parry and a counter (supersedes D203, amends D194;
+  [combat.md](combat.md), Basic skills). Dodge, which no weapon changes, has a slot of its own on
+  the tilde key. Parry is the same with every weapon, since a fight without a strong defense cannot
+  be won, so it is the one baseline D203 wanted, and only the counter differs. A tool has the attack
+  and Parry alone. One slot turning from Parry into the counter was refused: with a foe open,
+  parrying again to open another is a real choice. Given up: Fate's slot, defenses that differ by
+  weapon, and the dagger as a class. Reversing it means D203's prepared defenses, and Dodge back in
+  the group. (PAN236a)
 - **D215** Amended by D217 for the VM. A quest is an entity of its own, and its stage a scripted
   state field on it, of a declaration no exemplar sees ([saga.md](saga.md), Quests). So reading it,
   buffering its writes and noticing its changes are an aspect's, with no new VM instruction, and one
@@ -1827,3 +1829,13 @@ never reused.
   Party, the hero its first member. Given up: a tab each for cards, stats and crafting, and buttons
   on the inventory's rows, which act in one click. Reversing it means a tab with a layout of its
   own, and a frame that fits it. (PAN272)
+- **D219** The bar has no basic group. Each weapon type has a set of six slots, which the player
+  fills and which changes with the type in hand, beside three for fortune and one for fate (amends
+  D194, D207 and D214; [combat.md](combat.md), The action bar). What counted as basic had to be
+  redrawn for Dodge, then Parry, then Riposte, and a second weapon is now a second build. A set
+  fills itself at first with the class's four skills, so nobody meets an empty bar. Dodge stays
+  apart, on tilde: everyone would take it, so among the six it would only cost a slot. A skill that
+  can never work with the type is refused, not dimmed, since a slot that never lights looks like a
+  mistake. Given up: a bar that always works, since the player may take Parry off it; a slot, six
+  where D214 had seven, unless fate goes; and stances with bars of their own. Reversing it means
+  D214's fixed four, and one set of prepared skills for every weapon. (PAN236a)

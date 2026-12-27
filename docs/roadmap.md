@@ -235,16 +235,14 @@ options.
   - The left stick walks and turns, the right stick turns too, and L3, held, is Fast. Walking has a
     threshold of its own beyond the radial dead zone, since `drive_player` reads only its sign, and
     a push to the side a little off level would start a trot.
-  - A, X and Y are the first three of the bar's basic group, slots 1 to 3; with RT held, the
-    prepared group, 5 to 7. LT is kept for fortune, 8 to 0. Settled in the chunk: a button for slot
-    4, the counter, perhaps RB, with target switching on the d-pad; and whether B is Dodge in combat
-    (D214). A chord must not also fire the plain button, which `PlayerControl` reads in another
-    context.
+  - A, X and Y are the bar's slots 1 to 3; with RT held, 4 to 6. LT is kept for fortune, 7 to 9, and
+    LT+B for Fate (D219). Settled in the chunk: whether B is Dodge in combat. A chord must not also
+    fire the plain button, which `PlayerControl` reads in another context.
   - A is bound to interact alone, or to bevy_action_map's accept role if its chunk 191 has landed,
     so a Nintendo pad interacts on its A. Interacting already attacks a foe in reach; with the
     target out of reach and nothing else in front, it uses slot 1 instead, which walks to him.
-  - LB and RB choose the previous and next target, and d-pad up peeks at the bar. Left and right are
-    kept for X252.
+  - LB and RB choose the previous and next target. D-pad up peeks at the bar, and down changes
+    weapon, once PAN244 has a way to. Left and right are kept for X252.
   - B does as Escape does, closing a dialog or letting go of the target. Start opens the system menu
     and View the inventory, where LB and RB step through the character menu's tabs. A dialog the pad
     opens shows focus at once, not at the first d-pad press (D170).
@@ -256,7 +254,7 @@ options.
   pad reports a brand the crate recognizes over Bluetooth is checked and, if not, noted. Proved in
   `plans/actors.py` with the driver's virtual gamepad: the stick walks the player, the prompt
   changes to the pad's label once the pad is used, the pad's button opens the chest, and RT+A uses
-  slot 5 without interacting.
+  slot 4 without interacting.
 
 ## Interaction
 
@@ -1063,20 +1061,22 @@ it. The broadsword's Thrust came first, being the yardstick.
     shows ([combat.md](combat.md), Statuses on foes), and what it needs that is not built, as
     displacement (PAN170e) or facing. A class with nothing good yet waits, and does not hold up
     PAN236c.
-- **PAN236c Weapon specials built.** *Needs:* PAN236a. The bar's skills come from the weapon in
-  hand, or bare hands, and change with it, so the combat rules' lists, `armed_skills` and
-  `armed_prepared` and those for bare hands, move to the weapons. The weapon fills the four basic
-  slots, or a tool two of them, and Dodge moves to a slot of its own at the bar's left end (D214).
-  Its key is `Backquote`, and `IntlBackslash` too, which some European Mac keyboards have left of 1;
-  its slot shows `~`, since a backquote is too faint to read there. Guard with a weapon is named
-  Parry. The skills PAN236a chose are built, each with its clips. For bare hands the author picked
-  `Melee_Hook`, strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs. The first
-  special to leave a lasting status on a foe, as sunder, brings the row of debuffs beside the
-  target's portrait ([portraits.md](portraits.md), Statuses).
+- **PAN236c Weapon specials built.** *Needs:* PAN236a. The bar's six slots go by the type of weapon
+  in hand, or bare hands, and change with it (D219), so the combat rules' lists, `armed_skills` and
+  `armed_prepared` and those for bare hands, become each type's default set, which the player cannot
+  yet change. A tool dims what it lacks. A cooldown belongs to the skill, whichever set is up. Dodge
+  moves to a slot of its own at the bar's left end. Its key is `Backquote`, and `IntlBackslash` too,
+  which some European Mac keyboards have left of 1; its slot shows `~`, since a backquote is too
+  faint to read there. Guard with a weapon is named Parry. The skills PAN236a chose are built, each
+  with its clips. For bare hands the author picked `Melee_Hook`, strong, `Melee_Knee` and
+  `Melee_Uppercut`, from the Quaternius packs. The first special to leave a lasting status on a foe,
+  as sunder, brings the row of debuffs beside the target's portrait ([portraits.md](portraits.md),
+  Statuses).
 - **PAN263 Skills tab.** *Needs:* PAN236c, PAN272. The character menu's Skills tab, on K
-  ([character-menu.md](character-menu.md)), to view the player's skills and choose those prepared on
-  the bar, in place of the plain lists PAN236c moves to the weapons. The fortune deck joins it once
-  PAN219 settles how a deck is built.
+  ([character-menu.md](character-menu.md)), to view the player's skills and choose each weapon
+  type's six, which begin as PAN236c's defaults and are saved once changed, with a button to go back
+  to the defaults. A skill that cannot work with the type is not offered (D219). The fortune deck
+  joins it once PAN219 settles how a deck is built.
 - **PAN244 Weapons drawn to attack.** *Needs:* PAN236c. Every actor's weapon state, drawn by the
   attack that needs it rather than by a goal's `Equip`, as a work tool is: each attack names its
   weapon, or none (a claw, a bite), and one whose weapon is not in hand starts with drawing it, or
@@ -1084,8 +1084,11 @@ it. The broadsword's Thrust came first, being the yardstick.
   keeps it; one with several switches only for an ability that needs the other, the switch's time
   counted against that ability in PAN171's choice. Putting it away is an act too: a goal that stands
   down after the fight, or `Converse`'s `Unequip`. The player's key toggles it, and opening a door
-  or a chest leaves it as it was. Instant until PAN223's clips, then played with them. Open: whether
-  talking puts the player's away, as NPCs' `Converse` does.
+  or a chest leaves it as it was. Instant until PAN223's clips, then played with them. Settled in
+  the chunk: a second weapon slot in the hero's equipment, one press swapping the two, so that the
+  pair is chosen before a fight; and the swap's key, perhaps Q, and its price in beats, since the
+  bar's set changes with it (D219); the bow's costs none (D207). Open: whether talking puts the
+  player's away, as NPCs' `Converse` does.
 - **PAN251 Foes' weapons differ.** *Needs:* PAN236c. What a foe holds changes how he fights, so the
   player reads the weapon and answers it. Today it is only looks: every armed foe has the same Jab
   and Overhead, whether he carries a sabre or a warhammer. His moves come from his weapon's class,
@@ -1168,8 +1171,11 @@ it. The broadsword's Thrust came first, being the yardstick.
   with one slot and two cards: the prototype's Clout, lit when a blow is a beat from landing, which
   starts its count over, and Send back, lit when a foe is waiting, which swaps him in for an engaged
   one. Playing it settles whether there are three slots, how the deck is built (a card for every
-  moment is the proposal), and what the hourglass does, if anything; D194, whose empty slots assume
-  blind dealing, is revised to match.
+  moment is the proposal); D194, whose empty slots assume blind dealing, is revised to match. Fate's
+  taking back an action is tried in the prototype first, whose bots already play on copies of the
+  fight, and judged by the author's play, since bots make no impatient mistakes. If it is worth
+  having, building it is a chunk of its own: the game must put back positions, animations and
+  followers too. If not, its slot becomes a prepared one (D219).
 - **PAN168 Combat simulator.** *Needs:* PAN219. The prototype's bots, one greedy and one searching a
   few beats ahead, over the game's own rules and skill assets, headless, reporting the health each
   fight costs a hero with too much to die, whose sum over a run of fights sets his health

@@ -54,11 +54,11 @@ not a skill taught (The action bar, there).
 
 ## Variants of basic skills
 
-Each takes the place of one basic skill ([combat.md](combat.md), Basic skills), and gives something
-up to do so. A trainer teaches one, or a kind of weapon carries it, as the cutlass does Crescent Cut
-(Tools and weapons, there).
+Each is balanced against one basic skill ([combat.md](combat.md), Basic skills), whose slot it would
+likely take, though the player may prepare both. A trainer teaches one, or a kind of weapon lends
+it, as the cutlass does Crescent Cut (Tools and weapons, there).
 
-| Weapon          | Replaces | With         | Gains and gives up                             |
+| Weapon          | Beside   | Variant      | Gains and gives up                             |
 | --------------- | -------- | ------------ | ---------------------------------------------- |
 | Sword           | Thrust   | Crescent Cut | Each foe in an arc, for less on any one        |
 | Sword           | Thrust   | Low Line     | A leg wound that slows, for less damage        |
