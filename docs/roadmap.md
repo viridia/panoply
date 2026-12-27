@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN267.**
+**Next: PAN268.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -602,6 +602,20 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   conversations. It serves Sergeant Stone seated as "Up in Arms" begins (PAN6). Proved on the park
   stage: talked to while parked, the actor gets out at a free `enter` mark and the conversation
   opens.
+- **PAN267 Places, everyone!** *Needs:* PAN143a. After a hard cut (Go To, a respawn, a load, a
+  cutscene that moves the player), the player finds the NPCs already where their goals put them,
+  seated, asleep or at work, not setting out from their authored places (D80), since no actor can be
+  authored in a sitting or sleeping pose. It runs once the area's navigation meshes are built,
+  before the player sees it.
+  - Settled first: how they get there. Either game time runs fast while the view is hidden, which
+    needs nothing of the goals, but at the 4× that D68's cap allows, a 20 s walk is a 5 s wait; or
+    each goal is settled at once, as a skipped cutscene's are ([dialogue.md](dialogue.md),
+    Settling), `Travel` at its route's end and `Park` on its mark. The second is proposed: it takes
+    no time to watch, and PAN199 needs it too.
+  - Also settled: where a goal with no end, a patrol or a wander, leaves its actor; and whether a
+    precinct reached on foot does the same while still out of view.
+  - A plan's `goto` can leave it out, since plans watch actors walk from their authored places.
+  - Proved on the lab's park stage: arriving there finds `lab.park.actor` already parked.
 
 ## Spooksy
 
@@ -844,10 +858,15 @@ D111.
 - **PAN19 New game.** Resets every precinct, and the actors in it, to its authored state: despawn
   them and spawn them again from their assets and exemplars. Saves are sparse, holding only what
   play changed (PAN82), so loading a save is a new game with the save's changes applied. R12 is the
-  same reset for one actor. The reset covers play's resources too: the goal clock, dialogue memory,
-  the speech floor, and voice and remark cooldowns. Plans call it before each stage (`reset` in
-  `plans/_panoply_driver.py`, D173), so no stage depends on the ones before; measure what it adds to
-  a plan, the navigation mesh's rebuild most of all.
+  same reset for one actor. The player starts over too, with their first place, facing, health,
+  skills and inventory, and the camera with its first angle and distance. The reset covers play's
+  resources: the goal clock, dialogue memory, the speech floor, voice and remark cooldowns, and any
+  fight, target, conversation or screen. In the game an opening cutscene then sets the scene (X46).
+  Plans call the reset before each stage (`reset` in `plans/_panoply_driver.py`, D173), so no stage
+  depends on the ones before, and `STAGES` can be trusted to run one alone. Theirs leaves the player
+  and the camera where they are, so that a run of bouts is not a teleport to the start and back each
+  time, but still restores the player's health, skills and inventory. Measure what it adds to a
+  plan, the navigation mesh's rebuild most of all.
 - **PAN82 Save games.** *Needs:* PAN19. Save games with structural sharing: one chunk of play
   changes per precinct, written on eviction; a save is only a root index of chunk versions. Design
   and what it asks of the engine in [save-games.md](save-games.md). X14's picked cells would live in

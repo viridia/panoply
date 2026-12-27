@@ -347,6 +347,11 @@ Ivy: Up you get. The sun's been up an hour.
   pause (R54). Lines show on the remark line, with portraits hidden (X199). A host command ending
   the last passage, as `talk(Ivy)`, hands the player to a conversation. A scene starts from a host
   command, `play_scene("file#Label")`, in an effect.
+- **What it leaves.** Nothing is put back when a scene ends: the player stays where it moved them,
+  the camera keeps its angle, and whatever its host commands changed stays changed. So a scene,
+  however brief, is also a way to change the world in response to a trigger, and every new game
+  opens with one (X46). An NPC stays where it was left only until its goals move it, or its precinct
+  loads again (D80), so a lasting move is a change of state that its goals or presence read.
 - **Why in a dialogue file.** Its lines are the dialogue format's, keyed and extracted for
   translation like any other, and a script reads in order only if its directions stand between its
   lines. A direction instantiates a goal SAGA defines, as `when:` and `effect:` already hold SAGA
