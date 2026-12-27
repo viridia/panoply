@@ -260,19 +260,30 @@ options.
 
 ## Interaction
 
-- **PAN125a Derived fields.** A scripted aspect's `derived` field
-  (`derived staggering: bool = hurt > 0.6`) is a formula recomputed as what it reads changes, a cell
-  per attached aspect (PAN105), named bare inside its aspect and read through its accessor, never
-  stored or saved. It writes nothing, so it needs no queue of later passes. PAN125b's `Idle`,
-  PAN79's gates, PAN106b's `open` and X123's exported quest signals are its customers. Checked by
-  `cargo test`.
+- **PAN125a Derived fields.** A scripted aspect's `derived` field, as a quest's facts are
+  ([saga.md](saga.md), Quests): `derived staggering: bool = hurt > 0.6`, named bare inside its
+  aspect and read through its accessor, never stored or saved. PAN125b's `Idle`, PAN79's gates and
+  PAN106b's `open` are its customers. Quests brought the syntax, the compiling of one to a function
+  of its owner, and the rule that it uses only those declared above it. What is left:
+  - An aspect may declare one; today only a quest may.
+  - It gives its type, where a quest's fact is always a `bool`: `Idle`'s clip is a string.
+  - An accessor reads it from outside its module (`self.wounds.staggering`), in an asset's formula
+    too. The VM finds the function by name in the aspect as attached, as it does a quest's (D217),
+    so a formula outlives an edit of the aspect.
+  - It is a plain call, with no cell of its own: its reads are its caller's, which reruns as any of
+    them changes. A cell, which would wake callers only as its value changes, waits until the reruns
+    show as a cost.
+  - One that calls a memo is a compile error. A memo is the calling cell's, kept by its place in the
+    code, so two reads of one `derived`, as on two entities, would share it (X273).
+  - Checked by `cargo test`: a formula reading one through its accessor reruns as what it reads
+    changes, and as the aspect is edited.
 - **PAN125b Presence and idle.** *Needs:* PAN125a. D123's two native aspects, each embedding a
   formula, and their first source of logic longer than a line: `Presence { when }`, read by the
   native present component (D105) in place of the conditions D106 combined, and `Idle { clip }`,
   naming a clip from `ClipNames` that standing plays in place of D48's chain, which stays the
   fallback. The combat stance, native until then (`combat_stance.rs`), becomes one. Proved with an
   actor whose `Idle` switches clips on a scripted aspect's `derived` field, and one whose `Presence`
-  follows a global, since quests do not exist yet; the latch is PAN6's. Checked in
+  follows a global, since only dialogue can read a quest yet (X273); the latch is PAN6's. Checked in
   `plans/actors.py`.
 - **PAN79a Pressure plate.** *Needs:* PAN116. The first mechanism's sensor, from faery's
   `pressurePlate` (`game/src/aspects/mechanisms.ts`): a native sensor on the `PressurePlate`'s
@@ -912,11 +923,12 @@ Items (PAN150) put to use: the player's inventory, chests and bodies. [items.md]
 their design.
 
 - **PAN106b Lid follows the screen.** *Needs:* PAN125a. `Container`'s `open` becomes a `derived`
-  field, `showing(self)`, a native memo true while the screen shows this container, so the lid stays
-  open as long as the screen does, the screen never writes a script's field, as faery's wrote the
-  container's `open` ([faery.md](faery.md), Aspects), and a game saved with the screen up never
-  loads an open chest. The screen opens once `SceneryAnimations` reports the lid's clip done, not
-  after faery's fixed `openDelay`, which needs that event.
+  field, `showing(self)`, a host function true while the screen shows this container, its read
+  tracked but no memo, which a `derived` may not call, so the lid stays open as long as the screen
+  does, the screen never writes a script's field, as faery's wrote the container's `open`
+  ([faery.md](faery.md), Aspects), and a game saved with the screen up never loads an open chest.
+  The screen opens once `SceneryAnimations` reports the lid's clip done, not after faery's fixed
+  `openDelay`, which needs that event.
 - **PAN206 Read from a container.** A `Readable` entry's row on the container screen
   (`container_screen.rs`) shows a Read button, `assets/cursors/read.png`, as faery's `InventoryList`
   did (`packages/game-ui/src/modals/container/InventoryList.tsx`): the reader opens over the screen

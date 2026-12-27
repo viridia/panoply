@@ -853,7 +853,7 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   and feathers' unfocused one is transparent
   ([bevy#27086](https://github.com/bevyengine/bevy/issues/27086)). Panoply keeps no workaround.
   *Gate:* a Bevy bump that includes the fix; then select in an inherited field.
-- **X238** `action` and `derived` in aspects, as quests have them (D198):
+- **X238** `action` in aspects, as quests have it (D198), `derived` being PAN125a's:
   `action toggle { on = !on }` lets another script change a `ToggleSwitch` without writing its
   state. *Gate:* the first script that must change another scripted aspect's state.
 - **X239** Quests with parameters, one shape serving several, as "bring N pelts" would, much as a
