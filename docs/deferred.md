@@ -871,8 +871,10 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   survives. While the player is down, beats pass by themselves until the fight is settled. *Gate:*
   PAN172 for the followers, PAN199 for the cutscene; either may go first.
 - **X243** The player sleeps: lying in a bed passes the night and restores all health
-  ([combat.md](combat.md), Healing). Open: where else one may sleep (an inn's room for a price, a
-  camp), and whether a bed's owner objects. *Gate:* PAN121's clock and PAN143a's beds.
+  ([combat.md](combat.md), Healing). The player comes back from death with little health (R97), so
+  each safe point needs somewhere to sleep near it. Open: where else one may sleep (an inn's room
+  for a price, a camp), and whether a bed's owner objects. *Gate:* PAN121's clock and PAN143a's
+  beds.
 - **X244** A ranged foe's line of fire: his bearing keeps off those of the engaged melee foes
   between him and the hero, one more gap along the ring ([combat.md](combat.md), The circle).
   *Gate:* the first ranged foe.

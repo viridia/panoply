@@ -6,7 +6,7 @@
     "interceptors": [
       {
         "ReduceBlow": {
-          "share": 0.6
+          "share": 0.7
         }
       }
     ],
@@ -18,7 +18,7 @@
     "interceptors": [
       {
         "ReduceBlow": {
-          "share": 0.6
+          "share": 0.7
         }
       }
     ]

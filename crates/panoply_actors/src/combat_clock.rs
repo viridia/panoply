@@ -994,7 +994,7 @@ mod tests {
         fight.foe(-NEAR, 3, 20.0);
         fight.use_skill(GUARD, None);
         assert_eq!(fight.clock().beat, 3, "held three beats, to the blows");
-        assert!((fight.health_lost() - 12.0).abs() < 1e-3);
+        assert!((fight.health_lost() - 9.0).abs() < 1e-3);
         // It is over: the next blows land whole.
         assert!(!fight.has_status());
         fight.act(3);
@@ -1101,12 +1101,12 @@ mod tests {
         let other = fight.foe(-NEAR, 3, 20.0);
         fight.world.resource_mut::<PlayerTarget>().0 = Some(other);
         fight.use_skill(GUARD, None);
-        assert!((fight.health_lost() - 4.0).abs() < 1e-3);
+        assert!((fight.health_lost() - 3.0).abs() < 1e-3);
         fight.use_skill(RIPOSTE, Some(other));
         let health = |foe| fight.world.get::<HealthState>(foe).unwrap().current;
         assert_eq!((health(open), health(other)), (30.0, 50.0));
         assert_eq!(fight.world.resource::<PlayerTarget>().0, Some(other));
-        assert!((fight.health_lost() - 8.0).abs() < 1e-3);
+        assert!((fight.health_lost() - 6.0).abs() < 1e-3);
         fight.press(RIPOSTE, Some(other));
         assert!(!fight.clock().acting(), "a riposte opened him");
     }
@@ -1405,7 +1405,7 @@ mod tests {
             fight.tick();
         }
         assert_eq!(fight.clock().beat, 3);
-        assert!((fight.health_lost() - 4.0).abs() < 1e-3);
+        assert!((fight.health_lost() - 3.0).abs() < 1e-3);
         assert_eq!(fight.world.get::<HealthState>(foe).unwrap().current, 40.0);
     }
 
@@ -1552,9 +1552,9 @@ mod tests {
         .apply(&mut fight.world);
         assert_eq!(health(&fight), 40.0);
         fight.use_skill(STRIKE, Some(foe));
-        assert!((health(&fight) - 36.0).abs() < 1e-3);
+        assert!((health(&fight) - 37.0).abs() < 1e-3);
         fight.use_skill(STRIKE, Some(foe));
-        assert!((health(&fight) - 26.0).abs() < 1e-3, "the guard is over");
+        assert!((health(&fight) - 27.0).abs() < 1e-3, "the guard is over");
     }
 
     #[test]
@@ -1745,7 +1745,7 @@ mod tests {
                 "0: foe draws Blow, 2 beats",
                 "0: hero uses Guard on hero",
                 "2: foe uses Blow on hero",
-                "2: foe deals hero 10.0, less 6.0 Guarding, leaving 46.0",
+                "2: foe deals hero 10.0, less 7.0 Guarding, leaving 47.0",
                 "2: foe draws Blow, 2 beats",
             ]
         );

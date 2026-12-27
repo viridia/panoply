@@ -1013,7 +1013,8 @@ it. The broadsword's Thrust came first, being the yardstick.
   worth is known.
   - Each candidate takes Lunge's place on a bar otherwise the same, and the searching bot plays it
     through the same set of fights: a duel, a brute and a henchman, two, three and four henchmen,
-    and a swarm. Wins and health kept are compared with Lunge's.
+    and a swarm. The health each fight costs a hero with too much to die is compared with Lunge's,
+    as `tools/experiments/run.ts` measures it ([combat.md](combat.md), Healing).
   - Roughly as good means close over the whole set, not in each fight: a class should be the best
     choice somewhere and hopeless nowhere. Its regular attack may be tuned too.
   - The author plays those that pass, since the bots miss some skills' worth (Flurry), and a
@@ -1130,14 +1131,15 @@ it. The broadsword's Thrust came first, being the yardstick.
   moment is the proposal), and what the hourglass does, if anything; D194, whose empty slots assume
   blind dealing, is revised to match.
 - **PAN168 Combat simulator.** *Needs:* PAN219. The prototype's bots, one greedy and one searching a
-  few beats ahead, over the game's own rules and skill assets, headless, reporting win rates and how
-  often each action is chosen and used ([combat.md](combat.md), The action bar). The prototype
-  serves until then, for basic combat and the first cards; this is for PAN170's talents, which it
-  will not have. It also answers whether a mid-game or end-game fight can be won at all: the
-  searching bot, the nearest thing to perfect play, fights it with a hero build meant for it, a
-  named set of health, weapon and skills given directly, without waiting for X53's trees. Proved by
-  the prototype's fight with two henchmen, whose result should come out about the same, and by the
-  Dabori Forgesworn, who beat a starting hero and lose to a mid-game build.
+  few beats ahead, over the game's own rules and skill assets, headless, reporting the health each
+  fight costs a hero with too much to die, whose sum over a run of fights sets his health
+  ([combat.md](combat.md), Healing), and how often each action is chosen and used (The action bar).
+  The prototype serves until then, for basic combat and the first cards; this is for PAN170's
+  talents, which it will not have. It also answers whether a mid-game or end-game fight can be won
+  at all: the searching bot, the nearest thing to perfect play, fights it with a hero build meant
+  for it, a named set of health, weapon and skills given directly, without waiting for X53's trees.
+  Proved by the prototype's fight with two henchmen, whose result should come out about the same,
+  and by the Dabori Forgesworn, who beat a starting hero and lose to a mid-game build.
 - **PAN171 Henchman tactics.** *Needs:* PAN138a, PAN251. Combat strategy in goals, faery's weakest
   area: rush the player, shoot from a distance, or heal a comrade. Priorities stay fixed, so a band
   still wins over the bands below it; within a band a utility score decides, a formula computed from
@@ -1269,9 +1271,10 @@ mechanism, not taken with the mechanic the brainstorm gave it.
   - Proved by `cargo test`, for the lookup, and by one walk up to a point in `plans/actors.py`.
 - **PAN233 Player death.** *Needs:* PAN246. The player's death, by a lost fight or by venom after
   one, ends as R97 has it, for a player alone: a short pause on the aftermath, a slow fade to black,
-  and a fade in on the player getting up, at full health and with no status left, at the safe point
-  PAN246 finds. The black holds until the ground there has loaded, and is where the first death's
-  cutscene will go (X241). The fade is a host command, which PAN199 reuses. The rest of R97 is X241.
+  and a fade in on the player getting up, with a new player's health and no status left, at the safe
+  point PAN246 finds. The black holds until the ground there has loaded, and is where the first
+  death's cutscene will go (X241). The fade is a host command, which PAN199 reuses. The rest of R97
+  is X241.
   - Settled first: how testing a fight stays as quick as it is now, with the player lying where they
     fell and F5 starting the fight over.
   - Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a

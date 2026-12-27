@@ -13,7 +13,7 @@
 - Hit reactions: a henchman struck twice plays two different hit clips.
 - Thrust: it lands as its two beats end, or an Overhead interrupts it. Checked by eye in
   `thrust.png`.
-- Defenses: a blow due next is guarded, which takes 60% off it, and another dodged, which avoids
+- Defenses: a blow due next is guarded, which takes 70% off it, and another dodged, which avoids
   it, the dodge then taking some beats to recover. Checked by eye in `parry.png`: the player's
   weapon, or fists, up against the henchman's swing, a dagger in a burst at the right end of his
   health bar, and past the bar's dingbat the fifth slot, orange to red, where `orbs.png` has it gray;
@@ -552,7 +552,7 @@ def check_riposte(driver, struck):
 
 @stage
 def check_defenses(driver):
-    """A guard takes 60% off the blow it waits for, and a dodge avoids one, then recovers by the
+    """A guard takes 70% off the blow it waits for, and a dodge avoids one, then recovers by the
     beat."""
     driver.mode("Edit")
     start_fight(driver)
@@ -574,7 +574,7 @@ def check_defenses(driver):
     clip = driver.get("Actor", PLAY_CLIP)["clip"]
     assert clip in ("Parry", "Block"), f"the blow was answered with {clip}"
     assert passed == 1, f"the guard held {passed} beats, not to the blow: {stood}"
-    assert abs(lost - 0.4 * whole) < 0.01, f"lost {lost} of {whole}, guarded"
+    assert abs(lost - 0.3 * whole) < 0.01, f"lost {lost} of {whole}, guarded"
     # The log tells the same: who struck, and what the guard took off.
     blows = driver.combat_events("HealthLost", since=logged)
     strikers = sorted(blow["striker"]["entity"] for blow in blows)
@@ -582,7 +582,7 @@ def check_defenses(driver):
     for blow in blows:
         softened = blow["softened"]
         assert [by["status"] for by in softened] == ["Guarding"], f"logged {blow}"
-        assert abs(softened[0]["took"] - 0.6 * blow["amount"]) < 0.01, f"logged {blow}"
+        assert abs(softened[0]["took"] - 0.7 * blow["amount"]) < 0.01, f"logged {blow}"
     # As the swing connects.
     driver.seconds(0.3)
     driver.screenshot("parry")

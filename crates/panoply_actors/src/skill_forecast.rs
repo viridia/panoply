@@ -67,14 +67,14 @@ mod tests {
         // A cut is one beat, undefended.
         assert_eq!(forecast("Cut", &[1, 2]), [Some(1.0), None]);
         // A guard lasts to the first blow, and meets all of that beat.
-        assert_eq!(forecast("Guard", &[3, 4, 3]), [Some(0.4), None, Some(0.4)]);
+        assert_eq!(forecast("Guard", &[3, 4, 3]), [Some(0.3), None, Some(0.3)]);
         assert_eq!(forecast("Guard", &[6]), [None]);
         // A dodge is one beat, in which every blow misses.
         assert_eq!(forecast("Dodge", &[1, 2, 1]), [Some(0.0), None, Some(0.0)]);
         // A riposte strikes with the guard still up.
         assert_eq!(
             forecast("Riposte", &[1, 2, 1]),
-            [Some(0.4), None, Some(0.4)]
+            [Some(0.3), None, Some(0.3)]
         );
     }
 }

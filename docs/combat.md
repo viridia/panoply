@@ -180,6 +180,15 @@ henchman a foe who also had a swing, now the page's swordsman.
   - Rend turns on its total, a Cut being 10 for the same beat. Over 5 beats, on the game's own bar
     against four henchmen, 10 was never used, 15 changed nothing (50% won) and 25 won 94%. A total
     of 18 pays only if it bleeds fast: 88% over 3 beats, 62% over 6, 53% over 9.
+- **What a fight costs says more than whether it is won,** where a run of fights is what is balanced
+  (Healing, below). A hero with 1000 health, too much to die, plays each fight, and the health he
+  loses is its price, 100 fights a figure, with Lunge and Riposte on the bar
+  (`tools/experiments/run.ts`). Against two, three and four henchmen, and a brute and a swordsman,
+  the searching bot loses 95 in all, the greedy one 200, and one that only guards and ripostes 439.
+- **Guard is 70% by that measure,** where 60% was the most by wins alone; the findings here were
+  made at 60%. At 70% those three lose 83, 196 and 329, and the searching bot dodges nearly as often
+  as before. At 80%, against henchmen, only guarding costs about what greedy play does, and the
+  searching bot dodges less, 9% to 10% of its actions against a group of henchmen, not 12% to 14%.
 - **Guard holds until a blow lands,** then stops every blow of that beat, at 60%. It spares the
   player timing and clicks and does not overpower: doing nothing but guarding and riposting wins
   duels and little else. At 80% it begins to. Holding is a one-beat Guard pressed until a blow
@@ -601,7 +610,7 @@ is data, as the first were, put together from pieces like the second's:
   and, later, lay an area. Its numbers are formulas.
 - **A status** ([stats.md](stats.md), Statuses) lasts some beats or until an event. It carries stat
   modifiers and interceptors (D204), which are data too: when a blow is about to land on the bearer,
-  take 60% off. So a defense is a status its user puts on himself.
+  take 70% off. So a defense is a status its user puts on himself.
 - **A trigger** reads the state of the fight: an opening left on a foe, a wind-up one beat from
   landing. One skill enables another by leaving such a state, never by naming it, so any guard can
   open any riposte.
@@ -813,7 +822,22 @@ and everyone else (D151):
 
 The author's lean, after the Zelda games (_Ocarina of Time_, _Breath of the Wild_, _Tears of the
 Kingdom_), none of it tried in the prototype. Health lost in one fight is still lost in the next,
-until something restores it:
+until something restores it.
+
+**What is balanced is a run of fights,** not each fight alone: the way to a lair may hold four set
+encounters, each taking a little more from the hero, with little to restore it between them. So how
+well a fight is won matters, not only whether. A parry, which still lets part of a blow through, is
+paid for later; a potion drunk now is one fewer for the lair. Dying is no cure: the hero comes back
+with little health, and the encounters he has cleared stay cleared (R97).
+
+- **Each fight is tuned alone, by the health it costs,** and a run's price is the sum. The hero's
+  health is that sum for the run he should manage, with room for play worse than the bot's.
+- **His health grows with him.** A new hero has enough for about one fight, 50 in the prototype, so
+  that each is dangerous by itself; a late one has enough for a run of four or five. More health is
+  going farther.
+- **He comes back from death with a new hero's health,** enough for about one fight.
+
+What restores health:
 
 - **Food** heals slowly, **potions** faster, neither at once. Out of a fight they heal over time
   (X147); in one, by the beat.
@@ -850,10 +874,9 @@ Proposed, to go with it:
 - **Eating is a row's action in the inventory,** as reading is, and what it is doing shows as a
   status on the portrait.
 
-Open: what eating does; healing, as above, is one candidate (X270). Dying restores all health too
-(R97), so it is a free night's sleep; perhaps the walk back, to foes who have healed, is price
-enough. And whether potions drunk in a lost fight come back: if not, those who most need the
-insurance pay for it at every try.
+Open: what eating does; healing, as above, is one candidate (X270). Whether leaving a run half done,
+to sleep and walk back, is too easy. And whether potions drunk in a lost fight come back: if not,
+those who most need the insurance pay for it at every try.
 
 ## Lethality
 

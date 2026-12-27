@@ -340,10 +340,11 @@ fireplace with a spoon, Poul alternating between the anvil and the forge.
   its body in place, and can still wait (cut scenes).
 - **R97** A fallen player is revived at minimal health by any follower who survives the fight. If
   none does, after a short pause on the aftermath, player and followers respawn at the nearest safe
-  point already visited, at full health, with their gear and no corpse; in a realm with none
-  visited, at the last one visited anywhere. The foes left alive heal too. Safe points are places on
-  the map, which shows only those visited, so dying never takes the player somewhere new. Respawning
-  is part of the story: the first death plays a cutscene that tells how it is possible.
+  point already visited, with the health a new player starts with, however much they can have, and
+  with their gear and no corpse; in a realm with none visited, at the last one visited anywhere. The
+  foes left alive heal in full, and the dead stay dead. Safe points are places on the map, which
+  shows only those visited, so dying never takes the player somewhere new. Respawning is part of the
+  story: the first death plays a cutscene that tells how it is possible.
 - **R68** Allies share a group, so that monsters do not attack their own kind and join a fight near
   them. Allies also keep more distance when steering (R23).
 - **R69** An actor can be attacked if its interactions offer attack.
