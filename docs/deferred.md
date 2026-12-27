@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X276.**
+**Next: X277.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -698,11 +698,12 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   rarely overloads. Also open: the loot screen showing what taking an item does to the load, and
   somewhere for the surplus to go (a follower, a stash). *Gate:* the player's inventory screen,
   where a load can be shown.
-- **X208** The character menu's stats and abilities mode (PAN197): the player's stats
-  ([stats.md](stats.md)) and abilities, with a Talents button opening the talent screen. *Gate:*
-  PAN170a's talent asset, the first talent to show.
-- **X209** The character menu's other modes (PAN197): crafting, a journal, characters' biographies,
-  each a tab. *Gate:* the system each shows.
+- **X208** The talent screen, opened over the character menu by a Talents button in its Skills tab
+  ([character-menu.md](character-menu.md), Not tabs). *Gate:* PAN170a's talent asset, the first
+  talent to show.
+- **X209** The character menu's Party tab ([character-menu.md](character-menu.md), Tabs): the hero's
+  stats ([stats.md](stats.md)), virtues and equipment, then each follower's, with a biography.
+  *Gate:* the first stat besides health, or the first follower.
 - **X210** A cutscene that changes for who is present ([dialogue.md](dialogue.md), Cutscenes):
   optional roles and variants within a passage. Until then a scene plays the same for any cast.
   *Gate:* a scene that must change for who is present, as a follower's lines in a shared scene.
@@ -961,3 +962,5 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   misleads.
 - **X275** An `inherit` flag on `Dialogues`, by which an instance adds sets to its exemplar's rather
   than replacing them (D86, D216). *Gate:* the first instance that must add to its exemplar's sets.
+- **X276** Crafting, on a screen a workstation opens, as a chest opens its own
+  ([character-menu.md](character-menu.md), Not tabs). *Gate:* the author settles what crafting is.

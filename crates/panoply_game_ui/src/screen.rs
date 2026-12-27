@@ -1,7 +1,7 @@
 //! A screen's dialog sets [`GameScreen`] as it spawns, and as it despawns, once it has faded, sets
 //! it back to the screen it opened over, or to `None`, unless another screen has replaced it by
-//! then. A screen opened over another, as the reader over the character menu, draws above it, and
-//! closing it returns focus to where it was in the one below.
+//! then. A screen opened over another, as the reader over the character menu, hides it, and closing
+//! it shows the one below again as it was, its focus included.
 
 use bevy::{
     input_focus::{FocusCause, InputFocus},
@@ -11,6 +11,7 @@ use panoply_core::GameScreen;
 
 use crate::{
     styles::{BARRIER_Z, DIALOG_Z},
+    transition::{cover, uncover},
     DialogTransition, ModalBarriers,
 };
 
@@ -57,11 +58,13 @@ fn open_screen(
         dialog: add.entity,
         focus: None,
     });
-    // Each screen below steps down, so the new one draws over it, its art and its barrier.
+    // Each screen below steps down, so the new one draws over it, its art and its barrier, as it
+    // fades out.
     let depth = stack.0.len();
     for (index, below) in stack.0.iter().enumerate().take(depth - 1) {
         let step = 2 * (depth - 1 - index) as i32;
         commands.queue(set_depth(below.dialog, step));
+        commands.entity(below.dialog).queue_silenced(cover);
     }
 }
 
@@ -99,6 +102,7 @@ fn close_screen(
     };
     next.set(below_screen);
     focus.set(below.focus.unwrap_or(below.dialog), FocusCause::Navigated);
+    commands.entity(below.dialog).queue_silenced(uncover);
     let depth = stack.0.len();
     for (index, open) in stack.0.iter().enumerate() {
         commands.queue(set_depth(open.dialog, 2 * (depth - 1 - index) as i32));

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D218.**
+**Next: D219.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1500,10 +1500,11 @@ never reused.
   grow (PAN195). Reversing it means crates by implementation layer. (PAN150)
 - **D177** A screen may open over another, as the reader over the character menu: `GameScreen` is
   the top one's, and when the top closes, the one below becomes the screen again, its focus back
-  where it was, rather than play. So reading a carried note leaves the player in the inventory.
-  Rejected: the reader replacing the menu, as the quit confirmation replaces the system menu, which
-  returns the player to play after every read. Reversing it means one screen at a time again,
-  `ScreenStack` gone. (PAN197)
+  where it was, rather than play. So reading a carried note leaves the player in the inventory. The
+  one below is hidden meanwhile, not closed, so it keeps its scroll position (PAN273). Rejected: the
+  reader replacing the menu, as the quit confirmation replaces the system menu, which returns the
+  player to play after every read. Reversing it means one screen at a time again, `ScreenStack`
+  gone. (PAN197)
 - **D178** Leaves' and ground's GPU cost is the price of the look, not work to do. On `Aerdra` each
   costs 2.8 to 4.4 ms a frame ([notes.md](notes.md), the cost survey). The leaves' cost is their
   overdraw, which fewer or smaller leaf cards would cut only by changing how trees read; the
@@ -1820,3 +1821,9 @@ never reused.
   running is an error only as the formula runs. Reversing it means quests imported as modules are. A
   second kind of scripted global, such as a faction, would make this a registry of namespaces, each
   finding its declarations by name as a formula compiles. (PAN120l)
+- **D218** The character menu has four tabs, Items, Skills, Party and Quests, all in one frame of
+  two panes, a list and its detail ([character-menu.md](character-menu.md)). Prepared skills and
+  fortune cards share Skills, being one choice, what will be on the bar; the hero's stats are in
+  Party, the hero its first member. Given up: a tab each for cards, stats and crafting, and buttons
+  on the inventory's rows, which act in one click. Reversing it means a tab with a layout of its
+  own, and a frame that fits it. (PAN272)

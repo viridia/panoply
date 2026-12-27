@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN272.**
+**Next: PAN274.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -196,6 +196,13 @@ options.
   PAN126's menu.
 - **PAN180 Widget style sheets.** *Needs:* PAN127b. The rest of [widget-styles.md](widget-styles.md)
   past PAN127b's slice: transitions, and style sheets for the game UI's other widgets.
+- **PAN272 Character menu's two panes.** The frame every tab shares, as
+  [character-menu.md](character-menu.md) has it, still a wireframe: the tabs, the list, and the
+  detail of the selected row. The inventory moves into it (`character_menu.rs`), its description and
+  its rows' buttons going to the detail, and a click selecting where hovering now does. The list and
+  detail take what a tab gives them, so PAN120n and PAN263 add only their contents. Proved in
+  `plans/actors.py`'s inventory step: a note selected shows its description, and Read opens it from
+  the detail.
 - **PAN218 Tooltips.** faery's tooltip (`Tooltip.tsx` in
   `../faery/packages/game-ui/src/components`), its art nouveau frame, opened on hovering a bar slot,
   a status or a health gauge, each giving its own content. Proved on a bar slot in
@@ -239,8 +246,8 @@ options.
   - LB and RB choose the previous and next target, and d-pad up peeks at the bar. Left and right are
     kept for X252.
   - B does as Escape does, closing a dialog or letting go of the target. Start opens the system menu
-    and View the inventory. A dialog the pad opens shows focus at once, not at the first d-pad press
-    (D170).
+    and View the inventory, where LB and RB step through the character menu's tabs. A dialog the pad
+    opens shows focus at once, not at the first d-pad press (D170).
 
   The free camera (`ViewpointControl`) and the editor stay keyboard-only. The interaction prompt
   (`update_interaction_key` in `actor_probe.rs`) asks with `PromptScope::ANY` and shows the first
@@ -916,8 +923,8 @@ their design.
   and returns to it, and the book stays where it was, so a library can be read without being
   emptied. The button holds a column on every readable row, so rows keep their layout; a title that
   fills the row is cut short with an ellipsis. Settled in the chunk: where the full title shows,
-  since the screen has no description below its list as the inventory will (items.md, Categories),
-  and how the keyboard reaches Read when the row itself is Take.
+  since the screen has no detail pane as the character menu will (PAN272), and how the keyboard
+  reaches Read when the row itself is Take.
 - **PAN106c Scripted locks.** A locked container opens for the key its instance names, checked by a
   scripted `Lock` in its own module, which `Container` requires through an import; scripts reach the
   player's items through host functions (`has_item(actor, key)`). Doors keep their locked state
@@ -961,10 +968,10 @@ are the Dialogue thread's.
   `id: @exit`. Leaving play in the editor puts quests' stages and the dialogue memory back, so the
   quest can be tried again without a restart. Proved in `plans/actors.py`, from the offer to the
   end.
-- **PAN120n Quests in the character menu.** *Needs:* PAN120m. A Quests tab with a key of its own:
-  the active quests by title, the chosen one's current hint, or else its description, and the
-  finished ones after them, completed or failed. faery's `QuestPanel.tsx` filtered by status
-  instead.
+- **PAN120n Quests in the character menu.** *Needs:* PAN120m, PAN272. The Quests tab, on L
+  ([character-menu.md](character-menu.md)): the active quests by title, the chosen one's current
+  hint, or else its description, and the finished ones after them, completed or failed. faery's
+  `QuestPanel.tsx` filtered by status instead.
 - **PAN120o Notices.** *Needs:* PAN120n. A quiet line telling the player a quest was accepted,
   advanced, completed or failed: an icon, the quest's title and a soft sound, in a place of its own
   away from the bottom stack, with no panel and nothing to dismiss, fading after a few seconds.
@@ -1054,8 +1061,10 @@ it. The broadsword's Thrust came first, being the yardstick.
   `Melee_Hook`, strong, `Melee_Knee` and `Melee_Uppercut`, from the Quaternius packs. The first
   special to leave a lasting status on a foe, as sunder, brings the row of debuffs beside the
   target's portrait ([portraits.md](portraits.md), Statuses).
-- **PAN263 Skills pane.** *Needs:* PAN236c. A pane in the character menu to view the player's skills
-  and choose those prepared on the bar, in place of the plain lists PAN236c moves to the weapons.
+- **PAN263 Skills tab.** *Needs:* PAN236c, PAN272. The character menu's Skills tab, on K
+  ([character-menu.md](character-menu.md)), to view the player's skills and choose those prepared on
+  the bar, in place of the plain lists PAN236c moves to the weapons. The fortune deck joins it once
+  PAN219 settles how a deck is built.
 - **PAN244 Weapons drawn to attack.** *Needs:* PAN236c. Every actor's weapon state, drawn by the
   attack that needs it rather than by a goal's `Equip`, as a work tool is: each attack names its
   weapon, or none (a claw, a bite), and one whose weapon is not in hand starts with drawing it, or

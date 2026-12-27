@@ -4,6 +4,9 @@
 //! Opening spends a frame hidden, laying out, so the layer can measure it. A dialog asked to close
 //! is closing, a state apart from exited: it keeps focus, and its barrier keeps clicks from the
 //! game, until the animation ends and it despawns.
+//!
+//! A dialog covered by another fades out the same way but is only hidden, still laid out, so that
+//! it keeps its scroll position and all else it holds for when it is uncovered.
 
 use bevy::{
     ecs::system::EntityCommands,
@@ -81,6 +84,10 @@ enum Phase {
     Opening,
     Open,
     Closing,
+    /// Fading out under another dialog.
+    Covering,
+    /// Hidden under another dialog.
+    Covered,
 }
 
 pub(crate) struct TransitionPlugin;
@@ -166,7 +173,15 @@ fn animate(
                     continue;
                 }
             }
-            Phase::Laying | Phase::Open => continue,
+            Phase::Covering => {
+                transition.progress = (transition.progress - dt / CLOSE_SECS).max(0.);
+                if transition.progress == 0. {
+                    transition.phase = Phase::Covered;
+                    visibility.set_if_neq(Visibility::Hidden);
+                    layer.active = false;
+                }
+            }
+            Phase::Laying | Phase::Open | Phase::Covered => continue,
         }
         // One curve both ways: run backwards, it starts slowly and leaves quickly.
         let eased = EaseFunction::CubicOut.sample_clamped(transition.progress);
@@ -194,12 +209,12 @@ fn close(mut entity: EntityWorldMut) {
         return;
     };
     match transition.phase {
-        Phase::Laying => {
+        Phase::Laying | Phase::Covered => {
             entity.despawn();
             return;
         }
         Phase::Closing => return,
-        Phase::Opening => transition.phase = Phase::Closing,
+        Phase::Opening | Phase::Covering => transition.phase = Phase::Closing,
         Phase::Open => {
             transition.phase = Phase::Closing;
             if let Some(mut layer) = entity.get_mut::<CompositeLayer>() {
@@ -215,6 +230,33 @@ fn close(mut entity: EntityWorldMut) {
             .resource_mut::<InputFocus>()
             .set(dialog, FocusCause::Navigated);
     });
+}
+
+/// Fades a dialog out and hides it, as another opens over it. Does nothing to one closing, not yet
+/// shown, or with no transition.
+pub(crate) fn cover(mut dialog: EntityWorldMut) {
+    let Some(mut transition) = dialog.get_mut::<DialogTransition>() else {
+        return;
+    };
+    if matches!(transition.phase, Phase::Opening | Phase::Open) {
+        transition.phase = Phase::Covering;
+        if let Some(mut layer) = dialog.get_mut::<CompositeLayer>() {
+            layer.active = true;
+        }
+    }
+}
+
+/// Fades a covered dialog back in, from wherever its fade had reached.
+pub(crate) fn uncover(mut dialog: EntityWorldMut) {
+    let Some(mut transition) = dialog.get_mut::<DialogTransition>() else {
+        return;
+    };
+    if matches!(transition.phase, Phase::Covering | Phase::Covered) {
+        transition.phase = Phase::Opening;
+        if let Some(mut layer) = dialog.get_mut::<CompositeLayer>() {
+            layer.active = true;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -336,6 +378,34 @@ mod tests {
         app.update();
         assert!(app.world().get_entity(closing).is_err());
         assert!(app.world().get_entity(barrier).is_err());
+    }
+
+    #[test]
+    fn a_covered_dialog_hides_and_shows_again_when_uncovered() {
+        let mut app = app();
+        let menu = dialog(&mut app, Phase::Open);
+        app.world_mut().commands().entity(menu).queue(cover);
+        app.world_mut().flush();
+        assert_eq!(phase(&app, menu), Phase::Covering);
+        let mut time = app.world_mut().resource_mut::<Time<Real>>();
+        time.update_with_duration(Duration::ZERO);
+        time.update_with_duration(Duration::from_secs_f32(OPEN_SECS));
+        app.update();
+        assert_eq!(phase(&app, menu), Phase::Covered);
+        assert_eq!(
+            app.world().get::<Visibility>(menu),
+            Some(&Visibility::Hidden)
+        );
+        assert!(!app.world().get::<CompositeLayer>(menu).unwrap().active);
+
+        app.world_mut().commands().entity(menu).queue(uncover);
+        app.world_mut().flush();
+        app.update();
+        assert_eq!(phase(&app, menu), Phase::Open);
+        assert_eq!(
+            app.world().get::<Visibility>(menu),
+            Some(&Visibility::Inherited)
+        );
     }
 
     #[test]

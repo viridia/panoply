@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN273** The character menu hides while you read, and returns scrolled to where you were.
 - **PAN120l** Dialogue reads quests and moves them on; a quest gives lines to the actors it names.
 - **PAN120b** SAGA modules declare quests; a block or an `if` in SAGA is an expression anywhere.
 - **PAN143a** Actors sit on chairs and benches and sleep in beds, by the new `Park` goal.

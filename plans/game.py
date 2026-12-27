@@ -20,7 +20,7 @@
 - Screens: in play, with the system menu open, the goal lab's wander actor stops where it walked
   and stands, its route held, and walks on once the menu closes (`GameScreen`).
 - Character menu: in play, I opens it on the inventory (`character_menu`); the carried note's Read
-  opens the reader over it, on parchment (`reader_over_menu`), and Escape returns to the menu, the
+  opens the reader in its place, on parchment (`reader`), and Escape returns to the menu, the
   note's description showing under the pointer. The carried book's Read opens it as a codex, its
   chapter filling more than a spread (`codex`), and the right arrow key turns it
   (`codex_turned`); then I closes the menu.
@@ -183,7 +183,7 @@ def screen_holds_actors(driver):
 
 def character_menu(driver):
     """I in play opens the character menu on the inventory; the carried note's Read opens the
-    reader over it, and closing the reader returns to the menu, which I then closes. That a row
+    reader in its place, and closing the reader returns to the menu, which I then closes. That a row
     follows its category is checked by eye, in the screenshot."""
     driver.goto(SPOT, 20.0)
     driver.mode("Play")
@@ -194,9 +194,11 @@ def character_menu(driver):
     driver.click(NOTE_READ)
     driver.present("Reader")
     driver.seconds(OPENED)
-    driver.screenshot("reader_over_menu")
+    driver.screenshot("reader")
     driver.key("Escape")
     driver.absent("Reader")
+    # The menu, hidden behind the reader, fades back in.
+    driver.seconds(OPENED)
     # The pointer stays on the note's row, so its description shows.
     description = driver.get("CharacterMenu/ItemDescription", TEXT)
     assert "Latin" in str(description), f"the description reads {description}"
