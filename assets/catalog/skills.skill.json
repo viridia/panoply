@@ -126,7 +126,7 @@
   },
   "Dodge": {
     "name": "Dodge",
-    "icon": "icons/skills/sidestep.png",
+    "icon": "icons/skills/evade.png",
     "answer_clips": [
       {
         "clip": "DodgeJump",
