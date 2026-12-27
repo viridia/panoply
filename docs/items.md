@@ -39,8 +39,10 @@ item composes the aspects scenery does, as a carried note has a sign's `Writing`
   aspect declaring state is an error, logged as its definition resolves, and holds one per entry.
 - Adding merges into entries of the same exemplar until each is full, then spawns entries for the
   rest. Removing drains entries of that exemplar, emptied ones despawning.
-- `has_item(actor, key)` and the commands that give and take items match the exemplar's key exactly:
-  a `BattleAxe` that extends `Axe` is not an `Axe`.
+- Scripts reach items through `has_item(holder, item)`, `give_item(holder, item, count)` and
+  `take_item(holder, item, count)`, which match the exemplar's path exactly: a `BattleAxe` that
+  extends `Axe` is not an `Axe`. An item given while its definition is still loading waits for it;
+  too few to take, and it takes what there is, with a warning.
 - A reloaded exemplar can invalidate entries: a smaller stack size, or `Stackable` gone. Entries
   over the new size split, entries that may no longer stack split into ones, and each split is
   logged.

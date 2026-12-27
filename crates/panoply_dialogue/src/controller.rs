@@ -304,8 +304,15 @@ pub fn end_conversation(world: &mut World) {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use bevy::ecs::system::EntityCommand;
     use futures_lite::future::block_on;
-    use panoply_saga::{ExprType, HostParam, InvocationContext, NoImports, VMError};
+    use panoply_exemplar::{Exemplar, ExemplarData, InstanceKind, UpdateAspects};
+    use panoply_items::{add_item_functions, entries_of, item_definition, ItemDefinitions};
+    use panoply_saga::{
+        ExprType, HostParam, InvocationContext, NoImports, ScriptVm, StackValue, VMError,
+    };
 
     use super::*;
     use crate::read_sets;
@@ -634,6 +641,73 @@ Not now.
         assert!(captions(&world).is_empty());
         next_line(&mut world);
         assert!(!world.contains_resource::<OpenConversation>());
+    }
+
+    /// What `player` reads.
+    #[derive(Resource)]
+    struct Player(Entity);
+
+    fn read_player(vm: &mut ScriptVm) -> Result<StackValue, VMError> {
+        Ok(StackValue::Entity(vm.world.resource::<Player>().0))
+    }
+
+    /// The player asks for an item and is given it, then is offered to hand it over, and does.
+    #[test]
+    fn options_give_and_take_items() {
+        const KEEPER: &str = "# Keeper {#Keeper}
+
+## @start
+
+> Could I have some lunch?
+
+```
+effect: give_item(player, \"items.exem.json#Lunch\", 1)
+```
+
+> You can have your lunch back.
+
+```
+when: has_item(player, \"items.exem.json#Lunch\")
+effect: take_item(player, \"items.exem.json#Lunch\", 1)
+```
+";
+        let mut host = host();
+        host.add_global_prop("player", read_player, ExprType::Entity);
+        add_item_functions(&mut host);
+        let mut world = World::new();
+        let player = world.spawn_empty().id();
+        world.insert_resource(Player(player));
+        world.init_resource::<AppTypeRegistry>();
+        world.init_resource::<ItemDefinitions>();
+        let mut exemplars = Assets::<Exemplar>::default();
+        let exemplar = exemplars.add(Exemplar(Arc::new(ExemplarData::new(
+            InstanceKind::Item,
+            Vec::new(),
+        ))));
+        world.insert_resource(exemplars);
+        let lunch = item_definition(&mut world, "items.exem.json#Lunch");
+        UpdateAspects {
+            exemplar,
+            finish: (),
+        }
+        .apply(world.entity_mut(lunch));
+
+        let keeper = speaker(&mut world, &host, &[KEEPER]);
+        assert!(open_conversation(&mut world, &host, keeper));
+        assert_eq!(captions(&world), ["Could I have some lunch?", "Goodbye."]);
+        choose(&mut world, &host, 0);
+        assert_eq!(entries_of(&world, player, lunch).len(), 1);
+        assert_eq!(
+            captions(&world),
+            [
+                "(Could I have some lunch?)",
+                "You can have your lunch back.",
+                "Goodbye."
+            ]
+        );
+        choose(&mut world, &host, 1);
+        assert!(entries_of(&world, player, lunch).is_empty());
+        assert_eq!(captions(&world), ["(Could I have some lunch?)", "Goodbye."]);
     }
 
     #[test]

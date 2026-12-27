@@ -4926,6 +4926,7 @@ dependencies = [
  "panoply_exemplar",
  "panoply_game_ui",
  "panoply_goals",
+ "panoply_items",
  "panoply_precinct",
  "panoply_quests",
  "panoply_saga",

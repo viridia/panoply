@@ -67,8 +67,7 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X46** The player's start: a new game offers four avatars (a limited customization), then an
   opening cut scene places the chosen one at the start and fills their inventory, as faery's story
   and debug scenes did. Until then `spawn_player` drops a fixed avatar into the playground carrying
-  `PLAYER_CARRIES`. Not a precinct actor (D47). *Gate:* PAN199 has landed, and PAN120k's commands
-  that give items.
+  `PLAYER_CARRIES`. Not a precinct actor (D47). *Gate:* PAN199 has landed.
 - **X48** One property editor for Panoply and arbor_day, in a crate both use. PAN28 forks
   arbor_day's instead, so each grows without satisfying the other. *Gate:* both have settled, or the
   same fix has to be made in both.
@@ -314,8 +313,9 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   would be the cycle D183 avoids; the handle is checked once its catalog loads: a missing label, or
   an exemplar of the wrong instance type for the function given it. A spawn or loot table could then
   be a function rather than data with paths written as strings, and a keeper's collection (X218)
-  could ask whether a container holds one exemplar. Shares X65's id scheme. *Gate:* the first spawn
-  or loot table, or X218.
+  could ask whether a container holds one exemplar. Until then, `has_item` with a misspelt path is
+  false, and nothing says why. Shares X65's id scheme. *Gate:* the first spawn or loot table, or
+  X218.
 - **X120** Navigation meshes for large actors: a second mesh per precinct, its obstacles grown by a
   larger agent radius, built only where an actor larger than human is simulated (R83), which closes
   the doorways it does not fit. Every character is human-sized today (`CollisionSize` radius 0.3);
@@ -744,18 +744,18 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   mechanism serves more than one story. The first is the academy's library: leaving past her desk
   while one of its shelves is short of its authored contents, the librarian remarks "Please return
   those books when you are finished with them", a check on the shelf, not a crime; in conversation
-  she takes the books back and returns them to the shelf, through PAN120k's commands to give and
-  take items. Pressure without prohibition, so the shelf stays takeable. The same giving makes a
-  quest: the keeper also takes items the player found elsewhere, and a stage's condition, a reactive
-  formula as PAN120b's are, is true once the container holds enough that are not among its authored
-  contents, so an item taken and returned does not count. Native: two host functions on any
-  container, by exemplar against its `StartingContents`, one counting what is missing and one what
-  was added, optionally of one category or of exemplars the script names, as a collection of one
-  person's belongings is, which X118's imports check as the script compiles. Either counts items or
-  distinct exemplars, as the mineralogical survey office, a second use, wants different rocks, not a
-  stack of one. The keeper, the remark, the dialogue, what counts and how many are each use's own.
-  *Gate:* the academy's librarian, and remarks a place sets off (PAN120's dialogue and an area the
-  player enters).
+  she takes the books back and returns them to the shelf, through `take_item` and `give_item`.
+  Pressure without prohibition, so the shelf stays takeable. The same giving makes a quest: the
+  keeper also takes items the player found elsewhere, and a stage's condition, a reactive formula as
+  PAN120b's are, is true once the container holds enough that are not among its authored contents,
+  so an item taken and returned does not count. Native: two host functions on any container, by
+  exemplar against its `StartingContents`, one counting what is missing and one what was added,
+  optionally of one category or of exemplars the script names, as a collection of one person's
+  belongings is, which X118's imports check as the script compiles. Either counts items or distinct
+  exemplars, as the mineralogical survey office, a second use, wants different rocks, not a stack of
+  one. The keeper, the remark, the dialogue, what counts and how many are each use's own. *Gate:*
+  the academy's librarian, and remarks a place sets off (PAN120's dialogue and an area the player
+  enters).
 - **X219** Long signs: a sign or plaque too long for its face pages, as a scroll does, its arrows
   above and below. The carved letters are copies of the text, each with a shadow, which a page's
   fragments do not carry (D182): either the fragments carry `TextShadow`, or each copy is a

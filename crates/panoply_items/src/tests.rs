@@ -10,7 +10,10 @@ use futures_lite::future::block_on;
 use panoply_exemplar::{
     add_interaction_fields, Aspect, Exemplar, ExemplarData, InstanceKind, ScriptedAspect,
 };
-use panoply_saga::{compile_module, scripted, HostState, NoImports, ScriptModule};
+use panoply_saga::{
+    compile_effect, compile_formula, compile_module, scripted, ExprType, HostState, NoImports,
+    ScriptModule, ScriptVm, TrackingScope,
+};
 
 use crate::{definition::tests::resolve, read_through_definition, *};
 
@@ -351,6 +354,113 @@ fn an_entry_naming_no_listed_item_is_left_out() {
     }];
     restore_contents(&mut world, pack, &saved, &ItemTypeTable::default());
     assert!(world.get::<Contents>(pack).is_none());
+}
+
+/// The host with the functions scripts reach items through.
+fn item_host() -> HostState {
+    let mut host = host();
+    add_item_functions(&mut host);
+    host
+}
+
+/// Runs `src` as an effect on `owner`.
+fn perform(world: &mut World, host: &HostState, owner: Entity, src: &str) {
+    block_on(compile_effect("test.saga", src, host, &mut NoImports, &[]))
+        .unwrap()
+        .run_effect(world, host, owner, 0)
+        .unwrap()
+        .apply(world);
+}
+
+#[test]
+fn a_script_gives_and_takes_items() {
+    let host = item_host();
+    let mut world = world();
+    let coin = coins(&mut world, 20);
+    let pack = world.spawn_empty().id();
+    let give = format!("give_item(self, {COIN:?}, 25)");
+    perform(&mut world, &host, pack, &give);
+    assert_eq!(counts(&world, pack, coin), [20, 5]);
+
+    // Too few to take: it takes what there is.
+    let take = |count: i32| format!("take_item(self, {COIN:?}, {count})");
+    perform(&mut world, &host, pack, &take(10));
+    assert_eq!(counts(&world, pack, coin), [15]);
+    // No number of items, which must not wrap round to a great many.
+    perform(&mut world, &host, pack, &take(-1));
+    assert_eq!(counts(&world, pack, coin), [15]);
+    perform(&mut world, &host, pack, &take(100));
+    assert!(counts(&world, pack, coin).is_empty());
+}
+
+#[test]
+fn a_gift_waits_for_its_item() {
+    let host = item_host();
+    let mut world = world();
+    let pack = world.spawn_empty().id();
+    let give = format!("give_item(self, {COIN:?}, 2)");
+    perform(&mut world, &host, pack, &give);
+    perform(&mut world, &host, pack, &give);
+    script::hand_over_gifts(&mut world);
+    assert!(world.get::<Contents>(pack).is_none());
+    assert!(world.entity(pack).contains::<script::WaitingGifts>());
+
+    let coin = world.resource::<ItemDefinitions>().get(COIN).unwrap();
+    let exemplar = exemplar(&mut world, vec![Arc::new(Stackable { max: 20 })]);
+    resolve(&mut world, coin, &exemplar);
+    script::hand_over_gifts(&mut world);
+    assert_eq!(counts(&world, pack, coin), [4]);
+    assert!(!world.entity(pack).contains::<script::WaitingGifts>());
+}
+
+/// `has_item` tracks what it reads, so a reaction runs again as the item comes and goes, and even
+/// when nothing had asked for the item before.
+#[test]
+fn has_item_notices_items_coming_and_going() {
+    let host = item_host();
+    let mut world = world();
+    let lantern = defined(&mut world, LANTERN, Vec::new());
+    let pack = world.spawn_empty().id();
+    let src = format!("has_item(self, {COIN:?})");
+    let when = block_on(compile_formula(
+        "test.saga",
+        &src,
+        &host,
+        &mut NoImports,
+        ExprType::Boolean,
+        &[],
+    ))
+    .unwrap();
+    // Whether the pack has a coin before `change`, and whether the reads then notice `change`.
+    let check = |world: &mut World, change: &dyn Fn(&mut World)| {
+        let mut tracking = TrackingScope::default();
+        let held = ScriptVm::new(world, &host, &mut tracking)
+            .set_owner(pack)
+            .run_index_as::<bool>(&when, 0)
+            .unwrap();
+        let last_run = world.change_tick();
+        world.increment_change_tick();
+        change(world);
+        let this_run = world.change_tick();
+        (held, tracking.changed_since(world, last_run, this_run))
+    };
+    let coin = |world: &World| world.resource::<ItemDefinitions>().get(COIN).unwrap();
+    let define = |world: &mut World| {
+        coins(world, 20);
+    };
+    let give = |world: &mut World| add_items(world, pack, coin(world), 2).unwrap();
+    let take = |world: &mut World, count| {
+        remove_items(world, pack, coin(world), count);
+    };
+    let give_another = |world: &mut World| add_items(world, pack, lantern, 1).unwrap();
+    assert_eq!(check(&mut world, &define), (false, true));
+    assert_eq!(check(&mut world, &|_| {}), (false, false));
+    assert_eq!(check(&mut world, &give_another), (false, true));
+    assert_eq!(check(&mut world, &give), (false, true));
+    // One of two taken: it still has the item, and need not run again.
+    assert_eq!(check(&mut world, &|world| take(world, 1)), (true, false));
+    assert_eq!(check(&mut world, &|world| take(world, 1)), (true, true));
+    assert_eq!(check(&mut world, &|_| {}), (false, false));
 }
 
 /// A chest starting with `coins` coins, marked for filling.

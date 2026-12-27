@@ -10,6 +10,7 @@ mod aspects;
 mod category;
 mod definition;
 mod save;
+mod script;
 mod stack;
 mod starting;
 #[cfg(test)]
@@ -19,6 +20,7 @@ pub use aspects::{EquipSlot, Item, ItemModel, ItemSound, Stackable, StrikeSound}
 pub use category::ItemCategory;
 pub use definition::{item_definition, ItemDefinition, ItemDefinitions};
 pub use save::{restore_contents, save_contents, EntryExtras, ItemTypeTable, SavedEntry};
+pub use script::add_item_functions;
 pub use stack::{
     add_items, entries_of, move_entry, remove_items, stack_limit, ContainedBy, Contents, ItemType,
     StackCount,
@@ -52,16 +54,16 @@ impl Plugin for ItemsPlugin {
                     starting::fill_starting_contents,
                     definition::resolve_definitions,
                     definition::settle_resolved_definitions,
+                    script::hand_over_gifts,
                     definition::load_categories,
                 )
                     .chain(),
             );
         app.world_mut()
             .register_disabling_component::<ItemDefinition>();
-        app.world_mut()
-            .resource_mut::<SagaHostBuilder>()
-            .0
-            .set_read_through(read_through_definition);
+        let host = &mut app.world_mut().resource_mut::<SagaHostBuilder>().0;
+        host.set_read_through(read_through_definition);
+        add_item_functions(host);
     }
 }
 

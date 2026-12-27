@@ -966,18 +966,13 @@ whose steps are in [goals.md](goals.md). It needs no combat, so the quest path (
 stages, inventory) is proved before "Up in Arms". The parts that grew from it but belong to no quest
 are the Dialogue thread's.
 
-- **PAN120k Items in scripts.** `has_item`, a reactive host function, and host commands to give and
-  take items, wrapping `add_items` and `remove_items`. `add_items` needs its definition resolved, so
-  a gift of an item still loading waits for it. Proved by `cargo test`, each called from a dialogue
-  option.
-- **PAN120m A Free Lunch.** *Needs:* PAN120k. The quest itself, converted from faery's
-  `Guardsman.Lunch` (`los-data/meta/regional/tambry.json`) and `Freelunch`
-  (`regional/playground.json`): accepted in conversation, advanced by the lunch in the player's
-  inventory, completed by handing it over, which takes it. The lunch is in a stone sarcophagus near
-  the guardsman, its `StartingContents`, taken on the container screen; the quest's "Goodbye." takes
-  `id: @exit`. Leaving play in the editor puts quests' stages and the dialogue memory back, so the
-  quest can be tried again without a restart. Proved in `plans/actors.py`, from the offer to the
-  end.
+- **PAN120m A Free Lunch.** The quest itself, converted from faery's `Guardsman.Lunch`
+  (`los-data/meta/regional/tambry.json`) and `Freelunch` (`regional/playground.json`): accepted in
+  conversation, advanced by the lunch in the player's inventory, completed by handing it over, which
+  takes it. The lunch is in a stone sarcophagus near the guardsman, its `StartingContents`, taken on
+  the container screen; the quest's "Goodbye." takes `id: @exit`. Leaving play in the editor puts
+  quests' stages and the dialogue memory back, so the quest can be tried again without a restart.
+  Proved in `plans/actors.py`, from the offer to the end.
 - **PAN120n Quests in the character menu.** *Needs:* PAN120m, PAN272. The Quests tab, on L
   ([character-menu.md](character-menu.md)): the active quests by title, the chosen one's current
   hint, or else its description, and the finished ones after them, completed or failed. faery's
@@ -992,11 +987,11 @@ are the Dialogue thread's.
   - Accepting shows the title, finishing the title and how it ended; a new stage shows only that the
     quest changed, its hint left to the menu.
   - Where it sits and how loud it is are judged by the author, in play.
-- **PAN120p Rewards.** *Needs:* PAN120k, PAN120o. What a quest or a conversation gives the player is
-  shown as a notice, the item's icon, name and count; so is a quest item handed over. Money is an
-  item ([items.md](items.md), Categories), so it needs nothing more. A skill learned is a notice of
-  the same kind, added with the first skill a quest teaches (X231). `reward`, shared by every quest
-  in `quests/common.saga`, gives by tier. "A Free Lunch" gains a small reward to prove it.
+- **PAN120p Rewards.** *Needs:* PAN120o. What a quest or a conversation gives the player is shown as
+  a notice, the item's icon, name and count; so is a quest item handed over. Money is an item
+  ([items.md](items.md), Categories), so it needs nothing more. A skill learned is a notice of the
+  same kind, added with the first skill a quest teaches (X231). `reward`, shared by every quest in
+  `quests/common.saga`, gives by tier. "A Free Lunch" gains a small reward to prove it.
 - **PAN120q Reaching a place.** A quest names a fixture by its label, as a `setting`, and a stage
   advances as the player nears it (`arrived`, over `proximity`), false while its precinct is not
   loaded. The player may already be there as the stage begins, which counts. Proved by `cargo test`;
