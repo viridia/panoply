@@ -1,0 +1,34 @@
+// The guardsman in the playground's lair cannot leave his post, and his lunch is in a sarcophagus
+// across the way.
+#[accessor(free_lunch)]
+quest FreeLunch {
+    title: "A Free Lunch",
+
+    role guard = actor("playground.guard.test") {
+        lines: ["dialogue/free_lunch.dialogue.md#GuardsmanLunch"]
+    }
+
+    derived can_deliver = stage == Found;
+
+    action accept { stage = Accepted }
+    action deliver {
+        if can_deliver {
+            take_item(player, "exemplars/quest-items.exem.json#GuardLunch", 1);
+            stage = Done
+        }
+    }
+
+    stages {
+        Accepted {
+            hint: "The guardsman has asked you to retrieve his lunch.",
+            next: Found when has_item(player, "exemplars/quest-items.exem.json#GuardLunch"),
+        }
+        Found {
+            hint: "Bring the lunch back to the hungry guardsman.",
+        }
+        #[complete]
+        Done {
+            hint: "You brought lunch to the hungry guardsman.",
+        }
+    }
+}

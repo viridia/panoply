@@ -305,6 +305,7 @@ fn show_options(
                         Pickable::IGNORE,
                     ));
                     row.spawn((
+                        Name::new("Caption"),
                         Text(caption),
                         TextFont {
                             font: FontSource::Family(GAME_UI_FONT.into()),

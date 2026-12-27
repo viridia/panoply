@@ -110,6 +110,7 @@ You are a friend.
 ```
 when: quests.free_lunch.can_deliver
 effect: quests.free_lunch.deliver()
+order: 0
 ```
 
 Bless you!
@@ -317,10 +318,11 @@ A guard.
         app.update();
         assert_eq!(stage(&app), 2);
 
+        // Its `order` lists it before the village's options.
         talk_to(&mut app, speaker);
         assert_eq!(
             captions(&app),
-            ["Who are you?", "Here is your lunch.", "Goodbye."]
+            ["Here is your lunch.", "Who are you?", "Goodbye."]
         );
         say(&mut app, "Here is your lunch.");
         assert_eq!(stage(&app), 3);

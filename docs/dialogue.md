@@ -47,10 +47,12 @@ quoted, and the actor answers in plain paragraphs.
 - A property is a key, a colon and a value, one to a line: `when:` and a formula, `effect:` and an
   effect calling host commands and modules' actions (D162), `next:` and a state, `icon:` (a file's
   name in `assets/dialogue/icons/`, such as `ask`; `say` if none; the engine knows no other),
-  `topic:`, `note:` (for the translator), `id:` (Translation, below), and on an intro `once:` and a
-  topic (D196): the intro is taken only while the player does not know the topic, and teaches it, so
-  a first greeting is `once: phoebe.met`, which any line can read as `knows("phoebe.met")`. A flag
-  is a bare word: `once` on an option, not offered again once chosen, and `repeat`.
+  `topic:`, `note:` (for the translator), `id:` (Translation, below), `order:` and a whole number
+  (options are listed lowest first, 1 if unset, and those with the same number as written, the
+  actor's own sets before quests'; an error on an intro), and on an intro `once:` and a topic
+  (D196): the intro is taken only while the player does not know the topic, and teaches it, so a
+  first greeting is `once: phoebe.met`, which any line can read as `knows("phoebe.met")`. A flag is
+  a bare word: `once` on an option, not offered again once chosen, and `repeat`.
 - Properties declare facts about their option; they are not steps run in the order written, so where
   one stands in the span changes nothing. The format says when each takes effect: `when:` as the
   menu opens, `effect:` as the option is chosen, before its reply, and `next:` after the reply's
@@ -444,9 +446,6 @@ Ruled out (D148):
   entry with a suffixed key, but Poedit and Weblate edit only the entries a catalog already holds.
   Either the translator adds such entries in a text editor, or the extractor writes a suffixed
   entry, empty, for keys a language lists as needing one.
-- **Order across sets.** faery's `order` sorted options merged from several sets. Within one file,
-  the order written serves. Whether merged sets need `order` waits on a second set's options landing
-  in the same state.
 - **A moment as a situation.** `when:` reads state, so a follower exchange keyed to a moment (just
   entering a ruin, just winning a fight) needs a memo that expires, or a trigger property of its
   own.

@@ -92,6 +92,8 @@ pub struct DialogueOption {
     pub id: Option<String>,
     pub once: bool,
     pub repeat: bool,
+    /// Where it is listed among its state's options, the lowest first.
+    pub order: i32,
 }
 
 impl DialogueOption {
@@ -331,6 +333,7 @@ async fn compile_option(
         id: option.id,
         once: option.once,
         repeat: option.repeat,
+        order: option.order,
     })
 }
 

@@ -33,6 +33,9 @@ fn is_icon_name(name: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
+/// The `order:` of an option that sets none.
+pub const DEFAULT_ORDER: i32 = 1;
+
 /// The asset path of the icon named `name`.
 pub fn icon_path(name: &str) -> String {
     format!("dialogue/icons/{name}.png")
@@ -64,6 +67,8 @@ pub struct ParsedOption {
     pub id: Option<String>,
     pub once: bool,
     pub repeat: bool,
+    /// Where it is listed among its state's options, the lowest first ([`DEFAULT_ORDER`]).
+    pub order: i32,
     /// Where it starts in the file.
     pub offset: usize,
 }
@@ -464,6 +469,7 @@ impl Reader<'_> {
             id: None,
             once: false,
             repeat: false,
+            order: DEFAULT_ORDER,
             offset: at,
         }
     }
@@ -571,6 +577,16 @@ impl Reader<'_> {
                     option.id = Some(value.to_owned());
                     None
                 }
+                ("order", Some(_)) if option.caption.is_none() => {
+                    Some("An intro has no order: the first whose `when` holds is taken".into())
+                }
+                ("order", Some(value)) => match value.parse() {
+                    Ok(order) => {
+                        option.order = order;
+                        None
+                    }
+                    Err(_) => Some(format!("Not a whole number: {value}")),
+                },
                 ("icon", Some(value)) if is_icon_name(value) => {
                     option.icon = value.to_owned();
                     None
@@ -917,6 +933,14 @@ next: lunch
             (
                 "# A {#A}\n\n## @start\n\n> Hi.\n\n```\ncolour: red\n```\n",
                 "8:1 Unknown property: colour",
+            ),
+            (
+                "# A {#A}\n\n## @start\n\n> Hi.\n\n```\norder: first\n```\n",
+                "8:1 Not a whole number: first",
+            ),
+            (
+                "# A {#A}\n\n## @intro\n\n```\norder: 0\n```\n\nHello.\n",
+                "6:1 An intro has no order: the first whose `when` holds is taken",
             ),
             (
                 "# A {#A}\n\n## @start\n\n> Hi.\n\n```\nicon: ../ask\n```\n",

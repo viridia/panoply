@@ -11,7 +11,7 @@ use panoply_goals::GoalClock;
 use panoply_saga::HostState;
 
 use crate::{
-    format::{Next, DEFAULT_ICON, END, EXIT, START},
+    format::{Next, DEFAULT_ICON, DEFAULT_ORDER, END, EXIT, START},
     roles::role_sets,
     DialogueOption, DialogueSet, Dialogues, SpeechFloor,
 };
@@ -91,6 +91,7 @@ fn way_out() -> DialogueOption {
         id: Some(EXIT.into()),
         once: false,
         repeat: true,
+        order: DEFAULT_ORDER,
     }
 }
 
@@ -167,9 +168,10 @@ pub fn open_conversation(world: &mut World, host: &HostState, speaker: Entity) -
     true
 }
 
-/// The options of `state` offered now: pooled across the sets in order, those whose `when` fails
-/// and spent `once` options left out, the first with a given `id` hiding the rest, then the way
-/// out last, a set's own if one takes its `id`.
+/// The options of `state` offered now: pooled across the sets, those whose `when` fails and spent
+/// `once` options left out, the first with a given `id` hiding the rest. They are listed by their
+/// `order`, those with the same one as pooled, then the way out last, a set's own if one takes its
+/// `id`.
 fn list_options(
     world: &World,
     host: &HostState,
@@ -192,6 +194,7 @@ fn list_options(
             chosen: !option.repeat && chosen(&option.key),
         })
         .collect();
+    options.sort_by_key(|shown| shown.option.order);
     let exit = match options
         .iter()
         .position(|shown| shown.option.id.as_deref() == Some(EXIT))

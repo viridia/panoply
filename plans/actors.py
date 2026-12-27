@@ -25,7 +25,8 @@ The lair's test spear trap lowers its spears as the actor comes near, a reactive
 `proximity`, and raises them as it leaves. The lair's test guardsman patrols his path in play,
 posing at its end, as his goals say, holds still while editing, and is back where he was placed
 when play ends; faced, he offers Talk, and E opens a conversation whose lines come one at a
-time, timed or skipped, that clicks and Escape go through, after which he walks on. The goal lab's path actor opens the door of its pen on its route, goes through
+time, timed or skipped, that clicks and Escape go through, after which he walks on. He asks for his
+lunch, which the player fetches from its sarcophagus and hands over. The goal lab's path actor opens the door of its pen on its route, goes through
 and shuts it behind, then walks its square and, at the corner by the sign, faces the sign and
 waits. Approached within 2 m on its square, it stops and faces the player, and once the player
 leaves, walks on to the end of its leg. The lab's smith works at the nearer side of its anvil and is not pushed while it works;
@@ -751,9 +752,9 @@ def expect_reach(driver):
     assert play and play["clip"] == "StandPoint", f"no reach: {play}"
 
 
-@stage
-def check_chest(driver):
-    """Facing the sarcophagus in precinct (0, 0) that holds a pelt and a lunch, the prompt offers
+def open_lunch_chest(driver):
+    """Part of `check_free_lunch`, which needs the lunch untaken.
+    Facing the sarcophagus in precinct (0, 0) that holds a pelt and a lunch, the prompt offers
     Open, and E opens it, reaching for it, and shows what it holds on the container screen. A
     click on the lunch's row takes it into the player's inventory, focus stays on the pelt's, and
     Enter takes that, which empties it and closes the screen. The actor goes back to its idle once
@@ -882,8 +883,9 @@ def check_door(driver):
         ][DOOR_STATE]["open"]
 
     driver.goto(DOOR, 8.0, azimuth=0.0)
-    driver.mode("Play")
+    # Before play, whose camera turns to the facing of an actor it finds far off.
     stand_facing(driver, BEFORE_DOOR, 0.0)
+    driver.mode("Play")
     driver.press("KeyW")
     driver.seconds(1.5)
     driver.release("KeyW")
@@ -1385,12 +1387,12 @@ def check_guard_travels(driver):
 
 def spoken(driver, card="ConversationCard"):
     """The line `card` is given, the conversation's by default, or None. The dialogue format's
-    smart punctuation curls apostrophes, which are straightened back, to compare with the lines as
-    the file has them."""
+    smart punctuation curls apostrophes and joins ellipses, which are put back, to compare with the
+    lines as the file has them."""
     line = driver.get(card, SPEECH_CARD, at="line")
     if isinstance(line, dict) and "Some" in line:
         line = line["Some"]
-    return line["text"].replace("’", "'") if line else None
+    return line["text"].replace("’", "'").replace("…", "...") if line else None
 
 
 def wait_spoken(driver, text):
@@ -1426,6 +1428,58 @@ GUARD_REMARKS = [
 ]
 
 
+TALKING_GUARD = "Actor:playground.guard.test"
+BEFORE_YOU_GO = "Actually, before you go..."
+
+
+def meet_guard(driver):
+    """Starts play with the player on the test guardsman's first leg, toward the path's second
+    corner, 2.5 m ahead of him and facing him: he walks into the interaction probe, a narrow box,
+    and stays in it, where from beside his way he would cross it in a fraction of a second. Within
+    3 m, his remarks' `proximity`."""
+    leg = [GUARD_CORNERS[1][i] - GUARD[i] for i in (0, 2)]
+    length = math.hypot(*leg)
+    at = [GUARD[0] + 2.5 * leg[0] / length, GUARD[1] + 0.2, GUARD[2] + 2.5 * leg[1] / length]
+    driver.mode("Edit")
+    driver.goto(at, 12.0, azimuth=math.pi)
+    place(driver, at)
+    driver.expect("Actor", MOTION, {"grounded": True})
+    motion = driver.get("Actor", MOTION)
+    motion.update(facing=math.atan2(-leg[0], -leg[1]))
+    driver.set("Actor", MOTION, motion)
+    driver.mode("Play")
+
+
+def ask_guard(driver):
+    """Waits for the prompt to offer Talk, and opens the conversation with E."""
+    driver.wait(
+        lambda: (prompt(driver) == "[E] Talk", lambda: f"prompt {prompt(driver)!r}"),
+        "the prompt to offer Talk, facing the guardsman",
+    )
+    driver.key("KeyE")
+    driver.present("Conversation")
+
+
+def choose_option(driver, option, text):
+    """Clicks the option numbered `option` once its caption is `text`, its apostrophes
+    straightened, and it takes input. The options before it may still be there at first."""
+
+    def caption():
+        found = driver.select(f"Option{option}/Caption")
+        if not found:
+            return None
+        texts = driver.call(
+            "world.get_components", {"entity": found[0], "components": [TEXT], "strict": False}
+        )["components"]
+        return texts[TEXT].replace("’", "'") if TEXT in texts else None
+
+    driver.wait(
+        lambda: (caption() == text, caption), f"option {option} to be {text!r}", {"seconds": 10}
+    )
+    wait_enabled(driver, f"Option{option}")
+    driver.click(f"Option{option}")
+
+
 @stage
 def check_guard_talks(driver):
     """Standing on the test guardsman's first leg, facing him as he walks toward the player when
@@ -1439,39 +1493,22 @@ def check_guard_talks(driver):
     option goes back to `@start` on four lines: on the first, the prompt line is empty until
     Escape, a guess at the skip key, shows "[Space] Continue" without skipping or leaving; then
     Space, a click on the card and Space skip, and at the last line the prompt goes. Opening, the
-    conversation targets him. With the options shown, Escape takes the way out: the screen closes, he is no longer asked, and he walks
-    on, still the target, until the next Escape, which lets go of him rather than opening the
-    system menu.
+    conversation targets him. With the options shown, Escape takes the way out, which the lunch
+    quest, not begun, has taken over: he speaks again. Escape then leaves: the screen closes, he is
+    no longer asked, and he walks on, still the target, until the next Escape, which lets go of him
+    rather than opening the system menu.
     The controller's rules are checked by `cargo test`. Checked by eye in `conversation.png`: at
     the bottom of the view, his greeting on the speech card, "Guardsman:" before it, and right of
     it four options, each a green icon, a question mark but on Goodbye's exclamation mark, and
     its caption. In `conversation_line.png`, "[Space] Continue" below the card."""
-    guard = "Actor:playground.guard.test"
-    # On his first leg, toward the path's second corner, 2.5 m ahead of him and facing him: he
-    # walks into the interaction probe, a narrow box, and stays in it, where from beside his way
-    # he would cross it in a fraction of a second. Within 3 m, his remarks' `proximity`.
-    leg = [GUARD_CORNERS[1][i] - GUARD[i] for i in (0, 2)]
-    length = math.hypot(*leg)
-    at = [GUARD[0] + 2.5 * leg[0] / length, GUARD[1] + 0.2, GUARD[2] + 2.5 * leg[1] / length]
-    driver.mode("Edit")
-    driver.goto(at, 12.0, azimuth=math.pi)
-    place(driver, at)
-    driver.expect("Actor", MOTION, {"grounded": True})
-    motion = driver.get("Actor", MOTION)
-    motion.update(facing=math.atan2(-leg[0], -leg[1]))
-    driver.set("Actor", MOTION, motion)
-    driver.mode("Play")
+    guard = TALKING_GUARD
+    meet_guard(driver)
 
     def remark():
         return spoken(driver, "RemarkCard")
 
     driver.wait(lambda: (remark() in GUARD_REMARKS, remark), "the guardsman's remark")
-    driver.wait(
-        lambda: (prompt(driver) == "[E] Talk", lambda: f"prompt {prompt(driver)!r}"),
-        "the prompt to offer Talk, facing the guardsman",
-    )
-    driver.key("KeyE")
-    driver.present("Conversation")
+    ask_guard(driver)
     # The conversation takes the floor, cutting the remark off.
     assert remark() is None, f"remark {remark()!r} in the conversation"
     driver.expect(guard, TALK, {"asked": True})
@@ -1535,6 +1572,11 @@ def check_guard_talks(driver):
     driver.present("Option3")
     wait_enabled(driver, "Option3")
     driver.key("Escape")
+    wait_spoken(driver, BEFORE_YOU_GO)
+    driver.absent("Option2")
+    driver.present("Option1")
+    wait_enabled(driver, "Option1")
+    driver.key("Escape")
     driver.absent("Conversation")
     driver.expect(guard, TALK, {"asked": False})
     assert target(driver) == speaker, "the conversation's Escape let go of the target"
@@ -1548,6 +1590,46 @@ def check_guard_talks(driver):
         "the guardsman to walk on",
         {"seconds": 5},
     )
+    driver.mode("Edit")
+
+
+@stage
+def check_free_lunch(driver):
+    """The quest "A Free Lunch", from its offer to its end. Goodbye brings "Actually, before you
+    go...", and the lunch is agreed to. The player takes it from its sarcophagus
+    (`open_lunch_chest`), after which the guardsman is offered it: chosen, it leaves the player's
+    inventory, he thanks them, and the conversation ends. Talked to again, he offers neither, and
+    Goodbye is the screen's own, which leaves at once. Nothing puts a quest back until PAN19, so
+    this runs once a launch, after `check_guard_talks`, which needs it not begun."""
+    meet_guard(driver)
+    ask_guard(driver)
+    choose_option(driver, 3, "Goodbye.")
+    wait_spoken(driver, BEFORE_YOU_GO)
+    choose_option(driver, 0, "What is it?")
+    # The reply is one long line, whose options show only once it has faded in.
+    choose_option(driver, 0, "All right, I'll fetch the lunch.")
+    driver.absent("Conversation")
+    driver.mode("Edit")
+
+    open_lunch_chest(driver)
+
+    carried = len(component(driver, "Actor", CONTENTS))
+    meet_guard(driver)
+    ask_guard(driver)
+    driver.present("Option4")
+    choose_option(driver, 0, "Here's the lunch you asked for.")
+    wait_spoken(driver, "Thanks, you're a life-saver!")
+    held = len(component(driver, "Actor", CONTENTS))
+    assert held == carried - 1, f"the player holds {held} entries, not one fewer than {carried}"
+    driver.absent("Conversation", {"seconds": 10})
+    driver.mode("Edit")
+
+    meet_guard(driver)
+    ask_guard(driver)
+    driver.present("Option3")
+    driver.absent("Option4")
+    choose_option(driver, 3, "Goodbye.")
+    driver.absent("Conversation")
     driver.mode("Edit")
 
 

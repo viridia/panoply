@@ -828,8 +828,7 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   ([learned-skills.md](learned-skills.md)), the first combat skill earned; until then, a player who
   lost or strayed can challenge her again, through dialogue. Needs the first status with the bar of
   icons that shows the player's statuses, and clips: a leg sweep, a fall into a sprawl, getting up.
-  Open: how pride's gauge looks, so that it is not taken for health. *Gate:* PAN120m and PAN170i
-  have both landed.
+  Open: how pride's gauge looks, so that it is not taken for health. *Gate:* PAN170i has landed.
 - **X232** Walkable corner ramps. Navigation takes the top of a walkable collider that blocks the
   ground from its largest upward face (`top_face` in `clipping.rs`), and a corner ramp has two, so
   the ground at the foot of the other would be blocked. It needs a mark under both planes. *Gate:*
@@ -958,8 +957,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   call site, which two cells naming one fact would share. *Gate:* the first formula outside dialogue
   that must read a quest.
 - **X274** The editor lists the quests whose roles name the selected actor, as PAN79 lists the
-  relays that name an instance (D216). *Gate:* PAN120m has landed, and inspecting its guardsman
-  misleads.
+  relays that name an instance (D216). *Gate:* inspecting the playground's guardsman, whom "A Free
+  Lunch" gives lines, misleads.
 - **X275** An `inherit` flag on `Dialogues`, by which an instance adds sets to its exemplar's rather
   than replacing them (D86, D216). *Gate:* the first instance that must add to its exemplar's sets.
 - **X276** Crafting, on a screen a workstation opens, as a chest opens its own

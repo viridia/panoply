@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN120m** The first quest, "A Free Lunch": the playground's guardsman wants his lunch fetched.
 - **PAN120k** Scripts and dialogue can give items, take them, and ask whether somebody has one.
 - **PAN273** The character menu hides while you read, and returns scrolled to where you were.
 - **PAN120l** Dialogue reads quests and moves them on; a quest gives lines to the actors it names.
