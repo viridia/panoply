@@ -936,13 +936,9 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   ambient light, which outweighs it and is one value for all realms. Water's body color ignores
   exposure and must be scaled too. The look underground: a little more gothic, still painterly.
   *Gate:* PAN75 starts, which lights the same interiors.
-- **X264** Death sounds: a cry as one is killed, and the thud of the fall. The thud can be the
-  clip's (D185), but the cry goes by who dies, and every species' clip is `Dying`, one entry for
-  all. So a voice is the actor's, an aspect on its exemplar, with cries for dying and perhaps for
-  being hurt, drawn from a few so that three henchmen do not die alike. `screech1`, 2 s, may suit a
-  kreekin. A canine's voice matters most: a yip or a whine when struck, and growls between its
-  strikes, now and then and one of the pack at a time. Clips cannot carry these, `TakeDamage` and
-  `CombatStance` being other species' too. *Gate:* the first cries, yips or growls are chosen.
+- **X264** Cries for the other species, in their exemplars' `CombatCries` (D224), several takes for
+  each occasion so that three henchmen do not die alike; `screech1`, 2 s, may suit a kreekin. And
+  the thud of a fall, which can be the clip's (D185). *Gate:* the sounds are chosen.
 - **X267** An icon by the health bar of a foe winding up a special action, a spell or an area
   attack, but not a plain blow ([combat.md](combat.md), Wind-ups). A skill has an icon already; what
   is new is which skills count as special. *Gate:* the first foe with an action that is not a blow.

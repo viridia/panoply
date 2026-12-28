@@ -18,6 +18,8 @@ pub struct WorldSound {
     pub wait: f32,
     /// Linear gain at close range.
     pub volume: f32,
+    /// How fast it plays, and so its pitch: 1 is the file's own.
+    pub speed: f32,
 }
 
 /// How sounds fade with distance from the viewpoint, which follows the player, so that zooming the
@@ -93,6 +95,7 @@ pub(crate) fn start_world_sounds(
             AudioPlayer::new(sound.source.clone()),
             PlaybackSettings {
                 volume: Volume::Linear(gain),
+                speed: sound.speed,
                 spatial: true,
                 spatial_scale: Some(SOUND_PAN_ONLY),
                 ..PlaybackSettings::DESPAWN

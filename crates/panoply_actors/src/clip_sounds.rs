@@ -147,6 +147,7 @@ fn set_sounds(
                     source: server.load(sound.asset.path().to_owned()),
                     wait: 0.0,
                     volume: sound.volume,
+                    speed: 1.0,
                 },
             },
         );

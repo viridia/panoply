@@ -229,6 +229,7 @@ pub(crate) fn sound_blow(
             source: server.load(sound.to_owned()),
             wait: taken.connects_in(),
             volume: 1.0,
+            speed: 1.0,
         },
     ));
 }

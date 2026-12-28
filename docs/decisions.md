@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D224.**
+**Next: D225.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1881,3 +1881,8 @@ never reused.
   feet stay planted as the body moves. Rejected for now: the engine moving the model, which could
   fit the leap to the gap (X284); a foe's distance varies by about 0.25 m, and a muzzle may sink a
   little into its target, so a leap errs long. (PAN160a)
+- **D224** An actor's cries in a fight are an aspect, `CombatCries`, by occasion, not its clips'
+  sounds (D185): species share clip names, and a growl between blows goes with no clip. Those keep
+  to seconds, not beats, so a foe growls on while the fight waits for the player, and one actor at a
+  time, any cry putting off the next, or a pack is a din. Which take is heard is drawn apart from
+  `CombatRng`, so sounds never change how a seeded fight goes. (PAN278)

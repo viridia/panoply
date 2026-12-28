@@ -99,6 +99,7 @@ impl SceneryAnimation {
                     source: asset_server.load(sound.asset.path().to_owned()),
                     wait: sound.delay,
                     volume: sound.volume,
+                    speed: 1.0,
                 }),
         }
     }

@@ -58,9 +58,8 @@ when done; numbers come from issues.md's counter.
   each is likeliest to come from. Recorded: a shack door's open and close (with I120's), footsteps
   on wood, stone, grass and puddles (8 to 12 takes each), harvesting a plant, chitinous clacking.
   Layered from recorded parts: sword on metal, claw, and second takes of the blows (X256). Designed
-  or generated: fire and ice attacks (faery has `fireball-spawn` and `fireball-hit`). Either: a
-  canine's voice (X264): first, a few yips or whines for when it is struck; several growls of 1 to 3
-  s for between its strikes; and a snarl or two for the leap. Ambient loops, each a bed with spot
+  or generated: fire and ice attacks (faery has `fireball-spawn` and `fireball-hit`). Either: cries
+  of being hurt and dying for henchmen and kreekin (X264). Ambient loops, each a bed with spot
   sounds scheduled over it: meadow (faery's `meadow-1.ogg` is good), forest (faery has
   `forest-birds-ambience`), swamp, icy mountains, seashore (faery has `ocean-waves`), soft rain,
   caverns. A third party's sound needs a licence that lets the repo carry it (D81).

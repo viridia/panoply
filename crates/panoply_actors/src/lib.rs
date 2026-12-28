@@ -40,6 +40,7 @@ mod character_menu;
 mod clip_sounds;
 mod combat_circle;
 mod combat_clock;
+mod combat_cries;
 mod combat_log;
 mod combat_moves;
 mod combat_restart;
@@ -99,6 +100,7 @@ pub use character_menu::{
 pub use clip_sounds::{ClipSound, ClipSounds};
 pub use combat_circle::{CircleStand, Engaged, VacantPlace};
 pub use combat_clock::{pass_beat, CombatClock};
+pub use combat_cries::{CombatCries, CrySound, CryStyle};
 pub use combat_log::{
     BlowSoftening, CombatEvent, CombatLog, CombatLogEntry, LoggedActor, SkillRefusal,
 };
@@ -420,6 +422,7 @@ impl Plugin for ActorsPlugin {
             target::TargetPlugin,
             action_bar::ActionBarPlugin,
             combat_log::CombatLogPlugin,
+            combat_cries::CombatCriesPlugin,
             threat::ThreatPlugin,
             trial::TrialPlugin,
             nameplate::NameplatePlugin,
