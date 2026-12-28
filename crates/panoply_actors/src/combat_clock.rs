@@ -413,12 +413,12 @@ pub(crate) fn hold_to_beats(
         if !clock.foes_move() {
             *intent = ActorIntent {
                 heading: motion.facing,
-                speed: 0.0,
+                ..default()
             };
         } else if swinging || reacting || turning_to_strike {
             *intent = ActorIntent {
                 heading: heading_toward(motion.position, player.position),
-                speed: 0.0,
+                ..default()
             };
         }
     }
@@ -795,6 +795,7 @@ mod tests {
                 let intent = ActorIntent {
                     heading: motion.facing,
                     speed: 3.0,
+                    ..default()
                 };
                 fight.world.entity_mut(foe).insert(intent);
             }
@@ -938,6 +939,7 @@ mod tests {
         let walking = ActorIntent {
             heading: away,
             speed: 1.0,
+            ..default()
         };
         fight
             .world

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D221.**
+**Next: D222.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1848,3 +1848,15 @@ never reused.
   a set displacement, a jump each time; here only a landing that falls short is moved, to 1 cm past,
   and the camera makes that up as it trails. Reversing it means a cut or a fade, and a heading to
   face after it. (PAN4c)
+- **D221** An actor sidesteps: its intent may name a heading to travel along apart from the one it
+  faces. Travel asks for it on the last 1.2 m of a route with an end facing, and it takes a beat
+  however far it goes: longer, a foe would stop on the way for the next beat; shorter, one following
+  his stand round the player would dart and stop, over and over. It does so only when the way runs
+  within 45° of straight across that facing, and the actor already faces nearly that way, or one
+  walking there would stop to turn back. Nearer ahead it walks, nearer behind it backs up. The
+  heading is absolute, not an angle off the facing, so the path stays straight as the actor turns.
+  It plays `WalkRight`, backward to the left: a clip made by script from an even blend of `Stand`
+  and `CombatStance`, rather than the packs' `Walk_L_Loop` and `Walk_R_Loop` (D197), whose rhythm
+  differs from our gaits. Species without it play `Stumble`, which steps on the spot as they slide.
+  The player sidesteps on a clicked route but has no key for it, which would invite playing by
+  position and reflex. (PAN255)

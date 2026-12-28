@@ -392,6 +392,7 @@ fn leaving_play_stops_travel() {
     app.world_mut().entity_mut(actor).insert(ActorIntent {
         heading: 0.0,
         speed: 3.0,
+        ..default()
     });
     root(&mut app, actor, travel_tree());
     set_mode(&mut app, GameMode::Edit);
@@ -1472,6 +1473,7 @@ fn a_tree_that_routes_nowhere_stops_its_actor() {
     app.world_mut().entity_mut(actor).insert(ActorIntent {
         heading: 0.0,
         speed: 1.5,
+        ..default()
     });
     root(&mut app, actor, bsn! { Pose { clip: "Wave" } });
     let speed = app

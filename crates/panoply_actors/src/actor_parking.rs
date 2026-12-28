@@ -54,7 +54,7 @@ pub struct ActorParking {
     pub exits: Vec<Vec3>,
     pub step: ParkingStep,
     pub leaving: bool,
-    /// How long the step has run, in seconds.
+    /// How long the step has run, in seconds at a rate of 1 (see `rate`).
     elapsed: f32,
     /// Where the actor was as the step began.
     from: Option<Vec3>,
@@ -76,6 +76,9 @@ struct StepMotion {
 
 /// How fast a parking actor turns, in radians per second.
 const PARK_TURN_RATE: f32 = 4.0;
+
+/// How much faster than the times and speeds given here an actor gets in and out of a chair.
+const SIT_RATE: f32 = 2.0;
 
 /// How long an actor that found nowhere to get out waits before it looks again, in seconds.
 const EXIT_RETRY: f32 = 0.25;
@@ -127,6 +130,14 @@ impl ActorParking {
         self.from = None;
     }
 
+    /// How fast its steps, turns and fades run.
+    fn rate(&self) -> f32 {
+        match self.pose {
+            ParkingPose::Sit => SIT_RATE,
+            ParkingPose::Sleep => 1.0,
+        }
+    }
+
     /// Whether it needs an exit chosen before it can go on.
     fn needs_exit(&self) -> bool {
         self.leaving && self.step == ParkingStep::Beside && self.exit.is_none()
@@ -141,7 +152,7 @@ impl ActorParking {
             self.step
         };
         let motion = self.motion(shown, self.mark);
-        (motion.clip, motion.fade)
+        (motion.clip, motion.fade / self.rate())
     }
 
     /// What it does in `step`, an actor who began it at `from`.
@@ -181,6 +192,7 @@ impl ActorParking {
         if self.needs_exit() {
             return ParkingProgress::Under;
         }
+        let dt = dt * self.rate();
         let from = *self.from.get_or_insert(motion.position);
         let doing = self.motion(self.step, from);
         self.elapsed += dt;
@@ -189,7 +201,7 @@ impl ActorParking {
         motion.facing = (motion.facing + turn.clamp(-most, most)).rem_euclid(TAU);
         let mut seconds = doing.seconds;
         if let Some(to) = doing.to {
-            // No faster than a walk, however far its exit is.
+            // No faster than a walk, times the rate, however far its exit is.
             seconds = seconds.max(from.distance(to) / Pace::Walk.speed());
             let part = if seconds > 0.0 {
                 (self.elapsed / seconds).min(1.0)

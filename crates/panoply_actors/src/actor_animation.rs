@@ -37,6 +37,13 @@ const TURN_MIN_PLAY: f32 = 0.6;
 /// Pushed faster than this, in m/s, an actor asked for no speed of its own stumbles (R28).
 const STUMBLE_SPEED: f32 = 0.3;
 
+/// The ground speed, in m/s, `WalkRight` steps in time with at its own speed: 0.56 m in 0.67 s.
+const SIDESTEP_NOMINAL: f32 = 0.84;
+
+/// The slowest and fastest a sidestep's clip plays. The fastest sidesteps slip a little, rather than
+/// patter.
+const SIDESTEP_PLAY: std::ops::RangeInclusive<f32> = 0.6..=2.0;
+
 /// How long a landing holds its first frame, the deepest crouch, before it plays out the rise.
 /// The crossfade from falling (0.1 s) blends away the start of the clip, so without a hold the
 /// actor never reaches the bottom of the crouch.
@@ -55,6 +62,8 @@ pub enum ActorAnimationState {
     Turn,
     /// Pushed aside by another actor (R28).
     Stumble,
+    /// Stepping across the way it faces, to either side.
+    Sidestep,
     /// Unable to advance (R22).
     Blocked,
     /// Playing the clip its `PlayClip` names.
@@ -110,11 +119,12 @@ const fn looping(clips: &'static [&'static str], fade_ms: u64) -> StateClips {
 }
 
 impl ActorAnimationState {
-    const ALL: [Self; 12] = [
+    const ALL: [Self; 13] = [
         Self::Stand,
         Self::CombatStance,
         Self::Turn,
         Self::Stumble,
+        Self::Sidestep,
         Self::Blocked,
         Self::Walk,
         Self::WalkFast,
@@ -131,6 +141,8 @@ impl ActorAnimationState {
             Self::CombatStance => looping(&["CombatStance", "Stand"], 300),
             Self::Turn => looping(&["Turn", "Stand"], 100),
             Self::Stumble => looping(&["Stumble", "Turn", "Stand"], 100),
+            // To the right, and played backward to the left. A stumble steps on the spot.
+            Self::Sidestep => looping(&["WalkRight", "Stumble", "Turn", "Stand"], 200),
             // As faery's: no clip of its own.
             Self::Blocked => looping(&["Stand"], 300),
             // Its clip and fade are its `PlayClip`'s, once or held, so it is not in `ALL`.
@@ -484,10 +496,36 @@ pub(crate) fn build_actor_graph(
     }
 }
 
+/// The way to the right of an actor facing `facing`, seen from above, as `Vec3::xz`.
+fn right_of(facing: f32) -> Vec2 {
+    Vec2::new(-facing.cos(), facing.sin())
+}
+
+/// Plays `node`, fading out what played before it over `fade`. Bevy weighs crossfades in
+/// `PreUpdate`, so what starts in `Update` is drawn once before it is weighed: a clip fading in
+/// starts at no weight, since at its own full weight the actor would snap half way to its pose for
+/// a frame.
+fn crossfade<'p>(
+    transitions: &mut AnimationTransitions,
+    player: &'p mut AnimationPlayer,
+    node: BlendNodeIndex,
+    fade: Duration,
+) -> &'p mut ActiveAnimation {
+    let fades_in = !player.is_playing_animation(node)
+        && transitions
+            .get_main_animation()
+            .is_some_and(|main| player.is_playing_animation(main));
+    let active = transitions.play(player, node, fade);
+    if fades_in {
+        active.set_weight(0.0);
+    }
+    active
+}
+
 /// Plays each actor's state: falling while it falls (R25), then landing once on touchdown when
 /// the species has a landing clip, then its stumble while another actor pushes it and it is asked
-/// for no speed of its own, its blocked state while it cannot advance (R22), then its gait, its
-/// reaction to a blow, its pose while it has a `PlayClip`, its turn or its idle. A reaction gives
+/// for no speed of its own, its blocked state while it cannot advance (R22), then its sidestep or
+/// gait, its reaction to a blow, its pose while it has a `PlayClip`, its turn or its idle. A reaction gives
 /// way to a new `PlayClip`, and to every state before it here, which leave the flinch to show the
 /// blow; it ends one that has outlasted its `hit_ends_after`. The gait follows its speed along its
 /// facing over the last fixed tick, so backing up plays the clip backward; a new gait crossfades
@@ -525,7 +563,7 @@ pub(crate) fn animate_actor_state(
     frame_time: Res<Time>,
 ) {
     use ActorAnimationState::{
-        Blocked, Dead, Dying, Falling, Hit, Landing, Parked, Pose, Stand, Stumble, Turn,
+        Blocked, Dead, Dying, Falling, Hit, Landing, Parked, Pose, Sidestep, Stand, Stumble, Turn,
     };
     let dt = time.timestep().as_secs_f32();
     let duration = |clip: &StateClip| {
@@ -561,13 +599,20 @@ pub(crate) fn animate_actor_state(
                 })
         });
         let forward = Vec2::new(motion.facing.sin(), motion.facing.cos());
-        let speed = (motion.position - motion.previous).xz().dot(forward) / dt;
+        let velocity = (motion.position - motion.previous).xz() / dt;
+        let speed = velocity.dot(forward);
         let turn = angle_between(motion.previous_facing, motion.facing) / dt;
         // Pushed with no speed of its own, an actor's drift is no stride: it stumbles once the push
         // is strong enough, and stands until then.
         let idle_pushed =
             motion.push != Vec2::ZERO && intent.is_none_or(|intent| intent.speed == 0.0);
-        let gait = clips.gait(speed).filter(|_| !idle_pushed);
+        let sidestepping = velocity.length() >= STAND_SPEED
+            && intent.is_some_and(|intent| intent.speed != 0.0 && intent.travel_heading.is_some());
+        let gait = if sidestepping {
+            Some(Sidestep)
+        } else {
+            clips.gait(speed).filter(|_| !idle_pushed)
+        };
         // How long the main clip has played, and whether it has finished and its last pose has been
         // shown.
         let main = transitions
@@ -707,7 +752,7 @@ pub(crate) fn animate_actor_state(
                     (_, Some((_, fade))) if next == Parked => (Duration::from_secs_f32(fade), 1.0),
                     _ => (next.clips().fade, 1.0),
                 };
-                let active = transitions.play(&mut player, next_clip.node, fade);
+                let active = crossfade(&mut transitions, &mut player, next_clip.node, fade);
                 active.set_speed(clip_speed);
                 if let Some(time) = resume {
                     active.seek_to(time);
@@ -730,6 +775,10 @@ pub(crate) fn animate_actor_state(
         };
         if let Some(nominal) = next.nominal_speed() {
             active.set_speed(speed / nominal);
+        } else if next == Sidestep {
+            let rate = velocity.length() / SIDESTEP_NOMINAL;
+            let rate = rate.clamp(*SIDESTEP_PLAY.start(), *SIDESTEP_PLAY.end());
+            active.set_speed(rate.copysign(velocity.dot(right_of(motion.facing))));
         } else if next == Turn {
             active.set_speed((turn.abs() / TURN_NOMINAL).sqrt().clamp(TURN_MIN_PLAY, 1.0));
         } else if next == Landing {
@@ -759,6 +808,34 @@ pub(crate) fn animate_actor_state(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// As a model that looks along its facing has it, by the cross product.
+    #[test]
+    fn right_is_to_the_right_of_the_facing() {
+        for facing in [0.0, 1.0, 2.5, -2.0] {
+            let forward = Quat::from_rotation_y(facing) * Vec3::Z;
+            let right = forward.cross(Vec3::Y).xz();
+            assert!(right.distance(right_of(facing)) < 1e-6, "{facing}");
+        }
+    }
+
+    #[test]
+    fn a_clip_fading_in_is_not_drawn_at_full_weight() {
+        let mut graph = BlendGraph::new();
+        let mut clip = || graph.add_clip(Handle::default(), 1.0, graph.root);
+        let (stand, walk) = (clip(), clip());
+        let mut transitions = AnimationTransitions::new();
+        let mut player = AnimationPlayer::default();
+        let fade = Duration::from_millis(300);
+        // With nothing to fade from, it shows at once.
+        let first = crossfade(&mut transitions, &mut player, stand, fade);
+        assert_eq!(first.weight(), 1.0);
+        let second = crossfade(&mut transitions, &mut player, walk, fade);
+        assert_eq!(second.weight(), 0.0);
+        // Back to the one still fading out, which keeps what weight it has.
+        let back = crossfade(&mut transitions, &mut player, stand, fade);
+        assert_eq!(back.weight(), 1.0);
+    }
 
     #[test]
     fn a_hit_ends_a_swing_only_once_its_blow_has_connected() {

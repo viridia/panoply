@@ -122,7 +122,7 @@ pub(crate) fn put_back_actor(
         .remove::<(ActorMotion, ActorParking, TravelTo, RouteTo)>()
         .insert(ActorIntent {
             heading: facing,
-            speed: 0.0,
+            ..default()
         });
 }
 
@@ -146,7 +146,7 @@ pub(crate) fn actor_bundle(
         // Without an intent, an actor would turn to heading 0.
         ActorIntent {
             heading: facing,
-            speed: 0.0,
+            ..default()
         },
         ActorRebuildAspects,
         Transform::from_translation(position).with_rotation(Quat::from_rotation_y(facing)),

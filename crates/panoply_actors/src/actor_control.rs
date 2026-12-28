@@ -65,14 +65,17 @@ impl Pace {
 #[derive(Component, Debug, Default)]
 pub struct PlayerActor;
 
-/// The movement asked of an actor: turn toward `heading` and travel along the actor's facing at
-/// `speed`. Headings are as `Viewpoint::azimuth`: 0 faces +z, PI/2 faces +x.
+/// The movement asked of an actor: turn toward `heading` and travel at `speed`, along the actor's
+/// facing or `travel_heading`. Headings are as `Viewpoint::azimuth`: 0 faces +z, PI/2 faces +x.
 #[derive(Component, Reflect, Debug, Default, Clone, Copy)]
 #[reflect(Component)]
 pub struct ActorIntent {
     pub heading: f32,
     /// In m/s; negative walks backward.
     pub speed: f32,
+    /// The heading a sidestepping actor travels along, whichever way it faces.
+    #[reflect(default)]
+    pub travel_heading: Option<f32>,
 }
 
 /// What W and S pre-empt.
@@ -114,7 +117,7 @@ pub(crate) fn drive_player(
         }
         *intent = ActorIntent {
             heading: motion.facing,
-            speed: 0.0,
+            ..default()
         };
         return;
     }
@@ -138,6 +141,7 @@ pub(crate) fn drive_player(
         ActorIntent {
             heading: away,
             speed: if fast { Pace::Jog } else { Pace::Trot }.speed(),
+            ..default()
         }
     } else if back {
         // An actor facing the camera walks toward it rather than turning around to back up.
@@ -145,17 +149,19 @@ pub(crate) fn drive_player(
             ActorIntent {
                 heading: away,
                 speed: -Pace::Walk.speed(),
+                ..default()
             }
         } else {
             ActorIntent {
                 heading: away + PI,
                 speed: Pace::Trot.speed(),
+                ..default()
             }
         }
     } else {
         ActorIntent {
             heading: motion.facing,
-            speed: 0.0,
+            ..default()
         }
     };
     if forward || back {
@@ -169,7 +175,7 @@ pub(crate) fn hold_actors(mut actors: Query<(&ActorMotion, &mut ActorIntent)>) {
     for (motion, mut intent) in &mut actors {
         *intent = ActorIntent {
             heading: motion.facing,
-            speed: 0.0,
+            ..default()
         };
     }
 }

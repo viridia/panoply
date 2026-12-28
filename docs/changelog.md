@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN255** Actors sidestep a short way across, as foes do around you, instead of turning to walk.
 - **PAN17b** Click a door, chest, sign or townsperson, and the player walks up and uses it or talks.
 - **PAN4c** The player walks through portals, within a realm or into another, with no cut in view.
 - **PAN120m** The first quest, "A Free Lunch": the playground's guardsman wants his lunch fetched.

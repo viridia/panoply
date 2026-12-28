@@ -57,6 +57,8 @@ Timing is touchy: a beat more on the henchmen's common blows made the author's f
 - **Kreekin** claw and bite. A claw can be taken; a bite that lands poisons (PAN254a). Four fit in
   the circle and would land something on nearly every beat, so their claws are tiny, or they share a
   rhythm.
+  - They leap about the fight on their powerful grasshopper legs: in to strike and away again, say,
+    or across the circle to another place in it.
   - Color tells the venom: green hurts, gray numbs, so that Dodge takes longer to recover, and
     white, which is rare, adds up with each bite.
   - Scouts, who are smaller, only claw. One left alone winds up a call that brings others.

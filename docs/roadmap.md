@@ -478,11 +478,9 @@ components and every layer restartable from saved state (R104).
   back out of it, so the leaf never shoves them aside (push-out, R26, stays for others in the way).
   The trigger is a probe perform that turned the door's `DoorState` from shut to open, so only the
   opener steps. The author prefers not to compute the leaf's swept area from the clip. Instead the
-  actor backs up and strafes to the door's use mark on its side, facing the door all the way, within
-  the transition's 0.5 s delay. `TravelTo` cannot do that: it turns the actor toward its target, and
-  an actor moves only along its facing (`ActorIntent`), so strafing is a new movement. First
-  checked: whether E could walk the player to the use mark as a click does
-  (`interaction_approach.rs`), which backs up to it; if so, the chunk ends there. Checked in
+  actor backs up and sidesteps to the door's use mark on its side, facing the door all the way,
+  within the transition's 0.5 s delay. First checked: whether E could walk the player to the use
+  mark as a click does (`interaction_approach.rs`); if so, the chunk ends there. Checked in
   `plans/actors.py`'s `check_door`, from `IN_SWING`.
 - **PAN161 Sentient species' clips.** The reshari and the dabori, on rigs of their own, have the
   minimal set of clips a sentient actor plays, whatever the humanoids have that they lack: the reach
@@ -492,8 +490,10 @@ components and every layer restartable from saved state (R104).
   clips each file has against the humanoid set and the clips the engine names, then the gaps mapped
   through each species' `clip_names` where a clip of theirs serves, and the rest listed for the
   author to make in Blender, or retargeted onto the dabori's rig (`retarget_quaternius.py`). The
-  dabori do not lean on counters, which are too high for them. Checked in `plans/actors.py`: an
-  actor of each species reaching, as the player does at the chest.
+  dabori do not lean on counters, which are too high for them. The dabori, the reshari and the
+  kreekin each get a `WalkRight`, made as the humanoid's was (`walk_right.py`, D221), with a stance,
+  stride and lift of their own, and previewed for the author before it is saved. Checked in
+  `plans/actors.py`: an actor of each species reaching, as the player does at the chest.
 - **PAN16k Portals in routes.** The portal area is set per query, open to the player's click-to-move
   routes and closed to NPCs' (R31), as faery's portal areas were. A route ends at a crossing today
   (`cross_portals`); here it carries on to its goal.
@@ -1111,14 +1111,6 @@ it. The broadsword's Thrust came first, being the yardstick.
   The skill, its clips' sounds and the flinch's style are edited beside it, heard and seen on the
   next pass. It answers I4 for the fighters. Proved in its own plan: a cut against a guard loops
   twice at half speed, the same clips each time.
-- **PAN255 Foes sidestep.** A foe who shifts around the hero turns his side to them and walks, which
-  looks reckless. Given a route's end facing, an actor going a short way sideways keeps that facing
-  and steps across, as one backs up now. An actor moves only along its facing today, so its intent
-  needs a direction of travel apart from it. The clips are the packs' `Walk_L_Loop` and
-  `Walk_R_Loop` (D197), for the humanoid and the dabori. Settled in the chunk: how far off its
-  facing, and how far away, an actor still steps sideways rather than turning; and what the reshari
-  and kreekin play, who have no such clips. Proved in `plans/combat.py`: an engaged foe whose
-  bearing shifts faces the player all the way to his new stand.
 - **PAN248 A parry turns the blade.** A parried swing passes through the one who parried. As it
   connects, the attacker's clip stops and rebounds, played backward for a moment or faded to his
   stance, with a spark where the blades would meet, and the parry's clang, already in time with it.
@@ -1238,7 +1230,7 @@ PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then
     guarded does not, and the count goes on after the last kreekin falls.
 - **PAN254b Kreekin tactics.** *Needs:* PAN171, PAN254a, PAN266. Tactics and any further abilities
   of the kreekin's own, settled with the author as the chunk starts. Candidates: they bite a hero
-  not yet poisoned, then claw; and the venoms by color and the scout's call
+  not yet poisoned, then claw; and the leaps, the venoms by color and the scout's call
   ([species.md](species.md)). Proved on the kreekin's trial.
 - **PAN172 Followers fight.** *Needs:* PAN171. One follower, placed in the arena, fights by the same
   utility choice, as Dragon Age's party did: AI unless the player steps in. It commits to its next

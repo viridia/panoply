@@ -121,6 +121,38 @@ fn backs_up(end_facing: Option<f32>, heading: f32, distance: f32) -> bool {
     })
 }
 
+/// How long a sidestep takes, in seconds, however far it goes: a beat of combat. Longer, and a foe
+/// would stop on the way for the next beat; shorter, and one following his stand round the player
+/// would dart and stop, dart and stop, his step hardly faded in.
+const SIDESTEP_SECS: f32 = 0.6;
+
+/// The slowest and the fastest an actor sidesteps, in m/s.
+const SIDESTEP_MIN_SPEED: f32 = 0.7;
+const SIDESTEP_SPEED: f32 = 2.0;
+
+/// How near the end of its route an actor may be, in m, and sidestep to it.
+const SIDESTEP_DISTANCE: f32 = SIDESTEP_SPEED * SIDESTEP_SECS;
+
+/// How far off straight to either side of the route's end facing the way there may run for the
+/// actor to sidestep, and how far from that facing the actor may face as it begins, in radians.
+const SIDESTEP_ANGLE: f32 = std::f32::consts::FRAC_PI_4;
+
+/// How many times further, and further off straight, an actor already sidestepping goes on doing
+/// so, so that a new route on the way does not have it turn and walk.
+const SIDESTEP_SLACK: f32 = 1.3;
+
+/// Whether an actor facing `facing` sidesteps the last `distance` of its route, along `heading`,
+/// given the heading it is to face there, `end`, and whether it is `already` sidestepping: if the
+/// end is near, the way there runs across that facing, and it faces nearly that way now. One
+/// walking there faces the way it goes, and walks on, since to turn back it would have to stop.
+fn sidesteps(end: f32, facing: f32, heading: f32, distance: f32, already: bool) -> bool {
+    let slack = if already { SIDESTEP_SLACK } else { 1.0 };
+    let off = angle_between(end, heading).abs();
+    distance <= SIDESTEP_DISTANCE * slack
+        && (off - std::f32::consts::FRAC_PI_2).abs() <= SIDESTEP_ANGLE * slack
+        && angle_between(facing, end).abs() < SIDESTEP_ANGLE
+}
+
 /// How far from a heading an actor may face and count as facing it, in radians.
 pub const FACING_DISTANCE: f32 = 0.05;
 
@@ -189,7 +221,7 @@ pub(crate) fn turn_actors(
         let step = left.clamp(-rate * dt, rate * dt);
         *intent = ActorIntent {
             heading: (motion.facing + step).rem_euclid(std::f32::consts::TAU),
-            speed: 0.0,
+            ..default()
         };
     }
 }
@@ -253,7 +285,7 @@ pub(crate) fn travel_actors(
         let Some(&target) = travel.waypoints.first().filter(|point| !near(point)) else {
             *intent = ActorIntent {
                 heading: motion.facing,
-                speed: 0.0,
+                ..default()
             };
             // A leg of a route that goes on, past a door: `follow_route_steps` takes over.
             if more {
@@ -275,6 +307,21 @@ pub(crate) fn travel_actors(
         let pace = route.map_or(travel.speed, |route| route.speed);
         let last = travel.waypoints.len() == 1 && !more && rounding.is_none();
         let end_facing = route.and_then(|route| route.end_facing);
+        // First, since the two overlap, and a sidestep keeps to the end's facing.
+        let already = intent.speed > 0.0 && intent.travel_heading.is_some();
+        if let Some(end) = end_facing
+            .filter(|&end| last && sidesteps(end, motion.facing, heading, distance, already))
+        {
+            // By the whole leg, not what is left of it, so the speed holds.
+            let leg = (target - from).xz().length();
+            let speed = (leg / SIDESTEP_SECS).clamp(SIDESTEP_MIN_SPEED, SIDESTEP_SPEED);
+            *intent = ActorIntent {
+                heading: end,
+                speed: speed.min(pace).min(distance / dt),
+                travel_heading: Some(heading),
+            };
+            continue;
+        }
         if last && backs_up(end_facing, heading, distance) {
             // Facing straight away from the end, at a negative speed, which walks it backward.
             let away = (heading + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU);
@@ -283,6 +330,7 @@ pub(crate) fn travel_actors(
             *intent = ActorIntent {
                 heading: away,
                 speed: -speed,
+                ..default()
             };
             continue;
         }
@@ -290,7 +338,11 @@ pub(crate) fn travel_actors(
         // further off, `move_actors` turns it in place. Never past the target in one tick.
         let alignment = angle_between(motion.facing, heading).cos().max(0.0);
         let speed = (pace * alignment).min(distance / dt);
-        *intent = ActorIntent { heading, speed };
+        *intent = ActorIntent {
+            heading,
+            speed,
+            ..default()
+        };
     }
 }
 
@@ -313,6 +365,56 @@ mod tests {
         assert!(!backs_up(Some(0.0), FRAC_PI_2, 1.0), "sideways");
         assert!(!backs_up(Some(0.0), PI, 3.5), "far");
         assert!(!backs_up(None, PI, 1.0), "no end facing");
+    }
+
+    /// To face north (0) at a near end to its east or west, an actor sidesteps.
+    #[test]
+    fn an_actor_sidesteps_a_short_way_across_its_end_facing() {
+        use std::f32::consts::{FRAC_PI_2, PI};
+        let begins = |end, heading, distance| sidesteps(end, end, heading, distance, false);
+        assert!(begins(0.0, FRAC_PI_2, 1.0));
+        assert!(begins(0.0, -FRAC_PI_2, 1.0));
+        assert!(begins(PI - 0.1, -FRAC_PI_2, 1.0), "across the wrap");
+        assert!(!begins(0.0, FRAC_PI_2, 1.4), "far");
+        assert!(!begins(0.0, 0.3, 1.0), "ahead");
+        assert!(!begins(0.0, PI, 1.0), "behind");
+        assert!(sidesteps(0.0, 0.0, FRAC_PI_2, 1.4, true), "far, on its way");
+    }
+
+    /// One who has walked most of the way faces along it, and would have to stop to turn.
+    #[test]
+    fn an_actor_walking_to_its_end_does_not_break_off_to_sidestep() {
+        use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
+        for heading in [FRAC_PI_4, FRAC_PI_2, 3.0 * FRAC_PI_4] {
+            for heading in [heading, -heading] {
+                assert!(!sidesteps(0.0, heading, heading, 1.0, false), "{heading}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_sidestep_keeps_its_end_facing_and_travels_across_it() {
+        let mut app = App::new();
+        app.init_resource::<Time<Fixed>>()
+            .add_systems(Update, travel_actors);
+        let goal = Vec3::X;
+        let route = RouteTo {
+            end_facing: Some(0.0),
+            ..RouteTo::new(goal, 0.0, 3.0)
+        };
+        let actor = app
+            .world_mut()
+            .spawn((
+                ActorMotion::standing_at(Vec3::ZERO, 0.0),
+                ActorIntent::default(),
+                route,
+                TravelTo::to(goal, 3.0),
+            ))
+            .id();
+        app.update();
+        let intent = app.world().get::<ActorIntent>(actor).unwrap();
+        assert_eq!((intent.heading, intent.speed), (0.0, 1.0 / SIDESTEP_SECS));
+        assert_eq!(intent.travel_heading, Some(std::f32::consts::FRAC_PI_2));
     }
 
     #[test]
@@ -439,7 +541,7 @@ mod tests {
                 ActorMotion::standing_at(Vec3::ZERO, facing),
                 ActorIntent {
                     heading: facing,
-                    speed: 0.0,
+                    ..default()
                 },
                 turn,
             ))

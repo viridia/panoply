@@ -262,8 +262,10 @@ pub(crate) fn start_actor_physics(
 }
 
 /// Moves actors one fixed tick: turning toward their intent's heading, travelling along their
-/// facing once it is within `TURN_IN_PLACE` of that heading and as other actors push them (`bump_actors`), falling under gravity, stopped and slid by what they meet, and pushed out of what they
-/// are inside (R26), and put back where they last stood when they fall out of the world (R27).
+/// facing, or their intent's `travel_heading`, once the facing is within `TURN_IN_PLACE` of that
+/// heading, and as other actors push them (`bump_actors`), falling under gravity, stopped and slid
+/// by what they meet, and pushed out of what they are inside (R26), and put back where they last
+/// stood when they fall out of the world (R27).
 /// Runs after the realm steps, so colliders inserted since the last tick are in its broad phase.
 /// Only the viewpoint's realm steps, so actors in other realms hold still, and so do actors whose
 /// ground is not built (`GroundReady`), mid-fall included, until it is. Resting actors
@@ -325,7 +327,8 @@ pub(crate) fn move_actors(
         } else {
             intent.speed
         };
-        let mut travel = Quat::from_rotation_y(motion.facing) * Vec3::Z * speed
+        let travel_heading = intent.travel_heading.unwrap_or(motion.facing);
+        let mut travel = Quat::from_rotation_y(travel_heading) * Vec3::Z * speed
             + Vec3::new(motion.push.x, 0.0, motion.push.y);
         // On a slope, travel along the ground at the full horizontal pace. Left to the controller,
         // travel into a slope is projected onto it, which slows the climb but not the sideways
@@ -357,7 +360,7 @@ pub(crate) fn move_actors(
                 motion.stalled_from = motion.previous;
             }
             let ticks = motion.stalled_ticks + 1;
-            let along = Vec2::new(motion.facing.sin(), motion.facing.cos()) * meant.signum();
+            let along = Vec2::new(travel_heading.sin(), travel_heading.cos()) * meant.signum();
             let progress = (motion.position - motion.stalled_from).xz().dot(along);
             let enough = meant.abs() * ticks as f32 * STALL_FRACTION;
             motion.stalled_ticks = if progress < enough { ticks } else { 0 };

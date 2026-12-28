@@ -121,7 +121,7 @@ pub(crate) fn work_doors(
     for (entity, mut work, motion, mut intent, playing, steps) in &mut actors {
         *intent = ActorIntent {
             heading: motion.facing,
-            speed: 0.0,
+            ..default()
         };
         let stop = work.stop;
         let Ok((mut state, lock, transform)) = doors.get_mut(stop.door) else {

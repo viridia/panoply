@@ -43,7 +43,7 @@ pub struct RouteTo {
     #[reflect(default)]
     pub then: Option<Vec3>,
     /// The heading the actor is to face once there, as `ActorMotion::facing` measures it. With
-    /// one, an actor near the end backs up to it rather than turn round twice.
+    /// one, an actor near the end backs up or sidesteps to it rather than turn round twice.
     #[reflect(default)]
     pub end_facing: Option<f32>,
     /// How many times it has replanned, blocked.
@@ -237,7 +237,7 @@ pub(crate) fn replan_blocked(
         }
         *intent = ActorIntent {
             heading: motion.facing,
-            speed: 0.0,
+            ..default()
         };
         let distance = (request.goal - motion.position).xz().length();
         if distance <= request.reach {
@@ -293,6 +293,7 @@ mod tests {
                 ActorIntent {
                     heading: 0.0,
                     speed: 3.0,
+                    ..default()
                 },
                 RouteTo::new(Vec3::new(8.0, 0.0, 8.0), 0.0, 3.0),
             ))
