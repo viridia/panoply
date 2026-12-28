@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN274.**
+**Next: PAN275.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -967,6 +967,11 @@ whose steps are in [goals.md](goals.md). It needs no combat, so the quest path (
 stages, inventory) is proved before "Up in Arms". The parts that grew from it but belong to no quest
 are the Dialogue thread's.
 
+- **PAN274 Once Bitten.** *Needs:* PAN198. The second quest, and the first of Tambry's farms', the
+  Harhaps': Renna Harhap has been bitten by a kreekin, and the player takes a venom sac from one's
+  body to Philo, the healer, who makes the anti-venom. Its steps and lines are the author's, settled
+  as the chunk starts, as is where the farm and the kreekin are; Holm has a kreekin cave at
+  `cave.kreekin.entrance`. Proved by `cargo test`, for the quest's stages.
 - **PAN120n Quests in the character menu.** *Needs:* PAN272. The Quests tab, on L
   ([character-menu.md](character-menu.md)): the active quests by title, the chosen one's current
   hint, or else its description, and the finished ones after them, completed or failed. faery's
@@ -1319,12 +1324,12 @@ mechanism, not taken with the mechanic the brainstorm gave it.
     fell and F5 starting the fight over.
   - Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a
     nearer one never seen.
-- **PAN6 Up in Arms.** *Needs:* PAN79, PAN120p, PAN120q, PAN125b, PAN143, PAN198, PAN233. The first
-  playable: the "Up in Arms" quest, end to end. Its steps and what each needs are in
-  [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
-  presence (D123), with both latches: an actor appears and disappears only out of view, whether its
-  presence changes or its precinct is evicted ([instances.md](instances.md), Actors far from home).
-  Revises R10, which latches only disappearing.
+- **PAN6 Up in Arms.** *Needs:* PAN4c, PAN79, PAN120p, PAN120q, PAN120r, PAN125b, PAN143, PAN198,
+  PAN233, PAN234b. The first playable: the "Up in Arms" quest, end to end. Its steps and what each
+  needs are in [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it
+  builds on presence (D123), with both latches: an actor appears and disappears only out of view,
+  whether its presence changes or its precinct is evicted ([instances.md](instances.md), Actors far
+  from home). Revises R10, which latches only disappearing.
 
 ## Performance
 

@@ -163,6 +163,10 @@ they stay where they stand until the player is out of sight, and the next time t
 are at their authored place there, with their state, ready to rejoin. Rejoining makes `Follow`
 active, and they are global again.
 
+*Open:* a follower recruited away from town, whose authored place is no place to wait, as a
+prisoner's is his cell. Proposed: a dismissed follower stays global, and is moved, once out of
+sight, to a waiting place in town, a fixture named by its label.
+
 An actor never moves to another home. A character who stays where they were taken is a second
 instance placed there, present from that stage on (R85). The two share no state, which the designer
 allows for. An escort, for example:

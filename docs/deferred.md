@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X277.**
+**Next: X280.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -963,3 +963,30 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   than replacing them (D86, D216). *Gate:* the first instance that must add to its exemplar's sets.
 - **X276** Crafting, on a screen a workstation opens, as a chest opens its own
   ([character-menu.md](character-menu.md), Not tabs). *Gate:* the author settles what crafting is.
+- **X277** The bandits' quest, not yet named. The notice on the board in Tambry's inn
+  (`documents/tambry.bandits.doc.md`) offers the Alcaldesa's bounty for the bandits who attack
+  travelers on the road to Corath. Their camp, southwest of the way to Heron Creek Armory, is large:
+  all of them at once are too many for a starting player, who must take it apart a few at a time. So
+  how the camp is laid out decides the fight, with how near a bandit notices the player and how near
+  his allies must be to join him (D210, `ALLY_RANGE`). The camp, half built, is at (827, 895), its
+  palisade about 13 m by 26, so at 12 m that range spans it: a shorter one for them, or bandits
+  posted outside. If only the leader must die, the others are replaced while he lives, slowly and
+  out of view; some weeks after, the lair has a new tenant. Both count days since the new game. The
+  `Bandit` exemplars have no `Ally` and cannot fight yet. *Gate:* PAN249 has landed, by which a
+  bandit gives up the chase.
+- **X278** "Plough Share", the Dreeses' quest, one of Tambry's farms': a plough stolen from their
+  barn. A clue near the farm leads to a furrow, where the thieves tired of carrying it and dragged
+  it, and the furrow to their hideout, apart from the bandits' camp (X277). The furrow is a terrain
+  effect, a new catalog entry told apart from trails, and is there for good (X109). Plough and
+  thieves are there from the start, so a player who comes on them first moves the quest straight to
+  its found stage by talking to them; no step needs the one before. The player reports where the
+  plough is, or has the thieves drag it back: by talk at first, and by a brawl once X230 is built,
+  until when they cannot be attacked. At the end the thieves leave (X123), and the plough moves to
+  the farm (X109). *Gate:* PAN6 has landed, with presence by quest.
+- **X279** Quests that notice a defeat, a death or a yield (X230), whoever in the player's party
+  dealt it: of one actor, by label, or of a few of a kind, by exemplar, those that extend it
+  included. The defeat is an event that moves the quest to another stage, and the stage is the only
+  record. So that one beaten before the quest began counts, it can move an unstarted quest too,
+  which no `next` does now. A few are a stage for each defeat, with no counter, since a quest has no
+  state but its stage ([instances.md](instances.md), Quest state). *Gate:* the first quest won by a
+  defeat that no item on the body can show.

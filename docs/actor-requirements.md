@@ -154,9 +154,10 @@ what counts as a valid route) or behavior. Which part handles each is not yet de
   of its own apart from the others', not how its route gets there: for foes, a lagging bearing from
   the target, kept apart along a ring ([combat.md](combat.md), The circle), proposed; followers may
   take the same. How routes avoid each other on the way is X50's.
-- **R87** A party has few followers, typically two. *Open:* temporary quest followers (escort
-  missions) depend on how many followers fit without crowding; if one must leave the party for
-  a while, the game needs a fiction for it.
+- **R87** A party has at most two followers. *Open:* whether someone the player escorts for a quest
+  takes a follower's place or adds to them. Proposed: adds, but one at a time, as a place of their
+  own, so escorts cannot pile up as Skyrim's do; they take no part in fights. If a follower must
+  leave the party for a while, the game needs a fiction for it.
 - **R32** A precise move takes the actor in a straight line to an exact point at a given speed,
   with collisions off. It is one step's motion; getting into a chair or bed chains several
   steps (R82).

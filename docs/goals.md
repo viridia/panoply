@@ -37,8 +37,10 @@ What Panoply is for. For how far the earlier engine got, see `faery.md`.
 
 ## Party
 
-- Undecided. Followers have their own personalities and ambient dialogue, and must be
-  recruited. Possible models: Dragon Age, Might and Magic.
+- At most two followers at a time: more would get in the way and make fights confusing. They have
+  their own personalities and ambient dialogue, and must be recruited. How much the player directs
+  them in a fight is undecided (R96).
+- A dismissed follower walks out of sight and waits in town, where the player can ask them back.
 - The world is open, so content can't assume the player's party: a quest must work with or
   without followers.
 
@@ -106,8 +108,11 @@ A fetch quest in the playground's lair, built before "Up in Arms" because it nee
 The starter quest, mostly complete in faery. The steps, and what each needs:
 
 1. Talk to NPCs and get the quest: dialogue.
-2. Travel to Heron Creek Armory: navigation.
-3. Explore the abandoned keep, with a few hostile monsters: combat, enemy AI.
+2. Travel to Heron Creek Armory, far enough off that a player needs the map and a marker to find it,
+   and meets a random encounter or two on the way, wolves perhaps. Straying too far southwest leads
+   into the bandits' camp (X277): map hints, encounters.
+3. Explore the abandoned keep, with a few hostile monsters, and its basement, reached through a
+   portal: combat, enemy AI, portals.
 4. Open a door with a button: a puzzle element.
 5. Meet the antagonist: dialogue.
 6. Fight the antagonist: combat.
