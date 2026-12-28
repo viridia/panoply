@@ -1825,11 +1825,14 @@ never reused.
   second kind of scripted global, such as a faction, would make this a registry of namespaces, each
   finding its declarations by name as a formula compiles. (PAN120l)
 - **D218** The character menu has four tabs, Items, Skills, Party and Quests, all in one frame of
-  two panes, a list and its detail ([character-menu.md](character-menu.md)). Prepared skills and
-  fortune cards share Skills, being one choice, what will be on the bar; the hero's stats are in
-  Party, the hero its first member. Given up: a tab each for cards, stats and crafting, and buttons
-  on the inventory's rows, which act in one click. Reversing it means a tab with a layout of its
-  own, and a frame that fits it. (PAN272)
+  two panes, a list and its detail ([character-menu.md](character-menu.md)). Skills divides it in
+  three, since filling a bar needs the bars, the one being filled and the pool at once. The tabs
+  differ by color and ornament, not by layout. Prepared skills and fortune cards share Skills, being
+  one choice, what will be on the bar; the hero's stats are in Party, the hero its first member.
+  Given up: a tab each for cards, stats and crafting; buttons on the inventory's rows, which act in
+  one click; and tabs drawn as objects, a satchel and a journal, since pictures without names have
+  to be selected to be known, and the journal was the same two panes. Reversing it means art and a
+  layout for each tab. (PAN272)
 - **D219** The bar has no basic group. Each weapon type has a set of six slots, which the player
   fills and which changes with the type in hand, beside three for fortune and one for fate (amends
   D194, D207 and D214; [combat.md](combat.md), The action bar). What counted as basic had to be
@@ -1837,9 +1840,12 @@ never reused.
   fills itself at first with the class's four skills, so nobody meets an empty bar. Dodge stays
   apart, on tilde: everyone would take it, so among the six it would only cost a slot. A skill that
   can never work with the type is refused, not dimmed, since a slot that never lights looks like a
-  mistake. Given up: a bar that always works, since the player may take Parry off it; a slot, six
-  where D214 had seven, unless fate goes; and stances with bars of their own. Reversing it means
-  D214's fixed four, and one set of prepared skills for every weapon. (PAN236a)
+  mistake. Two weapons of one type share its set, a rule that encourages carrying two different
+  ones. Given up: a bar that always works, since the player may take Parry off it; a slot, six where
+  D214 had seven, unless fate goes; stances with bars of their own; bars that take any weapon, which
+  a player could easily fill with what his weapon cannot use; and swords split into types, more for
+  the player to learn. Reversing it means D214's fixed four, and one set of prepared skills for
+  every weapon. (PAN236a)
 - **D220** Crossing a portal carries the view through, with no cut or fade: the camera moves by the
   vector the portal's own camera is moved by (D111), so what the aperture showed stays put on screen
   and the player walks on. A crossing is a tick's step passing through the aperture from an open

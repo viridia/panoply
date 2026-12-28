@@ -51,6 +51,9 @@ when done; numbers come from issues.md's counter.
   in scenery mode, the Show menu's Portraits on. The heads have 100 to 200 polygons, and some may
   need only their normals adjusted. The face is cloned once per outfit, so each fix is repeated; a
   chance to make the faces differ.
+- **I191** The character menu's frame, in Inkscape ([character-menu.md](character-menu.md), Look):
+  the shared parchment panel, selected row's plate, button and tab cartouche, and for each of the
+  four tabs a color and a plant for the corners. PAN272 can land as a wireframe without it.
 - **I143** Sounds still wanted, from faery's wishlist (`los-assets/src/sfx/sounds.md`), by where
   each is likeliest to come from. Recorded: a shack door's open and close (with I120's), footsteps
   on wood, stone, grass and puddles (8 to 12 takes each), harvesting a plant, chitinous clacking.

@@ -189,8 +189,9 @@ options.
 - **PAN272 Character menu's two panes.** The frame every tab shares, as
   [character-menu.md](character-menu.md) has it, still a wireframe: the tabs, the list, and the
   detail of the selected row. The inventory moves into it (`character_menu.rs`), its description and
-  its rows' buttons going to the detail, and a click selecting where hovering now does. The list and
-  detail take what a tab gives them, so PAN120n and PAN263 add only their contents. Proved in
+  its rows' buttons going to the detail, and a click selecting where hovering now does. The panes
+  take what a tab gives them, its rows and how it divides the space included, so PAN120n and PAN263
+  add only their contents. The weapon slots over the list wait for PAN182 and PAN244. Proved in
   `plans/actors.py`'s inventory step: a note selected shows its description, and Read opens it from
   the detail.
 - **PAN218 Tooltips.** faery's tooltip (`Tooltip.tsx` in
@@ -1034,10 +1035,10 @@ it. The broadsword's Thrust came first, being the yardstick.
   as sunder, brings the row of debuffs beside the target's portrait ([portraits.md](portraits.md),
   Statuses).
 - **PAN263 Skills tab.** *Needs:* PAN236c, PAN272. The character menu's Skills tab, on K
-  ([character-menu.md](character-menu.md)), to view the player's skills and choose each weapon
-  type's six, which begin as PAN236c's defaults and are saved once changed, with a button to go back
-  to the defaults. A skill that cannot work with the type is not offered (D219). The fortune deck
-  joins it once PAN219 settles how a deck is built.
+  ([character-menu.md](character-menu.md)), in its three columns, to view the player's skills and
+  choose each weapon type's six, which begin as PAN236c's defaults and are saved once changed, with
+  a button to go back to the defaults. A skill that cannot work with the type is not offered (D219).
+  The fortune deck joins the list of bars once PAN219 settles how a deck is built.
 - **PAN244 Weapons drawn to attack.** *Needs:* PAN236c. Every actor's weapon state, drawn by the
   attack that needs it rather than by a goal's `Equip`, as a work tool is: each attack names its
   weapon, or none (a claw, a bite), and one whose weapon is not in hand starts with drawing it, or

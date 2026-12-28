@@ -10,17 +10,22 @@ shown once what it lists is built.
 
 | Tab | Key | List | Detail |
 | --- | --- | --- | --- |
-| Items | I | entries by category, then by name, the equipped marked | description, numbers beside those of what is equipped, the item's interactions |
-| Skills | K | the action bar's slots: one weapon type's six, then fortune | the skill in the slot, and what could replace it |
-| Party | P | the hero, then each follower | portrait, health, stats and equipment; the hero's virtues, a follower's biography |
+| Items | I | what is in the weapon slots; under them, entries by category, then by name, the equipped marked | description, numbers beside those of what is equipped, the item's interactions |
+| Skills | K | the bars to fill: each weapon type's, then the fortune deck | what is on the bar, what could be, and the skill selected |
+| Party | P | the hero, then each follower: portrait, name and health | portrait large, health, stats and equipment; the hero's virtues, a follower's biography |
 | Quests | L | the active, then the finished | the current hint, or else the description |
 
-- **Skills** holds the fortune deck too, whether it is ten cards or a card for each moment
-  ([combat.md](combat.md), The action bar): both are rows of slots, each with its candidates. It
-  opens on the set of the weapon in hand, and the player can turn to another type's. Only skills
-  that can work with the type are offered. In combat the whole tab can only be read, since skills
-  are prepared before the encounter.
-- **Party** is where the hero's stats are, so it has a use before there are followers.
+- **Items** has three weapon slots, primary, secondary and ranged (D207, PAN244), shown side by side
+  over the list. A melee weapon's detail offers Make primary and Make secondary.
+- **Skills** has three columns: which bar is being filled, a narrow list; the bar's slots, over the
+  pool of what could fill them; and the detail. The player selects a slot, then a skill from the
+  pool, and the detail's button puts it there. The pool holds only what can work with the type, what
+  is already on the bar dimmed and marked with its slot. The fortune deck is one more bar, its cards
+  the pool, whether it is ten cards or a card for each moment ([combat.md](combat.md), The action
+  bar). The tab opens on the bar of the weapon in hand, the primary's and secondary's marked. In
+  combat it can only be read, since skills are prepared before the encounter.
+- **Party** is a column of large portraits, room for six. It is where the hero's stats are, so it
+  has a use before there are followers.
 
 ## Not tabs
 
@@ -32,12 +37,23 @@ shown once what it lists is built.
 
 ## Layout
 
-The tabs run across the top. Under them are two panes, the list on the left, two fifths of the
-width, and the detail of what is selected on the right. The frame is about 960 by 600, the same on
-every tab, so its art is drawn once.
+The tabs run across the top, each an icon, its name and its key. German fits: at 24 px in Corath,
+its longest likely names take 926 of the frame's 960 px, with room left in the gaps. Under them are
+two panes, the list on the left, two fifths of the width, and the detail of what is selected on the
+right; Skills alone divides the space its own way. The frame is about 960 by 600 on every tab. The
+[wireframes](https://claude.ai/artifact/7kVhZEQKoyrCtcZtkWd2u8) show each tab, the bottom row being
+the ones chosen, with Quests from the row marked Uniform.
 
 - **A click or focus selects;** hovering only highlights. Were hovering to select, crossing other
   rows on the way to a button would change the detail.
 - **Buttons are in the detail,** not on the rows. Enter or a double-click on a row performs the
   first.
 - **On a gamepad,** LB and RB step through the tabs.
+
+## Look
+
+One layout for all would be dull if it looked alike too, so each tab has a color and a plant of its
+own, in the art nouveau of the portraits: the background takes the color, and the plant grows in the
+corners. The rest is drawn once and shared: the parchment panel, the selected row's plate, the
+button and the tab's cartouche. The detail's picture is the item's or skill's own icon on a disc,
+not an illustration of each. No painted figures: they would take about a quarter of the width.
