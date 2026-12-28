@@ -691,6 +691,16 @@ def click_actor(driver, actor):
     button(driver, window, "Released")
 
 
+def click_scenery(driver, row, height=1.0):
+    """Clicks the fixture or wall of `row`, a query's row with its `GLOBAL_TRANSFORM`, `height` m
+    above its origin."""
+    window, scale, _, _ = view_points(driver)
+    base = row["components"][GLOBAL_TRANSFORM][9:]
+    pick_point(driver, window, scale, row["entity"], [base[0], base[1] + height, base[2]])
+    button(driver, window, "Pressed")
+    button(driver, window, "Released")
+
+
 def check_cursor(driver, chest):
     """In play, the pointer picks the chest, and the backstop off it; in the editor, neither, but
     the ground's parcel, with the system cursor. BRP cannot read a custom cursor, which holds an
@@ -865,8 +875,8 @@ def check_door(driver):
     """The cottage door's leaf is solid: W into it does not pass. Facing it, the prompt
     offers Open, E writes its native `DoorState`, reaching, and offers Close. The actor rests in the leaf's
     swing and is woken and pushed clear as it opens, by under a metre and still on its feet, not
-    thrown as faery's unsticking threw it. E shuts it. The iron gate opens the same way, and the
-    player walks through. Checked by eye in `door_shut.png`, `door_open.png` and `gate_open.png`."""
+    thrown as faery's unsticking threw it. E shuts it. A click on the iron gate from out of reach
+    walks the player to it, and they open it, reaching, and walk through. Checked by eye in `door_shut.png`, `door_open.png` and `gate_open.png`."""
     rows = driver.call(
         "world.query",
         {
@@ -923,10 +933,29 @@ def check_door(driver):
 
     driver.mode("Edit")
     driver.goto(BEFORE_GATE, 8.0, azimuth=math.pi / 2)
+    driver.wait(
+        lambda: (component(driver, FIRST_PRECINCT, NAV_MESH) is not None, "no mesh"),
+        "the navigation mesh at the gate",
+        {"seconds": 30},
+    )
     driver.mode("Play")
-    stand_facing(driver, BEFORE_GATE, math.pi / 2)
-    assert prompt(driver) == "[E] Open", f"prompt {prompt(driver)!r} at the gate"
-    driver.key("KeyE")
+    gate = min(
+        rows, key=lambda row: flat_distance(row["components"][GLOBAL_TRANSFORM][9:], BEFORE_GATE)
+    )
+    stand_facing(driver, [BEFORE_GATE[0] - 2.0, *BEFORE_GATE[1:]], math.pi / 2)
+    assert prompt(driver) == "", f"prompt {prompt(driver)!r} short of the gate"
+    click_scenery(driver, gate)
+    driver.wait(
+        lambda: (
+            driver.call(
+                "world.get_components", {"entity": gate["entity"], "components": [DOOR_STATE]}
+            )["components"][DOOR_STATE]["open"],
+            lambda: f"shut, the player at {driver.get('Actor', MOTION)}",
+        ),
+        "the player to walk to the gate they clicked and open it",
+        {"seconds": 5},
+    )
+    expect_reach(driver)
     # The transition waits 0.5 s; the gate's clips run 1.25 s.
     driver.seconds(2.0)
     driver.screenshot("gate_open")
@@ -937,9 +966,6 @@ def check_door(driver):
     through = driver.get("Actor", MOTION)["position"]
     assert through[0] > GATE_LINE_X + 0.5, f"did not pass the open gate: {through}"
     # Shut again, as the later checks found it.
-    gate = min(
-        rows, key=lambda row: flat_distance(row["components"][GLOBAL_TRANSFORM][9:], BEFORE_GATE)
-    )
     driver.call(
         "world.insert_components",
         {"entity": gate["entity"], "components": {DOOR_STATE: {"open": False}}},
@@ -2107,7 +2133,8 @@ def check_lab_park(driver):
 def check_sign(driver):
     """The goal lab's signpost, whose `Readable` requires `Writing`, holds a phrase of two lines,
     its instance's override. Facing its post, the prompt offers Read, and E opens the reader, which
-    hides the prompt, and Escape closes it, and Read is offered again."""
+    hides the prompt, and Escape closes it, and Read is offered again. A click on it from out of
+    reach walks the player up to it, though it has no use marks, and opens the reader."""
     # The lab's precinct, (0, 3), loads once the camera is there.
     driver.goto(LAB_SIGN, 8.0)
 
@@ -2168,6 +2195,14 @@ def check_sign(driver):
     driver.absent("Reader")
     driver.seconds(0.5)
     assert prompt(driver) == "[E] Read", f"prompt {prompt(driver)!r} after reading"
+
+    # Out of reach (1.5 m), and short of the patrol's fence, whose corner is 3.1 m from the post.
+    stand_facing(driver, [stand[0] - 1.0, *stand[1:]], math.pi / 2)
+    click_scenery(driver, row)
+    driver.present("Reader", timeout={"seconds": 5})
+    driver.seconds(OPENED)
+    driver.key("Escape")
+    driver.absent("Reader")
     driver.mode("Edit")
 
 

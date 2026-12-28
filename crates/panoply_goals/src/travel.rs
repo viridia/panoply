@@ -2,12 +2,12 @@ use bevy::{ecs::system::SystemState, prelude::*};
 use panoply_actors::{
     capsule, ActorMotion, ActorScale, CollisionSize, HomePrecinct, Pace, RouteTo,
 };
-use panoply_nav::{NavCosts, NavRoutes, RouteError, RouteQuery};
+use panoply_nav::{NavRoutes, RouteError};
 use panoply_saga::Required;
 use panoply_scenery::{precinct::Precinct, SceneryMarks};
 
 use crate::{
-    destination::{mark_floor, Destination},
+    destination::Destination,
     marker::{await_marker, find_scenery},
     package::node_label,
     BodyAction, Goal, GoalContext, GoalEval, GoalOutcome,
@@ -180,13 +180,7 @@ fn choose_stand(
                     reported,
                 ));
             };
-            marks
-                .0
-                .get(mark.as_str())
-                .into_iter()
-                .flatten()
-                .map(|&local| mark_floor(found.place(local), found.position.y))
-                .collect()
+            marks.stands(mark, found.position, Quat::from_rotation_y(found.facing))
         }
     };
     if points.is_empty() {
@@ -224,59 +218,20 @@ fn choose_stand(
     let Ok(routes) = nav.get(cx.world) else {
         return Err(GoalOutcome::Failed);
     };
-    // Routes past the standing actors are the actor's own to find, as it goes.
-    let found: Vec<_> = points
-        .into_iter()
-        .map(|goal| {
-            let query = RouteQuery {
-                start,
-                goal,
-                reach: travel.distance,
-                costs: NavCosts::default(),
-                agent_radius,
-                actors: Vec::new(),
-            };
-            (goal, routes.route(realm, &query))
-        })
-        .collect();
-    let mut nearest: Option<(f32, Vec3)> = None;
-    for (goal, route) in found {
-        match route {
-            Ok(route) if route.reached => {
-                let length = route_length(start, &route.waypoints);
-                if nearest.is_none_or(|(shortest, _)| length < shortest) {
-                    nearest = Some((length, route.waypoints.last().copied().unwrap_or(start)));
-                }
-            }
-            Ok(_) => {}
-            Err(RouteError::NotReady(_)) => {
-                let wake = cx.now() + STAND_RETRY;
-                cx.wake_at(wake);
-                return Err(GoalOutcome::Waiting);
-            }
-            Err(error) => debug!(
-                "Travel {}: no route to {goal}: {error}",
-                node_label(cx.world, node)
-            ),
+    match routes.nearest_stand(realm, start, &points, travel.distance, agent_radius) {
+        Ok(Some(stand)) => Ok(stand),
+        Err(RouteError::NotReady(_)) => {
+            let wake = cx.now() + STAND_RETRY;
+            cx.wake_at(wake);
+            Err(GoalOutcome::Waiting)
+        }
+        result => {
+            debug!(
+                "Travel {}: no route comes within {} m of {label:?}: {result:?}",
+                node_label(cx.world, node),
+                travel.distance
+            );
+            Err(GoalOutcome::Failed)
         }
     }
-    nearest.map(|(_, end)| end).ok_or_else(|| {
-        debug!(
-            "Travel {}: no route comes within {} m of {label:?}",
-            node_label(cx.world, node),
-            travel.distance
-        );
-        GoalOutcome::Failed
-    })
-}
-
-/// How long a route through `waypoints` is from `start`, in m.
-fn route_length(start: Vec3, waypoints: &[Vec3]) -> f32 {
-    let mut from = start;
-    let mut length = 0.0;
-    for &to in waypoints {
-        length += from.distance(to);
-        from = to;
-    }
-    length
 }

@@ -54,6 +54,7 @@ mod health;
 mod health_gauge;
 mod health_meter;
 mod hit_reaction;
+mod interaction_approach;
 mod nameplate;
 mod player_skills;
 mod portrait;
@@ -160,6 +161,9 @@ use self::clip_sounds::{load_clip_sounds, play_clip_sound, set_clip_sounds};
 use self::combat_clock::{end_approach, hold_to_beats, run_combat_clock};
 use self::combat_rules::{follow_combat_rules, load_combat_rules};
 use self::combat_skill::{follow_skills, load_skills};
+use self::interaction_approach::{
+    fixture_clicked, follow_interaction_approach, forget_interaction_approach, InteractionApproach,
+};
 use self::precinct_actors::{
     mark_precinct_actors, put_back_precinct_actors, spawn_precinct_actors,
 };
@@ -230,6 +234,7 @@ impl Plugin for ActorsPlugin {
                     run_combat_clock,
                     player_skills::follow_foe_approached
                         .run_if(any_with_component::<player_skills::StrikeApproach>),
+                    follow_interaction_approach.run_if(any_with_component::<InteractionApproach>),
                 )
                     .chain()
                     .before(replan_blocked)
@@ -325,8 +330,13 @@ impl Plugin for ActorsPlugin {
             .add_systems(OnEnter(GameMode::Play), follow_player)
             .add_systems(
                 OnExit(GameMode::Play),
-                (clear_probed_interaction, put_back_precinct_actors),
+                (
+                    clear_probed_interaction,
+                    forget_interaction_approach,
+                    put_back_precinct_actors,
+                ),
             )
+            .add_observer(fixture_clicked)
             .add_systems(
                 Update,
                 (

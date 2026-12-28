@@ -124,6 +124,33 @@ impl NativeAspect for SceneryColliders {
 #[reflect(@AspectIcon("editor/icons/lucide/map-pin.png"))]
 pub struct SceneryMarks(#[reflect(@Step(0.05))] pub BTreeMap<String, Vec<Vec3>>);
 
+/// How far apart in height two points may be and count as on one floor, in m.
+pub const SAME_FLOOR: f32 = 1.0;
+
+impl SceneryMarks {
+    /// Where an actor stands for each of the marks called `name`, in the world, of an element at
+    /// `position` turned by `rotation`.
+    pub fn stands(&self, name: &str, position: Vec3, rotation: Quat) -> Vec<Vec3> {
+        self.0
+            .get(name)
+            .into_iter()
+            .flatten()
+            .map(|&mark| mark_floor(position + rotation * mark, position.y))
+            .collect()
+    }
+}
+
+/// Where a mark at `mark` of an element whose base is at height `base` is stood at: on the
+/// element's floor if it is within a floor's height of it, as the marks of a table's top are,
+/// and at its own height if higher, as the mark at the top of a stair is.
+pub fn mark_floor(mark: Vec3, base: f32) -> Vec3 {
+    if (mark.y - base).abs() < SAME_FLOOR {
+        Vec3::new(mark.x, base, mark.z)
+    } else {
+        mark
+    }
+}
+
 impl NativeAspect for SceneryMarks {
     type Config = Self;
 
@@ -171,5 +198,20 @@ impl NativeAspect for LightSource {
 
     fn can_attach(&self, kind: InstanceKind) -> bool {
         kind == InstanceKind::Wall || kind == InstanceKind::Fixture
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_table_top_mark_is_on_the_floor_and_a_stair_top_above_it() {
+        assert_eq!(
+            mark_floor(Vec3::new(1.0, 2.85, 0.0), 2.0),
+            Vec3::new(1.0, 2.0, 0.0)
+        );
+        let top = Vec3::new(1.8, 2.0, 0.0);
+        assert_eq!(mark_floor(top, 0.0), top);
     }
 }

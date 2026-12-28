@@ -474,24 +474,16 @@ components and every layer restartable from saved state (R104).
   as `color_actor_part` does on spawn, for an instance's edit and an exemplar's alike; any other
   change rebuilds as now. Checked in `plans/properties.py`: a color edit leaves the actor's entity,
   its body's and its wielded items' entities as they were, and the mesh takes the color.
-- **PAN17b Click to interact.** A click on a fixture that offers an interaction, which the cursor
-  over it already shows (`pick_world`), walks the player into position to use it, then performs it
-  with its pose, as E does at the probe (R92). The position is its nearest use mark where it has
-  them (R79), which this chunk introduces, or else within the interaction distance (1.5 m, the
-  probe's reach), facing it. A door is clicked the same way. W or S on the way cancels it, as for a
-  ground click. An actor is clicked the same way: the skirmisher's Attack (PAN111a), within its
-  reach, facing it. For one that is parked, the position leaves it room to get out: off its
-  fixture's `enter` marks.
-- **PAN183 Out of a door's swing.** *Needs:* PAN17b. A player opening a door from within its leaf's
-  swing first steps back out of it, so the leaf never shoves them aside (push-out, R26, stays for
-  others in the way). The trigger is a probe perform that turned the door's `DoorState` from shut to
-  open, so only the opener steps. The author prefers not to compute the leaf's swept area from the
-  clip. Instead the actor backs up and strafes to the door's use mark on its side, facing the door
-  all the way, within the transition's 0.5 s delay. `TravelTo` cannot do that: it turns the actor
-  toward its target, and an actor moves only along its facing (`ActorIntent`), so strafing is a new
-  movement. First checked: whether PAN17b's walk to a use mark already spares a player who opens
-  with E from within the swing; if so, the chunk ends there. Checked in `plans/actors.py`'s
-  `check_door`, from `IN_SWING`.
+- **PAN183 Out of a door's swing.** A player opening a door from within its leaf's swing first steps
+  back out of it, so the leaf never shoves them aside (push-out, R26, stays for others in the way).
+  The trigger is a probe perform that turned the door's `DoorState` from shut to open, so only the
+  opener steps. The author prefers not to compute the leaf's swept area from the clip. Instead the
+  actor backs up and strafes to the door's use mark on its side, facing the door all the way, within
+  the transition's 0.5 s delay. `TravelTo` cannot do that: it turns the actor toward its target, and
+  an actor moves only along its facing (`ActorIntent`), so strafing is a new movement. First
+  checked: whether E could walk the player to the use mark as a click does
+  (`interaction_approach.rs`), which backs up to it; if so, the chunk ends there. Checked in
+  `plans/actors.py`'s `check_door`, from `IN_SWING`.
 - **PAN161 Sentient species' clips.** The reshari and the dabori, on rigs of their own, have the
   minimal set of clips a sentient actor plays, whatever the humanoids have that they lack: the reach
   to open a door or a chest (`StandPoint`), the poses goals play, and so on. The humanoids gain a

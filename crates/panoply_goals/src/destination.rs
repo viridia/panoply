@@ -1,6 +1,7 @@
 //! Where a goal that travels is going, and whether its actor is there.
 
 use bevy::prelude::*;
+use panoply_scenery::SAME_FLOOR;
 
 /// How much further than its distance an actor may stop and still have arrived, in m, as faery's
 /// route planner allowed.
@@ -13,9 +14,6 @@ pub const STAND_TOLERANCE: f32 = 0.1;
 /// How much further than its distance an actor that has arrived may be pushed and still be there,
 /// in m, so that a jostle does not send it back.
 pub const LEAVE_SLACK: f32 = 0.5;
-
-/// How far apart in height two points may be and count as on one floor, in m.
-const SAME_FLOOR: f32 = 1.0;
 
 /// What a height difference off one floor adds to it, in m, so that the floor above or below is
 /// never near.
@@ -60,17 +58,6 @@ impl Destination {
     }
 }
 
-/// Where a mark at `mark` of an element whose base is at height `base` is stood at: on the
-/// element's floor if it is within a floor's height of it, as the marks of a table's top are,
-/// and at its own height if higher, as the mark at the top of a stair is.
-pub fn mark_floor(mark: Vec3, base: f32) -> Vec3 {
-    if (mark.y - base).abs() < SAME_FLOOR {
-        Vec3::new(mark.x, base, mark.z)
-    } else {
-        mark
-    }
-}
-
 /// The distance from `a` to `b`, in which height counts for nothing on one floor, and for more than
 /// it is off it: faery's `distanceWithElevation`. So a step or a ramp's rise does not keep an
 /// actor from arriving, and standing under a balcony is not being on it.
@@ -105,16 +92,6 @@ mod tests {
         let destination = Destination::at(Vec3::ZERO);
         assert!(!destination.reached_from(Vec3::new(0.0, 1.0, 0.0)));
         assert_eq!(floor_distance(Vec3::Y, Vec3::ZERO), 6.0);
-    }
-
-    #[test]
-    fn a_table_top_mark_is_on_the_floor_and_a_stair_top_above_it() {
-        assert_eq!(
-            mark_floor(Vec3::new(1.0, 2.85, 0.0), 2.0),
-            Vec3::new(1.0, 2.0, 0.0)
-        );
-        let top = Vec3::new(1.8, 2.0, 0.0);
-        assert_eq!(mark_floor(top, 0.0), top);
     }
 
     #[test]

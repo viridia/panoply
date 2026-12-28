@@ -234,7 +234,7 @@ struct Bystander {
 }
 
 /// How high above the floor the line to an exit is checked for walls, in m.
-const WALL_CHECK_HEIGHT: f32 = 1.0;
+pub(crate) const WALL_CHECK_HEIGHT: f32 = 1.0;
 
 /// How much smaller than its capsule the space an actor needs to stand is, in m, so that touching
 /// the floor or the fixture beside it is no collision.
@@ -294,7 +294,7 @@ const RINGS: usize = 12;
 const RING_POINTS: usize = 16;
 
 /// The points round `mark`, nearest ring first.
-fn rings(mark: Vec3) -> impl Iterator<Item = Vec3> {
+pub(crate) fn rings(mark: Vec3) -> impl Iterator<Item = Vec3> {
     (1..=RINGS).flat_map(move |ring| {
         (0..RING_POINTS).map(move |point| {
             let angle = TAU * point as f32 / RING_POINTS as f32;

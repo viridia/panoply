@@ -75,7 +75,7 @@ pub use animation_aspect::AnimationsAtRest;
 pub use panoply_core::metrics::{PRECINCT_SIZE, PRECINCT_SIZE_F};
 pub use pending::{PrecinctStatus, SceneryPending};
 pub use precinct_cache::PrecinctCache;
-pub use scenery_aspect::{SceneryColliders, SceneryMarks, SceneryModel};
+pub use scenery_aspect::{mark_floor, SceneryColliders, SceneryMarks, SceneryModel, SAME_FLOOR};
 pub use scenery_colliders::{ColliderDesc, ColliderShape, ColliderType};
 pub use simulation::SimulatedPrecinct;
 pub use water_current::WaterCurrent;

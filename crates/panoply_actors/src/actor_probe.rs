@@ -263,14 +263,11 @@ pub(crate) fn probe_interaction(
             .clone()
             .filter(|found| clock.allows(found.interaction.name()))
         {
-            if let (Some(gesture), Some((entity, _, motion, ..))) = (interaction.gesture(), player)
+            if let (Some(clip), Some((entity, _, motion, ..))) =
+                (gesture_clip(&interaction), player)
             {
                 let mut actor = commands.entity(entity);
-                actor.insert(PlayClip {
-                    clip: gesture.to_owned(),
-                    hold: Some(GESTURE_HOLD),
-                    ..default()
-                });
+                actor.insert(clip);
                 // The collider hit, not the target's origin, which a signpost's post stands off:
                 // turned to that, the probe would miss the post it just found.
                 if let Some(center) = hit_center {
@@ -290,6 +287,15 @@ pub(crate) fn probe_interaction(
             world.resource_mut::<ProbedInteraction>().0 = found;
         });
     }
+}
+
+/// What the player plays as they perform `interaction`, if it names a gesture.
+pub(crate) fn gesture_clip(interaction: &ScriptedInteraction) -> Option<PlayClip> {
+    interaction.gesture().map(|gesture| PlayClip {
+        clip: gesture.to_owned(),
+        hold: Some(GESTURE_HOLD),
+        ..default()
+    })
 }
 
 /// Forgets the probed interaction on leaving play, when the probe stops.

@@ -6,7 +6,6 @@ use panoply_saga::Required;
 use panoply_scenery::SceneryMarks;
 
 use crate::{
-    destination::mark_floor,
     goal::{actor_of, subgoals},
     marker::{await_marker, find_scenery},
     package::node_label,
@@ -164,15 +163,8 @@ fn choose_parking(
     let Some(motion) = cx.world.get::<ActorMotion>(cx.actor) else {
         return Err(GoalOutcome::Failed);
     };
-    let places = |name: &str| -> Vec<Vec3> {
-        marks
-            .0
-            .get(name)
-            .into_iter()
-            .flatten()
-            .map(|&local| mark_floor(found.place(local), found.position.y))
-            .collect()
-    };
+    let turned = Quat::from_rotation_y(found.facing);
+    let places = |name: &str| marks.stands(name, found.position, turned);
     let nearest = [
         (ParkingPose::Sit, places("sit")),
         (ParkingPose::Sleep, places("sleep")),

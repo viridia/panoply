@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I190.**
+**Next: I191.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -271,3 +271,11 @@ confirmed by running something or only by reading. Numbers are never reused.
   (`fade_options`), 0.2 s whatever the speed; a click after it chooses the option. Candidate: drop
   the click from the plan and check by `cargo test` that a disabled option is not chosen. The
   failure run once, its cause by reading (PAN273).
+- **I190** An actor flickers and stutters slightly as it parks (`actor_parking.rs`). Seen by the
+  author; the cause not found. Not the drawing between ticks, which `move_actors` and
+  `interpolate_actors` do for a parked actor as for any other. Candidates, by reading: each step's
+  move starts and stops at full speed (`ActorParking::advance`); the actor stands for a moment
+  between arriving at its `enter` mark and its first step, so `Stand` starts to fade in; or a clip's
+  first use adds it to the animation graph, which may cost a frame (`ActorClips::pose`), and would
+  show only the first time each actor parks. First, which step it shows in, and whether it does
+  again the second time (PAN17b).

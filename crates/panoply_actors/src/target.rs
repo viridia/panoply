@@ -17,9 +17,12 @@ use panoply_exemplar::{first_enabled, interactions_of, OwnedAspects};
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, SagaHost, VMError};
 
 use crate::{
-    action_bar::perform_interaction, actor_physics::capsule, heading_toward,
-    hit_reaction::shown_dead, Actor, ActorScale, CollisionSize, Engaged, HealthState, PlayerActor,
-    TurnTo, UnseenBlows,
+    action_bar::perform_interaction,
+    actor_physics::capsule,
+    heading_toward,
+    hit_reaction::shown_dead,
+    interaction_approach::{self, approach_to_interact},
+    Actor, ActorScale, CollisionSize, Engaged, HealthState, PlayerActor, TurnTo, UnseenBlows,
 };
 
 /// How far from the player a target stays targeted, in meters, as faery's.
@@ -248,9 +251,9 @@ fn choose_target(
 
 /// A click on an actor in play performs the first interaction it offers within reach of the
 /// player's body, as E does at the probe, so that its interactions decide whether the click targets
-/// it, harms it or talks to it; out of reach, or offering nothing, it targets the actor, and if it
-/// is the target already, attacks it, which walks the player to it first. The player's own actor is
-/// never reported by the pick, so it is never clicked.
+/// it, harms it or talks to it. Out of reach, it attacks the actor if it is the target already, or
+/// performs what else it offers, either walking the player to it first; failing those, it targets
+/// the actor. The player's own actor is never reported by the pick, so it is never clicked.
 fn target_clicked(
     mut click: On<PointerClick>,
     mode: Res<State<GameMode>>,
@@ -291,6 +294,13 @@ fn click_actor(world: &mut World, actor: Entity) {
         Some((player, interaction, heading_toward(from, to)))
     });
     let Some((player, interaction, heading)) = offered else {
+        // Targeting needs no walk; what else he offers, as Talk, does.
+        let beyond = interaction_approach::offered(world, actor)
+            .filter(|interaction| interaction.name() != TARGET_INTERACTION);
+        if let Some(interaction) = beyond {
+            approach_to_interact(world, actor, interaction);
+            return;
+        }
         world
             .resource_mut::<PlayerTarget>()
             .set_if_neq(PlayerTarget(Some(actor)));

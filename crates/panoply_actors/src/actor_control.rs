@@ -8,7 +8,10 @@ use bevy_action_map::prelude::*;
 use panoply_core::{GotoLocation, Realm, Viewpoint};
 use std::f32::consts::PI;
 
-use crate::{Actor, ActorMotion, CombatClock, HealthState, PlayClip, RouteTo, TravelTo, TurnTo};
+use crate::{
+    interaction_approach::InteractionApproach, Actor, ActorMotion, CombatClock, HealthState,
+    PlayClip, RouteTo, TravelTo, TurnTo,
+};
 
 /// Walk away from the camera (+) or back toward it (-).
 #[derive(InputAction)]
@@ -72,9 +75,12 @@ pub struct ActorIntent {
     pub speed: f32,
 }
 
+/// What W and S pre-empt.
+type PreemptedParts = (TravelTo, RouteTo, PlayClip, TurnTo, InteractionApproach);
+
 /// Turns the player's keys into their actor's intent. Pressing W or S has the camera follow the
-/// actor again after the free camera left it, and pre-empts travel, a route's included, and a
-/// gesture and the turn toward what it acts on (R45). An action in combat is not pre-empted: it
+/// actor again after the free camera left it, and pre-empts travel, a route's included, with the
+/// interaction it leads to, and a gesture and the turn toward what it acts on (R45). An action in combat is not pre-empted: it
 /// plays out first. The dead do nothing.
 pub(crate) fn drive_player(
     mut commands: Commands,
@@ -91,20 +97,20 @@ pub(crate) fn drive_player(
             Has<RouteTo>,
             Has<PlayClip>,
             Has<TurnTo>,
+            Has<InteractionApproach>,
         ),
         With<PlayerActor>,
     >,
 ) {
-    let Ok((entity, motion, mut intent, health, travelling, routed, playing, turning)) =
+    let Ok((entity, motion, mut intent, health, travelling, routed, playing, turning, approaching)) =
         players.single_mut()
     else {
         return;
     };
+    let busy = travelling || routed || playing || turning || approaching;
     if health.is_some_and(HealthState::dead) {
-        if travelling || routed || playing || turning {
-            commands
-                .entity(entity)
-                .remove::<(TravelTo, RouteTo, PlayClip, TurnTo)>();
+        if busy {
+            commands.entity(entity).remove::<PreemptedParts>();
         }
         *intent = ActorIntent {
             heading: motion.facing,
@@ -119,10 +125,8 @@ pub(crate) fn drive_player(
     let forward = walk > 0.0;
     let back = walk < 0.0;
     if forward || back {
-        if travelling || routed || playing || turning {
-            commands
-                .entity(entity)
-                .remove::<(TravelTo, RouteTo, PlayClip, TurnTo)>();
+        if busy {
+            commands.entity(entity).remove::<PreemptedParts>();
         }
     } else if travelling || routed || turning {
         // They steer it.

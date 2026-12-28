@@ -166,6 +166,17 @@ impl Route {
         turns(&self.waypoints)
     }
 
+    /// How long the route is from `start`, in meters.
+    fn length(&self, start: Vec3) -> f32 {
+        let mut from = start;
+        let mut length = 0.;
+        for &to in &self.waypoints {
+            length += from.distance(to);
+            from = to;
+        }
+        length
+    }
+
     /// The route split at its door stops, each leg's turns ending where the actor stops, and the
     /// next starting there.
     pub fn legs(&self) -> Vec<RouteLeg> {
@@ -271,6 +282,41 @@ impl NavRoutes<'_, '_> {
             |door| self.passage(door),
             query,
         )
+    }
+
+    /// The end of the shortest route from `start` that comes within `reach` of one of `points`, or
+    /// `None` if no route does. It goes straight past the actors standing on the way, which are for
+    /// the route that is walked to go around.
+    pub fn nearest_stand(
+        &self,
+        realm: Entity,
+        start: Vec3,
+        points: &[Vec3],
+        reach: f32,
+        agent_radius: f32,
+    ) -> Result<Option<Vec3>, RouteError> {
+        let mut nearest: Option<(f32, Vec3)> = None;
+        for &goal in points {
+            let route = self.route(
+                realm,
+                &RouteQuery {
+                    start,
+                    goal,
+                    reach,
+                    costs: NavCosts::default(),
+                    agent_radius,
+                    actors: Vec::new(),
+                },
+            )?;
+            if !route.reached {
+                continue;
+            }
+            let length = route.length(start);
+            if nearest.is_none_or(|(shortest, _)| length < shortest) {
+                nearest = Some((length, route.waypoints.last().copied().unwrap_or(start)));
+            }
+        }
+        Ok(nearest.map(|(_, end)| end))
     }
 
     /// [`ground_at`] over `realm`'s loaded precincts.
