@@ -600,16 +600,18 @@ clips the author makes; the behaviors after the first chunk are X158's.
 PAN160, Canine clips by script, in lettered parts: how rich a set of actions Claude can write for
 `canine.blend`'s rig, keyframed through bpy. Animation is the hardest art for the author, and
 text-to-motion models do only humans, but a dog's uncanny valley is shallower than a person's, so
-stylized motion may pass. The first part, a leaping bite, did (`leap_bite.py`). Each clip is a new
-action exported with `blend_export.py`, judged by the author in motion. The recipe is in
-[notes.md](notes.md), and each part adds which kinds of motion came out well, and which need the
-author's hand.
+stylized motion may pass. The first part, a leaping bite, did, then its variants and a sidestep
+(`beast_clips.py`). Each clip is a new action exported with `blend_export.py`, judged by the author
+in motion. The recipe is in [notes.md](notes.md), and each part adds which kinds of motion came out
+well, and which need the author's hand.
 
-- **PAN160b More beasts' attacks.** Two or three variants of `LeapBite` for the combat code to draw
-  among (the twist to the other side, a low snap at the legs), at its speed and reach, which the
-  author passed in the arena. A `WalkRight`, without which a canine slides as it sidesteps. Then the
-  bear's attack, whose rig is nearly the same: less leap and more weight, rearing up into a swipe of
-  the paw.
+- **PAN160d The bear's attack.** A clip for `ursine.blend`, whose rig is nearly the canine's: less
+  leap and more weight, rearing up into a swipe of the paw. With it, what lets the bear be tried: a
+  skill, its moves and an arena fight.
+- **PAN160e A canine's heavy bite.** It leaps up, latches on and wriggles, as if to tear flesh, then
+  drops back: a slow, hard move beside the quick bites, for the wolves or only the alpha. Longer
+  than a beat, so first settle whether it lands one blow or one for each wrench, and what the player
+  sees and can do while it hangs on.
 - **PAN160c The dog's everyday clips.** Sniff and Dig for PAN144, a trot, a sit and a stretch.
   Slower than an attack, and watched for longer, so the harder test.
 - **PAN144 Spooksy explores.** *Needs:* PAN160c. Three behaviors on PAN134's goals, and one native

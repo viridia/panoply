@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN160b** Dogs and wolves bite three ways, one at the shins, and step sideways without sliding.
 - **PAN278** Dogs and wolves bark, growl, snarl and yelp as they fight, and cry out as they die.
 - **PAN277** Feral dogs fight, and there are wolves; the arena offers one dog, or a pack of three.
 - **PAN160a** Dogs have a leaping bite, in and back, a clip made by script; no fight uses it yet.

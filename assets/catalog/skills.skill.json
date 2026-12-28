@@ -316,6 +316,14 @@
       {
         "clip": "LeapBite",
         "connects": 0.37
+      },
+      {
+        "clip": "LeapBiteLeft",
+        "connects": 0.37
+      },
+      {
+        "clip": "LeapBiteLow",
+        "connects": 0.37
       }
     ],
     "strike_sound": "sfx/pierce-flesh.ogg",
