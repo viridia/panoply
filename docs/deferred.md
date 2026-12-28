@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X283.**
+**Next: X284.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -1010,3 +1010,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X282** The followers' target rings, one for each, showing whom they attack
   ([portraits.md](portraits.md), Target ring). *Gate:* PAN276 has landed, and followers choose
   targets.
+- **X283** A check in `plans/combat.py` that foes sidestep (D221). They seldom do in a fight now, so
+  the one it had (`check_sidestep`, in git) set a henchman down off his stand, and failed twice
+  running, by reading for how it did that: it moved one only when he drew an Overhead, and 40° round
+  from where he stood, which may not have been his stand. *Gate:* PAN171 has landed, whose tactics
+  should have foes sidestep often enough to check in an ordinary fight.

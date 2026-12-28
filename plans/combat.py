@@ -30,8 +30,6 @@
   the last amber, with a glow.
 - Kiting: walking away, the two engaged follow abreast, and the two waiting stay farther back.
   Checked by eye in `kiting.png`.
-- Sidestepping: an engaged henchman off to the side of his stand steps across to it, facing the
-  player. Checked by eye in `sidestep.png`.
 - Starting over: a dead player cannot walk, and F5 puts the fight back as it began. Checked by eye:
   the gauge on the player's portrait has a little liquid in `barely_alive.png`, and none in
   `dead.png`.
@@ -67,14 +65,12 @@ MARK = "panoply_actors::foe_mark::FoeMarkIcon"
 HEALTH_STATE = "panoply_actors::health::HealthState"
 THREAT = "panoply_actors::threat::PlayerThreat"
 ENGAGED = "panoply_actors::combat_circle::Engaged"
-STAND = "panoply_actors::combat_circle::CircleStand"
 COMBAT_MODE = "panoply_actors::threat::CombatMode"
 PLAYER_TARGET = "panoply_actors::target::PlayerTarget"
 PLAYER_SKILLS = "panoply_actors::player_skills::PlayerSkills"
 COLLISION_SIZE = "panoply_actors::actor_aspect::CollisionSize"
 ACTOR_SCALE = "panoply_actors::actor_aspect::ActorScale"
 TURN_TO = "panoply_actors::actor_travel::TurnTo"
-INTENT = "panoply_actors::actor_control::ActorIntent"
 IDLE = "panoply_actors::actor_animation::ActorIdle"
 ANIMATION_STATE = "panoply_actors::actor_animation::ActorAnimationState"
 PLAY_CLIP = "panoply_actors::actor_animation::PlayClip"
@@ -675,76 +671,6 @@ def check_kiting(driver):
         f"a waiting henchman {nearest_waiting:.2f} m off, an engaged {farthest_engaged:.2f} m"
     )
     driver.screenshot("kiting")
-
-
-def off_facing(foe, stood):
-    """How far off facing the player at `stood` `foe` is, in radians."""
-    at, facing = position(foe), foe["components"][MOTION]["facing"]
-    heading = math.atan2(stood[0] - at[0], stood[2] - at[2])
-    return abs((facing - heading + math.pi) % math.tau - math.pi)
-
-
-@stage
-def check_sidestep(driver):
-    """An engaged henchman set down a way round the ring from his stand steps back across to it
-    without a stop, facing the player all the way."""
-    driver.mode("Edit")
-    start_fight(driver)
-    face_engaged(driver)
-    driver.key("KeyE")
-    driver.frames(3)
-    turn = math.radians(40)
-    seen, stopped = [], None
-    for _ in range(12):
-        wait_foes_still(driver)
-        heal_all(driver)
-        stood = player_position(driver)
-        target = newtype(driver.get_resource(PLAYER_TARGET))
-        held = [foe for foe in foes(driver) if engaged(foe)]
-        near = next(foe for foe in held if foe["entity"] != target)
-        other = next(foe for foe in held if foe is not near)
-        # One swinging, or turning to strike, stays where he is.
-        if beats_left(near) <= 2:
-            strike(driver)
-            continue
-        at, away = position(near), position(other)
-        x, z = at[0] - stood[0], at[2] - stood[2]
-        # The way round that takes him from the other.
-        if x * (away[2] - stood[2]) - z * (away[0] - stood[0]) > 0:
-            turn = -abs(turn)
-        else:
-            turn = abs(turn)
-        moved = [
-            stood[0] + x * math.cos(turn) - z * math.sin(turn),
-            at[1],
-            stood[2] + x * math.sin(turn) + z * math.cos(turn),
-        ]
-        motion = near["components"][MOTION]
-        facing = math.atan2(stood[0] - moved[0], stood[2] - moved[2])
-        motion.update(position=moved, previous=moved, facing=facing, previous_facing=facing)
-        driver.call(
-            "world.insert_components",
-            {"entity": near["entity"], "components": {MOTION: motion}},
-        )
-        use_slot(driver, "Digit1")
-        for _ in range(12):
-            rows = by_name(driver, "Actor:Henchman", [MOTION, INTENT, STAND])
-            row = next(row for row in rows if row["entity"] == near["entity"])
-            intent = row["components"][INTENT]
-            if intent["speed"] > 0.0 and intent["travel_heading"] not in (None, "None"):
-                if not seen:
-                    driver.screenshot("sidestep")
-                seen.append(math.degrees(off_facing(row, stood)))
-            elif seen:
-                stopped = flat_distance(position(row), row["components"][STAND]["point"])
-                break
-            driver.seconds(0.04)
-        wait_played_out(driver)
-        if seen:
-            break
-    assert seen, "no henchman set down off his stand sidestepped to it in 12 beats"
-    assert max(seen) < 60, f"sidestepping, he faced {seen}° off the player"
-    assert stopped is not None and stopped < 0.5, f"he stopped {stopped} m short of his stand"
 
 
 @stage

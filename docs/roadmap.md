@@ -186,14 +186,14 @@ options.
   PAN126's menu.
 - **PAN180 Widget style sheets.** *Needs:* PAN127b. The rest of [widget-styles.md](widget-styles.md)
   past PAN127b's slice: transitions, and style sheets for the game UI's other widgets.
-- **PAN272 Character menu's two panes.** The frame every tab shares, as
-  [character-menu.md](character-menu.md) has it, still a wireframe: the tabs, the list, and the
-  detail of the selected row. The inventory moves into it (`character_menu.rs`), its description and
-  its rows' buttons going to the detail, and a click selecting where hovering now does. The panes
-  take what a tab gives them, its rows and how it divides the space included, so PAN120n and PAN263
-  add only their contents. The weapon slots over the list wait for PAN182 and PAN244. Proved in
-  `plans/actors.py`'s inventory step: a note selected shows its description, and Read opens it from
-  the detail.
+- **PAN272 Character menu's two panes.** Under the tabs, the panes every tab shares, as
+  [character-menu.md](character-menu.md) has them, still a wireframe: the list, and the detail of
+  the selected row. The inventory moves into them (`character_menu.rs`), its description and its
+  rows' buttons going to the detail, and a click selecting where hovering now does. The panes take
+  what a tab gives them, its rows and how it divides the space included, so PAN120n and PAN263 add
+  only their contents. LB and RB step through the tabs. The weapon slots over the list wait for
+  PAN182 and PAN244. Proved in `plans/game.py`'s character menu step: a note selected shows its
+  description, and Read opens it from the detail.
 - **PAN218 Tooltips.** faery's tooltip (`Tooltip.tsx` in
   `../faery/packages/game-ui/src/components`), its art nouveau frame, opened on hovering a bar slot,
   a status or a health gauge, each giving its own content. Proved on a bar slot in

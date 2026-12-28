@@ -19,7 +19,8 @@
   once `goto` returns, the readiness survey shows nothing pending.
 - Screens: in play, with the system menu open, the goal lab's wander actor stops where it walked
   and stands, its route held, and walks on once the menu closes (`GameScreen`).
-- Character menu: in play, I opens it on the inventory (`character_menu`); the carried note's Read
+- Character menu: in play, K opens it on Skills, a click shows Quests in its place
+  (`character_menu_tabs`), and I shows the inventory (`character_menu`); the carried note's Read
   opens the reader in its place, on parchment (`reader`), and Escape returns to the menu, the
   note's description showing under the pointer. The carried book's Read opens it as a codex, its
   chapter filling more than a spread (`codex`), and the right arrow key turns it
@@ -182,14 +183,22 @@ def screen_holds_actors(driver):
 
 
 def character_menu(driver):
-    """I in play opens the character menu on the inventory; the carried note's Read opens the
-    reader in its place, and closing the reader returns to the menu, which I then closes. That a row
-    follows its category is checked by eye, in the screenshot."""
+    """K in play opens the character menu on Skills; a click on a tab and another tab's key each
+    show theirs. In the inventory, the carried note's Read opens the reader in the menu's place, and
+    closing the reader returns to the menu, which I then closes. That a row follows its category is
+    checked by eye, in the screenshot."""
     driver.goto(SPOT, 20.0)
     driver.mode("Play")
-    driver.key("KeyI")
-    driver.present(NOTE_READ)
+    driver.key("KeyK")
+    driver.expect("CharacterMenu/SkillsPanel", VISIBILITY, "Inherited")
     driver.seconds(OPENED)
+    driver.click("CharacterMenu/QuestsTab")
+    driver.expect("CharacterMenu/QuestsPanel", VISIBILITY, "Inherited")
+    driver.expect("CharacterMenu/SkillsPanel", VISIBILITY, "Hidden")
+    driver.screenshot("character_menu_tabs")
+    driver.key("KeyI")
+    driver.expect("CharacterMenu/ItemsPanel", VISIBILITY, "Inherited")
+    driver.frames(3)
     driver.screenshot("character_menu")
     driver.click(NOTE_READ)
     driver.present("Reader")

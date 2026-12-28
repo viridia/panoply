@@ -93,7 +93,8 @@ pub use actor_travel::{
 pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
 pub use applied_status::{AppliedStatus, LeftOpen, StatusOf, Statuses};
 pub use character_menu::{
-    CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleInventory,
+    CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleItems, ToggleParty,
+    ToggleQuests, ToggleSkills,
 };
 pub use clip_sounds::{ClipSound, ClipSounds};
 pub use combat_circle::{CircleStand, Engaged, VacantPlace};

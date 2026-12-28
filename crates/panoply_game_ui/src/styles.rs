@@ -177,7 +177,7 @@ impl ConfirmDialogStyle {
 pub struct PanelDialogStyle;
 
 /// The panel's size, in logical pixels.
-const PANEL_SIZE: Vec2 = Vec2::new(720., 560.);
+const PANEL_SIZE: Vec2 = Vec2::new(960., 600.);
 const PANEL_COLOR: Color = Color::srgba(0.05, 0.06, 0.05, 0.92);
 /// Its border; the wireframe's lines inside it take the same colour.
 pub const PANEL_EDGE: Color = Color::srgb(0.55, 0.75, 0.6);

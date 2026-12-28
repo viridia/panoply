@@ -1,12 +1,11 @@
 # Character menu
 
-The player's own screen: what the tabs are and how each is laid out. Built so far is Items alone, in
-an earlier layout (PAN197); PAN272 builds this one.
+The player's own screen: what the tabs are and how each is laid out. Built so far are the tabs, with
+Items in an earlier layout (PAN197) and the others placeholders; PAN272 builds the panes.
 
 ## Tabs
 
-Four, each opened from play by its key, which closes the menu again from that tab (D218). A tab is
-shown once what it lists is built.
+Four, each opened from play by its key, which closes the menu again from that tab (D218).
 
 | Tab | Key | List | Detail |
 | --- | --- | --- | --- |
@@ -56,4 +55,6 @@ One layout for all would be dull if it looked alike too, so each tab has a color
 own, in the art nouveau of the portraits: the background takes the color, and the plant grows in the
 corners. The rest is drawn once and shared: the parchment panel, the selected row's plate, the
 button and the tab's cartouche. The detail's picture is the item's or skill's own icon on a disc,
-not an illustration of each. No painted figures: they would take about a quarter of the width.
+not an illustration of each. No painted figures: they would take about a quarter of the width. The
+frame's outline need not be a rectangle: like the system menu's, its art may stand out past the
+panes, which keep their size.
