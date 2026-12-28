@@ -58,7 +58,7 @@ pub struct NavCosts {
 
 impl Default for NavCosts {
     /// Footpaths at half price, as faery's routes preferred them, and a shut door a meter's walk,
-    /// as faery's; portals closed until crossing them is built.
+    /// as faery's; portals closed (TODO(PAN16k): open to the player).
     fn default() -> Self {
         Self {
             walkable: 1.,

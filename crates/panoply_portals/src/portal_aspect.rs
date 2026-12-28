@@ -39,10 +39,6 @@ pub struct Portal {
     /// The side the aperture is active from.
     #[reflect(@DisplayName("Side"))]
     pub side: PortalSide,
-
-    /// How far an entity crossing the portal is displaced, so that it is not left standing in it.
-    #[reflect(@Step(0.05), @DisplayName("Displacement"))]
-    pub displacement: Option<f32>,
 }
 
 impl NativeAspect for Portal {

@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D220.**
+**Next: D221.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -496,7 +496,7 @@ never reused.
   `Viewpoint::follow_snapped` cut; D42's trailing is the smooth case. In play, restoring a saved
   game and respawning after death always cut, however near; a cut scene's change of focus to another
   character is smooth when the two are near, for continuity, which setting `follow` already gives,
-  and cuts when they are far. (PAN56)
+  and cuts when they are far. A portal is neither (D220). (PAN56)
 - **D65** Creating a realm writes its files at once, rather than waiting for Save: a realm exists
   only as files, and an asset with no path cannot go through `UnsavedAssets`. So creation is not on
   the undo stack. Reversing it means giving in-memory assets a path and letting realms load without
@@ -1839,3 +1839,12 @@ never reused.
   mistake. Given up: a bar that always works, since the player may take Parry off it; a slot, six
   where D214 had seven, unless fate goes; and stances with bars of their own. Reversing it means
   D214's fixed four, and one set of prepared skills for every weapon. (PAN236a)
+- **D220** Crossing a portal carries the view through, with no cut or fade: the camera moves by the
+  vector the portal's own camera is moved by (D111), so what the aperture showed stays put on screen
+  and the player walks on. A crossing is a tick's step passing through the aperture from an open
+  side, not contact with a sensor volume: no step is fast enough to skip it, and standing in the
+  doorway does nothing. Ends placed out of line, or rounding, could land the player short of the far
+  aperture, behind it, where turning back never passes through it. faery pushed every crossing on by
+  a set displacement, a jump each time; here only a landing that falls short is moved, to 1 cm past,
+  and the camera makes that up as it trails. Reversing it means a cut or a fade, and a heading to
+  face after it. (PAN4c)

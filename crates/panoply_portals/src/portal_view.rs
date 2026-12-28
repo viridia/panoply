@@ -21,8 +21,10 @@ use panoply_core::{
 use panoply_scenery::scenery_element::SceneryElement;
 
 use crate::{
-    aperture_material::ApertureMaterial, portal_projection::PortalProjection, Portal, PortalSide,
-    PortalTarget,
+    aperture_material::ApertureMaterial,
+    portal_crossing::{portal_name, portal_offset},
+    portal_projection::PortalProjection,
+    Portal, PortalSide, PortalTarget,
 };
 
 /// Portals whose near aperture is this close to the viewpoint, on x and z, have their far end
@@ -75,15 +77,9 @@ pub fn aperture_transform(portal: &Portal, element: &GlobalTransform) -> Transfo
         ))
 }
 
-/// A portal camera's name, as plans select it: `PortalCamera:` and its element's label, or its key
-/// without one, or its entity without either.
+/// A portal camera's name, as plans select it: `PortalCamera:` and the portal's ([`portal_name`]).
 fn camera_name(element: Entity, scenery: Option<&SceneryElement>) -> Name {
-    let label = scenery.and_then(|scenery| scenery.label.as_deref());
-    match (label, scenery.and_then(|scenery| scenery.iid.key())) {
-        (Some(label), _) => Name::new(format!("PortalCamera:{label}")),
-        (None, Some(key)) => Name::new(format!("PortalCamera:{key}")),
-        (None, None) => Name::new(format!("PortalCamera:{element}")),
-    }
+    Name::new(format!("PortalCamera:{}", portal_name(element, scenery)))
 }
 
 /// Whether a portal open from `side` shows its far end to a viewer at `eye`.
@@ -256,9 +252,8 @@ pub(crate) fn update_portal_views(
         }
 
         let aperture = aperture_transform(portal, element);
-        // The target is the ground under the far aperture's center.
-        let far_center = target.pos + Vec3::Y * portal.size.y * 0.5;
-        let offset = far_center - aperture.translation;
+        let offset = portal_offset(portal, target, &aperture);
+        let far_center = aperture.translation + offset;
         if aperture.translation.xz().distance(viewpoint.position.xz()) <= PORTAL_PRELOAD_DISTANCE {
             wanted_regions.push(PortalViewRegion {
                 realm: far_realm,

@@ -502,8 +502,9 @@ components and every layer restartable from saved state (R104).
   author to make in Blender, or retargeted onto the dabori's rig (`retarget_quaternius.py`). The
   dabori do not lean on counters, which are too high for them. Checked in `plans/actors.py`: an
   actor of each species reaching, as the player does at the chest.
-- **PAN16k Portals in routes.** *Needs:* PAN4c. The portal area is set per query, open to the
-  player's click-to-move routes and closed to NPCs' (R31), as faery's portal areas were.
+- **PAN16k Portals in routes.** The portal area is set per query, open to the player's click-to-move
+  routes and closed to NPCs' (R31), as faery's portal areas were. A route ends at a crossing today
+  (`cross_portals`); here it carries on to its goal.
 - **PAN214 Places around a target.** Each actor approaching a target claims a place of its own
   within its range, scored by its distance from the places others have claimed, not only from where
   they stand, so a band spreads out as it closes rather than once it has bunched up. It answers
@@ -656,11 +657,6 @@ clips the author makes; the behaviors after the first chunk are X158's.
 PAN4, Portals, in lettered parts: a rewrite, not a restoration (D21). What an aperture shows is
 D111.
 
-- **PAN4c Crossing.** The player crosses a portal into the target realm, keeping offset and velocity
-  (R31), detected by a volume at the aperture, which brings actors into `panoply_portals`. Decide
-  here, once crossing can be felt, how the view changes at a crossing (D64) and which way a hard cut
-  faces: `follow_snapped` keeps the heading, while `follow_active_entity`'s far jump turns to the
-  actor's facing.
 - **PAN4d Portal editing.** Helpers that keep a portal's two ends in step: a portal chooser
   (`chooser_dialog`) to pick the far end, which sets both ends' `PortalTarget`, and whatever else
   syncing them needs, decided in the chunk.
@@ -1324,12 +1320,12 @@ mechanism, not taken with the mechanic the brainstorm gave it.
     fell and F5 starting the fight over.
   - Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a
     nearer one never seen.
-- **PAN6 Up in Arms.** *Needs:* PAN4c, PAN79, PAN120p, PAN120q, PAN120r, PAN125b, PAN143, PAN198,
-  PAN233, PAN234b. The first playable: the "Up in Arms" quest, end to end. Its steps and what each
-  needs are in [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it
-  builds on presence (D123), with both latches: an actor appears and disappears only out of view,
-  whether its presence changes or its precinct is evicted ([instances.md](instances.md), Actors far
-  from home). Revises R10, which latches only disappearing.
+- **PAN6 Up in Arms.** *Needs:* PAN79, PAN120p, PAN120q, PAN120r, PAN125b, PAN143, PAN198, PAN233,
+  PAN234b. The first playable: the "Up in Arms" quest, end to end. Its steps and what each needs are
+  in [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
+  presence (D123), with both latches: an actor appears and disappears only out of view, whether its
+  presence changes or its precinct is evicted ([instances.md](instances.md), Actors far from home).
+  Revises R10, which latches only disappearing.
 
 ## Performance
 

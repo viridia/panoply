@@ -4464,8 +4464,7 @@
       "Portal": {
         "side": "front",
         "size": [1.8, 1.6],
-        "offset": [6.75, 0.8, 0.5],
-        "displacement": 0.25
+        "offset": [0, 0.8, 0.5]
       }
     }
   },
@@ -4509,8 +4508,7 @@
       "Portal": {
         "side": "front",
         "size": [1.8, 1.6],
-        "offset": [0, 0.8, 0.5],
-        "displacement": 0.2
+        "offset": [0, 0.8, 0.5]
       }
     }
   },
@@ -4553,8 +4551,7 @@
       "Portal": {
         "side": "front",
         "size": [1.8, 1.6],
-        "offset": [0, 0.8, 0.5],
-        "displacement": 0.25
+        "offset": [0, 0.8, 0.5]
       }
     }
   },
@@ -4598,8 +4595,7 @@
       "Portal": {
         "side": "back",
         "size": [1.8, 1.6],
-        "offset": [-0.2, 0.8, 0.5],
-        "displacement": 0.3
+        "offset": [-0.2, 0.8, 0.5]
       }
     }
   },
@@ -4718,8 +4714,7 @@
       "Portal": {
         "side": "front",
         "size": [1.8, 1.6],
-        "offset": [0, 0.8, 0.5],
-        "displacement": 0.2
+        "offset": [0, 0.8, 0.5]
       }
     }
   },
@@ -4762,8 +4757,7 @@
       "Portal": {
         "side": "front",
         "size": [1.8, 1.6],
-        "offset": [0, 0.8, 0.5],
-        "displacement": 0.25
+        "offset": [0, 0.8, 0.5]
       }
     }
   },

@@ -29,6 +29,7 @@ mod actor_features;
 mod actor_model;
 mod actor_parking;
 mod actor_physics;
+mod actor_portals;
 mod actor_probe;
 mod actor_route;
 mod actor_slots;
@@ -145,6 +146,7 @@ use self::actor_parking::park_actors;
 use self::actor_physics::{
     interpolate_actors, move_actors, place_actor_colliders, start_actor_physics,
 };
+use self::actor_portals::cross_portals;
 use self::actor_probe::{
     clear_probed_interaction, probe_interaction, spawn_interaction_prompt, update_interaction_key,
     update_interaction_prompt, InteractionKey, ProbedInteraction,
@@ -378,6 +380,7 @@ impl Plugin for ActorsPlugin {
                     hold_actors.run_if(not(no_screen)),
                     bump_actors,
                     move_actors,
+                    cross_portals.run_if(in_state(GameMode::Play)),
                     park_actors.run_if(no_screen),
                     place_actor_colliders,
                 )

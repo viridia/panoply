@@ -81,6 +81,15 @@ impl Viewpoint {
         self
     }
 
+    /// Carry the viewpoint through a portal: into `realm`, by the vector the portal's camera is
+    /// moved by, so what its aperture showed stays put on screen. How the viewpoint trails what it
+    /// follows, and its azimuth, stay as they are.
+    pub fn carry(&mut self, realm: Entity, offset: Vec3) -> &mut Self {
+        self.realm = Some(realm);
+        self.position += offset;
+        self
+    }
+
     /// Move the viewpoint to a new position
     pub fn _move_to(&mut self, position: Vec3) -> &mut Self {
         self.position = position;
