@@ -44,6 +44,11 @@ these entries too.
   collider, is placed by hand along such edges, as on the lair walkway in the playground's
   `p000-p000`. Once the build does it, the exemplar and its 22 instances there go, and it goes from
   the converter too, or the next conversion brings it back.
+- **X285** Stray cats about the towns, as decoration, not foes: they walk, sit, wash, stretch and
+  sleep. The rig would start from `ursine.blend`'s, in a new file, with the spine split in two,
+  since an arching back is most of what looks like a cat, and about four bones in the tail. The
+  bear's clips would look like a dog's on it, so its own are made by script (PAN160). The model is
+  the author's.
 - **X272** The SAGA compiler warns, where today it has only errors: first of a quest's stage that no
   `next` or action leads to (D199), and of a `next` that repeats another. Not an error, which would
   stop a half-written quest from running.

@@ -415,6 +415,17 @@ calls for work becomes an issue in [issues.md](issues.md).
   it; fast footwork (jig steps) does not. `Dance1` came from the bare prompt "folk dancing" (8 s,
   seed 42); "traditional country folk dance" came out as disco. Local alternatives need an NVIDIA
   GPU: NVIDIA's Kimodo (open, with heel and toe contacts) and HY-Motion itself (24 GB or more).
+- Beast clip recipe (2026-12-28), as `scripts/leap_bite.py` made `LeapBite`: a table of a few keys
+  for the body, the feet and the tail, eased between and keyed on every frame, starting and ending
+  in `CombatStance`. A headless Blender run makes it in memory and renders each frame in Workbench,
+  from the side and from above, a post standing where the player's body would be, into contact
+  sheets for the agent and a looping WebP for the author; the `.blend` is saved only once they pass
+  it. It took four passes. What each fixed: hind legs bunched at takeoff, the head sinking to the
+  shins after the bite, a jaw open too little to see at 34°, forelegs locked straight and off the
+  ground on landing, and a limp tail, which wants to lag and counterbalance, its tip some frames
+  behind. The canine's armature object is tilted 4.2°, so level is not along its axes, and it has no
+  root bone: the spine and the legs' IK targets are moved together. Its older attacks do not reach:
+  `Lunge` rears up 0.4 m and goes no further forward, and `Bite` moves the jaw forward 0.18 m.
 - `InteractionDisabled` derives no `PartialEq`, so `Propagate<InteractionDisabled>` does not
   compile, and a subtree is disabled by inserting it on each descendant, as `disable_inherited_rows`
   does (2026-11). An upstream derive would let `Propagate` carry it

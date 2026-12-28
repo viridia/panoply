@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X285.**
+**Next: X286.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -940,7 +940,9 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   clip's (D185), but the cry goes by who dies, and every species' clip is `Dying`, one entry for
   all. So a voice is the actor's, an aspect on its exemplar, with cries for dying and perhaps for
   being hurt, drawn from a few so that three henchmen do not die alike. `screech1`, 2 s, may suit a
-  kreekin. *Gate:* the first death cries are chosen.
+  kreekin. A canine's voice also growls between its strikes, now and then and one of the pack at a
+  time; its stance's clip cannot carry that, `CombatStance` being every species' too. *Gate:* the
+  first death cries or growls are chosen.
 - **X267** An icon by the health bar of a foe winding up a special action, a spell or an area
   attack, but not a plain blow ([combat.md](combat.md), Wind-ups). A skill has an icon already; what
   is new is which skills count as special. *Gate:* the first foe with an action that is not a blow.

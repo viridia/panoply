@@ -54,6 +54,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
   Blender session; its docstring has the calls.
 - `walk_right.py`: makes the humanoid's sidestep clip, `WalkRight` (D221), in a live Blender
   session; where another species' would start (PAN161).
+- `leap_bite.py`: makes the canine's leaping attack, `LeapBite` (D223), headless or in a live
+  Blender session; where the variants and the bear's would start (PAN160b).
 - `local_sweep.py`: asks a local Ollama model the same questions about each of several files, one
   answer per file, citing lines, for bulk reading whose claims are then checked at the source.
 - The asset pipeline, `packages/build-assets/pipeline.ts`, reads `artwork/` and writes `assets/`:

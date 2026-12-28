@@ -597,26 +597,22 @@ for charm in Tambry. faery's looped a Wander of `spooksy.explore` and a 2 s Wait
 for "some doggy thing". `canine.glb`'s clips are combat's and Sleep, so what he can do waits on the
 clips the author makes; the behaviors after the first chunk are X158's.
 
-- **PAN160 Canine clips by script.** Whether Claude can write a rich set of actions for
-  `canine.blend`'s rig, keyframed through bpy in Blender 5.2, headless where possible. Animation is
-  the hardest art for the author, and text-to-motion models do only humans, but a dog's uncanny
-  valley is shallower than a person's, so stylized motion may pass. First the rig read: its bones,
-  their rest poses and the existing clips' ranges. Each clip is a new action exported with
-  `blend_export.py`, judged by the author in the game. The finding goes to [notes.md](notes.md):
-  which kinds of motion came out well, which need the author's hand, and the recipe.
-  - The first is a leaping bite, since a fast motion hides more flaws than a sit. A beast has no
-    weapon, so it must come close to bite, but the circle needs it to keep its distance. So the clip
-    carries the body about 0.5 m forward and back, while the actor's position stays at its stand: a
-    slow crouch back with the head low, a very fast spring with the forelegs reaching and the jaw
-    open, a snap with a twist of the head, held briefly, then a slower hop back, still facing the
-    foe. The rig has no root bone, so the spine and the legs' IK targets move together. The present
-    clips do not serve: `Lunge` rears up 0.4 m and goes no further forward, and `Bite` moves the jaw
-    forward only 0.18 m.
-  - Once the author passes it, two or three variants for the combat code to draw among (the twist to
-    either side, a low snap at the legs), and the bear's, whose rig is nearly the same: less leap
-    and more weight, rearing up into a swipe of the paw.
-  - Then a few clips the dog needs: Sniff and Dig for PAN144, a trot, a sit and a stretch.
-- **PAN144 Spooksy explores.** Three behaviors on PAN134's goals, and one native body feature.
+PAN160, Canine clips by script, in lettered parts: how rich a set of actions Claude can write for
+`canine.blend`'s rig, keyframed through bpy. Animation is the hardest art for the author, and
+text-to-motion models do only humans, but a dog's uncanny valley is shallower than a person's, so
+stylized motion may pass. The first part, a leaping bite, did (`leap_bite.py`). Each clip is a new
+action exported with `blend_export.py`, judged by the author in motion. The recipe is in
+[notes.md](notes.md), and each part adds which kinds of motion came out well, and which need the
+author's hand.
+
+- **PAN160b More beasts' attacks.** *Needs:* PAN277. Two or three variants of `LeapBite` for the
+  combat code to draw among (the twist to the other side, a low snap at the legs), with whatever its
+  fights taught of speed and reach. Then the bear's, whose rig is nearly the same: less leap and
+  more weight, rearing up into a swipe of the paw.
+- **PAN160c The dog's everyday clips.** Sniff and Dig for PAN144, a trot, a sit and a stretch.
+  Slower than an attack, and watched for longer, so the harder test.
+- **PAN144 Spooksy explores.** *Needs:* PAN160c. Three behaviors on PAN134's goals, and one native
+  body feature.
   - Explore: a Wander of `tambry.spooksy.explore` at a trot, each stop a Pose of Sniff or Dig, new
     clips in `canine.glb`.
   - Greet: within about 8 m of the player he runs up (Approach), wags and circles once, then a
@@ -1223,9 +1219,9 @@ PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then
   of the kreekin's own, settled with the author as the chunk starts. Candidates: they bite a hero
   not yet poisoned, then claw; and the leaps, the venoms by color and the scout's call
   ([species.md](species.md)). Proved on the kreekin's trial.
-- **PAN277 Canines in the arena.** *Needs:* PAN160. Two trials that the master of ceremonies offers:
-  one feral dog (`one_feral_dog`), and two wolves with their alpha (`three_wolves`). All have the
-  one move, PAN160's leaping bite, its beats and damage placeholders until X271, which also has the
+- **PAN277 Canines in the arena.** Two trials that the master of ceremonies offers: one feral dog
+  (`one_feral_dog`), and two wolves with their alpha (`three_wolves`). All have the one move, the
+  leaping bite (`LeapBite`, D223), its beats and damage placeholders until X271, which also has the
   wolves' trait, the next one's count jumping.
   - There are no wolves yet: a `Proto.Wolf`, two wolves and an alpha, on the dog's model, told apart
     from the feral dogs by color and size.

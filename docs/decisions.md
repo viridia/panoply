@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D223.**
+**Next: D224.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1874,3 +1874,10 @@ never reused.
   mark, E acts from where they stand, and the leaf may push them (R26). A step with nothing solid in
   the way goes straight, off the navigation mesh, which stops short of a door's hinge: a route from
   there led out to the mesh first, the player turning his back on the door to walk it. (PAN183)
+- **D223** A beast's attack leaps to its foe and back within its clip, unlike the packs' clips,
+  whose travel is left to the engine (D197). A bite has no weapon's reach, so it must come close,
+  but the circle needs the beast to keep its distance: the clip moves the body and the actor's
+  position stays at its stand, so reach, spacing and collision need no new rule. Keyed together, the
+  feet stay planted as the body moves. Rejected for now: the engine moving the model, which could
+  fit the leap to the gap (X284); a foe's distance varies by about 0.25 m, and a muzzle may sink a
+  little into its target, so a leap errs long. (PAN160a)

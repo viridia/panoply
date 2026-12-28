@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN160a** Dogs have a leaping bite, in and back, a clip made by script; no fight uses it yet.
 - **PAN272a** The character menu has four tabs, on I, K, P and L; all but Items are placeholders.
 - **PAN85b** Rivers' ripples run at a speed tuned by eye, to seem fast from a distance.
 - **PAN183** Opening a door with E, the player first steps clear of its swing, and is not shoved.
