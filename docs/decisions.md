@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D222.**
+**Next: D223.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1860,3 +1860,10 @@ never reused.
   differs from our gaits. Species without it play `Stumble`, which steps on the spot as they slide.
   The player sidesteps on a clicked route but has no key for it, which would invite playing by
   position and reflex. (PAN255)
+- **D222** E on a fixture with a use mark within 1.5 m has the player step to the mark, then
+  perform, as a click does. That is how they keep out of a door's swing: its marks are clear of the
+  leaf, so nothing computes what the leaf sweeps. They step first, not during the door's delay, so
+  the reach is made from the mark. With W or S held, which would call the step off, or no way to a
+  mark, E acts from where they stand, and the leaf may push them (R26). A step with nothing solid in
+  the way goes straight, off the navigation mesh, which stops short of a door's hinge: a route from
+  there led out to the mesh first, the player turning his back on the door to walk it. (PAN183)

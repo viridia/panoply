@@ -474,14 +474,6 @@ components and every layer restartable from saved state (R104).
   as `color_actor_part` does on spawn, for an instance's edit and an exemplar's alike; any other
   change rebuilds as now. Checked in `plans/properties.py`: a color edit leaves the actor's entity,
   its body's and its wielded items' entities as they were, and the mesh takes the color.
-- **PAN183 Out of a door's swing.** A player opening a door from within its leaf's swing first steps
-  back out of it, so the leaf never shoves them aside (push-out, R26, stays for others in the way).
-  The trigger is a probe perform that turned the door's `DoorState` from shut to open, so only the
-  opener steps. The author prefers not to compute the leaf's swept area from the clip. Instead the
-  actor backs up and sidesteps to the door's use mark on its side, facing the door all the way,
-  within the transition's 0.5 s delay. First checked: whether E could walk the player to the use
-  mark as a click does (`interaction_approach.rs`); if so, the chunk ends there. Checked in
-  `plans/actors.py`'s `check_door`, from `IN_SWING`.
 - **PAN161 Sentient species' clips.** The reshari and the dabori, on rigs of their own, have the
   minimal set of clips a sentient actor plays, whatever the humanoids have that they lack: the reach
   to open a door or a chest (`StandPoint`), the poses goals play, and so on. The humanoids gain a

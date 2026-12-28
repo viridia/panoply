@@ -250,7 +250,7 @@ pub(crate) const WALL_CHECK_HEIGHT: f32 = 1.0;
 
 /// How much smaller than its capsule the space an actor needs to stand is, in m, so that touching
 /// the floor or the fixture beside it is no collision.
-const STAND_SLACK: f32 = 0.03;
+pub(crate) const STAND_SLACK: f32 = 0.03;
 
 /// Whether an actor of `shape` parked at `mark` could get out to stand at `at`: it would be inside
 /// nothing solid, would not be pushed by any of `others`, and no wall is between.

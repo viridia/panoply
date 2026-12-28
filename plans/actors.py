@@ -126,6 +126,9 @@ SWITCH_STAND = [7.6, 1.0, 27.2]
 DOOR = [60.5, 0.0, 59.5]
 BEFORE_DOOR = [60.5, 0.2, 58.9]
 IN_SWING = [60.8, 0.2, 59.2]
+# By the hinge, where the navigation mesh does not reach, but for the probe as far in from the next
+# wall as `IN_SWING` nearly; in the swing's middle; and by the latch.
+SWING_STARTS = [[60.85, 0.2, 59.15], [60.85, 0.2, 58.9], [60.6, 0.2, 59.2], [60.25, 0.2, 59.2]]
 # West of the open leaf, which ends near (61.0, 59.4), so facing east faces it.
 BESIDE_OPEN_LEAF = [60.4, 0.2, 59.2]
 # The iron gate at (39.5, 50.5), on a fence along z: west of its opening, and the fence's line.
@@ -873,9 +876,10 @@ def stand_facing(driver, position, facing):
 @stage
 def check_door(driver):
     """The cottage door's leaf is solid: W into it does not pass. Facing it, the prompt
-    offers Open, E writes its native `DoorState`, reaching, and offers Close. The actor rests in the leaf's
-    swing and is woken and pushed clear as it opens, by under a metre and still on its feet, not
-    thrown as faery's unsticking threw it. E shuts it. A click on the iron gate from out of reach
+    offers Open; from within the leaf's swing, E has the player step out to the use mark, then
+    writes its native `DoorState`, reaching, and offers Close, and the leaf does not touch them. An
+    actor resting in the swing as it opens otherwise is woken and pushed clear, by under a metre and
+    still on its feet, not thrown as faery's unsticking threw it. E shuts it. A click on the iron gate from out of reach
     walks the player to it, and they open it, reaching, and walk through. Checked by eye in `door_shut.png`, `door_open.png` and `gate_open.png`."""
     rows = driver.call(
         "world.query",
@@ -891,6 +895,12 @@ def check_door(driver):
         return driver.call("world.get_components", {"entity": door, "components": [DOOR_STATE]})[
             "components"
         ][DOOR_STATE]["open"]
+
+    def set_open(value):
+        driver.call(
+            "world.insert_components",
+            {"entity": door, "components": {DOOR_STATE: {"open": value}}},
+        )
 
     driver.goto(DOOR, 8.0, azimuth=0.0)
     # Before play, whose camera turns to the facing of an actor it finds far off.
@@ -911,24 +921,65 @@ def check_door(driver):
     stood = driver.get("Actor", MOTION)["position"]
     assert prompt(driver) == "[E] Open", f"prompt {prompt(driver)!r} in the swing"
     driver.key("KeyE")
-    driver.frames(5)
-    assert is_open(), "E did not open the door"
+    driver.wait(
+        lambda: (is_open(), lambda: f"shut, the player at {driver.get('Actor', MOTION)}"),
+        "the player to step out of the swing and open the door",
+        {"seconds": 3},
+    )
     expect_reach(driver)
+    driver.frames(5)
     assert prompt(driver) == "[E] Close", f"prompt {prompt(driver)!r} on the open door"
+    stepped = driver.get("Actor", MOTION)["position"]
     # The transition waits 0.5 s; `OpenDoor` runs 1.25 s.
+    driver.seconds(2.0)
+    after = driver.get("Actor", MOTION)["position"]
+    print(f"from the swing: {stood} to {stepped}, and {after} once the door is open")
+    assert flat_distance(stood, stepped) > 0.3, f"opened it from {stepped}, in the swing"
+    moved = flat_distance(stepped, after)
+    assert moved < 0.02, f"the leaf moved the player {moved} m, from {stepped}"
+    driver.screenshot("door_open")
+    # From all over the swing they step to the mark facing the door, never turning to walk.
+    turned_away = []
+    for start in SWING_STARTS:
+        set_open(False)
+        driver.seconds(1.5)
+        stand_facing(driver, start, 0.0)
+        assert prompt(driver) == "[E] Open", f"prompt {prompt(driver)!r} at {start}"
+        driver.key("KeyE")
+        turned, path = 0.0, []
+        for _ in range(90):
+            motion = driver.get("Actor", MOTION)
+            turned = max(turned, abs(angle_between(motion["facing"], 0.0)))
+            path.append([round(motion["position"][i], 2) for i in (0, 2)])
+            if is_open():
+                break
+            driver.frames(2)
+        print(f"step from {start}: turned {math.degrees(turned):.0f} degrees, by {path[::4]}")
+        assert is_open(), f"never opened it from {start}"
+        if turned > math.radians(60):
+            turned_away.append(start)
+    assert not turned_away, f"turned away from the door on the way from {turned_away}"
+    # In the swing as it opens again, by no act of the actor's, it is woken and pushed clear.
+    set_open(False)
+    driver.seconds(1.5)
+    stand_facing(driver, IN_SWING, 0.0)
+    wait_resting(driver, "Actor", True)
+    set_open(True)
     driver.seconds(2.0)
     swept = driver.get("Actor", MOTION)
     print(f"in the swing: {stood} to {swept}")
     moved = flat_distance(stood, swept["position"])
     assert moved == Between(0.05, 1.0), f"the leaf moved the actor {moved} m: {swept}"
     assert swept["grounded"], f"thrown off its feet: {swept}"
-    driver.screenshot("door_open")
     # Open, the doorway is empty: facing the open leaf, east of it, offers Close.
     stand_facing(driver, BESIDE_OPEN_LEAF, math.pi / 2)
     assert prompt(driver) == "[E] Close", f"prompt {prompt(driver)!r} at the open door"
     driver.key("KeyE")
-    driver.frames(5)
-    assert not is_open(), "E did not shut the door"
+    driver.wait(
+        lambda: (not is_open(), lambda: f"open, the player at {driver.get('Actor', MOTION)}"),
+        "the player to shut the door",
+        {"seconds": 3},
+    )
     driver.seconds(1.5)
 
     driver.mode("Edit")
@@ -938,11 +989,13 @@ def check_door(driver):
         "the navigation mesh at the gate",
         {"seconds": 30},
     )
-    driver.mode("Play")
     gate = min(
         rows, key=lambda row: flat_distance(row["components"][GLOBAL_TRANSFORM][9:], BEFORE_GATE)
     )
+    # Before play, as at the door, so that W walks straight through.
     stand_facing(driver, [BEFORE_GATE[0] - 2.0, *BEFORE_GATE[1:]], math.pi / 2)
+    driver.mode("Play")
+    driver.frames(5)
     assert prompt(driver) == "", f"prompt {prompt(driver)!r} short of the gate"
     click_scenery(driver, gate)
     driver.wait(
@@ -964,6 +1017,7 @@ def check_door(driver):
     driver.release("KeyW")
     driver.frames(5)
     through = driver.get("Actor", MOTION)["position"]
+    print(f"through the gate to {through}")
     assert through[0] > GATE_LINE_X + 0.5, f"did not pass the open gate: {through}"
     # Shut again, as the later checks found it.
     driver.call(

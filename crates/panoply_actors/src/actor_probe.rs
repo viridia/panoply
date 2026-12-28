@@ -22,10 +22,11 @@ use rapier3d::{
 use crate::{
     action_bar::perform_interaction,
     actor_animation::GESTURE_HOLD,
-    actor_control::{angle_between, PlayerControl, PlayerInteract},
+    actor_control::{angle_between, PlayerControl, PlayerInteract, PlayerWalk},
     actor_physics::capsule,
     combat_clock::gap_between,
     heading_toward,
+    interaction_approach::step_to_interact,
     target::{is_combatant, TARGET_INTERACTION},
     world_pick::cursor_image,
     Actor, ActorMotion, ActorScale, CollisionSize, CombatClock, CombatMode, HealthState, PlayClip,
@@ -135,8 +136,9 @@ pub(crate) struct InteractionPromptCaption;
 /// finds a chest on the ground and a sign at eye level alike, and offers the first enabled
 /// interaction of what it hits first. Ground and floors would stop a box that reaches the feet, and
 /// the canopy is passed through (D39). Other actors stop it, and the player's own capsule, which
-/// the box starts inside, is passed through. Performing an interaction that names a gesture plays
-/// it, the actor turning to face the collider it hit.
+/// the box starts inside, is passed through. To perform an interaction the player first steps to
+/// the fixture's use mark, if one is near and they are not walking; from anywhere else, one that
+/// names a gesture plays it, the actor turning to face the collider it hit.
 ///
 /// In combat the box finds no combatant, being too narrow for one beside the player. The foe comes
 /// from [`choose_foe`] instead: before what the box finds if he is in reach, and after it if he is
@@ -263,21 +265,27 @@ pub(crate) fn probe_interaction(
             .clone()
             .filter(|found| clock.allows(found.interaction.name()))
         {
-            if let (Some(clip), Some((entity, _, motion, ..))) =
-                (gesture_clip(&interaction), player)
-            {
-                let mut actor = commands.entity(entity);
-                actor.insert(clip);
-                // The collider hit, not the target's origin, which a signpost's post stands off:
-                // turned to that, the probe would miss the post it just found.
-                if let Some(center) = hit_center {
-                    actor.insert(TurnTo {
-                        heading: heading_toward(motion.position, center),
-                        brisk: false,
-                    });
-                }
-            }
+            let player = player.map(|(entity, _, motion, ..)| (entity, motion.position));
+            // Walking, they would only be called off the step to the mark.
+            let standing = input.value::<PlayerWalk>() == 0.0;
             commands.queue(move |world: &mut World| {
+                if let Some((player, position)) = player {
+                    if standing && step_to_interact(world, player, target, &interaction) {
+                        return;
+                    }
+                    if let Some(clip) = gesture_clip(&interaction) {
+                        let mut actor = world.entity_mut(player);
+                        actor.insert(clip);
+                        // The collider hit, not the target's origin, which a signpost's post
+                        // stands off: turned to that, the probe would miss the post it just found.
+                        if let Some(center) = hit_center {
+                            actor.insert(TurnTo {
+                                heading: heading_toward(position, center),
+                                brisk: false,
+                            });
+                        }
+                    }
+                }
                 perform_interaction(world, &interaction, target);
             });
         }

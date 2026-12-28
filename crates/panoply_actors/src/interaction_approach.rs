@@ -14,16 +14,19 @@ use panoply_core::{
     GameMode, RealmPhysics, ToBevy, ToRapier,
 };
 use panoply_exemplar::{first_enabled, OwnedAspects, ScriptedInteraction};
-use panoply_nav::NavRoutes;
+use panoply_nav::{NavRoutes, PlannedRoute, Route};
 use panoply_saga::SagaHost;
 use panoply_scenery::{mark_floor, SceneryMarks, SAME_FLOOR};
-use rapier3d::prelude::Ray;
+use rapier3d::{
+    parry::query::details::ShapeCastOptions,
+    prelude::{Capsule, Pose, Ray},
+};
 
 use crate::{
     action_bar::perform_interaction,
     actor_bump::AURA_GAP,
     actor_control::angle_between,
-    actor_parking::{rings, WALL_CHECK_HEIGHT},
+    actor_parking::{rings, STAND_SLACK, WALL_CHECK_HEIGHT},
     actor_physics::capsule,
     actor_probe::gesture_clip,
     combat_clock::{gap_between, player_can_use},
@@ -41,6 +44,10 @@ const APPROACH_SLACK: f32 = 0.25;
 /// How near its place the player must end to have got there, in m.
 const STAND_TOLERANCE: f32 = 0.25;
 
+/// How far off a use mark may be for the player to step straight to it, and for E to have them do
+/// so first, in m.
+const STEP_DISTANCE: f32 = 1.5;
+
 /// How far from facing the target the player may end their turn, in radians, and have faced it.
 const FACED: f32 = 0.2;
 
@@ -48,7 +55,8 @@ const FACED: f32 = 0.2;
 /// of a storey.
 const REACH_UP: f32 = 2.5;
 
-/// The player is on their way to perform an interaction they clicked.
+/// The player is on their way to perform an interaction they clicked, or pressed E for beside its
+/// use mark.
 #[derive(Component, Debug, Clone)]
 pub(crate) struct InteractionApproach {
     target: Entity,
@@ -69,6 +77,17 @@ struct Stand {
     exact: bool,
     /// Where the target was, if it is an actor, who may move.
     seen_at: Option<Vec3>,
+}
+
+impl Stand {
+    fn at_mark(point: Vec3) -> Self {
+        Self {
+            point,
+            reach: 0.0,
+            exact: true,
+            seen_at: None,
+        }
+    }
 }
 
 /// Where a target is, for a player at some place.
@@ -124,9 +143,50 @@ pub(crate) fn approach_to_interact(
     let Ok(player) = players.single(world) else {
         return;
     };
-    let Some(stand) = choose_stand(world, player, target, interaction.reach()) else {
-        return;
+    if let Some(stand) = choose_stand(world, player, target, interaction.reach()) {
+        start_approach(world, player, target, interaction, stand);
+    }
+}
+
+/// Has the player step to the use mark beside them, then perform `interaction` on `target`, as a
+/// door's marks are clear of its leaf's swing. Says whether they do: with no mark that near, or no
+/// way to one, it is performed from where they are.
+pub(crate) fn step_to_interact(
+    world: &mut World,
+    player: Entity,
+    target: Entity,
+    interaction: &ScriptedInteraction,
+) -> bool {
+    let Some((realm, from)) = world
+        .get::<Actor>(player)
+        .map(|actor| actor.realm)
+        .zip(world.get::<ActorMotion>(player).map(|m| m.position))
+    else {
+        return false;
     };
+    let Some(physics) = world.get::<RealmPhysics>(realm) else {
+        return false;
+    };
+    let beside: Vec<Vec3> = use_marks(world, target)
+        .into_iter()
+        .filter(|mark| mark.distance(from) <= STEP_DISTANCE)
+        .filter(|&mark| !wall_between(physics, from, mark))
+        .collect();
+    let Some(point) = nearest_by_route(world, player, &beside) else {
+        return false;
+    };
+    let stand = Stand::at_mark(point);
+    start_approach(world, player, target, interaction.clone(), stand);
+    true
+}
+
+fn start_approach(
+    world: &mut World,
+    player: Entity,
+    target: Entity,
+    interaction: ScriptedInteraction,
+    stand: Stand,
+) {
     let approach = InteractionApproach {
         target,
         interaction,
@@ -150,13 +210,70 @@ pub(crate) fn approach_to_interact(
     let end_facing = target_place(world, player, target)
         .filter(|_| exact)
         .map(|place| heading_toward(point, place.center));
-    world.entity_mut(player).insert((
+    let speed = Pace::Trot.speed();
+    let straight = exact && steps_straight(world, player, point);
+    let mut player = world.entity_mut(player);
+    player.insert((
         RouteTo {
             end_facing,
-            ..RouteTo::new(point, reach, Pace::Trot.speed())
+            ..RouteTo::new(point, reach, speed)
         },
         approach,
     ));
+    if straight {
+        // After the request, whose insertion clears the route before it. The navigation mesh stops
+        // short of what they stand at, and a route would first lead out to it, and they would turn
+        // round to walk there. Blocked, they plan a route.
+        player.insert((
+            TravelTo::to(point, speed),
+            PlannedRoute(Route {
+                waypoints: vec![point],
+                reached: true,
+                ..default()
+            }),
+        ));
+    }
+}
+
+/// Whether the player is a step from `point`, with nothing solid in between.
+fn steps_straight(world: &World, player: Entity, point: Vec3) -> bool {
+    let (Some(actor), Some(motion)) =
+        (world.get::<Actor>(player), world.get::<ActorMotion>(player))
+    else {
+        return false;
+    };
+    let from = motion.position;
+    let shape = capsule(world.get(player), world.get(player));
+    from.distance(point) <= STEP_DISTANCE
+        && world
+            .get::<RealmPhysics>(actor.realm)
+            .is_some_and(|physics| clear_way(physics, &shape, from, point))
+}
+
+/// Whether an actor of `shape` could go straight from `from` to `to`, whatever they touch as they
+/// start. The ground is no obstacle.
+fn clear_way(physics: &RealmPhysics, shape: &Capsule, from: Vec3, to: Vec3) -> bool {
+    let half_height = shape.half_height();
+    let body = Capsule::new_y(half_height, shape.radius - STAND_SLACK);
+    let start = from + Vec3::Y * (half_height + shape.radius);
+    let solid = group_filter(
+        collision_groups::BLOCKING
+            .difference(collision_groups::TERRAIN)
+            .difference(collision_groups::FLOOR),
+    );
+    physics
+        .world()
+        .cast_shape(
+            &Pose::from_translation(start.to_rapier()),
+            (to - from).with_y(0.0).to_rapier(),
+            &body,
+            ShapeCastOptions {
+                stop_at_penetration: false,
+                ..ShapeCastOptions::with_max_time_of_impact(1.0)
+            },
+            solid,
+        )
+        .is_none()
 }
 
 /// What the player's approach does next.
@@ -320,26 +437,17 @@ fn choose_stand(world: &mut World, player: Entity, target: Entity, reach: f32) -
             seen_at: Some(position),
         });
     }
-    let (_, rotation, base) = world
-        .get::<GlobalTransform>(target)?
-        .to_scale_rotation_translation();
-    let marks = world
-        .get::<SceneryMarks>(target)
-        .map(|marks| marks.stands(USE_MARKS, base, rotation))
-        .unwrap_or_default();
+    let marks = use_marks(world, target);
     let straight = marks
         .iter()
         .copied()
         .min_by(|a, b| a.distance(from).total_cmp(&b.distance(from)));
     if let Some(straight) = straight {
-        return Some(Stand {
-            // With no route to any, or no mesh yet, the route asked for settles it.
-            point: nearest_by_route(world, player, &marks).unwrap_or(straight),
-            reach: 0.0,
-            exact: true,
-            seen_at: None,
-        });
+        // With no route to any, or no mesh yet, the route asked for settles it.
+        let point = nearest_by_route(world, player, &marks).unwrap_or(straight);
+        return Some(Stand::at_mark(point));
     }
+    let base = world.get::<GlobalTransform>(target)?.translation();
     let nearest = target_place(world, player, target)?.nearest;
     Some(Stand {
         point: mark_floor(nearest, base.y),
@@ -348,6 +456,18 @@ fn choose_stand(world: &mut World, player: Entity, target: Entity, reach: f32) -
         exact: false,
         seen_at: None,
     })
+}
+
+/// Where a fixture's use marks have an actor stand, if it has any.
+fn use_marks(world: &World, target: Entity) -> Vec<Vec3> {
+    let (Some(marks), Some(transform)) = (
+        world.get::<SceneryMarks>(target),
+        world.get::<GlobalTransform>(target),
+    ) else {
+        return Vec::new();
+    };
+    let (_, rotation, base) = transform.to_scale_rotation_translation();
+    marks.stands(USE_MARKS, base, rotation)
 }
 
 /// The one of `points` with the shortest route from the player, if there is a route to any.
@@ -492,6 +612,9 @@ mod tests {
         add_interaction_fields, Exemplar, InstanceAspects, ScriptedAspect, UpdateAspects,
     };
     use panoply_saga::{compile_module, NoImports, SagaHostBuilder, SagaPlugin};
+    use rapier3d::prelude::{
+        ColliderBuilder, Group, InteractionGroups, InteractionTestMode, RigidBodyBuilder,
+    };
 
     use super::*;
     use crate::CombatClock;
@@ -616,6 +739,34 @@ mod tests {
         assert!(fixture.pulled());
         assert_eq!(fixture.get::<PlayClip>().unwrap().clip, "StandPoint");
         assert!(fixture.get::<InteractionApproach>().is_none());
+    }
+
+    #[test]
+    fn a_step_from_a_mark_the_player_goes_straight_to_it_unless_something_is_between() {
+        for blocked in [false, true] {
+            let mut fixture = Fixture::new();
+            let mut physics = RealmPhysics::default();
+            if blocked {
+                let body = physics.insert_body(RigidBodyBuilder::fixed().build());
+                let post = ColliderBuilder::cuboid(0.1, 1.0, 0.1)
+                    .translation(Vec3::new(3.6, 1.0, 0.0).to_rapier())
+                    .collision_groups(InteractionGroups::new(
+                        collision_groups::FIXTURE,
+                        Group::ALL,
+                        InteractionTestMode::And,
+                    ));
+                physics.insert_collider(body, post.build());
+                physics.step(1.0 / 64.0);
+            }
+            let realm = fixture.world.get::<Actor>(fixture.player).unwrap().realm;
+            fixture.world.entity_mut(realm).insert(physics);
+            fixture.end_walk(NEAR_MARK - Vec3::X * 1.2);
+            fixture.click();
+            assert!(fixture.get::<RouteTo>().unwrap().end_facing.is_some());
+            let way = fixture.get::<TravelTo>().map(|travel| travel.waypoints);
+            assert_eq!(way.is_none(), blocked, "{way:?}");
+            assert_eq!(fixture.get::<PlannedRoute>().is_none(), blocked);
+        }
     }
 
     #[test]
