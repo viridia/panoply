@@ -605,10 +605,11 @@ action exported with `blend_export.py`, judged by the author in motion. The reci
 [notes.md](notes.md), and each part adds which kinds of motion came out well, and which need the
 author's hand.
 
-- **PAN160b More beasts' attacks.** *Needs:* PAN277. Two or three variants of `LeapBite` for the
-  combat code to draw among (the twist to the other side, a low snap at the legs), with whatever its
-  fights taught of speed and reach. Then the bear's, whose rig is nearly the same: less leap and
-  more weight, rearing up into a swipe of the paw.
+- **PAN160b More beasts' attacks.** Two or three variants of `LeapBite` for the combat code to draw
+  among (the twist to the other side, a low snap at the legs), at its speed and reach, which the
+  author passed in the arena. A `WalkRight`, without which a canine slides as it sidesteps. Then the
+  bear's attack, whose rig is nearly the same: less leap and more weight, rearing up into a swipe of
+  the paw.
 - **PAN160c The dog's everyday clips.** Sniff and Dig for PAN144, a trot, a sit and a stretch.
   Slower than an attack, and watched for longer, so the harder test.
 - **PAN144 Spooksy explores.** *Needs:* PAN160c. Three behaviors on PAN134's goals, and one native
@@ -1219,16 +1220,6 @@ PAN254, Kreekin in combat, in two parts: the venom, which needs no tactics, then
   of the kreekin's own, settled with the author as the chunk starts. Candidates: they bite a hero
   not yet poisoned, then claw; and the leaps, the venoms by color and the scout's call
   ([species.md](species.md)). Proved on the kreekin's trial.
-- **PAN277 Canines in the arena.** Two trials that the master of ceremonies offers: one feral dog
-  (`one_feral_dog`), and two wolves with their alpha (`three_wolves`). All have the one move, the
-  leaping bite (`LeapBite`, D223), its beats and damage placeholders until X271, which also has the
-  wolves' trait, the next one's count jumping.
-  - There are no wolves yet: a `Proto.Wolf`, two wolves and an alpha, on the dog's model, told apart
-    from the feral dogs by color and size.
-  - The author judges whether the bite seems to connect from wherever a canine strikes, the larger
-    alpha too, and whether its head goes through a player who has stepped in close. The clip's
-    travel is tuned to suit; if no one distance does, X284's gate has fired.
-  - Proved in `plans/species.py` by a stage for the wolves, as the other species have.
 - **PAN172 Followers fight.** *Needs:* PAN171. One follower, placed in the arena, fights by the same
   utility choice, as Dragon Age's party did: AI unless the player steps in. It commits to its next
   move a beat ahead and chooses again only when the move stops making sense (its target falls or

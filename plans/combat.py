@@ -104,6 +104,7 @@ ARMATURES = {
     "characters/reshari.glb": "reshari",
     "characters/kreekin.glb": "kreekin",
     "characters/dabori.glb": "dabori",
+    "characters/canine.glb": "wolves",
 }
 
 stage = Stages()

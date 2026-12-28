@@ -940,9 +940,9 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   clip's (D185), but the cry goes by who dies, and every species' clip is `Dying`, one entry for
   all. So a voice is the actor's, an aspect on its exemplar, with cries for dying and perhaps for
   being hurt, drawn from a few so that three henchmen do not die alike. `screech1`, 2 s, may suit a
-  kreekin. A canine's voice also growls between its strikes, now and then and one of the pack at a
-  time; its stance's clip cannot carry that, `CombatStance` being every species' too. *Gate:* the
-  first death cries or growls are chosen.
+  kreekin. A canine's voice matters most: a yip or a whine when struck, and growls between its
+  strikes, now and then and one of the pack at a time. Clips cannot carry these, `TakeDamage` and
+  `CombatStance` being other species' too. *Gate:* the first cries, yips or growls are chosen.
 - **X267** An icon by the health bar of a foe winding up a special action, a spell or an area
   attack, but not a plain blow ([combat.md](combat.md), Wind-ups). A skill has an icon already; what
   is new is which skills count as special. *Gate:* the first foe with an action that is not a blow.
@@ -951,9 +951,10 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   health whatever is chosen (X243). *Gate:* the author settles what eating does.
 - **X271** Beasts, undead and dungeon critters in combat: feral dogs and wolves, bears, war wasps,
   red jackets, skeletons, wraiths, rusalkas, rats, spiders, snakes and slimes, each with the moves
-  and trait [species.md](species.md) gives it, a chunk for each. None has combat moves yet.
-  Skeletons and slimes need damage types too (X149), wraiths and rusalkas their model (I186), and
-  the critters models of their own, the slime's from PAN270. *Gate:* PAN269 has tried the rhythms.
+  and trait [species.md](species.md) gives it, a chunk for each. Only the dogs and wolves have a
+  move yet, one bite with placeholder numbers. Skeletons and slimes need damage types too (X149),
+  wraiths and rusalkas their model (I186), and the critters models of their own, the slime's from
+  PAN270. *Gate:* PAN269 has tried the rhythms.
 - **X273** The `quests` namespace beyond dialogue: in goals, exemplars, modules and other quests
   (D198, D217). Those formulas are reactive, and a memo that a quest's fact calls is keyed by its
   call site, which two cells naming one fact would share. *Gate:* the first formula outside dialogue

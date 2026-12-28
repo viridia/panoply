@@ -1140,7 +1140,18 @@
     "abstract": true,
     "display_name": "Feral Dog",
     "aspects": {
-      "Ally": "wolf"
+      "Ally": "wolf",
+      "scripts::combatant::Combatant": {},
+      "CombatMoves": {
+        "aggro_radius": 4,
+        "moves": [
+          {
+            "skill": "catalog/skills.skill.json#CanineBite",
+            "weight": 1
+          }
+        ]
+      },
+      "behaviors::combat::Henchman": {}
     },
     "extends": "#Proto.Canine"
   },
@@ -1194,6 +1205,62 @@
       "ActorScale": 1.2
     },
     "extends": "#Proto.FeralDog"
+  },
+  "Proto.Wolf": {
+    "kind": "Actor",
+    "abstract": true,
+    "display_name": "Wolf",
+    "aspects": {
+      "Ally": "wolf",
+      "ActorScale": 1.1,
+      "scripts::combatant::Combatant": {},
+      "CombatMoves": {
+        "aggro_radius": 4,
+        "moves": [
+          {
+            "skill": "catalog/skills.skill.json#CanineBite",
+            "weight": 1
+          }
+        ]
+      },
+      "behaviors::combat::Henchman": {}
+    },
+    "extends": "#Proto.Canine"
+  },
+  "Wolf1": {
+    "kind": "Actor",
+    "aspects": {
+      "Colors": {
+        "Eye": "#c9a227",
+        "Fur": "#77756f",
+        "Nose": "#2b2826"
+      }
+    },
+    "extends": "#Proto.Wolf"
+  },
+  "Wolf2": {
+    "kind": "Actor",
+    "aspects": {
+      "Colors": {
+        "Eye": "#c9a227",
+        "Fur": "#5f5c57",
+        "Nose": "#2b2826"
+      }
+    },
+    "extends": "#Proto.Wolf"
+  },
+  "WolfAlpha": {
+    "kind": "Actor",
+    "display_name": "Alpha Wolf",
+    "aspects": {
+      "Colors": {
+        "Eye": "#e6bb1f",
+        "Fur": "#34343a",
+        "Nose": "#1d1b1a"
+      },
+      "ActorScale": 1.2
+    },
+    "extends": "#Proto.Wolf"
   },
   "SmallBlackBear": {
     "kind": "Actor",

@@ -171,3 +171,23 @@ note: a placeholder, for the author to rewrite
 ```
 
 Three of the Forgesworn! Step into the ring when you're ready.
+
+> One feral dog.
+
+```
+effect: package::trials::playground::one_feral_dog()
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+He hasn't been fed. Step into the ring when you're ready.
+
+> Two wolves and their alpha.
+
+```
+effect: package::trials::playground::three_wolves()
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+The black one leads. Step into the ring when you're ready.
