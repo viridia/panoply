@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X284.**
+**Next: X285.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -1015,3 +1015,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   running, by reading for how it did that: it moved one only when he drew an Overhead, and 40° round
   from where he stood, which may not have been his stand. *Gate:* PAN171 has landed, whose tactics
   should have foes sidestep often enough to check in an ordinary fight.
+- **X284** Fitting a leaping attack to its gap. The clip carries the body a fixed distance (PAN160),
+  while a foe stands about 1.25 m from the player's body and may strike from 1.5 m, or from nearer
+  if the player steps in. The engine would shift the drawn model by the difference as the blow
+  connects, the actor's position staying at its stand. *Gate:* a leaping attack visibly misses, or
+  goes through its target.
