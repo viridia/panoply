@@ -23,14 +23,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   agent's, not at all. Confirmed by running, for the textures; `temperate.glb` is presumed the same.
   Candidates: compress with a JavaScript library (`fflate`), the same under any Node and on Aerdra;
   or run the pipeline under one pinned Node.
-- **I52** faery chose scenery tools by key, `w` for walls and `f` for floors
-  (`SceneryEditPanel.tsx`, `createShortcuts`), which Panoply leaves out: W is the editor camera's
-  forward (`ViewpointControl` in `src/input.rs`), so tool keys need other letters, or a modifier.
-  Read, not run.
-- **I57** `plans/smoke.py` failed in PAN74a's directory run at `fixture_tool`: a drag to the right
-  read 160° where 270° is expected (`FacingReadout`). It had passed alone with the same code. Two
-  candidates, neither checked: actors embedded by the floor test's raise (PAN152) slowing frames
-  past the drag's three-frame wait, or the hitch log scroll.py leaves on for later plans (PAN158).
 - **I60** A terrain effect's `Effect` shows in the property editor as its bits, read-only (`2` for
   soil): `TerrainTypes` is a bitflags newtype over `u8`. Candidate: a checkbox per flag, as a map
   with keys from its type has a row per key. Seen in `plans/smoke.py`'s `terrain_effect_entry`
@@ -145,9 +137,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   (#26643), subpixel text positioning (#26010). PAN211's bump (to `1370959`) took 0.2 to 0.3 ms off
   most stops but left 128 at 8.19, against 8.24 to 8.34 that day. The run that settles it: `perf.py`
   against Bevy at a midpoint of the range, bisecting while the stop at 128 stays over 7.9 ms.
-- **I135** The target's ring (`target.rs`) is faery's `TargetingCircle` as it was, two flat yellow
-  rings pulsing in opacity and size, unlit and blended, a stand-in for the design in
-  [portraits.md](portraits.md), Target ring. Seen by the author (PAN192).
 - **I140** The entity inspector (PAN190) covers the portrait being tuned in it, so `PortraitStyle`
   cannot be watched while edited. Seen by the author (PAN163c).
 - **I141** A portrait's outline thins with its species' framing: `outline_width` is in mesh units,
@@ -178,10 +167,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   Switching scenery tools respawns the list too, so likely loses it the same way. Candidate: keep
   each list's filter text in a resource, as `choices` keeps each tool's selection, and spawn the box
   with it. Seen by the author; the cause read, not run.
-- **I153** The sun's glint on water shows fine stripes inside its larger patches, at distance 20 and
-  closer. Seen in PAN81's screenshots and in October's. Likely the normal map's 8 bits: one step of
-  it changes the sharp highlight visibly. Not checked. If so, a larger `glint_size` hides it, and a
-  16-bit normal map cures it.
 - **I154** Bevy's entity inspector ignores a `Step` on a `Vec3` field, so the arrows move
   `PortraitStyle`'s and `PortraitFraming`'s `aim` by a meter. `children` in `bevy_inspector`'s
   `details_panel/walk.rs` hands a field's step, range, precision and unit on to list items and an
@@ -210,16 +195,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   Alt or Command held (`PlaceTerrainFxTool.ts`, `beginStroke`), to carry on a road without knowing
   its name. Panoply's tool (PAN98) does not, nor do its floor and wall tools, which could share the
   key. Read, not run.
-- **I159** Narrow rivers and small lakes have the ocean's large waves and sea foam: `water.wesl`
-  moves every water vertex by the same four waves, up to 0.2 m together, and draws foam along every
-  shore. Candidate: both fade with distance from the nearest parcel of contour 0, the open water
-  faery's `OceanSounds` went by: full within a parcel of it, so on the sea's shores, and calm two
-  parcels away. Small lakes are shorelines back to back, with no contour 0, so they come out calm; a
-  large lake counts as a small sea, as the author wants. The strength goes in the water mesh per
-  vertex, as the current does, and going by distance leaves no seam between parcels. It depends on
-  parcels two away, where a parcel now knows only its neighbors (`Parcel::contours`). Rivers beside
-  land not yet filled in, which is contour 0 too, stay rough until it is filled. PAN212 changes the
-  foam too. Raised by the author; the cause read, not run.
 - **I163** The editor shows no asset's load errors: a dialogue file's, a SAGA module's or a
   catalog's reach only the console, so an author working in the editor misses them. A place for
   them, such as a list of the files that failed, each error clickable to its line, or a toast as one

@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X280.**
+**Next: X283.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -990,3 +990,23 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   which no `next` does now. A few are a stage for each defeat, with no counter, since a quest has no
   state but its stage ([instances.md](instances.md), Quest state). *Gate:* the first quest won by a
   defeat that no item on the body can show.
+- **X280** Stuck rescue, the backstop for traps the canopy (D39) does not cover (trees against
+  walls, canopy bowls too steep to climb, clearings enclosed beyond its margin): an actor that is
+  not grounded, or makes no progress against its intent, for some seconds moves to the nearest free
+  spot. One that spawns inside solid scenery is rescued the same way at once: in an authored place
+  that a phased layer (X109) or a mod covered, or a doorway whose door loads shut
+  ([save-games.md](save-games.md)). Each rescue goes in PAN34's log with what trapped the actor, so
+  the content can be fixed. *Gate:* an actor is seen stuck, or something can load over one: saves,
+  phased scenery or mods.
+- **X281** Water shaded by its depth, then refraction. The shader reads the depth prepass, which
+  SSAO already pays for (`prepass_depth`), for how much water lies in front of what is behind it,
+  and light falls off with that, replacing `WaterSurface`'s opacity and the ground's sea-level tint;
+  foam gathers around anything standing in the water. Portal views and contour thumbnails have no
+  prepass and keep the mesh's depth. Refraction, the ground wobbling with the ripples and blurring
+  with depth, needs Bevy's transmissive pass (`reads_view_transmission_texture`) and a copy of the
+  screen, so it is measured on `Aerdra` first. Put off because the water is murky: the bottom barely
+  shows, and the only actors wholly under it are drowning, and not for long. *Gate:* the author
+  wants clearer water, or water away from sea level.
+- **X282** The followers' target rings, one for each, showing whom they attack
+  ([portraits.md](portraits.md), Target ring). *Gate:* PAN276 has landed, and followers choose
+  targets.

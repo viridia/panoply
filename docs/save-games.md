@@ -55,7 +55,7 @@ rarely matters.
 - **Open and shut does not save.** A door or chest left open is shut again when its precinct leaves
   the cache and comes back (PAN181 would shut town doors sooner), and while a chest is open its
   inventory has the player's attention, so the game does not save then. A door saved open loads
-  shut; an actor standing in its doorway is freed as one spawned inside solid scenery is (PAN3q).
+  shut; an actor standing in its doorway is freed as one spawned inside solid scenery is (X280).
 - **A loop takes its phase from the world clock**, time modulo its period, so it saves nothing, and
   a windmill does not jump when its precinct leaves the cache and comes back.
 - **Consequences follow the change of logical state,** not an animation's end, so loading at the

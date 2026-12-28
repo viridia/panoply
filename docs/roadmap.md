@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN275.**
+**Next: PAN277.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -48,29 +48,19 @@ asset unsaved and goes on the undo stack.
 
 ## Water
 
-- **PAN212 Water depth.** The water shader reads the depth prepass, which SSAO already pays for
-  (`prepass_depth`), for how much water lies between the surface and what is behind it. Light falls
-  off with that distance, replacing `WaterSurface`'s opacity and the ground's sea-level tint, so
-  submerged scenery and actors fade too and the shading no longer needs water at sea level (the mesh
-  still does: `WATER_HEIGHT`). Foam follows it as well, around anything standing in the water.
-  Portal views and contour thumbnails have no prepass and keep the mesh's depth.
-- **PAN213 Refraction.** *Needs:* PAN212. The ground seen through water wobbles with the ripples and
-  blurs with depth, and red fades with depth before blue, which blending cannot do: the water moves
-  to Bevy's transmissive pass (`reads_view_transmission_texture`), at the cost of one copy of the
-  screen while water is in view. Measured on `Aerdra` first, and dropped if it costs too much.
-
-PAN85, Water currents, for rivers, in lettered parts; partly built. Flow cannot move vertices, which
-would stretch or compress where a current meets still water. Instead the fragment shader mixes noise
-layers, each travelling in its own direction (`FRAGMENT_WAVES` in `water.wesl`: three bands of
-sizes, each with four directions a quarter turn apart), and the current vector varies each layer's
-strength: still water weights all directions equally (standing chop), and a current boosts the
-layers that agree with it. The ripples are the only carrier of flow, so water shading changes must
-keep them readable as moving bumps.
-
-- **PAN85b Current shading.** How a current looks, tuned by eye in motion on Holm's river, which has
-  straights, bends and still edges. Each band has four directions, so a current between two of them
-  may read as crossing patterns; more would cover angles better, at more texture samples (now 12);
-  how many is settled here, with how much chop is left in a full current (`CHOP_IN_CURRENT`).
+- **PAN275 Rough and calm water.** The ripples are steeper in rough water and gentler in calm: rough
+  by the current's strength and by nearness to the ocean, so that a small lake lies calm and a fast
+  river and the sea do not. Today they are as steep everywhere: `water.wesl` scales their sum to
+  `ripple_strength` whatever the current, which only turns them. Their speed stays as tuned (D191),
+  and they must still read as moving bumps, being all that shows a current. Foam goes the same way,
+  and the large waves by the ocean alone, since a current that moved vertices would stretch them
+  where it meets still water. Nearness is distance from the nearest parcel of contour 0, the open
+  water faery's `OceanSounds` went by: full within a parcel of it, so on the sea's shores, and none
+  two parcels away. Small lakes have no contour 0, so they come out calm; a large lake counts as a
+  small sea. It goes in the water mesh per vertex, as the current does, so no seam shows between
+  parcels, and needs parcels two away, where a parcel now knows only its neighbors
+  (`Parcel::contours`). Rivers beside land not yet filled in, which is contour 0 too, stay rough
+  until it is filled. Tuned by eye in motion.
 
 ## Scenery
 
@@ -452,17 +442,9 @@ PAN3, Actors, in lettered parts. Requirements, from faery's actor module, are in
 components and every layer restartable from saved state (R104).
 
 - **PAN34 Incident log.** Unusual events, recorded for later analysis: what happened, to which
-  actor, where and when. First PAN3m's put-backs, which log nothing today, and PAN3q's rescues; a
-  rescue's record says what trapped the actor, so traps can be found and fixed in the content. Where
-  the log is kept, and whether a plan reads it, decided when it is written; what else counts as
-  unusual is added as it turns up.
-- **PAN3q Stuck rescue.** *Needs:* PAN34. The backstop for traps the canopy (D39) does not cover
-  (trees against walls, canopy bowls too steep to climb, clearings enclosed beyond its margin): an
-  actor that is not grounded, or makes no progress against its intent, for some seconds moves to the
-  nearest free spot; before navigation, the nearest cell outside the canopy cover. An actor that
-  spawns inside solid scenery is rescued the same way at once: an authored place that a phased layer
-  (X109) or a mod covered. Each rescue goes in PAN34's log, so the content can be fixed. Tune the
-  canopy and trunk height (`CANOPY_HEIGHT`, D39).
+  actor, where and when. First PAN3m's put-backs, which log nothing today. Where the log is kept,
+  and whether a plan reads it, decided when it is written; what else counts as unusual is added as
+  it turns up.
 - **PAN30 Aspect hot reload.** An edited exemplar's aspects reach the actors already spawned from
   it; today only a changed precinct respawns its actors (`precinct_actors.rs`). Checked in
   `plans/actors.py`: edit an exemplar file, wait for the change on its actor, and restore the file.
@@ -696,6 +678,11 @@ D111.
   the effect drifts so the column trails behind it. Shockwaves, ripples and magic circles take the
   same facing. The camera never shows the horizon, so a ring is never seen edge-on. It needs a swirl
   ring texture from the author that reads as a whirlwind when stacked.
+- **PAN276 Target ring.** The player's ring as [portraits.md](portraits.md) designs it (Target
+  ring), one shader on a quad under the target, in place of faery's two flat rings (`target.rs`).
+  Its values come from `artwork/vfx/target-rings.json`, tuned live in the inspector. Settled in the
+  chunk: that document's open questions on the ring's timing, its size and its dimming while the
+  target winds up. The followers' rings are X282.
 - **PAN20 Outline width by distance.** An experiment: flatten the curve by which outlines thin with
   distance, without making them constant. `outline.wesl` extrudes in mesh-local units, so on screen
   the width falls as 1 / depth. Scale the extrusion by `(depth / reference)^k`: `k = 0` is today,

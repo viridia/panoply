@@ -1614,7 +1614,8 @@ never reused.
   downstream. It flows along the marker's x, not its z as actors face, since faery's arrows did and
   the markers in Holm were placed by them. Blended on the CPU, since the markers move only while
   edited; a current that changes in play, as through a sluice, would want the sources in a buffer
-  and the blend in the shader. (PAN85a)
+  and the blend in the shader. The ripples' speed, tuned by eye, is a compromise: fast enough that a
+  river seems to run when seen from a distance, short of looking physically unreal. (PAN85a, PAN85b)
 - **D192** In play, each actor near the player that is wounded, or a foe engaged with them, hurt or
   not, has a health bar over it, and the actor under the pointer its name. The engaged foes' are
   brighter than the others', so the player can weigh whom to kill first and see who counts. A blow

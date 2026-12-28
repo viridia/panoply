@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN85b** Rivers' ripples run at a speed tuned by eye, to seem fast from a distance.
 - **PAN183** Opening a door with E, the player first steps clear of its swing, and is not shoved.
 - **PAN255** Actors sidestep a short way across, as foes do around you, instead of turning to walk.
 - **PAN17b** Click a door, chest, sign or townsperson, and the player walks up and uses it or talks.
