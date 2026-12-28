@@ -409,14 +409,16 @@ set an edit is one of (`EditKind`).
   the screen, since distant parcels show the terrain work left. Today it stops short, and scenery
   floats past it: parcels and precincts load within one radius (`camera_distance() * 0.75 + 20`, 86
   m at the widest zoom, where the view reaches some 220 m), but each rounds it to its own size, so
-  precincts (64 m) reach a precinct further than parcels (16 m). Only the editor zooms out, so
-  detail can go. Trees limit it: candidates are distant parcels with ground and water but no flora,
-  or with a billboard per tree model, as faery had, rendered as the contour thumbnails are. The
-  cache's 128 parcels are too few. A town zoomed out slows to a crawl, so small fixtures and actors
-  may be left out as well. Zoomed out, the editor need only stay usable, measured there, over a
-  town, rather than at `plans/perf.py`'s stops. With it, the view's speed (`CAMERA_SPEED`,
-  `src/input.rs`) scales by the camera's distance over the game's, never below it, so the map is
-  quick to cross zoomed out and play is unchanged.
+  precincts (64 m) reach a precinct further than parcels (16 m). Only the editor zooms out, to find
+  unfinished ground and make large changes, so detail can go, and may pop. Zoomed out, flora, actors
+  and fixtures below a fixed size, about a wagon's, are not spawned, by PAN112's switch if it was
+  built; walls always are. The size is taken from the colliders, or the model's bounds without any,
+  so no exemplar needs a setting, and what is not drawn cannot be picked. If the ground looks too
+  bare without trees, a billboard per tree model, as faery had, rendered as the contour thumbnails
+  are. The cache's 128 parcels are too few. A town zoomed out slows to a crawl today. Zoomed out,
+  the editor need only stay usable, measured there, over a town, rather than at `plans/perf.py`'s
+  stops. With it, the view's speed (`CAMERA_SPEED`, `src/input.rs`) scales by the camera's distance
+  over the game's, never below it, so the map is quick to cross zoomed out and play is unchanged.
 - **PAN188a Line overlays.** `panoply_overlays` in variants, each its own builder, its primitive
   topology an associated constant: today's `ShapeBuilder` is the triangles one, and lines the first
   new one. The lines builder draws Bevy's geometric primitives as wireframes from the gizmos'
@@ -1319,17 +1321,21 @@ X212.
   only despawning measures: despawning the townsfolk's 98 actors saved 3.5 ms on `Aerdra`, where
   hiding them or stopping their animation saved nothing.
 
-  First, on both machines: two `plans/ablate.py` experiments, flora despawned in hidden parcels and
-  all flora despawned, each respawned after; a profile at townsfolk of where the actors' 3.5 ms
-  goes; and the census of parcels shown and hidden and flora per parcel. Then, only as far as those
-  justify, in order: a parcel's ground, water and flora spawned only while it is shown (D20), its
-  colliders still built for every loaded parcel, so simulation and actors' footing (D67) do not
-  change; trees spawned as their meshes, without the glTF scene's root and nodes, which also makes
-  spawning on show cheaper; flora cut off finer than a parcel, at the view plus D20's shadow sweep,
-  with a margin and a per-frame spawn budget so a band spawns ahead of the camera; flora instanced,
-  an entity per parcel, model and part; or outlines drawn by a pass of their own rather than as
-  child entities. The last two are structural, proposed before code. The actors' remedy comes from
-  their profile.
+  The aim is a ghost world: what is loaded but in no camera's view keeps its colliders and its
+  simulation, and has no visible entities. First, on both machines, `plans/ablate.py` experiments at
+  its usual spots and over a town, each respawned after: everything visible off screen despawned at
+  once (ground, water, flora and scenery's models), the most a ghost world could save; the same with
+  flora alone; and all flora despawned, on screen too. With them, a profile at townsfolk of where
+  the actors' 3.5 ms goes, and the census of parcels shown and hidden and flora per parcel. If the
+  first saves little, there is no ghost world in play. Then, only as far as those justify, in order:
+  a parcel's ground, water and flora spawned only while it is shown (D20), its colliders still built
+  for every loaded parcel, so simulation and actors' footing (D67) do not change, by a switch
+  between shown and ghost that PAN245 gives precincts; trees spawned as their meshes, without the
+  glTF scene's root and nodes, which also makes spawning on show cheaper; flora cut off finer than a
+  parcel, at the view plus D20's shadow sweep, with a margin and a per-frame spawn budget so a band
+  spawns ahead of the camera; flora instanced, an entity per parcel, model and part; or outlines
+  drawn by a pass of their own rather than as child entities. The last two are structural, proposed
+  before code. The actors' remedy comes from their profile.
 
   Also: flora shadows cast by simpler stand-ins. Flora casting no shadow at all bounds the win: on
   `Aerdra`, whose frame is the GPU's, 1.3 ms at forest, 0.8 at trees and 2.6 at the portal; on
@@ -1345,14 +1351,19 @@ X212.
   layers also limit which meshes it lights. A stand-in per tree adds back the entities it saves, so
   it pays merged per parcel, with the instancing above.
 
-- **PAN245 Precincts let go.** Zooming all the way out and back in leaves the frame rate low for the
-  rest of the session, and the game slow to quit (seen by the author). The likely cause, only by
-  reading: `PrecinctCache` holds 128 precincts, which few sessions reach, so what a wide view loads
-  stays, a town's fixtures and actors with it, and nothing hides a precinct out of view as D20 hides
-  a parcel. Measured first: the frame time and the entities at game zoom, before and after a visit
-  to the widest, and the time to quit after each, which says whether quitting has the same cause.
-  Then a far smaller cache, and precincts still loaded but in no camera's view hidden, with a height
-  allowance for scenery taller than D20's 4 m. PAN112's budget is for parcels' flora.
+- **PAN245 Precincts let go.** *Needs:* PAN112. Zooming all the way out and back in leaves the frame
+  rate low for the rest of the session, and the game slow to quit (seen by the author). The likely
+  cause, only by reading: `PrecinctCache` holds 128 precincts, which few sessions reach, so what a
+  wide view loads stays, a town's fixtures and actors with it, and nothing hides a precinct out of
+  view as D20 hides a parcel. Measured first: the frame time and the entities at game zoom, before
+  and after a visit to the widest, and the time to quit after each, which says whether quitting has
+  the same cause. Then a far smaller cache, and precincts still loaded but in no camera's view made
+  ghosts by PAN112's switch, or only hidden if PAN112 found despawning not worth it, with a height
+  allowance for scenery taller than D20's 4 m. As ghosts, their models spawn a margin ahead of the
+  camera, within a per-frame budget; lights need a wider margin, since one off screen still lights
+  what is on it; and floors' meshes come apart from their colliders, which `floor_mesh.rs` handles
+  together. Actors come last, if their profile justifies it: wielded items hang from the body's
+  bones, and what combat takes from the animation is checked first.
 - **PAN151 Retained physics gizmos.** F3's cost grows with everything the session has loaded: each
   frame, rapier's `debug_render` turns every collider in the realm into immediate-mode lines, and
   scenery colliders are drawn for every loaded precinct, shown or not (`debug_views.rs`). In

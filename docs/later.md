@@ -52,3 +52,6 @@ these entries too.
 - **X272** The SAGA compiler warns, where today it has only errors: first of a quest's stage that no
   `next` or action leads to (D199), and of a `next` that repeats another. Not an error, which would
   stop a half-written quest from running.
+- **X286** An overlay in the zoomed-out editor of how much scenery is where, a dot per fixture or a
+  tint by density, drawn from the precincts' data, to find scenery deserts: terrain with nothing of
+  interest nearby. The fixtures themselves are too small to see there, and PAN153 leaves them out.
