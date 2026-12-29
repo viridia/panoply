@@ -153,14 +153,18 @@ fn update_fixture_tool(
     });
 }
 
-/// Shows the chosen fixture where a release would place it.
+/// Shows the chosen fixture where a release would place it, replacing the preview when the choice
+/// or the viewed realm changes: its models take their render layer as they are built.
 fn show_fixture_target(
     target: Res<FixtureTarget>,
     viewpoint: Res<Viewpoint>,
     realms: Query<&Realm>,
     server: Res<AssetServer>,
     mut previews: Query<(Entity, &mut Visibility, Option<&Children>), With<FixturePreview>>,
-    mut elements: Query<(&mut SceneryElement, &mut Transform), With<FixturePreviewElement>>,
+    mut elements: Query<
+        (&mut SceneryElement, &mut Transform, &RenderLayers),
+        With<FixturePreviewElement>,
+    >,
     mut commands: Commands,
 ) {
     let Ok((root, mut visibility, children)) = previews.single_mut() else {
@@ -178,8 +182,14 @@ fn show_fixture_target(
         Transform::from_translation(position).with_rotation(Quat::from_rotation_y(facing));
     let child = children.and_then(|children| children.first().copied());
     let current = child.and_then(|child| elements.get_mut(child).ok());
+    let layer = viewpoint
+        .realm
+        .and_then(|e| realms.get(e).ok())
+        .map_or(RenderLayers::none(), |r| r.layer.clone());
     match (current, target.exemplar) {
-        (Some((mut element, mut element_transform)), Some(id)) if element.exemplar.id() == id => {
+        (Some((mut element, mut element_transform, shown_in)), Some(id))
+            if element.exemplar.id() == id && *shown_in == layer =>
+        {
             if element.position != position || element.facing != facing {
                 element.position = position;
                 element.facing = facing;
@@ -193,10 +203,6 @@ fn show_fixture_target(
             let Some(handle) = exemplar.and_then(|id| server.get_id_handle(id)) else {
                 return;
             };
-            let layer = viewpoint
-                .realm
-                .and_then(|e| realms.get(e).ok())
-                .map_or(RenderLayers::none(), |r| r.layer.clone());
             commands.spawn((
                 Name::new("FixturePreviewElement"),
                 FixturePreviewElement,

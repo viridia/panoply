@@ -490,8 +490,9 @@ impl PropertyEdits {
     }
 }
 
-/// A count of primary-button presses: the edits of one drag, or of one value typed and committed,
-/// share it, so they undo as one.
+/// A count of presses that begin an edit or commit one: the primary button, and the keys that
+/// commit a text or toggle a checkbox. The edits of one drag share it, so they undo as one, and two
+/// values typed in one field do not.
 #[derive(Resource, Default)]
 pub struct EditGesture(u32);
 
@@ -610,12 +611,22 @@ impl UndoAction for PropertyAction {
     }
 }
 
-/// Counts primary-button presses into [`EditGesture`].
+/// The keys that commit a text input's text, by themselves or by moving focus, or toggle a
+/// checkbox.
+const COMMIT_KEYS: [KeyCode; 4] = [
+    KeyCode::Enter,
+    KeyCode::NumpadEnter,
+    KeyCode::Tab,
+    KeyCode::Space,
+];
+
+/// Counts presses into [`EditGesture`].
 pub fn count_edit_gestures(
     buttons: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
     mut gesture: ResMut<EditGesture>,
 ) {
-    if buttons.just_pressed(MouseButton::Left) {
+    if buttons.just_pressed(MouseButton::Left) || keys.any_just_pressed(COMMIT_KEYS) {
         gesture.0 = gesture.0.wrapping_add(1);
     }
 }
@@ -957,6 +968,7 @@ pub fn as_aspect(registry: &TypeRegistry, value: &dyn PartialReflect) -> Option<
 #[cfg(test)]
 mod tests {
     use bevy::{
+        ecs::system::RunSystemOnce,
         platform::collections::HashMap,
         reflect::{ReflectRef, TypeRegistry},
     };
@@ -1061,6 +1073,24 @@ mod tests {
         assert_eq!(width(&world), 1.);
         undo(&mut world);
         assert_eq!(width(&world), 0.);
+    }
+
+    /// Two values typed in one field, each committed by a key, undo apart.
+    #[test]
+    fn a_key_that_commits_starts_a_gesture() {
+        let mut world = world();
+        world.init_resource::<ButtonInput<MouseButton>>();
+        world.init_resource::<ButtonInput<KeyCode>>();
+        for (key, value) in [(KeyCode::Enter, 1.), (KeyCode::Tab, 2.)] {
+            let mut keys = world.resource_mut::<ButtonInput<KeyCode>>();
+            keys.reset_all();
+            keys.press(key);
+            world.run_system_once(count_edit_gestures).unwrap();
+            let gesture = world.resource::<EditGesture>().0;
+            edit_width(&mut world, gesture, value);
+        }
+        undo(&mut world);
+        assert_eq!(width(&world), 1.);
     }
 
     #[test]

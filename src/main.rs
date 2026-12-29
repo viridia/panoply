@@ -1,7 +1,10 @@
 #![allow(dead_code)]
 use bevy::{
-    camera::visibility::RenderLayers, input_focus::InputDispatchPlugin, prelude::*,
-    settings::SettingsPlugin, window::ExitCondition,
+    camera::{visibility::RenderLayers, CameraUpdateSystems},
+    input_focus::InputDispatchPlugin,
+    prelude::*,
+    settings::SettingsPlugin,
+    window::ExitCondition,
 };
 use panoply_core::{HudCamera, PanoplyCorePlugin, PrimaryCamera, Realm, ReservedLayers, Viewpoint};
 use panoply_exemplar::ExemplarPlugin;
@@ -97,7 +100,11 @@ fn main() {
     .init_resource::<ReservedLayers>()
     .add_systems(Startup, setup)
     .add_systems(Update, nav_to_center)
-    .add_systems(PostUpdate, view::viewport::update_camera_viewport)
+    // Before the camera's matrix is computed from its viewport and projection, so the two agree.
+    .add_systems(
+        PostUpdate,
+        view::viewport::update_camera_viewport.before(CameraUpdateSystems),
+    )
     .add_plugins((
         ExemplarPlugin,
         PanoplyCorePlugin,

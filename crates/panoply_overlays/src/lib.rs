@@ -10,7 +10,7 @@ mod material;
 mod shape_builder;
 
 use bevy::{
-    asset::{embedded_asset, RenderAssetUsages},
+    asset::{embedded_asset, AssetEventSystems, RenderAssetUsages},
     ecs::component::Mutable,
     light::{NotShadowCaster, NotShadowReceiver},
     mesh::PrimitiveTopology,
@@ -53,7 +53,8 @@ impl Plugin for OverlaysPlugin {
             MaterialPlugin::<OverlayMaterial>::default(),
             MaterialPlugin::<UnderlayMaterial>::default(),
         ))
-        .add_systems(PostUpdate, sync_underlay);
+        // The meshes and materials changed reach the render world in `AssetEventSystems`.
+        .add_systems(PostUpdate, sync_underlay.before(AssetEventSystems));
     }
 }
 

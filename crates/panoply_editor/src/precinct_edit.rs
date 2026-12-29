@@ -10,11 +10,15 @@ use std::borrow::Cow;
 
 use bevy::{ecs::system::SystemParam, platform::collections::HashSet, prelude::*};
 use panoply_core::Realm;
-use panoply_precinct::{precinct_path, PrecinctAsset, SceneryInstanceId, TakenInstance};
+use panoply_precinct::{
+    precinct_index_path, precinct_path, PrecinctAsset, PrecinctIndex, SceneryInstanceId,
+    TakenInstance,
+};
 use panoply_scenery::precinct::Precinct;
 
 use crate::{
     mode_selector::EditorMode,
+    toast::ShowToast,
     undo::{UndoAction, UndoStack},
     unsaved::UnsavedAssets,
 };
@@ -47,8 +51,9 @@ pub(crate) struct PrecinctEdits<'w, 's> {
     held: ResMut<'w, EditedPrecincts>,
     /// Absent during play, which makes no edits.
     mode: Option<Res<'w, State<EditorMode>>>,
-    /// Absent in tests, which edit only precincts that have assets.
+    /// Absent, with `indices`, in tests that edit only precincts that have assets.
     server: Option<Res<'w, AssetServer>>,
+    indices: Option<Res<'w, Assets<PrecinctIndex>>>,
     realms: Query<'w, 's, &'static Realm>,
     commands: Commands<'w, 's>,
 }
@@ -57,6 +62,36 @@ impl PrecinctEdits<'_, '_> {
     /// The precinct's asset, if it has one yet.
     pub(crate) fn get(&self, precinct: &Precinct) -> Option<&PrecinctAsset> {
         precinct.asset_in(&self.assets)
+    }
+
+    /// Whether the precinct may be edited: its asset is loaded, or it has no file. One whose file
+    /// is still loading, or failed to load, would be taken for empty and saved over the file, so
+    /// it may not, and a toast says why. Its realm's index says whether it has a file; while the
+    /// index cannot be read, it may have one.
+    fn check_editable(&mut self, precinct: &Precinct) -> bool {
+        if self.get(precinct).is_some() {
+            return true;
+        }
+        let (Some(server), Some(indices), Ok(realm)) =
+            (&self.server, &self.indices, self.realms.get(precinct.realm))
+        else {
+            return false;
+        };
+        let index = server
+            .get_handle::<PrecinctIndex>(precinct_index_path(&realm.name))
+            .and_then(|handle| indices.get(&handle));
+        let failed = precinct
+            .asset
+            .as_ref()
+            .is_some_and(|asset| server.load_state(asset).is_failed());
+        let reason = match index {
+            Some(index) if !index.contains(precinct.coords) => return true,
+            Some(_) if failed => "This precinct's file could not be read, so it cannot be edited",
+            Some(_) => "This precinct is still loading",
+            None => "This realm's precinct index is not loaded, so it cannot be edited",
+        };
+        self.commands.write_message(ShowToast(reason.into()));
+        false
     }
 
     /// Changes the precinct `handle` with `edit`, which returns the edit's name for the history,
@@ -74,13 +109,16 @@ impl PrecinctEdits<'_, '_> {
 
     /// Changes the precinct `entity`, whose component is `precinct`, with `edit`, as
     /// [`edit`](Self::edit) does. A precinct with no file is given an asset, at the path of the
-    /// file saving will write, if `edit` is not refused.
+    /// file saving will write, if `edit` is not refused. One whose file is not loaded is left alone.
     pub(crate) fn edit_precinct(
         &mut self,
         entity: Entity,
         precinct: &Precinct,
         edit: impl FnOnce(&mut PrecinctAsset) -> Option<Cow<'static, str>>,
     ) {
+        if !self.check_editable(precinct) {
+            return;
+        }
         if let Some(handle) = &precinct.asset {
             self.edit(handle, edit);
             return;
@@ -100,12 +138,15 @@ impl PrecinctEdits<'_, '_> {
 
     /// The handle of the precinct `entity`'s asset, whose component is `precinct`: given one, at
     /// the path of the file saving will write, if it has no file. The asset is made by the first
-    /// edit through the handle.
+    /// edit through the handle. `None` if its file is not loaded, since it may not be edited.
     pub(crate) fn asset_handle(
         &mut self,
         entity: Entity,
         precinct: &Precinct,
     ) -> Option<Handle<PrecinctAsset>> {
+        if !self.check_editable(precinct) {
+            return None;
+        }
         match &precinct.asset {
             Some(handle) => Some(handle.clone()),
             None => self.give_asset(entity, precinct),
@@ -204,7 +245,7 @@ impl PrecinctEdits<'_, '_> {
     /// Changes each of `precincts`, an entity and its component, with `edit`, which returns whether
     /// it changed the one given: together one entry in the history, named `label`, or none if it
     /// changed none. One with no file is given an asset, as [`edit_precinct`](Self::edit_precinct)
-    /// gives it, only if it was changed.
+    /// gives it, only if it was changed. None is changed if the file of any is not loaded.
     pub(crate) fn edit_precincts(
         &mut self,
         precincts: &[(Entity, &Precinct)],
@@ -214,6 +255,12 @@ impl PrecinctEdits<'_, '_> {
         let Some(mode) = self.mode.as_ref().map(|mode| *mode.get()) else {
             return;
         };
+        if !precincts
+            .iter()
+            .all(|(_, precinct)| self.check_editable(precinct))
+        {
+            return;
+        }
         let mut changes = Vec::new();
         for &(entity, precinct) in precincts {
             let before = self.get(precinct).cloned().unwrap_or_default();
@@ -290,11 +337,79 @@ impl UndoAction for PrecinctUndo {
 #[cfg(test)]
 mod tests {
     use bevy::{camera::visibility::RenderLayers, ecs::system::RunSystemOnce};
+    use panoply_precinct::{precinct_index_path, PrecinctIndex};
     use panoply_scenery::fill_terrain_effect;
     use rapier3d::prelude::RigidBodyHandle;
 
     use super::*;
-    use crate::mode_selector::EditorModeSettings;
+    use crate::{mode_selector::EditorModeSettings, toast::ShowToast};
+
+    /// A precinct whose file is still loading, or failed to load, is not taken for an empty one,
+    /// which a save would write over the file; one with no file is edited.
+    #[test]
+    fn a_precinct_whose_file_is_not_loaded_is_not_edited() {
+        let mut app = App::new();
+        app.add_plugins((TaskPoolPlugin::default(), AssetPlugin::default()))
+            .init_asset::<PrecinctAsset>()
+            .init_asset::<PrecinctIndex>()
+            .add_message::<ShowToast>()
+            .init_resource::<UnsavedAssets>()
+            .init_resource::<UndoStack>()
+            .init_resource::<EditedPrecincts>()
+            .init_resource::<EditorModeSettings>()
+            .insert_resource(State::new(EditorMode::Scenery));
+        let world = app.world_mut();
+        let server = world.resource::<AssetServer>().clone();
+        let listed = IVec2::new(1, 2);
+        let index: Handle<PrecinctIndex> = server.load(precinct_index_path("test"));
+        world
+            .resource_mut::<Assets<PrecinctIndex>>()
+            .insert(&index, PrecinctIndex::from_json("[[1, 2]]").unwrap())
+            .unwrap();
+        let realm = world
+            .spawn(Realm {
+                name: "test".into(),
+                ..default()
+            })
+            .id();
+        let mut spawn = |coords, asset| {
+            world
+                .spawn(Precinct {
+                    realm,
+                    render_layer: RenderLayers::none(),
+                    coords,
+                    visible: true,
+                    asset,
+                    physics: RigidBodyHandle::invalid(),
+                })
+                .id()
+        };
+        let with_file = spawn(listed, Some(server.load(precinct_path("test", listed))));
+        let without = spawn(IVec2::ZERO, None);
+
+        let edit = |world: &mut World, entity: Entity| {
+            world
+                .run_system_once(
+                    move |precincts: Query<&Precinct>, mut edits: PrecinctEdits| {
+                        let precinct = precincts.get(entity).unwrap();
+                        edits.edit_precinct(entity, precinct, |_| Some("Place".into()));
+                        edits.edit_precincts(&[(entity, precinct)], "Draw".into(), |_, _| true);
+                    },
+                )
+                .unwrap();
+            let assets = world.resource::<Assets<PrecinctAsset>>();
+            let precinct = world.get::<Precinct>(entity).unwrap();
+            precinct.asset_in(assets).is_some()
+        };
+        assert!(!edit(world, with_file), "edited as an empty precinct");
+        assert!(world.resource::<UnsavedAssets>().is_empty());
+        assert_eq!(world.resource::<Messages<ShowToast>>().len(), 2);
+        assert!(
+            edit(world, without),
+            "a precinct with no file is not edited"
+        );
+        assert_eq!(world.resource::<Messages<ShowToast>>().len(), 2);
+    }
 
     /// An effect drawn across the edge between two precincts undoes in both at once, and a precinct
     /// it does not reach is not edited.

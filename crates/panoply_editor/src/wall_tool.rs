@@ -465,6 +465,7 @@ fn show_wall_target(
     mut previews: Query<(Entity, &mut Transform, Option<&Children>), With<WallPreview>>,
     mut elements: Query<&mut SceneryElement>,
     mut shown: Local<WallTarget>,
+    mut shown_in: Local<RenderLayers>,
     mut commands: Commands,
 ) {
     let layer = viewpoint
@@ -488,7 +489,9 @@ fn show_wall_target(
         Some(_) => target.clone(),
         None => WallTarget::default(),
     };
-    if *shown == wanted {
+    // The walls' models take their render layer as they are built.
+    let realm_changed = *shown_in != layer;
+    if *shown == wanted && !realm_changed {
         return;
     }
     let Ok((root, mut transform, children)) = previews.single_mut() else {
@@ -496,7 +499,7 @@ fn show_wall_target(
     };
     transform.translation = (wanted.coords.as_vec2() * PRECINCT_SIZE_F).extend(0.).xzy();
     let mut existing: Vec<Entity> = children.into_iter().flatten().copied().collect();
-    if shown.exemplar != wanted.exemplar {
+    if shown.exemplar != wanted.exemplar || realm_changed {
         for child in existing.drain(..) {
             commands.entity(child).despawn();
         }
@@ -535,6 +538,7 @@ fn show_wall_target(
         commands.entity(child).despawn();
     }
     *shown = wanted;
+    *shown_in = layer;
 }
 
 /// Whether each of the precinct's scenery types is a wall; a type whose exemplar is not loaded

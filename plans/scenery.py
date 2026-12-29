@@ -108,6 +108,9 @@ EMPTY_PRECINCT = "scenery/precincts/playground/p002-p002.msgpack"
 # The realm's precinct index, which saving the precinct with no file lists it in.
 PLAYGROUND_INDEX = "scenery/precincts/playground/index.precincts.json"
 EMPTY_PRECINCT_ENTITY = "Precinct:playground:2:2"
+# Another with no file, for the actor tool: the wall tool gives the first one its asset.
+ACTOR_EMPTY_SPOT = [136.0, 0.0, 232.0]
+ACTOR_EMPTY_PRECINCT = "scenery/precincts/playground/p002-p003.msgpack"
 # Inside the house in the playground's precinct (0, 0), under its upper floor on tier 2.
 HOUSE = [53.0, 0.0, 41.0]
 # The playground's water current, a marker with a circular area, in its precinct (0, 0).
@@ -643,7 +646,8 @@ def actor_tool(driver):
     """The actor tool, over the playground at `SPOT`: hovering shows the chosen actor and its
     footprint; a drag turns it toward the pointer and places it, an actor that stands on the
     ground, which undo and redo take back and put again. Save writes the precinct (restored
-    afterwards)."""
+    afterwards). One click places an actor as the first edit of a precinct with no file, whose new
+    file is deleted afterwards."""
     choose(driver, "actor", "Marcus")
     driver.goto(SPOT, 20.0, azimuth=0.0)
     window, scale, middle, _ = view_points(driver)
@@ -693,6 +697,27 @@ def actor_tool(driver):
     finally:
         restore(precinct, original)
     expect_marcuses(base)
+
+    # Saved, or a later save would write it.
+    driver.goto(ACTOR_EMPTY_SPOT, 20.0, azimuth=0.0)
+    window, scale, middle, _ = view_points(driver)
+    created = ASSETS / ACTOR_EMPTY_PRECINCT
+    assert not created.exists(), f"{created} exists already"
+    index = ASSETS / PLAYGROUND_INDEX
+    listed = index.read_text()
+    base = marcuses()
+    try:
+        move_pointer(driver, window, scale, middle)
+        driver.frames(3)
+        button(driver, window, "Pressed")
+        driver.frames(3)
+        button(driver, window, "Released")
+        expect_marcuses(base + 1)
+        save(driver)
+    finally:
+        created.unlink(missing_ok=True)
+        index.write_text(listed)
+    driver.goto(SPOT, 20.0)
     driver.click("Exemplars/ClearFilter")
 
 

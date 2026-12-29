@@ -354,16 +354,12 @@ fn asset_name_from_id(server: &Res<AssetServer>, id: &AssetId<TerrainMapAsset>) 
 
 const PARCELS_PER_PRECINCT: i32 = PRECINCT_SIZE / PARCEL_SIZE;
 
+/// The bounds, in precincts, that hold every parcel within `parcel_bounds`.
 fn convert_parcel_to_precinct(parcel_bounds: &IRect) -> IRect {
+    let size = IVec2::splat(PARCELS_PER_PRECINCT);
     IRect {
-        min: IVec2::new(
-            parcel_bounds.min.x / PARCELS_PER_PRECINCT,
-            parcel_bounds.min.y / PARCELS_PER_PRECINCT,
-        ),
-        max: IVec2::new(
-            (parcel_bounds.max.x + PARCELS_PER_PRECINCT - 1) / PARCELS_PER_PRECINCT,
-            (parcel_bounds.max.y + PARCELS_PER_PRECINCT - 1) / PARCELS_PER_PRECINCT,
-        ),
+        min: parcel_bounds.min.div_euclid(size),
+        max: (parcel_bounds.max + size - 1).div_euclid(size),
     }
 }
 
@@ -380,6 +376,14 @@ mod tests {
             default_shape: 9,
             default_biome: 7,
         }
+    }
+
+    #[test]
+    fn precinct_bounds_hold_every_parcel() {
+        let precincts = |x0, z0, x1, z1| convert_parcel_to_precinct(&IRect::new(x0, z0, x1, z1));
+        assert_eq!(precincts(-1, -5, 1, 5), IRect::new(-1, -2, 1, 2));
+        assert_eq!(precincts(-8, -4, -3, 4), IRect::new(-2, -1, 0, 1));
+        assert_eq!(precincts(-8, -8, -4, -5), IRect::new(-2, -2, -1, -1));
     }
 
     #[test]

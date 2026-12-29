@@ -25,6 +25,7 @@ use bevy::{
         theme::ThemeTextColor,
         tokens,
     },
+    input::InputSystems,
     platform::collections::HashMap,
     prelude::*,
     reflect::{ParsedPath, TypeRegistry},
@@ -83,7 +84,7 @@ impl Plugin for SceneryPropertiesPlugin {
             .init_resource::<CollapsedRows>()
             // So plans can read a number input's value.
             .register_type_data::<NumericValue, ReflectComponent>()
-            .add_systems(PreUpdate, count_edit_gestures)
+            .add_systems(PreUpdate, count_edit_gestures.after(InputSystems))
             .add_systems(OnExit(EditorMode::Catalogs), forget_inspected)
             .add_systems(OnExit(EditorMode::Scenery), forget_inspected)
             // After the panel has run in `Update`: its edits are made, then its values copied

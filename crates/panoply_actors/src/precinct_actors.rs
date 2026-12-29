@@ -34,7 +34,10 @@ pub(crate) fn mark_precinct_actors(
     mut events: MessageReader<AssetEvent<PrecinctAsset>>,
 ) {
     for event in events.read() {
-        let (AssetEvent::LoadedWithDependencies { id } | AssetEvent::Modified { id }) = event
+        // `Added` is an asset the editor made for a precinct that has no file yet.
+        let (AssetEvent::LoadedWithDependencies { id }
+        | AssetEvent::Modified { id }
+        | AssetEvent::Added { id }) = event
         else {
             continue;
         };

@@ -82,35 +82,11 @@ reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes t
 
 ## Review
 
-What the engine review (PAN109) found: two chunks of bugs, then the refactors the author approved.
-All of it was read, not run, and line counts are estimates. The refactors are in order of what they
-save against their risk; one that eases planned work, or loses its point after it, says what it
-comes before. PAN30 is one of them too, and PAN15 comes after them all.
+What the engine review (PAN109) found: a chunk of bugs, then the refactors the author approved. All
+of it was read, not run, and line counts are estimates. The refactors are in order of what they save
+against their risk; one that eases planned work, or loses its point after it, says what it comes
+before. PAN30 is one of them too, and PAN15 comes after them all.
 
-- **PAN285 Editor fixes from the review.** The first can lose work, so it goes first.
-  - An edit takes a precinct whose asset is missing for an empty one (`edit_all` and
-    `edit_precincts`, `precinct_edit.rs`). If its file failed to load, one wall placed and saved
-    writes over the whole file; if it is still loading, the load replaces the edit, and an undo then
-    a save writes the empty precinct. Refuse the edit, with a toast, when the precinct has a file
-    that is not loaded; the realm's `PrecinctIndex` says which have one. First seen to fail: damage
-    a copied precinct's file, place a wall, save.
-  - An actor placed as the first edit of a precinct with no file does not appear:
-    `mark_precinct_actors` ignores `AssetEvent::Added`, which `mark_precinct_data` takes. Seen once,
-    through the driver, where two clicks then gave one actor, which this does not explain; so it is
-    checked with one click in `plans/scenery.py`'s empty precinct.
-  - A realm whose parcels reach below 0 by a number not divisible by 4 has no precincts along that
-    edge, so no scenery or navigation, as `overland` at x = -1 and any map grown so:
-    `convert_parcel_to_precinct` rounds toward 0. `div_euclid`, with a unit test.
-  - The selected element's outline is drawn off it outside precinct (0, 0): `element_outline` takes
-    `SceneryElement::position`, relative to the precinct, for the world's. Place it by the element's
-    `GlobalTransform`, as the gizmo is.
-  - Two values typed in one field, each committed by Enter or Tab, undo as one: `EditGesture` counts
-    only presses of the left button.
-  - The fixture tool's preview does not show after a Go To to another realm, its models keeping the
-    old render layer.
-  - A frame drawn stretched or late as a panel is resized or an overlay edited:
-    `update_camera_viewport` goes before `CameraUpdateSystems`, and the overlays' `sync_underlay`
-    before `AssetEventSystems`.
 - **PAN286 Game fixes from the review.**
   - The `*_variance` fields on 14 wall tiles are read by nothing, so some 1,190 crops, 122
     headstones, 111 bushes and 40 trees stand at one angle and size for each kind. faery's

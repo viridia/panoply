@@ -469,7 +469,7 @@ fn show_outlines(
     hover: Res<HoverMap>,
     instances: Query<(), Instance>,
     selection: Res<ScenerySelection>,
-    elements: Query<(&SceneryElement, Option<&SceneryColliders>)>,
+    elements: Query<(&GlobalTransform, Option<&SceneryColliders>), With<SceneryElement>>,
     actors: Query<(&Transform, Option<&CollisionSize>, Option<&ActorScale>), With<PlacedAs>>,
     viewpoint: Res<Viewpoint>,
     realms: Query<&Realm>,
@@ -483,8 +483,9 @@ fn show_outlines(
         let Some(entity) = entity else {
             return default();
         };
-        if let Ok((element, colliders)) = elements.get(entity) {
-            return (element_outline(element, colliders), element.position.y);
+        if let Ok((transform, colliders)) = elements.get(entity) {
+            let height = transform.translation().y;
+            return (element_outline(transform, colliders), height);
         }
         if let Ok((transform, size, scale)) = actors.get(entity) {
             let radius = capsule(size, scale).radius;
@@ -514,9 +515,10 @@ fn show_outlines(
     }
 }
 
-/// The footprints of an element's picked colliders, placed in the world; a square if it has none.
+/// The footprints of the picked colliders of an element at `transform`, placed in the world; a
+/// square if it has none.
 fn element_outline(
-    element: &SceneryElement,
+    transform: &GlobalTransform,
     colliders: Option<&SceneryColliders>,
 ) -> Vec<Vec<Vec2>> {
     let mut polygons: Vec<Vec<Vec2>> = colliders
@@ -533,13 +535,8 @@ fn element_outline(
             Vec2::new(-half, half),
         ]);
     }
-    // A turn about y by the facing, in x and z.
-    let rotation = Rot2::radians(-element.facing);
-    let origin = element.position.xz();
-    for polygon in &mut polygons {
-        for point in polygon.iter_mut() {
-            *point = origin + rotation * *point;
-        }
+    for point in polygons.iter_mut().flatten() {
+        *point = transform.transform_point(point.extend(0.).xzy()).xz();
     }
     polygons
 }
@@ -558,18 +555,15 @@ fn circle(center: Vec2, radius: f32) -> Vec<Vec2> {
 mod tests {
     use super::*;
 
-    /// An element's outline turns with its facing as its colliders do.
+    /// An element's outline is where the element is in the world, its precinct's place included,
+    /// and turns with its facing as its colliders do.
     #[test]
-    fn an_element_outline_turns_with_the_element() {
-        let element = SceneryElement {
-            facing: std::f32::consts::FRAC_PI_2,
-            position: Vec3::new(10., 1., 20.),
-            ..default()
-        };
-        let outline = element_outline(&element, None);
-        // A quarter turn about y takes +x to -z.
-        let turned = Quat::from_rotation_y(element.facing) * Vec3::new(0.5, 0., -0.5);
-        let expected = element.position.xz() + turned.xz();
+    fn an_element_outline_follows_the_element() {
+        let precinct = GlobalTransform::from_xyz(64., 0., -128.);
+        let facing = Quat::from_rotation_y(0.5);
+        let element = Transform::from_xyz(10., 1., 20.).with_rotation(facing);
+        let outline = element_outline(&(precinct * element), None);
+        let expected = Vec2::new(74., -108.) + (facing * Vec3::new(0.5, 0., -0.5)).xz();
         assert!(
             outline[0].iter().any(|p| p.distance(expected) < 1e-5),
             "{outline:?} lacks {expected}"
