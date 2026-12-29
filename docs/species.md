@@ -37,7 +37,7 @@ Timing is touchy: a beat more on the henchmen's common blows made the author's f
 | War wasps   | 4     | 1      | What do I spend on its dodge? |
 | Red jackets | 2     | 1/2    | Do I dare kill one?           |
 | Wolves      | 3     | 2/3    | Can I stop the first bite?    |
-| Nighthounds | open  | open   | open                          |
+| Nighthounds | open  | open   | Can I hold my ground?         |
 | Bears       | 3, 7  | 2      | Have I kept my Dodge?         |
 | Skeletons   | open  | 1      | Do I have the right tool?     |
 | Wraiths     | 4     | 1      | How do I fight without Parry? |
@@ -73,9 +73,10 @@ Timing is touchy: a beat more on the henchmen's common blows made the author's f
   the pack never gets going. Each is weak alone, and three fit in the circle, or one beside an old
   wolf, who takes a whole place, bites harder and lasts longer. Feral dogs lack the jump, being the
   first real foes the player meets.
-- **Nighthounds,** gaunt and monstrous, are met later in the game than wolves, on the same rig. A
-  candidate, not settled: they are starving, and a bite that lands undefended heals the biter, so
-  the question is whether the player can kill it faster than it feeds.
+- **Nighthounds,** gaunt and monstrous, are met later in the game than wolves, on the same rig. They
+  run about outside the circle, faster than the player can flee, until one howls, breaks in, strikes
+  and carries on through. Met with Parry or Dodge, its charge is spent; undefended, it throws the
+  player out of place (PAN170e). It reaches an archer before the bow's wind-up is done.
 - **Bears** fight alone. The blow of 7 is a maul that cannot be parried, and the swipes of 3 tempt
   the player to spend Dodge early. The small black bear has no maul.
 
@@ -114,7 +115,8 @@ Animation is the scarcest art, so creatures whose motion follows rules are the c
 
 - **A slime** has no bones: it squashes and stretches (PAN270).
 - **A snake** is a chain of bones with a wave running along it, and two poses, the coil and the
-  strike.
+  strike (PAN284).
+- **A worm** is the same chain, with a swelling that runs along it in place of the wave.
 - **A spider's** legs each stay planted, and step when they fall too far behind.
 - **A rat** is a real animal, so the least certain, but small on screen: the dog's rig and clips,
   scaled down, may do.
