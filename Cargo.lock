@@ -4894,6 +4894,7 @@ dependencies = [
  "panoply_nav",
  "panoply_portals",
  "panoply_precinct",
+ "panoply_quests",
  "panoply_render",
  "panoply_saga",
  "panoply_scenery",

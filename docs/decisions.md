@@ -1824,15 +1824,14 @@ never reused.
   running is an error only as the formula runs. Reversing it means quests imported as modules are. A
   second kind of scripted global, such as a faction, would make this a registry of namespaces, each
   finding its declarations by name as a formula compiles. (PAN120l)
-- **D218** The character menu has four tabs, Items, Skills, Party and Quests, all in one frame of
-  two panes, a list and its detail ([character-menu.md](character-menu.md)). Skills divides it in
-  three, since filling a bar needs the bars, the one being filled and the pool at once. The tabs
-  differ by color and ornament, not by layout. Prepared skills and fortune cards share Skills, being
-  one choice, what will be on the bar; the hero's stats are in Party, the hero its first member.
-  Given up: a tab each for cards, stats and crafting; buttons on the inventory's rows, which act in
-  one click; and tabs drawn as objects, a satchel and a journal, since pictures without names have
-  to be selected to be known, and the journal was the same two panes. Reversing it means art and a
-  layout for each tab. (PAN272)
+- **D218** The character menu has four tabs, Items, Skills, Party and Quests, all in one frame
+  ([character-menu.md](character-menu.md)). Each tab is laid out and built on its own: three of them
+  have two panes, but what fills the panes differs too much to share, a party member's row being
+  much taller than a quest's. Prepared skills and fortune cards share Skills, being one choice, what
+  will be on the bar; the hero's stats are in Party, the hero its first member. Given up: a tab each
+  for cards, stats and crafting; buttons on the inventory's rows, which act in one click; tabs drawn
+  as objects, a satchel and a journal, since pictures without names have to be selected to be known;
+  and panes shared by every tab, each giving only its contents. (PAN272)
 - **D219** The bar has no basic group. Each weapon type has a set of six slots, which the player
   fills and which changes with the type in hand, beside three for fortune and one for fate (amends
   D194, D207 and D214; [combat.md](combat.md), The action bar). What counted as basic had to be

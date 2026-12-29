@@ -11,7 +11,8 @@
 //! order, then by name. A row is an entry: its icon, its name, its count when more than one, and a
 //! button for each interaction its item offers now, performed on the entry, as Read on a carried
 //! note. What the item says of itself shows under the list while its row is pointed at or has focus.
-//! The other modes are placeholders.
+//!
+//! Quests is `quests_tab`. The other modes are placeholders.
 //!
 //! A wireframe, plain panels and borders, until the layout settles and the art comes.
 
@@ -39,6 +40,7 @@ use panoply_saga::SagaHost;
 
 use crate::{
     entry_rows::{count_text, entry_rows, item_icon, RowData},
+    quests_tab::{quests_panel, QuestLog},
     PlayerActor,
 };
 
@@ -161,8 +163,8 @@ const TEXT_SIZE: f32 = 14.;
 const HEADING_SIZE: f32 = 15.;
 const TAB_TEXT_SIZE: f32 = 24.;
 const TAB_ICON_SIZE: f32 = 24.;
-const TEXT_COLOR: Color = Color::WHITE;
-const DIM_COLOR: Color = Color::srgb(0.7, 0.75, 0.7);
+pub(crate) const TEXT_COLOR: Color = Color::WHITE;
+pub(crate) const DIM_COLOR: Color = Color::srgb(0.7, 0.75, 0.7);
 /// The box an icon is fitted into, and the icon's height in it.
 const ICON_BOX: f32 = 40.;
 const ICON_HEIGHT: f32 = 32.;
@@ -375,9 +377,11 @@ impl Command for OpenCharacterMenu {
 
     fn apply(self, world: &mut World) {
         let rows = inventory_rows(world);
+        let quests = QuestLog::read(world);
         let keys = CharacterMenuMode::ALL.map(|mode| mode_key(world, mode));
-        let scene = character_menu(self.0, keys, &rows);
+        let scene = character_menu(self.0, keys, &rows, &quests);
         world.insert_resource(self.0);
+        world.insert_resource(quests);
         world.insert_resource(InventoryRows(rows));
         world.insert_resource(HoveredRow(None));
         world.commands().spawn_scene(scene);
@@ -413,8 +417,13 @@ fn inventory_rows(world: &mut World) -> Vec<RowData> {
 }
 
 /// `keys` are the names of the modes' keys, in the tabs' order.
-fn character_menu(mode: CharacterMenuMode, keys: [String; 4], rows: &[RowData]) -> impl Scene {
-    let contents: Box<dyn SceneList> = Box::new(menu_contents(mode, keys, rows));
+fn character_menu(
+    mode: CharacterMenuMode,
+    keys: [String; 4],
+    rows: &[RowData],
+    quests: &QuestLog,
+) -> impl Scene {
+    let contents: Box<dyn SceneList> = Box::new(menu_contents(mode, keys, rows, quests));
     bsn! {
         @PanelDialogStyle { @contents: {contents} }
         #CharacterMenu
@@ -425,7 +434,12 @@ fn character_menu(mode: CharacterMenuMode, keys: [String; 4], rows: &[RowData]) 
 }
 
 /// The tabs, focus starting on `mode`'s, and every mode's panel under them.
-fn menu_contents(mode: CharacterMenuMode, keys: [String; 4], rows: &[RowData]) -> impl SceneList {
+fn menu_contents(
+    mode: CharacterMenuMode,
+    keys: [String; 4],
+    rows: &[RowData],
+    quests: &QuestLog,
+) -> impl SceneList {
     let tabs: Vec<Box<dyn SceneList>> = CharacterMenuMode::ALL
         .into_iter()
         .zip(keys)
@@ -444,7 +458,7 @@ fn menu_contents(mode: CharacterMenuMode, keys: [String; 4], rows: &[RowData]) -
                 CharacterMenuMode::Items => Box::new(items_panel(rows)),
                 CharacterMenuMode::Skills => Box::new(placeholder("Skills are not built yet.")),
                 CharacterMenuMode::Party => Box::new(placeholder("The party is not built yet.")),
-                CharacterMenuMode::Quests => Box::new(placeholder("Quests are not built yet.")),
+                CharacterMenuMode::Quests => quests_panel(quests),
             };
             menu_panel(panel, contents)
         })
@@ -538,7 +552,7 @@ fn menu_panel(mode: CharacterMenuMode, contents: Box<dyn SceneList>) -> impl Sce
     }
 }
 
-fn placeholder(text: &str) -> impl SceneList {
+pub(crate) fn placeholder(text: &str) -> impl SceneList {
     let text = text.to_owned();
     bsn_list! {
         Text(text)

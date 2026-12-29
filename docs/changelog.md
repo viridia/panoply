@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN120n** The character menu's Quests tab, on L, lists your quests and what each asks of you.
 - **PAN6a** Sergeant Stone sits in Tambry's inn, stands to talk, and offers "Up in Arms" to accept.
 - **PAN19** New Game, in the system menu, puts the world back as authored, around where you stand.
 - **PAN160b** Dogs and wolves bite three ways, one at the shins, and step sideways without sliding.

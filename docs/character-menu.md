@@ -1,7 +1,7 @@
 # Character menu
 
 The player's own screen: what the tabs are and how each is laid out. Built so far are the tabs, with
-Items in an earlier layout (PAN197) and the others placeholders; PAN272 builds the panes.
+Quests as it is here, Items in an earlier layout (PAN197) until PAN272, and the others placeholders.
 
 ## Tabs
 
@@ -37,11 +37,12 @@ Four, each opened from play by its key, which closes the menu again from that ta
 ## Layout
 
 The tabs run across the top, each an icon, its name and its key. German fits: at 24 px in Corath,
-its longest likely names take 926 of the frame's 960 px, with room left in the gaps. Under them are
-two panes, the list on the left, two fifths of the width, and the detail of what is selected on the
-right; Skills alone divides the space its own way. The frame is about 960 by 600 on every tab. The
-[wireframes](https://claude.ai/artifact/7kVhZEQKoyrCtcZtkWd2u8) show each tab, the bottom row being
-the ones chosen, with Quests from the row marked Uniform.
+its longest likely names take 926 of the frame's 960 px, with room left in the gaps. The frame is
+about 960 by 600 on every tab. Under the tabs, each lays out the space its own way (D218): Items,
+Party and Quests in two panes, the left two fifths of the width, whose contents look little alike,
+and Skills in three. The [wireframes](https://claude.ai/artifact/7kVhZEQKoyrCtcZtkWd2u8) show each,
+the bottom row being the ones chosen, with Quests from the row marked Uniform. What the tabs have in
+common is how they behave:
 
 - **A click or focus selects;** hovering only highlights. Were hovering to select, crossing other
   rows on the way to a button would change the detail.
@@ -51,10 +52,9 @@ the ones chosen, with Quests from the row marked Uniform.
 
 ## Look
 
-One layout for all would be dull if it looked alike too, so each tab has a color and a plant of its
-own, in the art nouveau of the portraits: the background takes the color, and the plant grows in the
-corners. The rest is drawn once and shared: the parchment panel, the selected row's plate, the
-button and the tab's cartouche. The detail's picture is the item's or skill's own icon on a disc,
-not an illustration of each. No painted figures: they would take about a quarter of the width. The
-frame's outline need not be a rectangle: like the system menu's, its art may stand out past the
-panes, which keep their size.
+Each tab has a color and a plant of its own, in the art nouveau of the portraits: the background
+takes the color, and the plant grows in the corners. The rest is drawn once and shared: the
+parchment panel, the selected row's plate, the button and the tab's cartouche. The detail's picture
+is the item's or skill's own icon on a disc, not an illustration of each. No painted figures: they
+would take about a quarter of the width. The frame's outline need not be a rectangle: like the
+system menu's, its art may stand out past the panes, which keep their size.

@@ -1666,7 +1666,8 @@ def check_free_lunch(driver):
     go...", and the lunch is agreed to. The player takes it from its sarcophagus
     (`open_lunch_chest`), after which the guardsman is offered it: chosen, it leaves the player's
     inventory, he thanks them, and the conversation ends. Talked to again, he offers neither, and
-    Goodbye is the screen's own, which leaves at once."""
+    Goodbye is the screen's own, which leaves at once. The character menu's Quests tab, on L, shows
+    the quest's hint once it is agreed to (`quests_tab.png`), and that it is completed at its end."""
     meet_guard(driver)
     ask_guard(driver)
     choose_option(driver, 3, "Goodbye.")
@@ -1675,6 +1676,8 @@ def check_free_lunch(driver):
     # The reply is one long line, whose options show only once it has faded in.
     choose_option(driver, 0, "All right, I'll fetch the lunch.")
     driver.absent("Conversation")
+    hint = "The guardsman has asked you to retrieve his lunch."
+    expect_quest(driver, "A Free Lunch", "Active", hint, screenshot="quests_tab")
     driver.mode("Edit")
 
     open_lunch_chest(driver)
@@ -1696,7 +1699,25 @@ def check_free_lunch(driver):
     driver.absent("Option4")
     choose_option(driver, 3, "Goodbye.")
     driver.absent("Conversation")
+    hint = "You brought lunch to the hungry guardsman."
+    expect_quest(driver, "A Free Lunch", "Completed", hint)
     driver.mode("Edit")
+
+
+def expect_quest(driver, title, status, hint, screenshot=None):
+    """Opens the Quests tab with L, clicks the quest's row, checks what the detail shows of it, and
+    closes the menu with L."""
+    driver.key("KeyL")
+    driver.present("CharacterMenu")
+    driver.seconds(OPENED)
+    driver.click(f"CharacterMenu/QuestList/{title}")
+    driver.expect("CharacterMenu/QuestTitle", TEXT, title)
+    driver.expect("CharacterMenu/QuestStatus", TEXT, status)
+    driver.expect("CharacterMenu/QuestHint", TEXT, hint)
+    if screenshot:
+        driver.screenshot(screenshot)
+    driver.key("KeyL")
+    driver.absent("CharacterMenu")
 
 
 def door_open(driver, door):

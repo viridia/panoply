@@ -186,12 +186,11 @@ options.
   PAN126's menu.
 - **PAN180 Widget style sheets.** *Needs:* PAN127b. The rest of [widget-styles.md](widget-styles.md)
   past PAN127b's slice: transitions, and style sheets for the game UI's other widgets.
-- **PAN272 Character menu's two panes.** Under the tabs, the panes every tab shares, as
-  [character-menu.md](character-menu.md) has them, still a wireframe: the list, and the detail of
-  the selected row. The inventory moves into them (`character_menu.rs`), its description and its
-  rows' buttons going to the detail, and a click selecting where hovering now does. The panes take
-  what a tab gives them, its rows and how it divides the space included, so PAN120n and PAN263 add
-  only their contents. LB and RB step through the tabs. The weapon slots over the list wait for
+- **PAN272 Items tab.** The character menu's Items tab, on I, laid out as
+  [character-menu.md](character-menu.md) has it, still a wireframe: the inventory's list, and beside
+  it the selected item's detail (`character_menu.rs`). The description and the rows' buttons move to
+  the detail, and a click or focus selects where hovering now does. For this tab alone: the others
+  build their own (D218). LB and RB step through the tabs. The weapon slots over the list wait for
   PAN182 and PAN244. Proved in `plans/game.py`'s character menu step: a note selected shows its
   description, and Read opens it from the detail.
 - **PAN218 Tooltips.** faery's tooltip (`Tooltip.tsx` in
@@ -928,13 +927,9 @@ are the Dialogue thread's.
   body to Philo, the healer, who makes the anti-venom. Its steps and lines are the author's, settled
   as the chunk starts, as is where the farm and the kreekin are; Holm has a kreekin cave at
   `cave.kreekin.entrance`. Proved by `cargo test`, for the quest's stages.
-- **PAN120n Quests in the character menu.** *Needs:* PAN272. The Quests tab, on L
-  ([character-menu.md](character-menu.md)): the active quests by title, the chosen one's current
-  hint, or else its description, and the finished ones after them, completed or failed. faery's
-  `QuestPanel.tsx` filtered by status instead.
-- **PAN120o Notices.** *Needs:* PAN120n. A quiet line telling the player a quest was accepted,
-  advanced, completed or failed: an icon, the quest's title and a soft sound, in a place of its own
-  away from the bottom stack, with no panel and nothing to dismiss, fading after a few seconds.
+- **PAN120o Notices.** A quiet line telling the player a quest was accepted, advanced, completed or
+  failed: an icon, the quest's title and a soft sound, in a place of its own away from the bottom
+  stack, with no panel and nothing to dismiss, fading after a few seconds.
   - Notices queue, and wait while a conversation or a screen is open, so none competes with a line
     being read.
   - While one shows, the Quests key opens the menu on its quest. The quest is marked new there until
@@ -1022,7 +1017,7 @@ it. The broadsword's Thrust came first, being the yardstick.
   `Melee_Uppercut`, from the Quaternius packs. The first special to leave a lasting status on a foe,
   as sunder, brings the row of debuffs beside the target's portrait ([portraits.md](portraits.md),
   Statuses).
-- **PAN263 Skills tab.** *Needs:* PAN236c, PAN272. The character menu's Skills tab, on K
+- **PAN263 Skills tab.** *Needs:* PAN236c. The character menu's Skills tab, on K
   ([character-menu.md](character-menu.md)), in its three columns, to view the player's skills and
   choose each weapon type's six, which begin as PAN236c's defaults and are saved once changed, with
   a button to go back to the defaults. A skill that cannot work with the type is not offered (D219).

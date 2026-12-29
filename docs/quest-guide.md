@@ -54,7 +54,7 @@ What the quest can change in return:
 | The quest                                | How it is built                        | Waits for      |
 | ---------------------------------------- | -------------------------------------- | -------------- |
 | Gives a character new things to say      | A role's `lines`                       |                |
-| Tells the player what to do next         | A stage's `hint`                       | PAN120n        |
+| Tells the player what to do next         | A stage's `hint`                       |                |
 | Points to a place on the map             | A stage's `marker`                     | PAN120r        |
 | Makes a character appear or leave        | A role's presence                      | PAN125b, X123  |
 | Changes what a character does            | A role's goals                         | X123           |

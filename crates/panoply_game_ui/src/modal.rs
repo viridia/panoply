@@ -10,7 +10,7 @@
 
 use bevy::{
     input::keyboard::KeyboardInput,
-    input_focus::{tab_navigation::TabGroup, FocusedInput},
+    input_focus::{tab_navigation::TabGroup, AcquireFocus, FocusedInput},
     picking::events::PointerPress,
     prelude::*,
     ui::UiSystems,
@@ -42,6 +42,7 @@ pub(crate) struct ModalPlugin;
 impl Plugin for ModalPlugin {
     fn build(&self, app: &mut App) {
         app.add_observer(on_press)
+            .add_observer(keep_focus)
             .add_observer(on_escape)
             .add_systems(PostUpdate, size_dialogs.before(UiSystems::Prepare));
     }
@@ -60,6 +61,14 @@ fn on_press(
         commands.trigger(RequestClose { source: barrier.0 });
     } else if dialogs.contains(target) {
         press.propagate(false);
+    }
+}
+
+/// A press inside the dialog on nothing that takes focus leaves focus where it was. Reaching the
+/// window, it would clear focus, and Escape would no longer reach the dialog.
+fn keep_focus(mut acquire: On<AcquireFocus>, dialogs: Query<(), With<ModalDialog>>) {
+    if dialogs.contains(acquire.event_target()) {
+        acquire.propagate(false);
     }
 }
 
@@ -109,6 +118,33 @@ fn size_dialogs(
             node.top = top;
             node.right = right;
             node.bottom = bottom;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::input_focus::{FocusCause, InputFocus, InputFocusPlugin};
+
+    use super::*;
+
+    #[test]
+    fn a_press_on_nothing_in_a_dialog_keeps_focus() {
+        let mut app = App::new();
+        app.add_plugins((InputFocusPlugin, ModalPlugin));
+        let window = app.world_mut().spawn(Window::default()).id();
+        let dialog = app.world_mut().spawn(ModalDialog).id();
+        let [button, blank] = [0, 1].map(|_| app.world_mut().spawn(ChildOf(dialog)).id());
+        let outside = app.world_mut().spawn_empty().id();
+        app.world_mut()
+            .resource_mut::<InputFocus>()
+            .set(button, FocusCause::Navigated);
+        for (pressed, focused) in [(blank, Some(button)), (outside, None)] {
+            app.world_mut().trigger(AcquireFocus {
+                focused_entity: pressed,
+                window,
+            });
+            assert_eq!(app.world().resource::<InputFocus>().get(), focused);
         }
     }
 }

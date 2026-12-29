@@ -62,6 +62,7 @@ mod player_skills;
 mod portrait;
 mod portrait_frame;
 mod precinct_actors;
+mod quests_tab;
 mod script_player;
 mod skill_forecast;
 mod talk;
@@ -432,6 +433,7 @@ impl Plugin for ActorsPlugin {
             nameplate::NameplatePlugin,
             health_gauge::HealthGaugePlugin,
             character_menu::CharacterMenuPlugin,
+            quests_tab::QuestsTabPlugin,
             container_screen::ContainerScreenPlugin,
         ));
         world_pick::add_cursor_hiding(app);
