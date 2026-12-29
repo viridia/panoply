@@ -611,6 +611,34 @@
   "Keep1MetalDoor": {
     "kind": "Wall",
     "aspects": {
+      "Door": {
+        "routes_open": false
+      },
+      "SceneryAnimations": [
+        {
+          "clips": [
+            "OpenMetal"
+          ],
+          "when": "self.door.open",
+          "transitions": [
+            {
+              "to": true,
+              "delay": 0.5,
+              "sound": {
+                "asset": "sfx/door-open.ogg",
+                "volume": 0.5
+              }
+            },
+            {
+              "to": false,
+              "sound": {
+                "asset": "sfx/door-close-heavy.ogg",
+                "delay": 1.1
+              }
+            }
+          ]
+        }
+      ],
       "SceneryModels": [
         {
           "asset": "scenery/models/walls-keep-1.glb#MetalDoorFrame"
@@ -635,9 +663,9 @@
         {
           "shape": "box",
           "type": "door",
-          "offset": [0, 0, -0.35],
+          "offset": [0, 0, -0.335],
           "half_extents": [0.05, 0.8, 0.4],
-          "origin": [-0.1, 0, -0.35],
+          "origin": [0, 0, 0.335],
           "follow": "MetalDoor"
         }
       ],
