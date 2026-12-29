@@ -24,6 +24,7 @@ use panoply_overlays::{
 use panoply_scenery::{MarkerArea, MarkerAreaShape, MarkerPath, MarkerPin, WaterCurrent};
 
 use crate::{
+    debug_views::DebugViews,
     instance_selection::{ScenerySelection, HOVERED_TINT, SELECTED_TINT},
     mode_selector::EditorMode,
 };
@@ -100,6 +101,10 @@ struct MarkerPinQuad;
 /// A part of a marker's overlay that turns with the fixture.
 #[derive(Component)]
 struct TurnsWithMarker;
+
+/// An area's fill, which the Show menu can hide.
+#[derive(Component)]
+struct MarkerAreaFill;
 
 /// A path's point's pin: the fixture whose path it is, and the point's index.
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
@@ -281,6 +286,7 @@ impl Plugin for MarkerOverlaysPlugin {
                 Update,
                 (
                     sync_marker_overlays,
+                    show_area_fills,
                     follow_markers,
                     show_path_preview,
                     light_path_points,
@@ -388,10 +394,13 @@ fn sync_marker_overlays(
         ));
         root.with_child(pin_quad(Vec3::ZERO, pin_tint));
         if let Some(area) = &area {
-            root.with_child(figure(
-                "MarkerAreaFill",
-                MarkerFigure::AreaFill(area.shape.clone()),
-                FILL_ALPHA,
+            root.with_child((
+                figure(
+                    "MarkerAreaFill",
+                    MarkerFigure::AreaFill(area.shape.clone()),
+                    FILL_ALPHA,
+                ),
+                MarkerAreaFill,
             ));
             root.with_child(figure(
                 "MarkerAreaOutline",
@@ -435,6 +444,21 @@ fn sync_marker_overlays(
                 ));
             }
         }
+    }
+}
+
+/// Shows areas' fills, or hides them, as the Show menu has it.
+fn show_area_fills(
+    views: Res<DebugViews>,
+    mut fills: Query<&mut Visibility, With<MarkerAreaFill>>,
+) {
+    let visibility = if views.area_fills {
+        Visibility::Inherited
+    } else {
+        Visibility::Hidden
+    };
+    for mut shown in &mut fills {
+        shown.set_if_neq(visibility);
     }
 }
 

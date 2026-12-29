@@ -28,7 +28,8 @@ NEXT = re.compile(rf"\*\*Next: ({CHUNK}\d+)\.\*\*")
 def read_roadmap():
     """Return ({id: (title, section, needs)}, ids in roadmap order, next id)."""
     chunks, order, section, next_id = {}, [], None, "?"
-    for line in ROADMAP.read_text().splitlines():
+    lines = ROADMAP.read_text().splitlines()
+    for i, line in enumerate(lines):
         if line.startswith("## "):
             section = line[3:].strip()
             continue
@@ -37,7 +38,14 @@ def read_roadmap():
         if not (m := ENTRY.match(line)):
             continue
         cid, title, rest = m.groups()
+        # A long list of needs wraps onto the entry's next lines.
+        for more in lines[i + 1:]:
+            if not more.startswith("  ") or more.lstrip().startswith("- "):
+                break
+            rest += " " + more.strip()
         n = NEEDS.match(rest)
+        if not n and rest.lstrip().startswith("*Needs:*"):
+            raise SystemExit(f"{cid}: its *Needs:* has no closing period")
         needs = [x.strip() for x in n.group(1).split(",")] if n else []
         chunks[cid] = (title.strip().rstrip("."), section, needs)
         order.append(cid)

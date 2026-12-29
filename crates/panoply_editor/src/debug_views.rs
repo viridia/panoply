@@ -46,6 +46,9 @@ pub struct DebugViews {
     /// In scenery mode, show each labelled scenery instance's label in the selected precinct
     /// (`instance_labels`).
     pub instance_labels: bool,
+    /// In scenery mode, fill markers' areas (`marker_overlays`), which tints the ground in them;
+    /// their outlines are drawn regardless.
+    pub area_fills: bool,
     /// Draw what E finds from where the player stands: the interaction probe's box and, for combat,
     /// the arc a foe is chosen from.
     pub probe: bool,
@@ -62,6 +65,7 @@ impl Default for DebugViews {
             portals: false,
             portraits: false,
             instance_labels: false,
+            area_fills: true,
             probe: false,
         }
     }

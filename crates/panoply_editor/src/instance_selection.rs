@@ -46,13 +46,19 @@ use panoply_scenery::{
 use panoply_terrain::Parcel;
 
 use crate::{
-    instance_gizmo::{ExtendPath, InstanceGizmoKeys},
+    instance_gizmo::{ExtendPath, InstanceGizmoKeys, GIZMO_ORDER},
     mode_selector::{EditorMode, SceneryTool},
     scenery_pointer::{SceneryPointer, SceneryPointerSystems},
 };
 
 /// How far from the camera the pointer's ray can pick, in meters.
 const PICK_RANGE: f32 = 500.;
+
+/// Where an instance's hits stand among a camera's: ahead of the parcel `parcel_selection` reports,
+/// whatever its distance, and behind the gizmo. The ray to an instance has already stopped at any
+/// ground in front of it, but the parcel may be hit at the water's surface, which is picked even
+/// where there is no water, and would hide whatever stands below it, as in a cellar.
+const INSTANCE_ORDER: f32 = GIZMO_ORDER * 0.5;
 
 /// How far above an instance's base its outline is drawn, so the ground does not hide it.
 const OUTLINE_LIFT: f32 = 0.02;
@@ -413,7 +419,7 @@ fn pick_scenery(
         hits.write(PointerHits::new(
             id.pointer,
             vec![(instance, hit)],
-            camera.order as f32,
+            camera.order as f32 + INSTANCE_ORDER,
         ));
     }
 }

@@ -396,11 +396,8 @@ set an edit is one of (`EditKind`).
   - An actor placed over ground with no colliders falls back to the tier's plane
     (`PlacementGesture::update`), and `start_actor_physics` waits for a ray down to meet something,
     so it gets no collider and cannot be picked. Refuse the placement, or start its physics anyway.
-  - Furniture in `holm-underground` cannot be picked where the same exemplars are above ground;
-    those that fail stand below y = 0, so the pick may stop at a ground plane. Investigated first.
   - Alt held during a wall tool drag erases the rectangle, whatever is chosen, where erasing now
     takes choosing `(erase)` and then the wall again. Some Linux window managers take Alt-drag.
-  - Markers' overlays get a Show toggle, so the ground under one can be judged in its true color.
   - A contour with neither terrain nor water shows a black diamond in the contour list, where its
     thumbnail is now blank.
   - `plans/smoke.py`'s floor test raises a floor under actors, who stay embedded, since Rapier's
