@@ -462,7 +462,7 @@ The first quest, *Up in Arms*:
 4. **The leader.** *Asset:* her goal, on sight, to bark and attack. Actor-side, a package on her
    instance, as faery's `heroncreek:cwLeader` was; quest-side, her role.
 5. **The ledger and the letter.** *Native:* taking an item; looting a corpse (PAN198). *Formula,
-   reactive:* the stage advances when the player holds the ledger.
+   reactive:* the stage advances when the player holds the letter.
 6. **Paid, and gone.** *Formula, on demand:* the sergeant's option is offered while the player holds
    the letter. *Formula, effect:* it takes the letter, pays, and advances the stage. *Asset:* his
    presence, ending once the next stage is accepted (D123); he stays where he is until then, and the

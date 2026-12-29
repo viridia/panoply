@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D227.**
+**Next: D228.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1897,3 +1897,11 @@ never reused.
   whether or not its precinct is loaded, so arriving, and later a mark on the map, needs no index of
   live instances, and it carries its realm, which tells the armory from the basement under it.
   (PAN120q)
+- **D227** A save records each placed actor's death, by its key, and when it happened; how long the
+  death lasts is the actor's own: forever for named and quest foes, some game days for wild animals
+  and other obstacles, after which it is there again when its precinct next loads and the record is
+  dropped. A body lasts until its precinct unloads, but one still holding a quest item stays until
+  that is taken, or the quest could not be finished. Rejected: saving no deaths, since a player
+  revived at a safe point (R97) would find the whole pack alive again; keeping every body; and a set
+  piece as an encounter object that saves one bit, won or lost, which forgets a partial win and
+  gives up placing by hand. Random encounters, placed by nobody, are that object (PAN234b). (PAN279)

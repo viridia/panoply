@@ -64,17 +64,16 @@ li .id { color: var(--accent); }
       need on a lettered chunk as a whole is drawn from each of its open parts. A deferral or issue
       is drawn dotted. Chunks with no dependency either way are listed underneath, in roadmap
       order.</p>
-    <p class="meta">Snapshot of the roadmap on 28 December 2026 (next id PAN279).  Not kept up to
+    <p class="meta">Snapshot of the roadmap on 28 December 2026 (next id PAN280).  Not kept up to
       date: ask for a fresh one when the roadmap has moved on.</p>
   </div>
 
   <section>
-    <h2>Longest chains, 5 steps (2)</h2>
+    <h2>Longest chains, 5 steps (1)</h2>
     <div class="chains">
-<p class="chain"><b>PAN116</b> → <b>PAN79a</b> → <b>PAN79b</b> → <b>PAN79</b> → <b>PAN6</b> → <b>PAN195</b></p>
 <p class="chain"><b>PAN236a</b> → <b>PAN236c</b> → <b>PAN251</b> → <b>PAN171</b> → <b>PAN172</b> → <b>PAN173</b></p>
     </div>
-    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN104d</span>, <span class="id">PAN127b</span>, <span class="id">PAN167</span>, <span class="id">PAN125a</span>, <span class="id">PAN188a</span>, <span class="id">PAN214</span>, <span class="id">PAN138a</span>, <span class="id">PAN160c</span>, <span class="id">PAN87</span>, <span class="id">PAN221</span>, <span class="id">PAN222</span>, <span class="id">PAN257</span>, <span class="id">PAN210</span>, <span class="id">PAN198</span>, <span class="id">PAN182</span>, <span class="id">PAN120o</span>, <span class="id">PAN120i</span>, <span class="id">PAN249</span>, <span class="id">PAN219</span>, <span class="id">PAN269</span>, <span class="id">PAN254a</span>, <span class="id">PAN170a</span>, <span class="id">PAN246</span>, <span class="id">PAN112</span>, <span class="id">PAN216a</span>, <span class="id">PAN116</span>, <span class="id">PAN236a</span>.</p>
+    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN104d</span>, <span class="id">PAN127b</span>, <span class="id">PAN167</span>, <span class="id">PAN125a</span>, <span class="id">PAN79c</span>, <span class="id">PAN188a</span>, <span class="id">PAN214</span>, <span class="id">PAN138a</span>, <span class="id">PAN160c</span>, <span class="id">PAN87</span>, <span class="id">PAN121</span>, <span class="id">PAN221</span>, <span class="id">PAN222</span>, <span class="id">PAN257</span>, <span class="id">PAN210</span>, <span class="id">PAN116</span>, <span class="id">PAN82</span>, <span class="id">PAN198</span>, <span class="id">PAN182</span>, <span class="id">PAN120o</span>, <span class="id">PAN120i</span>, <span class="id">PAN249</span>, <span class="id">PAN219</span>, <span class="id">PAN269</span>, <span class="id">PAN254a</span>, <span class="id">PAN170a</span>, <span class="id">PAN246</span>, <span class="id">PAN112</span>, <span class="id">PAN216a</span>, <span class="id">PAN236a</span>.</p>
   </section>
 
   <div class="graph">
@@ -97,6 +96,7 @@ flowchart LR
   subgraph S3[&quot;Interaction&quot;]
     PAN125a[&quot;PAN125a Derived fields&quot;]
     PAN125b[&quot;PAN125b Presence and idle&quot;]
+    PAN79c[&quot;PAN79c Switched door&quot;]
     PAN79a[&quot;PAN79a Pressure plate&quot;]
     PAN79b[&quot;PAN79b Spears&quot;]
     PAN79[&quot;PAN79 Mechanisms&quot;]
@@ -123,6 +123,7 @@ flowchart LR
   end
   subgraph S8[&quot;Effects&quot;]
     PAN87[&quot;PAN87 Missiles&quot;]
+    PAN121[&quot;PAN121 Game clock and day/night&quot;]
   end
   subgraph S9[&quot;Outlines and clips&quot;]
     PAN221[&quot;PAN221 Clip markers&quot;]
@@ -135,21 +136,25 @@ flowchart LR
     PAN116[&quot;PAN116 Absent values&quot;]
     PAN72[&quot;PAN72 SAGA language reference&quot;]
   end
-  subgraph S11[&quot;Inventories&quot;]
+  subgraph S11[&quot;Saves&quot;]
+    PAN82[&quot;PAN82 Save games&quot;]
+    PAN279[&quot;PAN279 Lasting deaths&quot;]
+  end
+  subgraph S12[&quot;Inventories&quot;]
     PAN106b[&quot;PAN106b Lid follows the screen&quot;]
     PAN198[&quot;PAN198 Lootable bodies&quot;]
     PAN182[&quot;PAN182 Equipment&quot;]
   end
-  subgraph S12[&quot;Quests&quot;]
+  subgraph S13[&quot;Quests&quot;]
     PAN274[&quot;PAN274 Once Bitten&quot;]
     PAN120o[&quot;PAN120o Notices&quot;]
     PAN120p[&quot;PAN120p Rewards&quot;]
     PAN120r[&quot;PAN120r Map hints&quot;]
   end
-  subgraph S13[&quot;Dialogue&quot;]
+  subgraph S14[&quot;Dialogue&quot;]
     PAN120i[&quot;PAN120i Exchanges&quot;]
   end
-  subgraph S14[&quot;Combat&quot;]
+  subgraph S15[&quot;Combat&quot;]
     PAN236a[&quot;PAN236a Weapon specials planned&quot;]
     PAN236c[&quot;PAN236c Weapon specials built&quot;]
     PAN263[&quot;PAN263 Skills tab&quot;]
@@ -180,21 +185,22 @@ flowchart LR
     PAN170h[&quot;PAN170h Copied techniques&quot;]
     PAN170i[&quot;PAN170i Pools&quot;]
   end
-  subgraph S15[&quot;First playable&quot;]
+  subgraph S16[&quot;First playable&quot;]
     PAN199[&quot;PAN199 Cutscenes&quot;]
     PAN246[&quot;PAN246 Safe points&quot;]
     PAN233[&quot;PAN233 Player death&quot;]
+    PAN6b[&quot;PAN6b Up in Arms, to its end&quot;]
     PAN6[&quot;PAN6 Up in Arms&quot;]
   end
-  subgraph S16[&quot;Performance&quot;]
+  subgraph S17[&quot;Performance&quot;]
     PAN112[&quot;PAN112 Entity budget&quot;]
     PAN245[&quot;PAN245 Precincts let go&quot;]
   end
-  subgraph S17[&quot;Plans&quot;]
+  subgraph S18[&quot;Plans&quot;]
     PAN216a[&quot;PAN216a Aerdra ready for plans&quot;]
     PAN216b[&quot;PAN216b Plans sent from the Mac&quot;]
   end
-  subgraph S18[&quot;Sweeps&quot;]
+  subgraph S19[&quot;Sweeps&quot;]
     PAN195[&quot;PAN195 Crates by concept&quot;]
   end
   I174[&quot;I174 The bow&#x27;s art, for PAN241&quot;]
@@ -206,6 +212,7 @@ flowchart LR
   PAN125a --&gt; PAN125b
   PAN116 --&gt; PAN79a
   PAN79a --&gt; PAN79b
+  PAN79c --&gt; PAN79b
   PAN79b --&gt; PAN79
   PAN104d --&gt; PAN79
   PAN104d --&gt; PAN181
@@ -221,6 +228,9 @@ flowchart LR
   PAN222 --&gt; PAN223
   I175 --&gt; PAN223
   PAN104d --&gt; PAN72
+  PAN82 --&gt; PAN279
+  PAN121 --&gt; PAN279
+  PAN198 --&gt; PAN279
   PAN125a --&gt; PAN106b
   PAN198 --&gt; PAN274
   PAN120o --&gt; PAN120p
@@ -262,13 +272,13 @@ flowchart LR
   PAN170a --&gt; PAN170i
   PAN120i --&gt; PAN199
   PAN246 --&gt; PAN233
-  PAN79 --&gt; PAN6
+  PAN79c --&gt; PAN6b
+  PAN198 --&gt; PAN6b
+  PAN6b --&gt; PAN6
   PAN120p --&gt; PAN6
   PAN120r --&gt; PAN6
   PAN125b --&gt; PAN6
-  PAN198 --&gt; PAN6
   PAN233 --&gt; PAN6
-  PAN234b --&gt; PAN6
   PAN112 --&gt; PAN245
   PAN216a --&gt; PAN216b
   PAN6 --&gt; PAN195
@@ -276,12 +286,12 @@ flowchart LR
   classDef start stroke:#4f9a73,stroke-width:2px,stroke-dasharray:5 3
   classDef critstart stroke:#d0683c,stroke-width:3px,stroke-dasharray:5 3
   classDef gate stroke:#8a8f99,stroke-width:2px,stroke-dasharray:2 3
-  class PAN79a,PAN79b,PAN79,PAN236c,PAN251,PAN171,PAN172,PAN173,PAN6,PAN195 crit
-  class PAN116,PAN236a critstart
+  class PAN236c,PAN251,PAN171,PAN172,PAN173 crit
+  class PAN236a critstart
   class I174,I175 gate
-  class PAN38d,PAN104d,PAN127b,PAN167,PAN125a,PAN188a,PAN214,PAN138a,PAN160c,PAN87,PAN221,PAN222,PAN257,PAN210,PAN198,PAN182,PAN120o,PAN120i,PAN249,PAN219,PAN269,PAN254a,PAN170a,PAN246,PAN112,PAN216a start
-  linkStyle 5,6,7,26,29,38,50,51,63,72 stroke:#d0683c,stroke-width:3px
-  linkStyle 20,35 stroke-dasharray:2 3
+  class PAN38d,PAN104d,PAN127b,PAN167,PAN125a,PAN79c,PAN188a,PAN214,PAN138a,PAN160c,PAN87,PAN121,PAN221,PAN222,PAN257,PAN210,PAN116,PAN82,PAN198,PAN182,PAN120o,PAN120i,PAN249,PAN219,PAN269,PAN254a,PAN170a,PAN246,PAN112,PAN216a start
+  linkStyle 30,33,42,54,55 stroke:#d0683c,stroke-width:3px
+  linkStyle 21,39 stroke-dasharray:2 3
     </pre>
   </div>
 
@@ -294,10 +304,10 @@ flowchart LR
   <section>
     <h2>Standalone chunks</h2>
     <div class="cols">
-<section><ul><li><span class="id">PAN40</span> Water and biome</li><li><span class="id">PAN80</span> Biome blend tuning</li><li><span class="id">PAN275</span> Rough and calm water</li><li><span class="id">PAN95b</span> Floor vertices</li><li><span class="id">PAN162</span> Marble palace doors</li><li><span class="id">PAN109</span> Engine review</li><li><span class="id">PAN272</span> Items tab</li><li><span class="id">PAN218</span> Tooltips</li><li><span class="id">PAN132</span> Application icon</li><li><span class="id">PAN129</span> Controller support</li><li><span class="id">PAN147</span> Curve editor</li><li><span class="id">PAN148</span> Color gradient editor</li><li><span class="id">PAN28q</span> Nav points</li><li><span class="id">PAN28o</span> Make Exemplar</li><li><span class="id">PAN28p</span> Catalogs mode&#x27;s New and Clone</li><li><span class="id">PAN152b</span> Editor fixes</li><li><span class="id">PAN224</span> Inherited inputs look disabled</li></ul></section>
-<section><ul><li><span class="id">PAN34</span> Incident log</li><li><span class="id">PAN30</span> Aspect hot reload</li><li><span class="id">PAN136</span> Appearance edits in place</li><li><span class="id">PAN161</span> Sentient species&#x27; clips</li><li><span class="id">PAN16k</span> Portals in routes</li><li><span class="id">PAN134s</span> Missing markers skip</li><li><span class="id">PAN178</span> Gaze</li><li><span class="id">PAN215</span> Occupied marks</li><li><span class="id">PAN184</span> Snoring</li><li><span class="id">PAN267</span> Places, everyone!</li><li><span class="id">PAN160d</span> The bear&#x27;s attack</li><li><span class="id">PAN160e</span> A canine&#x27;s heavy bite</li><li><span class="id">PAN4d</span> Portal editing</li><li><span class="id">PAN202</span> Hemisphere ambient everywhere</li><li><span class="id">PAN75</span> Point lights</li><li><span class="id">PAN185</span> Upward-facing particles</li><li><span class="id">PAN276</span> Target ring</li></ul></section>
-<section><ul><li><span class="id">PAN20</span> Outline width by distance</li><li><span class="id">PAN121</span> Game clock and day/night</li><li><span class="id">PAN268</span> The hip draw by script</li><li><span class="id">PAN270</span> A slime moved by code</li><li><span class="id">PAN24</span> Clip audit</li><li><span class="id">PAN186</span> Quaternius clips</li><li><span class="id">PAN46</span> Blender procedures</li><li><span class="id">PAN47</span> Clip panel</li><li><span class="id">PAN115</span> Equality, integer fields and literal types</li><li><span class="id">PAN154</span> Natives from their signatures</li><li><span class="id">PAN155</span> SAGA&#x27;s costs measured</li><li><span class="id">PAN82</span> Save games</li><li><span class="id">PAN206</span> Read from a container</li><li><span class="id">PAN106c</span> Scripted locks</li><li><span class="id">PAN120h</span> Variants</li><li><span class="id">PAN120j</span> Topics</li><li><span class="id">PAN228</span> Dialogue linter</li></ul></section>
-<section><ul><li><span class="id">PAN271</span> Imports in dialogue files</li><li><span class="id">PAN256</span> Fight workbench</li><li><span class="id">PAN248</span> A parry turns the blade</li><li><span class="id">PAN261</span> Wind-up posture</li><li><span class="id">PAN258</span> A wasted Dodge dims</li><li><span class="id">PAN151</span> Retained physics gizmos</li><li><span class="id">PAN117</span> Hands-off runs</li><li><span class="id">PAN158</span> Hitch log per plan</li><li><span class="id">PAN189</span> Clean plan logs</li><li><span class="id">PAN103</span> Tools on picking events</li><li><span class="id">PAN145</span> Actors stored as scenery is</li><li><span class="id">PAN91</span> One reload per save</li><li><span class="id">PAN101</span> Changes on disk, by notice</li><li><span class="id">PAN15</span> Design out of decisions</li><li><span class="id">PAN131</span> faery destinations</li></ul></section>
+<section><ul><li><span class="id">PAN40</span> Water and biome</li><li><span class="id">PAN80</span> Biome blend tuning</li><li><span class="id">PAN275</span> Rough and calm water</li><li><span class="id">PAN95b</span> Floor vertices</li><li><span class="id">PAN162</span> Marble palace doors</li><li><span class="id">PAN109</span> Engine review</li><li><span class="id">PAN272</span> Items tab</li><li><span class="id">PAN218</span> Tooltips</li><li><span class="id">PAN132</span> Application icon</li><li><span class="id">PAN129</span> Controller support</li><li><span class="id">PAN147</span> Curve editor</li><li><span class="id">PAN148</span> Color gradient editor</li><li><span class="id">PAN28q</span> Nav points</li><li><span class="id">PAN28o</span> Make Exemplar</li><li><span class="id">PAN28p</span> Catalogs mode&#x27;s New and Clone</li><li><span class="id">PAN152b</span> Editor fixes</li></ul></section>
+<section><ul><li><span class="id">PAN224</span> Inherited inputs look disabled</li><li><span class="id">PAN34</span> Incident log</li><li><span class="id">PAN30</span> Aspect hot reload</li><li><span class="id">PAN136</span> Appearance edits in place</li><li><span class="id">PAN161</span> Sentient species&#x27; clips</li><li><span class="id">PAN16k</span> Portals in routes</li><li><span class="id">PAN134s</span> Missing markers skip</li><li><span class="id">PAN178</span> Gaze</li><li><span class="id">PAN215</span> Occupied marks</li><li><span class="id">PAN184</span> Snoring</li><li><span class="id">PAN267</span> Places, everyone!</li><li><span class="id">PAN160d</span> The bear&#x27;s attack</li><li><span class="id">PAN160e</span> A canine&#x27;s heavy bite</li><li><span class="id">PAN4d</span> Portal editing</li><li><span class="id">PAN202</span> Hemisphere ambient everywhere</li><li><span class="id">PAN75</span> Point lights</li></ul></section>
+<section><ul><li><span class="id">PAN185</span> Upward-facing particles</li><li><span class="id">PAN276</span> Target ring</li><li><span class="id">PAN20</span> Outline width by distance</li><li><span class="id">PAN268</span> The hip draw by script</li><li><span class="id">PAN270</span> A slime moved by code</li><li><span class="id">PAN24</span> Clip audit</li><li><span class="id">PAN186</span> Quaternius clips</li><li><span class="id">PAN46</span> Blender procedures</li><li><span class="id">PAN47</span> Clip panel</li><li><span class="id">PAN115</span> Equality, integer fields and literal types</li><li><span class="id">PAN154</span> Natives from their signatures</li><li><span class="id">PAN155</span> SAGA&#x27;s costs measured</li><li><span class="id">PAN206</span> Read from a container</li><li><span class="id">PAN106c</span> Scripted locks</li><li><span class="id">PAN120h</span> Variants</li><li><span class="id">PAN120j</span> Topics</li></ul></section>
+<section><ul><li><span class="id">PAN228</span> Dialogue linter</li><li><span class="id">PAN271</span> Imports in dialogue files</li><li><span class="id">PAN256</span> Fight workbench</li><li><span class="id">PAN248</span> A parry turns the blade</li><li><span class="id">PAN261</span> Wind-up posture</li><li><span class="id">PAN258</span> A wasted Dodge dims</li><li><span class="id">PAN151</span> Retained physics gizmos</li><li><span class="id">PAN117</span> Hands-off runs</li><li><span class="id">PAN158</span> Hitch log per plan</li><li><span class="id">PAN189</span> Clean plan logs</li><li><span class="id">PAN103</span> Tools on picking events</li><li><span class="id">PAN145</span> Actors stored as scenery is</li><li><span class="id">PAN91</span> One reload per save</li><li><span class="id">PAN101</span> Changes on disk, by notice</li><li><span class="id">PAN15</span> Design out of decisions</li><li><span class="id">PAN131</span> faery destinations</li></ul></section>
     </div>
   </section>
 </main>

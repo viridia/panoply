@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I195.**
+**Next: I196.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -254,3 +254,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   actor in a basement is near one in the house above. Candidate: false across realms, which
   `panoply_saga` does not know, so the memo moves to `panoply_actors` or takes a hook. By reading
   (PAN120q).
+- **I195** The editor's map-resizing control (`map_size.rs`) calls -z north, where the world's north
+  is +z and its west +x, as in faery's `direction.ts`. Its arrows move the edges they point at, so
+  only its names are backwards. Candidate: rename them, and state the convention once, in
+  `panoply_core`. By reading.
