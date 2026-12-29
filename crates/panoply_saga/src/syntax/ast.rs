@@ -148,6 +148,7 @@ pub(crate) enum ASTDecl<'a> {
         fields: &'a [&'a ASTInteractionField<'a>],
         members: &'a [&'a ASTMember<'a>],
         roles: &'a [&'a ASTRole<'a>],
+        settings: &'a [&'a ASTSetting<'a>],
         stages: &'a [&'a ASTStage<'a>],
     },
 }
@@ -181,6 +182,16 @@ pub(crate) struct ASTRole<'a> {
     pub(crate) kind: &'a str,
     pub(crate) label: &'a ASTNode<'a>,
     pub(crate) fields: &'a [&'a ASTInteractionField<'a>],
+}
+
+/// A place in a quest: `setting name = kind("place");`.
+#[derive(Debug)]
+pub(crate) struct ASTSetting<'a> {
+    pub(crate) location: TokenLocation,
+    pub(crate) name: &'a str,
+    /// What kind of place it is, as `location`.
+    pub(crate) kind: &'a str,
+    pub(crate) place: &'a ASTNode<'a>,
 }
 
 /// A quest's stage: `#[attr] Name { hint: "...", next: Stage when condition, on enter { ... } }`.

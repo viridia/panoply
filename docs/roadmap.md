@@ -942,14 +942,10 @@ are the Dialogue thread's.
   ([items.md](items.md), Categories), so it needs nothing more. A skill learned is a notice of the
   same kind, added with the first skill a quest teaches (X231). `reward`, shared by every quest in
   `quests/common.saga`, gives by tier. "A Free Lunch" gains a small reward to prove it.
-- **PAN120q Reaching a place.** A quest names a fixture by its label, as a `setting`, and a stage
-  advances as the player nears it (`arrived`, over `proximity`), false while its precinct is not
-  loaded. The player may already be there as the stage begins, which counts. Proved by `cargo test`;
-  its first customer is "Up in Arms" (PAN6).
-- **PAN120r Map hints.** *Needs:* PAN165, PAN120q. A stage's `marker`, the setting or actor it
-  points to, shown on the map for each active quest. The place must be known while its precinct is
-  not loaded, so the instance index carries it. Settled in the chunk: whether a stage may mark an
-  area rather than a point, where finding the place is the play.
+- **PAN120r Map hints.** *Needs:* PAN165. A stage's `marker`, the setting or actor it points to,
+  shown on the map for each active quest. A setting's place is its nav point's; an actor's must be
+  known while its precinct is not loaded, so the instance index carries it. Settled in the chunk:
+  whether a stage may mark an area rather than a point, where finding the place is the play.
 
 ## Dialogue
 
@@ -1267,11 +1263,11 @@ mechanism, not taken with the mechanic the brainstorm gave it.
     fell and F5 starting the fight over.
   - Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a
     nearer one never seen.
-- **PAN6 Up in Arms.** *Needs:* PAN79, PAN120p, PAN120q, PAN120r, PAN125b, PAN198, PAN233, PAN234b.
-  The first playable: the "Up in Arms" quest, end to end, from the stage where Sergeant Stone's
-  offer is accepted. Its steps and what each needs are in [goals.md](goals.md). Its quest phases
-  Sergeant Stone and the Crimson Watch, so it builds on presence (D123), with both latches: an actor
-  appears and disappears only out of view, whether its presence changes or its precinct is evicted
+- **PAN6 Up in Arms.** *Needs:* PAN79, PAN120p, PAN120r, PAN125b, PAN198, PAN233, PAN234b. The first
+  playable: the "Up in Arms" quest, end to end, from the stage where the player reaches the armory.
+  Its steps and what each needs are in [goals.md](goals.md). Its quest phases Sergeant Stone and the
+  Crimson Watch, so it builds on presence (D123), with both latches: an actor appears and disappears
+  only out of view, whether its presence changes or its precinct is evicted
   ([instances.md](instances.md), Actors far from home). Revises R10, which latches only
   disappearing.
 

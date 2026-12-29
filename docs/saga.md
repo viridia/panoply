@@ -449,10 +449,10 @@ which a headless balance simulator needs ([combat.md](combat.md)).
 Quests are SAGA modules, rather than JSON with embedded formulas, as faery's were. This is faery's
 "Up in Arms" (`los-data/meta/regional/heroncreek.json`) written as a module, its state the stage
 index of [instances.md](instances.md) (Quest state). Not built yet: its roles' goals and presence
-([Exemplars.md](Exemplars.md), Quest-side composition), its `setting`s, `item`s and `marker`s.
+([Exemplars.md](Exemplars.md), Quest-side composition), its `item`s and `marker`s.
 
 ```rust
-import package::quests::common::{arrived, holds, reward};
+import package::quests::common::{holds, reward};
 
 #[accessor(up_in_arms)]
 quest UpInArms {
@@ -465,8 +465,8 @@ quest UpInArms {
     action report { stage = Reported }
     action finish { stage = Done }
 
-    setting armory = fixture("heron-creek-armory");
-    setting keep = fixture("armory-keep");
+    setting armory = location("heron-creek-armory");
+    setting keep = location("armory-keep");
     item orders = "quest-items#ArmoryOrders";
 
     role sergeant = actor("stone") {
@@ -485,7 +485,7 @@ quest UpInArms {
             hint: "Sergeant Stone has asked you to travel to the Heron Creek Armory and \
                    investigate any suspicious activity.",
             marker: armory,
-            next: Investigating when arrived(armory),
+            next: Investigating when arrived(armory, 10.0),
         }
         Investigating {
             hint: "Look around the armory for any suspicious activity.",
@@ -515,11 +515,6 @@ quest UpInArms {
 and in `quests/common.saga`, shared by every quest:
 
 ```rust
-/// Within a few metres of `place`, by the `proximity` memo.
-pub fn arrived(place: Entity) -> bool {
-    proximity(player(), place, 6.0, 8.0)
-}
-
 /// Anyone in the party holds `item`, since a quest cannot assume who carries it.
 pub fn holds(item: ItemKey) -> bool {
     party_has_item(item)
@@ -542,12 +537,12 @@ pub action reward(tier: Tier) {
   `holds(...)`, checked as the module compiles. A rule for every quest, such as reading the party's
   packs rather than the player's, changes in one helper.
 - **A quest names each thing it involves once.** A `role` names an actor and what the quest gives
-  it; a `setting` names a fixture, by label, and gives it nothing; an `item` names a kind of item by
-  key, its kind given by the keyword. Stages, formulas and markers use the names, so
-  `actor("stone")` is written once, and the quest's head lists every instance and item it touches,
-  which the editor's index of what quests name reads without compiling formulas. Moving the armory
-  moves the marker, where faery wrote coordinates. A marker shown while its precinct is not loaded
-  needs the fixture's position, which the label index would have to carry.
+  it; a `setting` names a location, a nav point of `world.locations.json` (D226); an `item` names a
+  kind of item by key, its kind given by the keyword. Stages, formulas and markers use the names, so
+  `actor("stone")` is written once, and the quest's head lists everything it touches, which the
+  editor's index of what quests name reads without compiling formulas. In a formula, a setting is
+  its location's name, as `arrived(location, distance)` takes: whether the player is in the
+  location's realm and within `distance` meters of it, measured level.
 - **The world reads facts and runs actions, never stages** (D198). Where faery's dialogue had
   `"ifstage": [["start", "investigate"]]` and `"gostage": "end"`, strings resolved at runtime, an
   option has `when: quests.up_in_arms.seeking` and `effect: quests.up_in_arms.finish()`, with no

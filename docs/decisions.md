@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D226.**
+**Next: D227.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1893,3 +1893,7 @@ never reused.
   the asset. Despawned whole, a precinct would wait for its asset's load event, which does not come
   again while the asset is held, as the editor holds one with unsaved edits. Floors and terrain
   effects, which play does not change, stay, so no ground is rebuilt. (PAN19)
+- **D226** A quest's `setting` names a nav point, not a fixture by its label. A nav point is known
+  whether or not its precinct is loaded, so arriving, and later a mark on the map, needs no index of
+  live instances, and it carries its realm, which tells the armory from the basement under it.
+  (PAN120q)

@@ -8,12 +8,17 @@ quest UpInArms {
         lines: ["dialogue/up_in_arms.dialogue.md#SgtStoneArmory"]
     }
 
+    setting armory = location("heron-creek-armory");
+
     action accept { stage = Accepted }
 
     stages {
-        // TODO(PAN120q): on to the armory, as the player reaches it.
         Accepted {
             hint: "Sergeant Stone has asked you to travel to the Heron Creek Armory and investigate any suspicious activity.",
+            next: Investigating when arrived(armory, 10.0),
+        }
+        Investigating {
+            hint: "Look around the armory for any suspicious activity.",
         }
     }
 }

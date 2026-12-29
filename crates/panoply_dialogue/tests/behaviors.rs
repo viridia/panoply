@@ -9,6 +9,7 @@ use std::{
 };
 
 use bevy::{platform::collections::HashMap, prelude::*};
+use panoply_core::NavPoint;
 use panoply_dialogue::{compile_sets, format::icon_path};
 use panoply_saga::{
     compile_module, format_error, natives::add_natives, quest::QuestDecl, CompilationError,
@@ -94,6 +95,7 @@ fn game_host() -> HostState {
     host.add_goal::<panoply_dialogue::Speak>("Speak");
     panoply_actors::add_talk(&mut host);
     panoply_actors::add_trial_commands(&mut host);
+    panoply_actors::add_arrived(&mut host);
     panoply_items::add_item_functions(&mut host);
     host.add_global_prop("player", read_player, ExprType::Entity);
     // `Conversant`'s Talk interaction.
@@ -168,9 +170,11 @@ fn modules_under(folder: &Path, modules: &mut Vec<(String, String)>) {
 }
 
 /// Each quest in the index compiles under its name, and each quest in the assets is in the index,
-/// without which it would never start.
+/// without which it would never start, and its settings are locations that exist.
 #[test]
 fn the_index_lists_every_quest() {
+    let locations = std::fs::read_to_string(assets().join("world.locations.json")).unwrap();
+    let nav_points: Vec<NavPoint> = serde_json::from_str(&locations).unwrap();
     let host = game_host();
     let index = quest_index();
     for (name, _) in index.iter() {
@@ -201,6 +205,13 @@ fn the_index_lists_every_quest() {
                 quest.accessor,
                 QuestIndex::PATH
             );
+            for setting in &quest.settings {
+                assert!(
+                    nav_points.iter().any(|p| p.name == setting.location),
+                    "{path}: no location is named {}",
+                    setting.location
+                );
+            }
         }
     }
 }

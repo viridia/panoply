@@ -76,6 +76,9 @@ pub enum VMError {
     /// A formula names a quest, by its accessor, that has not loaded.
     #[error("Quest {0} is not running")]
     QuestNotRunning(SmolStr),
+    /// A script names a nav point that does not exist.
+    #[error("No location is named {0}")]
+    UnknownLocation(String),
     /// The entity lacks a component the script reads, named by its Rust type.
     #[error("No component {0}")]
     MissingComponent(&'static str),

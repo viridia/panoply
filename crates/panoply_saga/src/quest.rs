@@ -69,6 +69,8 @@ pub struct QuestDecl {
     pub description: Option<String>,
     /// The parts instances play in it, in declaration order.
     pub roles: Vec<RoleDecl>,
+    /// The places it names, in declaration order.
+    pub settings: Vec<SettingDecl>,
     /// Its stages, in declaration order.
     pub stages: Vec<StageDecl>,
 }
@@ -82,6 +84,15 @@ pub struct RoleDecl {
     pub label: String,
     /// The dialogue sets it adds to the actor's own, each a `file#Heading` path.
     pub lines: Vec<String>,
+}
+
+/// A place in a quest (`setting armory = location("heron-creek-armory");`). In its formulas,
+/// `armory` is the location's name, a string.
+#[derive(Debug)]
+pub struct SettingDecl {
+    pub name: SmolStr,
+    /// The name of a nav point, in `world.locations.json`.
+    pub location: String,
 }
 
 /// One stage of a quest.

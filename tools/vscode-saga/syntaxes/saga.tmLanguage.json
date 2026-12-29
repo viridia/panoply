@@ -12,6 +12,7 @@
     { "include": "#task" },
     { "include": "#quest" },
     { "include": "#role" },
+    { "include": "#setting" },
     { "include": "#derived" },
     { "include": "#hook" },
     { "include": "#interaction" },
@@ -61,6 +62,13 @@
       "match": "\\b(role)\\s+([A-Za-z_][A-Za-z0-9_]*)(?=\\s*=)",
       "captures": {
         "1": { "name": "keyword.other.role.saga" },
+        "2": { "name": "variable.other.property.saga" }
+      }
+    },
+    "setting": {
+      "match": "\\b(setting)\\s+([A-Za-z_][A-Za-z0-9_]*)(?=\\s*=)",
+      "captures": {
+        "1": { "name": "keyword.other.setting.saga" },
         "2": { "name": "variable.other.property.saga" }
       }
     },

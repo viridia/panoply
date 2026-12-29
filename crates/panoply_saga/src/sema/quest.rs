@@ -14,12 +14,14 @@ use super::{
 use crate::{
     ScriptModule,
     compiler::CompilationError,
-    quest::{QuestDecl, QuestOutcome, QuestStage, RoleDecl, StageDecl, TransitionDecl},
+    quest::{
+        QuestDecl, QuestOutcome, QuestStage, RoleDecl, SettingDecl, StageDecl, TransitionDecl,
+    },
     scripted::{AspectDecl, AspectField, FormulaDecl, MemberDecl, MemberKind},
     syntax::{
         ast::{
             ASTAttribute, ASTDecl, ASTInteractionField, ASTMember, ASTMemberKind, ASTNode, ASTRole,
-            ASTStage, NodeKind,
+            ASTSetting, ASTStage, NodeKind,
         },
         location::TokenLocation,
         oper::BinaryOp,
@@ -42,6 +44,7 @@ pub(crate) fn build_quests<'a>(
             fields,
             members,
             roles,
+            settings,
             stages,
         }) = &ast_decl.kind
         else {
@@ -77,10 +80,15 @@ pub(crate) fn build_quests<'a>(
                 accessor.into(),
             ));
         }
-        check_names(members, roles, stages)?;
+        check_names(members, roles, settings, stages)?;
         let roles = roles
             .iter()
             .map(|role| role_decl(role))
+            .collect::<Result<Vec<_>, _>>()?;
+        let ast_settings = *settings;
+        let settings = ast_settings
+            .iter()
+            .map(|setting| setting_decl(setting))
             .collect::<Result<Vec<_>, _>>()?;
 
         let outcomes = stages
@@ -226,6 +234,17 @@ pub(crate) fn build_quests<'a>(
                 },
             );
         }
+        for (setting, ast) in settings.iter().zip(ast_settings) {
+            scope.insert(
+                setting.name.clone(),
+                Decl {
+                    location: ast.location,
+                    visibility: DeclVisibility::Private,
+                    typ: ExprType::String,
+                    kind: DeclKind::Setting(setting.location.as_str().into()),
+                },
+            );
+        }
         let scope = Arc::new(scope);
         functions.extend(reserved.into_iter().map(|(index, value, effect)| MemberFn {
             aspect: state.clone(),
@@ -247,6 +266,7 @@ pub(crate) fn build_quests<'a>(
             title,
             description,
             roles,
+            settings,
             stages: stage_decls,
         }));
     }
@@ -295,11 +315,13 @@ const BUILT_IN: [&str; 5] = [
     "failed",
 ];
 
-/// Refuses a name that two of a quest's members, roles and stages share, or one of [`BUILT_IN`],
-/// since they are all names of the quest's one scope; and a hook, which only a stage has.
+/// Refuses a name that two of a quest's members, roles, settings and stages share, or one of
+/// [`BUILT_IN`], since they are all names of the quest's one scope; and a hook, which only a stage
+/// has.
 fn check_names(
     members: &[&ASTMember],
     roles: &[&ASTRole],
+    settings: &[&ASTSetting],
     stages: &[&ASTStage],
 ) -> Result<(), CompilationError> {
     if let Some(hook) = members.iter().find(|m| m.kind == ASTMemberKind::Hook) {
@@ -313,6 +335,7 @@ fn check_names(
         .iter()
         .map(|member| (member.location, member.name))
         .chain(roles.iter().map(|role| (role.location, role.name)))
+        .chain(settings.iter().map(|s| (s.location, s.name)))
         .chain(stages.iter().map(|stage| (stage.location, stage.name)));
     for (location, name) in declared {
         if names.contains(&name) {
@@ -371,6 +394,20 @@ fn role_decl(role: &ASTRole) -> Result<RoleDecl, CompilationError> {
             CompilationError::MissingArgument(role.location, role.name.into(), "lines".into())
         })?,
     })
+}
+
+/// A setting's declaration. Only a location is one.
+fn setting_decl(setting: &ASTSetting) -> Result<SettingDecl, CompilationError> {
+    match &setting.place.kind {
+        NodeKind::LitString(location) if setting.kind == "location" => Ok(SettingDecl {
+            name: setting.name.into(),
+            location: location.to_string(),
+        }),
+        _ => Err(CompilationError::Expected(
+            setting.location,
+            "a setting as location(\"name\")".into(),
+        )),
+    }
 }
 
 /// The string `fields` give each of `names`. Any other field is an error, which calls what has

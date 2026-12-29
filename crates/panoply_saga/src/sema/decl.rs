@@ -75,6 +75,8 @@ pub enum DeclKind {
     },
     /// A stage of the quest whose member is being compiled.
     Stage(QuestStage),
+    /// A setting of the quest whose member is being compiled, its value its location's name.
+    Setting(SmolStr),
 }
 
 /// Declaration for a function parameter
@@ -96,7 +98,8 @@ pub enum ScopeType {
     Host,
     Module,
     Param,
-    /// The fields and members of the aspect or quest a function belongs to, and a quest's stages.
+    /// The fields and members of the aspect or quest a function belongs to, and a quest's stages
+    /// and settings.
     Aspect,
     Local,
 }

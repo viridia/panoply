@@ -31,8 +31,8 @@ still waits for.
 | Defeats someone      | A named foe, killed or made to yield, at any time                | X279      |
 | Defeats a few        | Foes of one kind, with a stage for each defeat                   | X279      |
 | Loots a body         | An item the foe carries, watched by `has_item`                   | PAN198    |
-| Reaches a place      | A stage that advances as the player comes near                   | PAN120q   |
-| Waits in a place     | A stage that advances when the player is there at a given hour   | PAN120q, PAN121 |
+| Reaches a place      | A stage that advances as the player comes near a named location  |           |
+| Waits in a place     | A stage that advances when the player is there at a given hour   | PAN121    |
 | Escorts someone      | A character who follows until a stage releases them   | X131, X123 |
 | Solves a mechanism   | Switches and plates wired to doors and traps                     | PAN79     |
 

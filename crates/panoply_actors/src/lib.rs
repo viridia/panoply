@@ -37,6 +37,7 @@ mod actor_slots;
 mod actor_travel;
 mod actor_wield;
 mod applied_status;
+mod arrival;
 mod character_menu;
 mod clip_sounds;
 mod combat_circle;
@@ -95,6 +96,7 @@ pub use actor_travel::{
 };
 pub use actor_wield::{WieldedBy, WieldedItem, Wielding};
 pub use applied_status::{AppliedStatus, LeftOpen, StatusOf, Statuses};
+pub use arrival::add_arrived;
 pub use character_menu::{
     CharacterMenu, CharacterMenuControl, CharacterMenuMode, InventoryRow, ToggleItems, ToggleParty,
     ToggleQuests, ToggleSkills,
@@ -449,6 +451,7 @@ impl Plugin for ActorsPlugin {
         target::add_target_commands(host);
         threat::add_threat_commands(host);
         trial::add_trial_commands(host);
+        arrival::add_arrived(host);
         container_screen::add_show_contents(host);
         talk::add_talk(host);
     }

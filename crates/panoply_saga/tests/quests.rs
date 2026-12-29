@@ -296,6 +296,20 @@ fn bad_quests_are_errors() {
             with("role guard = actor(\"a\") { lines: \"x\" }"),
             "Expected a list of dialogue sets, each a string",
         ),
+        // Settings.
+        (with("setting A = location(\"a\");"), "Name redefinition: A"),
+        (
+            with("setting inn = actor(\"a\");"),
+            "Expected a setting as location(\"name\")",
+        ),
+        (
+            with("setting inn = location(3);"),
+            "Expected a setting as location(\"name\")",
+        ),
+        (
+            with("setting inn = location(\"a\"); derived x = inn;"),
+            "Cannot assign type String to bool",
+        ),
         // Stages.
         (
             staged("A { }"),
@@ -410,6 +424,48 @@ fn a_role_names_its_actor_and_lines() {
         .map(|role| (role.name.as_str(), role.label.as_str(), role.lines.len()))
         .collect();
     assert_eq!(roles, [("guard", "lunch-guard", 2), ("cook", "cook", 1)]);
+}
+
+/// A setting is its location's name wherever the quest's formulas use it.
+#[test]
+fn a_setting_names_a_location() {
+    let mut host = host();
+    host.add_function(
+        "is_inn",
+        |ctx: &mut InvocationContext| -> Result<(), VMError> {
+            let is_inn = ctx.arg::<&str>()? == "tambry.inn";
+            ctx.ret(is_inn)
+        },
+        vec![HostParam {
+            name: "location".into(),
+            ty: ExprType::String,
+        }],
+        ExprType::Boolean,
+    );
+    let src = r#"#[accessor(q)] quest Q {
+        title: "Q",
+        setting inn = location("tambry.inn");
+        setting mill = location("tambry.mill");
+        derived at_inn = is_inn(inn);
+        derived at_mill = is_inn(mill);
+        stages { A { hint: "a" } }
+    }"#;
+    let module = module(src, &host).unwrap();
+    let quest = &module.quests()[0];
+    let settings: Vec<_> = quest
+        .settings
+        .iter()
+        .map(|setting| (setting.name.as_str(), setting.location.as_str()))
+        .collect();
+    assert_eq!(settings, [("inn", "tambry.inn"), ("mill", "tambry.mill")]);
+    let world = World::new();
+    let holds = |fact| {
+        let index = quest.state.member(MemberKind::Derived, fact).unwrap();
+        let owner = Entity::PLACEHOLDER;
+        let value: bool = module.run_formula(&world, &host, owner, index).unwrap();
+        value
+    };
+    assert!(holds("at_inn") && !holds("at_mill"));
 }
 
 /// Resolves the quests of one module.

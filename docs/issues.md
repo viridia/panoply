@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I194.**
+**Next: I195.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -250,3 +250,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   `clear_trial` despawns the foes while `forget_blows` queues a removal on them, both in `OnExit`,
   in no set order. Harmless. Candidate: order `forget_blows` after `clear_trial`. Run, at the end of
   each stage of `plans/species.py`; the cause by reading (PAN19).
+- **I194** `proximity` compares positions and not realms, though realms overlap in coordinates: an
+  actor in a basement is near one in the house above. Candidate: false across realms, which
+  `panoply_saga` does not know, so the memo moves to `panoply_actors` or takes a hook. By reading
+  (PAN120q).

@@ -922,6 +922,9 @@ impl<'h, 'e, 't> FunctionBuilder<'h, 'e, 't> {
             }
             (DeclKind::Derived { index }, _) => return self.build_derived(loc, name, *index),
             (DeclKind::Stage(stage), _) => ExprKind::ConstInteger(stage.0.into()),
+            (DeclKind::Setting(location), _) => {
+                ExprKind::ConstString(self.arena.alloc_str(location))
+            }
             (DeclKind::Param { index }, _) => ExprKind::ParamRef(*index),
             (
                 DeclKind::NativeType { .. }
