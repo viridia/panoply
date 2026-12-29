@@ -45,6 +45,14 @@ Saving is automatic: the game saves when it finds a moment convenient, such as b
 with no transition under way, and the player never has to. A save the player keeps is a bookmark of
 progress, a chapter or a quest's stage, not a snapshot of an instant.
 
+## The editor
+
+An author starts testing a quest part-way by loading a save, and goes to the editor and back as they
+test (D228). What a save restores goes on the live instances and never into a precinct's asset,
+which is all the editor's tools read and write, so no edit can store an actor where a save had it.
+Leaving play puts the precinct's actors back where they are authored, so what the editor shows is
+what it would save; going back to play, they start from there, not from where the save had them.
+
 ## Animation
 
 No save holds a pose or an animation part-way through. What a precinct loads with, from a save or

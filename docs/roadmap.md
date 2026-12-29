@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN285.**
+**Next: PAN296.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -31,10 +31,11 @@ asset unsaved and goes on the undo stack.
 - **PAN38d Terrain sculpting.** Raise, lower and flatten, each by brush or by rectangle, through the
   terrain cursor (`terrain_cursor.rs`). They edit the contour, through `ContourEdits`
   (`contour_edit.rs`), so every parcel that uses it changes, and its neighbors, whose ground blends
-  with it.
+  with it. First, the contours', biomes' and groups' tables lose their locks, shared by `Arc` and
+  edited by `Arc::make_mut`: a brush would wait for every task reading them. After PAN295.
 - **PAN142 Contour catalog.** *Needs:* PAN38d. Create, delete, group and order contours in the
   contour list (`contour_chooser.rs`; faery's + − ▲ ▼, `terrain.png`), saved to
-  `terrain.groups.json` and the contours table.
+  `terrain.groups.json` and the contours table. After PAN293, whose undo it uses.
 - **PAN40 Water and biome.** In terrain mode, buttons that toggle whether the selected plot is water
   or terrain, and a selector for the current parcel's biome (faery's `PlotEditPanel.tsx`,
   `terrain.png`).
@@ -81,51 +82,153 @@ reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes t
 
 ## Review
 
-The engine's design, seen whole, and what follows from it.
+What the engine review (PAN109) found: two chunks of bugs, then the refactors the author approved.
+All of it was read, not run, and line counts are estimates. The refactors are in order of what they
+save against their risk; one that eases planned work, or loses its point after it, says what it
+comes before. PAN30 is one of them too, and PAN15 comes after them all.
 
-- **PAN109 Engine review.** A de novo review of the engine and its editor, about 107,000 lines of
-  Rust, for what would make them simpler, easier to understand and easier to maintain. Its output is
-  a refactoring plan for the author to approve; it changes no code. Claude subagents read the source
-  itself, each phase fed by the last:
-  1. **Units.** One fresh agent for each unit below, which reads all of it. It returns a brief
-     (responsibilities, data flow, public surface, dependencies, systems and their schedules) and
-     its findings: duplication, structure that is faery's or not ECS (D23), dead code, needless
-     indirection, disagreement with a decision the code cites. No findings is a good answer.
-  2. **Themes.** One agent for each, over all the briefs and then the source, for what no unit shows
-     alone: helpers written more than once; layering and crate boundaries; which code owns which
-     fact, with identity and lifetime; systems' order across crates; code that Bevy now replaces.
-  3. **Refutation.** Another agent reads each finding at the source, with its callers and the
-     decisions it touches, and argues for leaving the code alone. What it refutes is dropped.
-  4. **Plan.** The lead merges what survives into `docs/engine-review.md`: at most 15 refactors,
-     ranked by what they save against their risk, each a diff the author can review in one sitting,
-     moves apart from changes in logic. An editor refactor ranks below an engine one unless it eases
-     a chunk in this file. Lesser findings are a line each after them.
-
-  A finding names its files and lines, what is deleted or merged, the lines it saves, its risk, the
-  test or plan that would catch a break, and any decision it reverses. Style is out of scope, and a
-  new abstraction must remove more than it adds. The author approves each refactor or not: the
-  approved become chunks here, lesser findings worth keeping go to [issues.md](issues.md), and
-  `engine-review.md` is deleted once every finding is routed.
-
-  The units, 5,000 to 8,000 lines each. The nav unit goes first, alone through phases 1 and 3, and
-  the prompts are corrected from it before the rest run. `src/editor` is left out, being reference
-  code for PAN95b.
-  - `panoply_saga`, the front: `syntax`, `sema`.
-  - `panoply_saga`, the rest: `codegen`, `vm`, `host`, the crate's root, its tests.
-  - `panoply_exemplar`, `panoply_items`.
-  - `panoply_precinct`, `panoply_portals`, `panoply_particles`, `panoply_overlays`, `panoply_core`.
-  - `panoply_terrain`, `panoply_render`, the game's own `src/`.
-  - `panoply_scenery`.
-  - `panoply_nav`.
-  - `panoply_goals`.
-  - `panoply_dialogue`, `panoply_game_ui`.
-  - `panoply_actors`, combat: `combat_*`, skills, targets, threat, health, hit reactions.
-  - `panoply_actors`, bodies: the other `actor_*`, clip sounds, the crate's root.
-  - `panoply_actors`, UI: action bar, portraits, nameplates, meters, menus, `world_pick`.
-  - `panoply_editor`, properties: `properties`, `scenery_properties`, exemplar edits, text entry.
-  - `panoply_editor`, tools: `*_tool`, gizmo, placement, selection, paths.
-  - `panoply_editor`, panels: panels, lists, choosers, dialogs, precinct edits, unsaved work.
-  - `panoply_editor`, the rest: shell, modes, terrain and contours, overlays, undo, diagnostics.
+- **PAN285 Editor fixes from the review.** The first can lose work, so it goes first.
+  - An edit takes a precinct whose asset is missing for an empty one (`edit_all` and
+    `edit_precincts`, `precinct_edit.rs`). If its file failed to load, one wall placed and saved
+    writes over the whole file; if it is still loading, the load replaces the edit, and an undo then
+    a save writes the empty precinct. Refuse the edit, with a toast, when the precinct has a file
+    that is not loaded; the realm's `PrecinctIndex` says which have one. First seen to fail: damage
+    a copied precinct's file, place a wall, save.
+  - An actor placed as the first edit of a precinct with no file does not appear:
+    `mark_precinct_actors` ignores `AssetEvent::Added`, which `mark_precinct_data` takes. Seen once,
+    through the driver, where two clicks then gave one actor, which this does not explain; so it is
+    checked with one click in `plans/scenery.py`'s empty precinct.
+  - A realm whose parcels reach below 0 by a number not divisible by 4 has no precincts along that
+    edge, so no scenery or navigation, as `overland` at x = -1 and any map grown so:
+    `convert_parcel_to_precinct` rounds toward 0. `div_euclid`, with a unit test.
+  - The selected element's outline is drawn off it outside precinct (0, 0): `element_outline` takes
+    `SceneryElement::position`, relative to the precinct, for the world's. Place it by the element's
+    `GlobalTransform`, as the gizmo is.
+  - Two values typed in one field, each committed by Enter or Tab, undo as one: `EditGesture` counts
+    only presses of the left button.
+  - The fixture tool's preview does not show after a Go To to another realm, its models keeping the
+    old render layer.
+  - A frame drawn stretched or late as a panel is resized or an overlay edited:
+    `update_camera_viewport` goes before `CameraUpdateSystems`, and the overlays' `sync_underlay`
+    before `AssetEventSystems`.
+- **PAN286 Game fixes from the review.**
+  - The `*_variance` fields on 14 wall tiles are read by nothing, so some 1,190 crops, 122
+    headstones, 111 bushes and 40 trees stand at one angle and size for each kind. faery's
+    `IModelComponent.ts` turned, moved and scaled each piece by noise from its place. Ported with
+    `noise3`, from the place within the precinct: `permute` overflows some 500 m out at faery's
+    scale. The commented code in `scenery_element.rs` goes.
+  - Leaving play heals each actor it puts back (D228), in `put_back_precinct_actors` and not in
+    `put_back_actor`, which a trial's restart uses. `forget_blows` and `end_combat` run after
+    `clear_trial`: each may queue a removal on a foe it has despawned, which logs a warning.
+  - W and S act a frame late: `drive_player` moves to `BeforeFixedMainLoop`, beside
+    `start_route_budget`.
+  - In SAGA, `letter = 5;` parses as `let ter = 5;`, with no error. `let`, `const`, `true` and
+    `false` need `kw_end` in the grammar.
+  - Two calls of one memo through a `fn` share an entry, so `near(a) || near(b)` may not run again
+    as `a` comes near. Key a memo by the calls that led to it as well as its own place, which also
+    lets a `derived` call one (PAN125a, X273).
+  - An element whose exemplar fails to load holds its precinct for good: no navigation, and actors
+    stand still. `SceneryPending` passes over it, so that it still mends as the file is corrected.
+    Seen first in a run, with an element naming a missing label.
+  - Five loaders panic on a malformed file, against D82: realms, biomes, contour groups, contours,
+    terrain maps, and the asserts inside the contours' deserializers. Bevy catches it, but the
+    message does not say where. `type Error = BevyError` and `?`, as `document.rs` has.
+  - The clip a skill plays is drawn from the generator that draws foes' moves, so giving a skill
+    another clip changes a seeded fight, which D211 and D224 rule out for hits and cries. A second
+    generator inside `CombatRng`, from the same seed, for `draw_unstreaky`.
+- **PAN287 Dead code.** About 700 lines of what nothing reaches, searched for in code, assets,
+  scripts and plans: commented-out TypeScript and Rust already ported (`flora.rs`,
+  `parcel_cache.rs`, `viewpoint.rs`, `ground.wesl`, `water.wesl` and its unused second wave), the
+  terrain map's and contours' savers, `panoply_exemplar::ser`, and unused functions and
+  dependencies.
+  - Not pure deletion, so listed first in the commit: the contours get a `to_bytes`, since the
+    editor saves through their saver; `terrain_groups.rs` uses `HexColor`, so terrain no longer
+    needs the exemplar crate; `vec_rect` moves to `panoply_precinct`; the unused `trunk_radius`
+    goes; and the water mesh's `index_map` is filled, so that vertices are shared as meant.
+  - Kept: what only `src/editor` uses but PAN38d will want (`unscaled_height_at`, `set_height_at`),
+    `src/view/picking.rs` (PAN95b), and `ground.wesl`'s notes on effects not yet ported.
+  - Shader mistakes show only at run time: `plans/game.py` and `plans/lighting.py`.
+- **PAN288 Aspects read and declared once.** No change in behavior, in three commits, before PAN145.
+  About 585 lines fewer.
+  - One `AspectReader` (the type registry, load context, formulas and scripted aspects) in place of
+    the 16 structs in `panoply_exemplar` and `panoply_precinct` that pass the four by hand. The
+    label that `load_dependencies` takes goes, unused. A second `display_name` is reported as such,
+    not as `nanos`.
+  - serde derives for `aspect_keys.rs` and the floors' polygons, in place of visitors. The scan of
+    keys stays as lenient as the loader, or a save drops scripted aspects (X20), so every field the
+    loader does not require is defaulted, with a test.
+  - `NativeAspect` takes a `KINDS` constant and a default `config` through `Config: From<Self>`, so
+    a plain aspect is 4 lines, not 11. D107 stands. It touches some 25 files, and is the step to cut
+    if the diff is too much.
+- **PAN289 Realms bound to their terrain once.** Two systems in `terrain_map.rs` bind maps to realms
+  by names cut from paths, and only one sets a realm's bounds, so a map that loads before its realm
+  leaves it without scenery. About 165 lines fewer.
+  - A realm is given its map as it spawns, and one system before `spawn_parcels` copies the map's
+    bounds when they differ. Not by `AssetChanged`, a frame later, which could build ground without
+    its roads (D11).
+  - The arm for a removed realm goes, which would panic if ever reached; X79 will need a despawn of
+    its own. A render layer is reserved only for a new realm, where each reload now wastes one.
+  - One constructor for the five `Realm` literals, and one owner of the sun's direction.
+- **PAN290 SAGA runs its instructions directly.** The compiler's instruction enum, run by the VM, in
+  place of the bytes it is encoded to: an instruction is written in 6 places that must agree by
+  hand, and a mismatch is undefined behavior in the code that runs mods' scripts. About 700 lines
+  and 6 `unsafe` blocks fewer. Before PAN115, PAN116 and X136, which add instructions.
+  - Measured first, and dropped if a realistic formula gets slower. `tests/speed.rs`, ignored by
+    default, times whole evaluations on the bytes and then the enum, in the dev profile and in
+    release: `true`; a native component; a scripted aspect; a `when` from `combatant.saga`; and a
+    recursive `fn` of arithmetic, which may be up to a quarter slower. The numbers go in
+    [notes.md](notes.md), and serve PAN155.
+  - An instruction is 16 bytes, its strings in a table of the module's. Arithmetic matches the
+    operands' types, then the operator. The next instruction is fetched by a checked index, an error
+    rather than a panic.
+  - Tests of each operator on `i64` and `f64` are added on the bytes, before the change: wrapping,
+    shifts, division by zero and saturating casts must stay.
+  - Saving compiled scripts stays possible, and the enum can derive `Serialize`; the rest of a
+    module, its types and its links to others, is the hard part either way.
+- **PAN291 Goals are given their state.** `Goal::evaluate(&self, state, cx, node)`: `GoalEval::of`
+  fetches the goal and its state and stores the state after, where each goal now does so in its own
+  way. About 110 lines fewer, across all 18 goals, mostly re-indented, so reviewed with whitespace
+  hidden. Before PAN134s, PAN138a and PAN120h, which write or rewrite these functions, or not at
+  all.
+  - While a goal is evaluated, its state in the world is the old one. Nothing reads it then;
+    `Conversation::exit` reads its stored `speaker`, so nothing may come to exit one in between.
+  - With it, two small faults: `LookAt` and `FaceToward` ask for a wake while the actor has no
+    `ActorMotion`, and `Repeat` does not warn while a wake is pending.
+- **PAN292 Player screens crate.** Moves only, before PAN272. The character menu, the quests tab,
+  the container screen, `entry_rows.rs` and `Writing` with its `read` go to a new
+  `panoply_player_screens`, which holds a screen that joins several concepts; one about a single
+  concept stays with it. `panoply_actors` then needs neither `panoply_game_ui` nor `panoply_quests`,
+  nor `panoply_scenery` the UI or items, so an edit to the UI rebuilds about 35,000 lines above it,
+  not 76,000: time one before and after. `Talk` moves to `panoply_dialogue`, which alone uses it.
+  - `round_trip.rs` would silently stop comparing `Writing`: it registers the type itself, with the
+    new crate a dev-dependency.
+  - `every_script_compiles` needs `show_contents` and `read` as stubs, and the new crate a test that
+    compiles the two modules that call them.
+  - `plans/actors.py` names `Writing` and `Talk` by their full paths.
+- **PAN293 One path for precinct edits and undo.** In the editor, before PAN142. `edit_precinct`,
+  `edit_precincts` and `move_instance` each copy, edit, refuse and commit, and precincts, terrain
+  maps and nav points each have an undo that swaps copies of an asset: one of each. About 155 lines
+  fewer. PAN285's refusal then stands in one place, and the terrain effect tool's own guard goes.
+  Nav points' undo labels come to name the edit, as the others do (`plans/realm.py`). The contours',
+  exemplars' and properties' undos stay apart.
+- **PAN294 One pick row and one dialog frame.** In the editor, before PAN79, which adds a sixth kind
+  of picked property. Two commits, about 280 lines fewer.
+  - A dialog pushes its edit itself, as the contents and Extends choosers do, in place of leaving
+    the choice on the row's button (`ChosenModel`, `ChosenEntry`): `Rows` holds the root and passes
+    every row its full path. No plan opens the model picker or the Extends chooser, so the author
+    tries each, once in a list.
+  - One helper for the frame that six dialogs write out, one `set_enabled`, and one scroll to the
+    choice. A body's scenes are built outside the `bsn!` (bevy#26446). The filter boxes stay apart.
+    The step to cut if the diff is too much.
+- **PAN295 One Escape context and one overlay layer.** In the editor, before PAN38d. Nine tools
+  declare the same context to cancel a drag, which becomes one whose condition names each tool's
+  drag; twelve systems copy the viewed realm's render layer to an overlay, which becomes a marker
+  component and one system. About 175 lines fewer.
+  - The chosen point's condition also asks for its tool, or a point left chosen takes Escape in
+    every tool; and `clear_part` runs before `drag_gizmo`, and not during a drag. `scenery.py` gains
+    an Escape during the gizmo's drag.
+  - The nav view's routes do not get the marker, being in their actor's realm. `cargo test` checks
+    the system, and the author opens each tool once.
 
 ## Aspects
 
@@ -193,7 +296,10 @@ options.
   the detail, and a click or focus selects where hovering now does. For this tab alone: the others
   build their own (D218). LB and RB step through the tabs. The weapon slots over the list wait for
   PAN182 and PAN244. Proved in `plans/game.py`'s character menu step: a note selected shows its
-  description, and Read opens it from the detail.
+  description, and Read opens it from the detail. After PAN292. With it, picking's `Hovered` says
+  which row is pointed at, here, on the container screen, in the quests and among a conversation's
+  options, in place of a resource and two observers each; and one `game_font(size)` scene in
+  `panoply_game_ui` gives 19 texts their font, leaving the color to each (PAN180's sheets set it).
 - **PAN218 Tooltips.** faery's tooltip (`Tooltip.tsx` in
   `../faery/packages/game-ui/src/components`), its art nouveau frame, opened on hovering a bar slot,
   a status or a health gauge, each giving its own content. Proved on a bar slot in
@@ -241,11 +347,13 @@ options.
   The free camera (`ViewpointControl`) and the editor stay keyboard-only. The interaction prompt
   (`update_interaction_key` in `actor_probe.rs`) asks with `PromptScope::ANY` and shows the first
   binding, so it always says E: here it, and the bar's slots, show the control of the device family
-  used last, in the pad's own words ("A", "Cross"), switching as the player does. Whether the paired
-  pad reports a brand the crate recognizes over Bluetooth is checked and, if not, noted. Proved in
-  `plans/actors.py` with the driver's virtual gamepad: the stick walks the player, the prompt
-  changes to the pad's label once the pad is used, the pad's button opens the chest, and RT+A uses
-  slot 4 without interacting.
+  used last, in the pad's own words ("A", "Cross"), switching as the player does. The four lookups
+  (the prompt, the bar, the menu's tabs, the conversation's skip key) become one method of
+  `BindingTable` in `bevy_action_map`, and the tabs, which read their keys once, follow too. Whether
+  the paired pad reports a brand the crate recognizes over Bluetooth is checked and, if not, noted.
+  Proved in `plans/actors.py` with the driver's virtual gamepad: the stick walks the player, the
+  prompt changes to the pad's label once the pad is used, the pad's button opens the chest, and RT+A
+  uses slot 4 without interacting.
 
 ## Interaction
 
@@ -263,9 +371,13 @@ options.
     them changes. A cell, which would wake callers only as its value changes, waits until the reruns
     show as a cost.
   - One that calls a memo is a compile error. A memo is the calling cell's, kept by its place in the
-    code, so two reads of one `derived`, as on two entities, would share it (X273).
+    code, so two reads of one `derived`, as on two entities, would share it (X273). PAN286 mends
+    that, and the error can go.
   - Checked by `cargo test`: a formula reading one through its accessor reruns as what it reads
     changes, and as the aspect is edited.
+  - First, `sema/build.rs` is tidied, about 140 lines fewer: a function's builder borrows the module
+    rather than writing into it, `Decl::location` goes, host functions get a `DeclKind`, and one
+    function reads literals. An aspect named as a function is becomes an error.
 - **PAN125b Presence and idle.** *Needs:* PAN125a. D123's two native aspects, each embedding a
   formula, and their first source of logic longer than a line: `Presence { when }`, read by the
   native present component (D105) in place of the conditions D106 combined, and `Idle { clip }`,
@@ -273,7 +385,9 @@ options.
   fallback. The combat stance, native until then (`combat_stance.rs`), becomes one. Proved with an
   actor whose `Idle` switches clips on a scripted aspect's `derived` field, and one whose `Presence`
   follows a global, since only dialogue can read a quest yet (X273); the latch is PAN6's. Checked in
-  `plans/actors.py`.
+  `plans/actors.py`. First, a reaction cell's id removes its cell as the last copy drops, in place
+  of the hooks goals, scenery and quests each write, or these two would write a fourth and a fifth;
+  D119 says who removes a cell.
 - **PAN79a Pressure plate.** *Needs:* PAN116. The first mechanism's sensor, from faery's
   `pressurePlate` (`game/src/aspects/mechanisms.ts`): a native sensor on the `PressurePlate`'s
   sensor collider, whose config names the collision layers it senses (actors only, as faery's
@@ -297,53 +411,53 @@ options.
     chosen for the author where only one is offered; the popup chooser stays PAN79's.
   - Proved by the player standing on the plate, since there are no followers yet (X131) and nothing
     to use as a weight (X140). No relay, and no damage until actors have health (PAN111).
-- **PAN79 Mechanisms.** *Needs:* PAN79b, PAN104d. The stock elements puzzles are built from, and how
-  they are wired together, on SAGA's cells and reactions (PAN105) and scripted aspects. faery had
-  doors, push and toggle buttons, pressure plates, remotely controlled openables, automatic doors,
-  spear traps and fireball traps (whose fixed period, PAN87, becomes scripted: when a trap fires),
-  wired by reactive formulas so that elaborate puzzles combine simple parts ([faery.md](faery.md),
-  How far faery got; the aspects the converter dropped are under Migration scripts). The first
-  sensor collider is the `PressurePlate` wall tile's (`wall-tiles.exem.json`). Which collision
-  layers a sensor senses is native config, since physics reads it; a finer filter is a formula over
-  the sensor's occupants (a heavy enough object on a plate), once a puzzle needs one (X140). Beside
-  them: triggers (a circle or rectangle the player enters), encounter zones, waymarks for scripted
-  NPC events, and patrol paths (encounters are PAN234b), fixtures that goals name
-  ([behavior.md](behavior.md), Format). One element signals another through cells, a formula over
-  the other's state, wherever a formula can say it, and through an event only where none can:
-  engines built on events, such as the Creation Kit, tangle when several signals must be correlated.
-  Which parts are native aspects and which are SAGA is to decide. A door that only a mechanism opens
-  is a `Door` with no scripted aspect, so nothing offers Open, and the mechanism's effect opens it
-  by writing its `door.open`. Elements are wired by D122's signal bindings, each held by the sink
-  and filled two ways, never by typing: by picking in the world, or from a popup listing instances
-  to browse, with a filter, as PAN35's chooser does. The popup lists the labelled instances in the
-  index, across the game, and the loaded precincts' unlabelled keyed instances by exemplar and
-  place. A bound instance gets a key (D87). The editor draws a selected sink's wires, and a selected
-  source's from the reverse index (D122), and lists the bindings that name a selected instance;
-  copying a trap with its source binds the copy to the copied source. Hovering or focusing a
-  binding's row highlights its wire: the row, a binding's own kind as `ExemplarRef`'s is, names its
-  source, and its picking observers and `InputFocus` set the wire that is drawn highlighted. Logic
-  over several signals is a gate, a placed instance with a native visualization aspect giving its
-  gizmo in the editor (icon, shape, color) and a scripted logic aspect whose inputs are bindings and
-  whose output is a signal. The latch among them (D122) is a toggle flip-flop, so that a push button
-  works a door as a toggle switch does: its `on`, state that saves, flips as its input turns true,
-  and not as it turns false. That takes a hook on a value changing, beside PAN104d's deadline, and
-  the input's last value kept as state, so that loading a game with the button held is not a press.
-  A latch with set and reset inputs waits for a puzzle that needs one. faery's `triggerGroup`,
-  plates carpeting an area acting as one, is `SignalInputs` set to any; each plate still depresses
-  under whatever is on it. Precedents: Planet's Edge's logic tiles beyond the map's edge, Source's
-  `logic_relay`, and Unreal's placed Blueprint actors with picked references. A precinct is named by
-  its realm and coordinates, and is like a module: its walls and fixtures that others can refer to
-  are its exports, by key ([instances.md](instances.md), Ids). A reference into a precinct that is
-  not loaded suspends the formula reading it ([saga.md](saga.md), Values). faery's notes, of unknown
-  currency, and likely to differ from what Panoply builds: in `design/Scripting.md`, a reference
-  syntax, an `Instance` observable that is null while its target is not loaded, a `StructureRefNode`
-  watching structures load and unload, and global variables or lazily loaded scope objects for
-  long-range wiring; global references by realm and coordinates in `design/scripting/predicates.md`;
-  animated instances (moving parts) kept apart from static instancing in
-  `engine/src/models/InstancedModels.ts`. The first gate is PAN79b's trap's second part, which faery
-  never built: once past the spears, the player throws a switch that locks them down, so the
-  follower on the plate can rejoin the party; the trap is then open while the plate is pressed or
-  the switch is on, logic across three entities.
+- **PAN79 Mechanisms.** *Needs:* PAN79b, PAN104d. After PAN294, for its binding's row. The stock
+  elements puzzles are built from, and how they are wired together, on SAGA's cells and reactions
+  (PAN105) and scripted aspects. faery had doors, push and toggle buttons, pressure plates, remotely
+  controlled openables, automatic doors, spear traps and fireball traps (whose fixed period, PAN87,
+  becomes scripted: when a trap fires), wired by reactive formulas so that elaborate puzzles combine
+  simple parts ([faery.md](faery.md), How far faery got; the aspects the converter dropped are under
+  Migration scripts). The first sensor collider is the `PressurePlate` wall tile's
+  (`wall-tiles.exem.json`). Which collision layers a sensor senses is native config, since physics
+  reads it; a finer filter is a formula over the sensor's occupants (a heavy enough object on a
+  plate), once a puzzle needs one (X140). Beside them: triggers (a circle or rectangle the player
+  enters), encounter zones, waymarks for scripted NPC events, and patrol paths (encounters are
+  PAN234b), fixtures that goals name ([behavior.md](behavior.md), Format). One element signals
+  another through cells, a formula over the other's state, wherever a formula can say it, and
+  through an event only where none can: engines built on events, such as the Creation Kit, tangle
+  when several signals must be correlated. Which parts are native aspects and which are SAGA is to
+  decide. A door that only a mechanism opens is a `Door` with no scripted aspect, so nothing offers
+  Open, and the mechanism's effect opens it by writing its `door.open`. Elements are wired by D122's
+  signal bindings, each held by the sink and filled two ways, never by typing: by picking in the
+  world, or from a popup listing instances to browse, with a filter, as PAN35's chooser does. The
+  popup lists the labelled instances in the index, across the game, and the loaded precincts'
+  unlabelled keyed instances by exemplar and place. A bound instance gets a key (D87). The editor
+  draws a selected sink's wires, and a selected source's from the reverse index (D122), and lists
+  the bindings that name a selected instance; copying a trap with its source binds the copy to the
+  copied source. Hovering or focusing a binding's row highlights its wire: the row, a binding's own
+  kind as `ExemplarRef`'s is, names its source, and its picking observers and `InputFocus` set the
+  wire that is drawn highlighted. Logic over several signals is a gate, a placed instance with a
+  native visualization aspect giving its gizmo in the editor (icon, shape, color) and a scripted
+  logic aspect whose inputs are bindings and whose output is a signal. The latch among them (D122)
+  is a toggle flip-flop, so that a push button works a door as a toggle switch does: its `on`, state
+  that saves, flips as its input turns true, and not as it turns false. That takes a hook on a value
+  changing, beside PAN104d's deadline, and the input's last value kept as state, so that loading a
+  game with the button held is not a press. A latch with set and reset inputs waits for a puzzle
+  that needs one. faery's `triggerGroup`, plates carpeting an area acting as one, is `SignalInputs`
+  set to any; each plate still depresses under whatever is on it. Precedents: Planet's Edge's logic
+  tiles beyond the map's edge, Source's `logic_relay`, and Unreal's placed Blueprint actors with
+  picked references. A precinct is named by its realm and coordinates, and is like a module: its
+  walls and fixtures that others can refer to are its exports, by key ([instances.md](instances.md),
+  Ids). A reference into a precinct that is not loaded suspends the formula reading it
+  ([saga.md](saga.md), Values). faery's notes, of unknown currency, and likely to differ from what
+  Panoply builds: in `design/Scripting.md`, a reference syntax, an `Instance` observable that is
+  null while its target is not loaded, a `StructureRefNode` watching structures load and unload, and
+  global variables or lazily loaded scope objects for long-range wiring; global references by realm
+  and coordinates in `design/scripting/predicates.md`; animated instances (moving parts) kept apart
+  from static instancing in `engine/src/models/InstancedModels.ts`. The first gate is PAN79b's
+  trap's second part, which faery never built: once past the spears, the player throws a switch that
+  locks them down, so the follower on the plate can rejoin the party; the trap is then open while
+  the plate is pressed or the switch is on, logic across three entities.
 - **PAN181 Town doors.** *Needs:* PAN104d. `TownDoor`, a third scripted door beside `ManualDoor` and
   PAN104d's `SelfClosingDoor`, requiring `Door`: it shuts itself once the player has been farther
   than some distance for some seconds (`proximity` and a deadline), as though someone closed it, so
@@ -382,11 +496,13 @@ set an edit is one of (`EditKind`).
   makes one) whose `extends` is the instance's exemplar and whose aspects are its overrides, after
   which the instance names the new exemplar and its overrides are cleared, as one undoable edit
   (Unreal's Blueprint from selection, Unity's prefab variant). Until then,
-  `precinct.py show --label` prints an instance's overrides as catalog JSON.
+  `precinct.py show --label` prints an instance's overrides as catalog JSON. With it, one
+  `edit_exemplar` serves `ExemplarAspect` and `ExemplarRoot`, which repeat it.
 - **PAN28p Catalogs mode's New and Clone.** Catalogs mode's New… and Clone… (`TODO(PAN28p)` in
   `catalogs_panel.rs`, and the floor and terrain effect tools' in `scenery_panel.rs`) add catalog
   entries and item exemplars as the scenery panel adds exemplars (`exemplar_edit.rs`):
-  `EntryCatalog` needs the same `add`, `remove` and save insert.
+  `EntryCatalog` needs the same `add`, `remove` and save insert. With it, the exemplar and entry
+  lists share the functions that tell a tool's catalog and make names distinct.
 - **PAN152b Editor fixes.** The rest of the small fixes found in use, PAN152a having taken the
   easiest, each proved by `cargo test` or the editor plan of its area.
   - Removing an aspect checks again the formulas of its exemplar and those extending it:
@@ -419,6 +535,7 @@ set an edit is one of (`EditKind`).
   the editor need only stay usable, measured there, over a town, rather than at `plans/perf.py`'s
   stops. With it, the view's speed (`CAMERA_SPEED`, `src/input.rs`) scales by the camera's distance
   over the game's, never below it, so the map is quick to cross zoomed out and play is unchanged.
+  `Viewpoint` comes to own the radius, which both caches compute.
 - **PAN188a Line overlays.** `panoply_overlays` in variants, each its own builder, its primitive
   topology an associated constant: today's `ShapeBuilder` is the triangles one, and lines the first
   new one. The lines builder draws Bevy's geometric primitives as wireframes from the gizmos'
@@ -448,9 +565,17 @@ components and every layer restartable from saved state (R104).
   actor, where and when. First PAN3m's put-backs, which log nothing today. Where the log is kept,
   and whether a plan reads it, decided when it is written; what else counts as unusual is added as
   it turns up.
-- **PAN30 Aspect hot reload.** An edited exemplar's aspects reach the actors already spawned from
-  it; today only a changed precinct respawns its actors (`precinct_actors.rs`). Checked in
-  `plans/actors.py`: edit an exemplar file, wait for the change on its actor, and restore the file.
+- **PAN30 One walk up `extends`.** From the engine review (PAN109). An edited exemplar now reaches
+  the actors spawned from it (`rebuild_changed_actor_aspects`), unchecked: `plans/actors.py` edits
+  an exemplar file, waits for the change on its actor, and restores the file. That is the test this
+  needs, about 70 lines fewer:
+  - Seven functions walk the `extends` chain, and four have no guard, so a cycle freezes the game,
+    its memory growing and nothing logged. All use `Exemplar::chain`, and the catalog's loader warns
+    of a cycle. Tested by applying `UpdateAspects` over one.
+  - An instance waits while a base in another file is still loading, whose aspects it would
+    otherwise never get, but not for one that failed.
+  - The three systems that find whose exemplar changed (actors, items, scenery) share a
+    `SystemParam`, which walks each entity's chain once against the set of changed ids.
 - **PAN136 Appearance edits in place.** Editing an actor's appearance no longer flickers. An
   instance's aspect edit changes its `PlacedAs`, which compares aspects, so `spawn_precinct_actors`
   despawns the actor and spawns another (`precinct_actors.rs`); an exemplar's edit keeps the entity
@@ -505,7 +630,10 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   priority walk (D159) and holds the body: the playground's copy of Sigrid, whose package is on her
   exemplar and names `tambry.sigrid.sweep`, would never run a lower tree there. Telling a label in
   another precinct from one that does not exist is I130's. Proved by `cargo test`: a lower tree runs
-  under a tree whose marker is missing, and gives way to it once the marker comes.
+  under a tree whose marker is missing, and gives way to it once the marker comes. After PAN291.
+  Whether a missing marker was reported moves from five goals' states, which a reset clears, to
+  `MarkerMissing`, or a looping `Sequence` would warn each lap. It is removed only once all that was
+  asked for is found, a fixture's marks included, or the warning never comes.
 - **PAN178 Gaze.** An actor turns its head to look at something, not only its body, for drama as
   much as for life: a guard's eyes following the hero, a speaker looking from one listener to the
   next. Procedural, not a clip: each frame, after the clips have posed the skeleton and before
@@ -840,7 +968,8 @@ D111.
   compiles, and nothing is spawned at run time. `standard.saga`'s `Converse` then becomes `pub`, for
   a package that talks its own way, since `FaceToward`'s target is a formula; PAN138's station
   scores need it too, a station's score reading its fixture parameter. Proved by a compiler test: an
-  imported task whose `when` reads its parameter.
+  imported task whose `when` reads its parameter. With it, a formula holds its function's index, not
+  a name looked up at each evaluation, and one function lists the types a goal's formula may have.
 - **PAN115 Equality, integer fields and literal types** in SAGA. `target == self`,
   `name == "chest"`, and `!=`: today `==` takes only numbers and booleans (`binary_op_accepts`,
   `check.rs`). Entities compare as values; strings by content, through the evaluation's `SlotStore`.
@@ -849,7 +978,7 @@ D111.
   `usize` to `i64`. And literals that take their type from context, so that `let x: i64 = 5;` and
   `let y: f64 = 1.0;` need no suffix: unsized integer and float literal types that unify with any
   integer or float, defaulted to `i32` and `f32` after solving, an integer's range checked once its
-  type is known.
+  type is known. After PAN290.
 - **PAN116 Absent values**, as [saga.md](saga.md)'s Values has them: `Option`, `??` and `?.`, and a
   read of another entity's component giving an `Option`, where it now fails the evaluation. Before
   PAN105, whose memos read the entities they are given.
@@ -864,7 +993,8 @@ D111.
   signature, `|v: Vec3, k: f32| -> f32`, through a trait over function types as Bevy's systems are,
   deriving both; Bevy's `IntoFunction` boxes each argument, the cost value slots removed. With it,
   the emitter caches struct layouts in `HostState` by `TypeId`, where it now rebuilds one from
-  `TypeInfo` at every field access (`Emitter::field`, `emit.rs`).
+  `TypeInfo` at every field access (`Emitter::field`, `emit.rs`). The host's four kinds of native
+  function, which the VM treats alike, become one, and `self` an instruction. After PAN290.
 - **PAN155 SAGA's costs measured.** Two numbers for [notes.md](notes.md) before content depends on
   them. Compiling: formulas compile as their asset loads, assumed cheap beside I/O; count the
   formulas the game loads, time a realistic one's compile in a release-mode test, and compare with a
@@ -887,6 +1017,9 @@ D111.
   button that asks PAN126's confirmation; "No Saved Games" when empty. Save adds a name field and
   Save and Cancel; Load has Load, disabled until a save is chosen, and Cancel. Screenshots:
   `save-game.png`, `load-game-delete.png`, `load-game-empty.png` in `docs/faery-screenshots/`.
+  Loading one is also how the author starts testing a quest part-way, so a check loads a save,
+  switches to the editor and saves, and finds the precinct's file as it was (save-games.md, The
+  editor).
 - **PAN279 Lasting deaths.** *Needs:* PAN82, PAN121, PAN198. A placed actor killed stays dead for as
   long as its exemplar says, forever or some game days, and a body holding a quest item stays until
   it is taken (D227). Until then every death ends as its precinct unloads. Proved by `cargo test`: a
@@ -976,7 +1109,10 @@ of the first quest.
 - **PAN120h Variants.** [dialogue.md](dialogue.md)'s Variants: control lines and their checks (a
   group left open, a reply that could speak no line), and the guardsman greeting the player by
   gender, a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale` read as
-  `player().gender`.
+  `player().gender`. After PAN291. First, the speech floor says every line of a remark, where
+  `Speak` says some and the floor the rest: `Speak` hands it the lines and is satisfied once they
+  are said, each line's end worked out as it is reached, since a variant's length is not known
+  before. That also frees a floor whose speaker is despawned in mid-remark, which now stays held.
 - **PAN120j Topics.** What the player has heard of. A remark's or an option's `topic:`, a string
   (`tambry.festival`), teaches it as the remark is said or the option chosen, into the player's
   known topics, kept with the dialogue memory (saved with PAN82). `knows("tambry.festival")`, a memo
@@ -992,7 +1128,8 @@ of the first quest.
   JSON, each at its line and column; `tools/vscode-saga` runs it on save and as typing pauses, and
   shows them as diagnostics. It checks what the file settles alone: the format, reachability, names,
   variants, icons, formulas that fail to parse. What needs other assets, such as a quest and its
-  stages, stays with the test `the_dialogue_files_load`.
+  stages, stays with the test `the_dialogue_files_load`. `line_column` (`format.rs`) counts a column
+  in bytes, so one after a curly quote is too far right; VS Code counts in UTF-16.
 - **PAN271 Imports in dialogue files.** A dialogue file's front matter imports modules,
   `import: package::trials::playground`, so an effect calls `playground::one_henchman()` in place of
   the action's full name. For modules only: quests keep their namespace (D198).
@@ -1361,8 +1498,10 @@ X212.
   allowance for scenery taller than D20's 4 m. As ghosts, their models spawn a margin ahead of the
   camera, within a per-frame budget; lights need a wider margin, since one off screen still lights
   what is on it; and floors' meshes come apart from their colliders, which `floor_mesh.rs` handles
-  together. Actors come last, if their profile justifies it: wielded items hang from the body's
-  bones, and what combat takes from the animation is checked first.
+  together, its geometry first built by one loop over the outline and the holes, where each is now
+  written out, and compared with the old in a test, since nothing checks the drawn mesh. Actors come
+  last, if their profile justifies it: wielded items hang from the body's bones, and what combat
+  takes from the animation is checked first.
 - **PAN151 Retained physics gizmos.** F3's cost grows with everything the session has loaded: each
   frame, rapier's `debug_render` turns every collider in the realm into immediate-mode lines, and
   scenery colliders are drawn for every loaded precinct, shown or not (`debug_views.rs`). In
@@ -1440,7 +1579,8 @@ sooner when it bites.
   its label in the id as scenery's is. Still paths, not handles, so a missing exemplar cannot hold
   up the load. Every precinct is rewritten once: a loader that reads both forms, then each saved
   through `to_bytes`, as `tests/round_trip.rs` loads them all; then the old form's reader goes.
-  `aspect_keys.rs` reads the new form. Aspect keys stay strings: most instances have no aspects.
+  `aspect_keys.rs` reads the new form. After PAN288. Aspect keys stay strings: most instances have
+  no aspects.
 - **PAN91 One reload per save.** An edit made just after saving can be lost: the save barrier
   (`update_save_barrier`, `unsaved.rs`) lifts on the saved file's first reload, and one save can
   bring a second, which replaces the exemplars with the file as saved. Seen in `plans/smoke.py`'s
@@ -1483,14 +1623,15 @@ sooner when it bites.
 
 Passes over a whole document or module, a unit at a time, each unit small enough for one session.
 
-- **PAN15 Design out of decisions.** Many decisions carry design (how it works now) beside their
-  reason, so it is found only by date. Move each decision's design into the section of the design
-  doc that owns its subject, leaving the decision its choice, its reason, what was given up and what
-  reversing it would break, and a citation of that section. A principle found split across files
-  gets one owner, stated whole, which the others cite. An area with no design doc (physics, loading,
-  plans: D10, D35 and D38 most) gets one with its first unit. One design doc per unit, each a
-  lettered part. Exemplars.md landed as PAN15a; decisions left for the docs that own them:
-  [saga.md](saga.md) (D105, D113, D116, D117, D120), [items.md](items.md) (D174),
+- **PAN15 Design out of decisions.** After PAN30 and PAN287 to PAN295, the engine review's
+  refactors, which change what some decisions describe. Many decisions carry design (how it works
+  now) beside their reason, so it is found only by date. Move each decision's design into the
+  section of the design doc that owns its subject, leaving the decision its choice, its reason, what
+  was given up and what reversing it would break, and a citation of that section. A principle found
+  split across files gets one owner, stated whole, which the others cite. An area with no design doc
+  (physics, loading, plans: D10, D35 and D38 most) gets one with its first unit. One design doc per
+  unit, each a lettered part. Exemplars.md landed as PAN15a; decisions left for the docs that own
+  them: [saga.md](saga.md) (D105, D113, D116, D117, D120), [items.md](items.md) (D174),
   [behavior.md](behavior.md) (D86, D123, D172), and an editor doc, which none yet is (D78, D128).
 - **PAN131 faery destinations.** Every faery module gets a destination in a Destinations section of
   [faery.md](faery.md): the chunk or deferral that carries it, a new one-line deferral with a gate,
@@ -1503,17 +1644,13 @@ Passes over a whole document or module, a unit at a time, each unit small enough
   `stairs`, `encounter.ts`, `FollowerTeleport`, `OceanSounds`; `work.ts`, the `Sleep`, `Sit` and
   `Converse` goals, `parking.ts`, nameplates, portraits; `CutSceneSystem`, `pronouns.ts`; the shop,
   and the character menu's inventory and quest panels.
-- **PAN195 Crates by concept.** *Needs:* PAN6. D176 applied to the crates there are, and
-  [goals.md](goals.md)'s data over code asked of the whole engine, in two stages. First, a crate at
-  a time, a session or less each: its types mapped to the concept they belong to, what sits with its
-  first user rather than its concept listed; and the same questions of every crate: the names,
-  enums, constants and string matches an author would want to vary, the registries and catalogs it
-  builds, what it reads from assets and what it builds in Rust. A script lists the mechanical part
-  (string literals in `match` arms, `const` tables, enums whose variants are content), and
-  `local_sweep.py` reads for the rest. Second, the summaries together: moves to each type's concept,
-  in order, each mechanical once agreed; and what moves to data, in order, each routed to a chunk or
-  a deferral. The summaries are working files; only the proposals land. Gated before content grows
-  past the first playable, since a move to data costs by the content written against what it
-  replaces. First candidate for a move: reading, whose `Writing`, `Readable`, `read` command and
-  reader screen sit in `panoply_scenery` and `panoply_game_ui` beside PAN78's documents, though
-  books and notes are carried too.
+- **PAN195 Data over code.** *Needs:* PAN6. [goals.md](goals.md)'s data over code asked of the whole
+  engine, in two stages. First, a crate at a time, a session or less each: the names, enums,
+  constants and string matches an author would want to vary, the registries and catalogs it builds,
+  what it reads from assets and what it builds in Rust. A script lists the mechanical part (string
+  literals in `match` arms, `const` tables, enums whose variants are content), and `local_sweep.py`
+  reads for the rest. Second, the summaries together: what moves to data, in order, each routed to a
+  chunk or a deferral. The summaries are working files; only the proposals land. Gated before
+  content grows past the first playable, since a move to data costs by the content written against
+  what it replaces. Which crate holds what (D176) was the engine review's (PAN109), and PAN292 is
+  the one move it found worth making.

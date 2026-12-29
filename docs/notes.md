@@ -271,7 +271,7 @@ calls for work becomes an issue in [issues.md](issues.md).
   first, so a dialog's barrier and its Cancel button became one entity, parented to the footer. The
   same `bsn_list!` spliced straight into `Children [...]` does not collide, so the cause lies in how
   a scene component's props resolve, not in the nested macro's call site. Build such a list in a
-  function of its own (`goto::dialog_contents`). Filed as bevy#26446.
+  function of its own (`chooser::dialog_contents`). Filed as bevy#26446.
 - A bsn `#name` also inserts `Name("name")`, so the parts of feathers widgets (the color picker's
   `wheel`, `hex_input`) are reachable by remote-driver selectors: read the widget's `bsn!` for its
   `#name`s before concluding a part is unnamed.
@@ -432,10 +432,6 @@ calls for work becomes an issue in [issues.md](issues.md).
   root bone: the spine and the legs' IK targets are moved together. Its older attacks do not reach:
   `Lunge` rears up 0.4 m and goes no further forward, and `Bite` moves the jaw forward 0.18 m. The
   variants and the sidestep took two passes each, from the measured places of the muzzle and paws.
-- `InteractionDisabled` derives no `PartialEq`, so `Propagate<InteractionDisabled>` does not
-  compile, and a subtree is disabled by inserting it on each descendant, as `disable_inherited_rows`
-  does (2026-11). An upstream derive would let `Propagate` carry it
-  ([bevy#26759](https://github.com/bevyengine/bevy/issues/26759)).
 - Game UI art is exported at 192 dpi, twice the logical pixel, so a piece's node is half its size in
   pixels, and a sliced one's `TextureSlicer` sets `max_corner_scale: 0.5`. Bevy draws corners at the
   smaller of that and the node's size over the image's, so a node smaller than half its image in

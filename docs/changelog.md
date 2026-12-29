@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN109** The engine and editor were reviewed; the roadmap has what to simplify, and bugs to fix.
 - **PAN282** Dogs, wolves and nighthounds arch their backs as they gallop and as they leap to bite.
 - **PAN281** The canine rig has two spine bones and four in the tail; its clips play as before.
 - **PAN280** A new type deriving `Reflect` needs no `register_type` call, unless it is generic.

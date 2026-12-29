@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D228.**
+**Next: D229.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -298,11 +298,10 @@ never reused.
   into neighbouring parcels, one continuous trimesh 2 m over the ground, never over cells with
   terrain effects. Both are computed in the flora task and owned by the parcel's flora entity
   (`OwnedColliders`, D38); `user_data` is the parcel, so the F3 view draws them for shown parcels
-  only. Trunk radius is `FloraTableEntry::trunk_radius` (default 0.3, twice the bark's, for the
-  branches packed around it; scaled with the instance); shrubs and herbs have none. Trees placed as
-  fixtures are authored: they get their descriptors' colliders and no canopy, and a pocket among
-  them is an authoring error. The canopy collides with everything for now: when picking and sight
-  rays arrive (PAN88, PAN3), their query filters exclude `CANOPY`.
+  only. Every trunk's radius is 0.35 m; shrubs and herbs have none. Trees placed as fixtures are
+  authored: they get their descriptors' colliders and no canopy, and a pocket among them is an
+  authoring error. The canopy collides with everything for now: when picking and sight rays arrive
+  (PAN88, PAN3), their query filters exclude `CANOPY`.
 - **D40** Actors are a crate, `panoply_actors`, since the editor sees only engine crates (D37) and
   will edit actors. The precinct file format is a crate of its own, `panoply_precinct`
   (`PrecinctAsset`, its loader and saver, and the instance data it holds), which `panoply_scenery`
@@ -791,8 +790,8 @@ never reused.
   where faery rounded a floor's height to the meter to join it. A walkable collider blocks the
   ground and floors but not other walkable colliders' tops, so a piece's ramps and platform join, as
   faery's ramps did not cut ramps; its top past its own edge is held to its highest point, so a
-  stair does not cut the floor it climbs to. Floors are not obstacles, as in faery, so the ground
-  beside a raised floor stays. (PAN16d)
+  stair does not cut the floor it climbs to. Floors are not obstacles, as in faery, but the ground
+  beside one raised past a climb is cleared by the agent's radius. (PAN16d)
 - **D99** Navigation meshes are built by the port of faery's builder (D98), not Recast. On the two
   fixtures it built a precinct in 16 to 28 ms at under 1 MB, where Recast at 0.1 m cells took 103 to
   123 ms and 29 MB, for about as many polygons (1,014 to Recast's 1,044 in the lair); and its edges
@@ -1065,14 +1064,14 @@ never reused.
   (`scenery/precincts/<realm>/index.precincts.json`, `PrecinctIndex`), rather than reading the
   folder, which packaged and web builds may not allow, or asking for every precinct in view. A
   precinct with no file is spawned with no asset (`Precinct::asset` is `None`), and counts as built.
-  The index is loaded by its type and its loader claims no extension, since `.json` is the exemplar
-  catalogs'. The editor gives such a precinct a handle at its first edit by loading its path, which
-  fails and logs once, as Bevy has no public way to make a path's handle without loading it; saving
-  writes the file and lists it in the index. A new realm starts with an empty index. The game reads
-  an index only when it spawns a precinct, and nothing reacts to one changing: a save writes several
-  files with no transaction, so nothing should hang on the order the watcher reports them in. A
-  precinct whose file appears while the game runs shows once the cache spawns it again. Reversing it
-  means folder loads, or a request per precinct in view again. (PAN100)
+  The index's loader claims `.precincts.json`. The editor gives such a precinct a handle at its
+  first edit by loading its path, which fails and logs once, as Bevy has no public way to make a
+  path's handle without loading it; saving writes the file and lists it in the index. A new realm
+  starts with an empty index. The game reads an index only when it spawns a precinct, and nothing
+  reacts to one changing: a save writes several files with no transaction, so nothing should hang on
+  the order the watcher reports them in. A precinct whose file appears while the game runs shows
+  once the cache spawns it again. Reversing it means folder loads, or a request per precinct in view
+  again. (PAN100)
 - **D126** The selected instance's gizmo is the editor's own (`instance_gizmo.rs`), drawn as
   overlays, not Bevy's `TransformGizmoPlugin`. Instances turn only about y, as a precinct holds
   their facing: a tilt, such as a wagon wheel leaning on a wall, is built into the exemplar. So the
@@ -1320,9 +1319,10 @@ never reused.
   components of its own, reusing Bevy's `RequestClose`; the editor's feathers dialogs keep Bevy's.
   Transitions need a barrier that is not the dialog's ancestor, Escape and barrier clicks routed to
   the frame, and a closing state, which Bevy's modal lacks (X162) and its review queue would be slow
-  to add. The fork is the prototype for those upstream changes, not a patch to send. Rejected:
-  waiting for upstream; working around Bevy's modal, forwarding its barrier's events by hand.
-  Reversing it means returning to Bevy's modal once it has the three. (PAN128)
+  to add; it has since come to take Escape on the dialog. The fork is the prototype for those
+  upstream changes, not a patch to send. Rejected: waiting for upstream; working around Bevy's
+  modal, forwarding its barrier's events by hand. Reversing it means returning to Bevy's modal once
+  it has the three. (PAN128)
 - **D156** Behind an open screen (`GameScreen`, one state, so one screen at a time) the world runs
   on, and what would act on the player unseen holds, each by a run condition (`no_screen`): goals,
   on a clock of their own (`GoalClock`), so their deadlines hold too; actors' body actions, so each
@@ -1909,3 +1909,9 @@ never reused.
   revived at a safe point (R97) would find the whole pack alive again; keeping every body; and a set
   piece as an encounter object that saves one bit, won or lost, which forgets a partial win and
   gives up placing by hand. Random encounters, placed by nobody, are that object (PAN234b). (PAN279)
+- **D228** Leaving play for the editor keeps the playthrough: quests, doors, chests and what is
+  carried stay, and only a precinct's actors go back to their places, healed. An author testing a
+  quest looks something up in the editor many times, and would else start it over at each. Given up:
+  each play starting from the same world, which New Game gives (D225). Rejected: a `ResetWorld` on
+  leaving play, which would also spawn the scenery again, 0.6 to 1 s. Reversing it breaks the plans
+  whose quest progress lasts across a switch. (PAN109)

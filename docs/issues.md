@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I196.**
+**Next: I203.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -49,11 +49,6 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I91** The editor cannot delete a precinct: one emptied of everything is saved as an empty file,
   and stays in its realm's precinct index (PAN100), so the game loads it for nothing. Candidate:
   saving an empty precinct removes its file and its index line. Read, not run.
-- **I93** The selection outline of a scenery element may be drawn off the element in any precinct
-  but (0, 0): `element_outline` (`instance_selection.rs`) places the footprint at
-  `SceneryElement::position`, which is relative to the precinct, on an overlay with no parent, so in
-  the world's coordinates. The instance gizmo is placed by the element's `GlobalTransform`, so the
-  two would part. Read, not run.
 - **I95** On a laptop with tap-to-click, a tap while scrolling with two fingers places walls,
   unnoticed until later, when undoing them would undo the work since. Candidate: the wall tool
   ignores a press within about 300 ms of a scroll. Deleting them in selection mode loses nothing.
@@ -209,9 +204,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   through a wall or a floor. The arena is open grass, where it cannot show. Candidates: a ray from
   the foe's eyes, as R91's territorial monsters would want, or the nav mesh's distance. Only by
   reading (PAN111b).
-- **I169** The first actor placed in a precinct that has no file yet is not placed: the click shows
-  nothing, and the next click places one as usual, so two clicks gave one actor in `p001-p003`. Seen
-  once, through the driver, placing the arena's henchmen; not looked into (PAN111b).
 - **I171** A foe's swing starts on the beat its blow lands, and connects 0.24 to 0.42 s later, so
   the player's answer, a parry or a dodge, plays after the beat it was used on. An action queued to
   follow cuts it off as it starts, so one who plays fast never sees himself dodge. Candidate: start
@@ -241,10 +233,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   quest's, is not reloaded when only the import is fixed; saving the module itself reloads it. Bevy
   drops the dependencies of a nested load that fails, and `LoadContextResolver` records only the
   failed module. By reading (PAN120l).
-- **I192** Leaving play in an arena trial logs a warning that a command's entity is despawned:
-  `clear_trial` despawns the foes while `forget_blows` queues a removal on them, both in `OnExit`,
-  in no set order. Harmless. Candidate: order `forget_blows` after `clear_trial`. Run, at the end of
-  each stage of `plans/species.py`; the cause by reading (PAN19).
 - **I194** `proximity` compares positions and not realms, though realms overlap in coordinates: an
   actor in a basement is near one in the house above. Candidate: false across realms, which
   `panoply_saga` does not know, so the memo moves to `panoply_actors` or takes a hook. By reading
@@ -253,3 +241,29 @@ confirmed by running something or only by reading. Numbers are never reused.
   is +z and its west +x, as in faery's `direction.ts`. Its arrows move the edges they point at, so
   only its names are backwards. Candidate: rename them, and state the convention once, in
   `panoply_core`. By reading.
+- **I196** Editing a portal's `Size` in view leaves its opening the old size until it leaves view:
+  `portal_view.rs` updates an existing view's transform, camera and material, not its mesh.
+  Candidate: an observer of `Insert<Portal>` removes `PortalView`, so the next frame builds it anew.
+  By reading (PAN109).
+- **I197** A reaction cell goes stale for good if it first runs before its aspect was ever attached
+  to anything: `load_scripted` (`vm/mod.rs`) then tracks nothing, so nothing wakes it. No content
+  can do it yet; an aspect attached in play, as a status effect would be, could. Candidate: track
+  `ScriptedComponents`, which changes as an aspect is first registered. By reading (PAN109).
+- **I198** A hostile script can still crash the game, against D82, in three ways: a lone `"` in a
+  comment hides brackets from `check_nesting`; a huge array size overflows a slot count, a panic in
+  a dev build; and a long `else if` chain, which nothing counts, may exhaust the stack. The first
+  two by reading; a case in `tests/no_panic.rs` settles the third (PAN109).
+- **I199** Undoing past a save can change a chest's key: scenery with state is given its key as it
+  is saved, so an undo to before that save puts back a copy with none, and the next save makes
+  another. It matters once a binding (PAN79) or a save game (PAN82) names a key. By reading
+  (PAN109).
+- **I200** The editor's navigation view draws a route in the viewed realm, not its actor's
+  (`nav_view.rs`), so one in a realm just left shows in the wrong one. Candidate: the layer of
+  `Actor::realm`. By reading (PAN109).
+- **I201** Ctrl+Z during a flora drag, then Escape, undoes the edit before the drag too:
+  `cancel_stroke` (`flora_tool.rs`) takes the stroke for still there. Redo restores it. By reading
+  (PAN109).
+- **I202** `panoply_nav` tidied when next open, about 40 lines fewer: `RouteDoor` goes, its door
+  read where it is used; `Route::turns`, which only tests read; `meshes` a map of `PrecinctMesh`;
+  `cross` is glam's `perp_dot`; the counting allocator in `tests/build.rs`; and `panoply_actors`
+  takes `WALKABLE_NORMAL_Y` from it. By reading (PAN109).

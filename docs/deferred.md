@@ -279,9 +279,10 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   matters (colliders, models); dialogue responses and a book's contents will. Only on lists marked
   as ordered, by an annotation on the field, so others never show it. "Move up" and "Move down" in
   the item heading's menu, as faery's ▲ ▼ did, with no button of its own; each one edit, a new
-  `EditKind` moving an item from one index to another, saved as the array reordered. Dragging by a
-  grip (feathers has `GRIP_VERTICAL`) is more work for something used rarely, and finds no room on
-  the heading. *Gate:* the first list whose order matters is edited (PAN78's books, or dialogue).
+  operation moving an item from one index to another, saved as the array reordered. First `EditKind`
+  goes, which the operation already tells (PAN109). Dragging by a grip (feathers has
+  `GRIP_VERTICAL`) is more work for something used rarely, and finds no room on the heading. *Gate:*
+  the first list whose order matters is edited (PAN78's books, or dialogue).
 - **X112** Widgets an aspect adds to its pane's header, beside the + and ×: an eye that hides the
   gizmos an aspect draws for the selection, as `SceneryMarks`' marks are drawn, is the first.
   *Gate:* an aspect's gizmos get in the way of the view, or a second aspect draws them.
@@ -958,8 +959,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   from PAN270. *Gate:* PAN269 has tried the rhythms.
 - **X273** The `quests` namespace beyond dialogue: in goals, exemplars, modules and other quests
   (D198, D217). Those formulas are reactive, and a memo that a quest's fact calls is keyed by its
-  call site, which two cells naming one fact would share. *Gate:* the first formula outside dialogue
-  that must read a quest.
+  call site, which one cell naming the fact twice would share, until PAN286. *Gate:* the first
+  formula outside dialogue that must read a quest.
 - **X274** The editor lists the quests whose roles name the selected actor, as PAN79 lists the
   relays that name an instance (D216). *Gate:* inspecting the playground's guardsman, whom "A Free
   Lunch" gives lines, misleads.
