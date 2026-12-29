@@ -207,8 +207,6 @@ impl Plugin for SceneryPointerPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<SceneryTier>()
             .init_resource::<SceneryPointer>()
-            .register_type::<SceneryTier>()
-            .register_type::<SceneryCut>()
             .add_systems(Update, editor_cutaways)
             .add_context::<SceneryKeys>(|context| {
                 context.active_in_state(EditorMode::Scenery);

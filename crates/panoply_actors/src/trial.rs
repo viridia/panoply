@@ -60,9 +60,7 @@ pub(crate) struct TrialPlugin;
 
 impl Plugin for TrialPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<TrialFoe>()
-            .register_type::<FightOrder>()
-            .init_resource::<ArenaTrial>()
+        app.init_resource::<ArenaTrial>()
             .add_systems(
                 Update,
                 (spawn_waiting_foes, follow_trial)

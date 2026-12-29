@@ -13,7 +13,7 @@ mod screen;
 mod set;
 
 use bevy::prelude::*;
-use panoply_core::{GameMode, GameScreen, ResetWorld, ScreenExempt};
+use panoply_core::{GameMode, GameScreen, ResetWorld};
 use panoply_saga::{SagaHost, SagaHostBuilder};
 
 pub use aspect::{DialogueSetRef, Dialogues};
@@ -61,13 +61,6 @@ impl Plugin for PanoplyDialoguePlugin {
         app.init_asset::<DialogueFile>()
             .init_asset::<DialogueSet>()
             .register_asset_loader(DialogueLoader { host })
-            .register_type::<DialogueSetRef>()
-            .register_type::<Dialogues>()
-            .register_type::<Conversation>()
-            .register_type::<ConversationState>()
-            .register_type::<Speak>()
-            .register_type::<SpeakState>()
-            .register_type::<ScreenExempt>()
             .init_resource::<DialogueMemory>()
             .init_resource::<SpeechFloor>()
             .add_systems(

@@ -244,7 +244,6 @@ impl Plugin for WallToolPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<WallDragState>()
             .init_resource::<WallTarget>()
-            .register_type::<WallToolSettings>()
             .add_overlay::<WallCursor>()
             .add_context::<WallDragKeys>(|context| {
                 context.active_if(|drag: Res<WallDragState>| drag.0.is_some());

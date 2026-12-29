@@ -32,17 +32,6 @@ pub struct ItemsPlugin;
 impl Plugin for ItemsPlugin {
     fn build(&self, app: &mut App) {
         app.register_catalog_entry::<ItemCategory>()
-            .register_type::<Item>()
-            .register_type::<Stackable>()
-            .register_type::<ItemSound>()
-            .register_type::<StrikeSound>()
-            .register_type::<ItemModel>()
-            .register_type::<EquipSlot>()
-            .register_type::<ItemType>()
-            .register_type::<StackCount>()
-            .register_type::<ContainedBy>()
-            .register_type::<Contents>()
-            .register_type::<StartingContents>()
             .init_resource::<ItemDefinitions>()
             .add_systems(
                 Update,

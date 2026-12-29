@@ -335,9 +335,7 @@ pub(crate) struct CombatCriesPlugin;
 
 impl Plugin for CombatCriesPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<CombatCries>()
-            .register_type::<CryStyle>()
-            .init_resource::<CryStyle>()
+        app.init_resource::<CryStyle>()
             .init_resource::<CryDraw>()
             .add_observer(cry_struck)
             .add_systems(Update, load_cries)

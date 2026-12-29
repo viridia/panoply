@@ -21,9 +21,6 @@ impl Plugin for PanoplyParticlesPlugin {
     fn build(&self, app: &mut App) {
         embedded_asset!(app, "particles.wesl");
         app.register_catalog_entry::<ParticleEffect>()
-            .register_type::<ParticleEmitters>()
-            .register_type::<ParticleEmitterDesc>()
-            .register_type::<Vec<ParticleEmitterDesc>>()
             .add_plugins(render::ParticleRenderPlugin)
             .add_systems(
                 Update,

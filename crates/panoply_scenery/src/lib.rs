@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use bevy::{
     app::HierarchyPropagatePlugin, camera::visibility::VisibilitySystems, prelude::*,
     transform::TransformSystems,
@@ -16,12 +14,11 @@ use precinct_cache::{spawn_precincts, PrecinctIndices};
 
 use self::{
     ambient_sound::play_ambient_sounds,
-    animation_aspect::{bind_scenery_animations, drive_scenery_animations, SceneryAnimations},
+    animation_aspect::{bind_scenery_animations, drive_scenery_animations},
     floor_mesh::{
         gen_floor_meshes, insert_floor_meshes, rebuild_floor_materials, update_floor_aspects,
     },
     precinct::{mark_precinct_data, read_precinct_data, reset_scenery},
-    scenery_aspect::{LightSource, ModelComponent, SceneryModels},
     scenery_colliders::{build_se_colliders, follow_animated_colliders},
     scenery_element::{
         rebuild_changed_se_aspects, spawn_se_model_instances, spawn_se_models, update_se_aspects,
@@ -30,7 +27,6 @@ use self::{
     terrain_fx_map::{
         mark_changed_terrain_effects, rebuild_parcel_terrain_fx, rebuild_terrain_fx_vertex_attrs,
     },
-    wall_aspect::WallSize,
     water_current::update_parcel_currents,
     world_sound::{start_world_sounds, SoundFalloff},
 };
@@ -111,18 +107,8 @@ impl Plugin for PanoplySceneryPlugin {
             .register_catalog_entry::<TerrainEffect>()
             .init_resource::<FloorMaterials>()
             .init_resource::<FloorOutline>()
-            .register_type::<SceneryModels>()
-            .register_type::<SceneryColliders>()
-            .register_type::<SceneryMarks>()
-            .register_type::<LightSource>()
-            .register_type::<Lock>()
-            .register_type::<LockState>()
             .register_script_component::<Lock, LockState>("lock")
-            .register_type::<Door>()
-            .register_type::<DoorState>()
             .register_writable_script_component::<Door, DoorState>("door")
-            .register_type::<SignalInput>()
-            .register_type::<SignalInputState>()
             .register_script_component::<SignalInput, SignalInputState>("signal_input")
             // Before the reactions, so a door's animation follows its switch in the same frame.
             .add_systems(
@@ -131,40 +117,18 @@ impl Plugin for PanoplySceneryPlugin {
                     .chain()
                     .before(run_reactions),
             )
-            .register_type::<Writing>()
-            .register_type::<MarkerPin>()
-            .register_type::<MarkerArea>()
-            .register_type::<MarkerAreaShape>()
-            .register_type::<MarkerPath>()
-            .register_type::<Vec<Vec3>>()
-            .register_type::<SceneryAnimations>()
             .add_observer(bind_scenery_animations)
             // Chained, so that a sound with no delay of its own starts in the frame its clips do.
             .add_systems(
                 Update,
                 (drive_scenery_animations, start_world_sounds).chain(),
             )
-            .register_type::<SoundFalloff>()
             .init_resource::<SoundFalloff>()
-            .register_type::<AmbientSound>()
             // Once scenery spawned this frame has its place in the world, and not in `PostUpdate`,
             // where Bevy starts the sounds that have loaded, and panics on one despawned beside it.
             .add_systems(Last, play_ambient_sounds)
-            .register_type::<WaterCurrent>()
             // Once scenery spawned this frame has its place in the world.
             .add_systems(Last, update_parcel_currents)
-            .register_type::<WallSize>()
-            .register_type::<SceneryModel>()
-            .register_type::<ModelComponent>()
-            .register_type::<Vec<ModelComponent>>()
-            .register_type::<ColliderDesc>()
-            .register_type::<ColliderShape>()
-            .register_type::<ColliderType>()
-            .register_type::<Vec<ColliderDesc>>()
-            .register_type::<Vec<String>>()
-            .register_type::<Option<Vec3>>()
-            .register_type::<BTreeMap<String, Vec<Vec3>>>()
-            .register_type::<BTreeMap<String, String>>()
             .init_resource::<Cutaways>()
             .add_plugins(HierarchyPropagatePlugin::<MeshPicked>::new(PostUpdate))
             .configure_sets(
@@ -230,4 +194,42 @@ fn init_outline(
         width: 0.015,
         ..default()
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{any::TypeId, collections::BTreeMap};
+
+    use panoply_core::HexColor;
+    use panoply_exemplar::TextureFile;
+
+    use super::{
+        scenery_aspect::{ModelComponent, SceneryModels},
+        *,
+    };
+
+    /// Bevy registers each type deriving `Reflect` in a new app, and the types of its fields, which
+    /// is how the aspects and the generic types the property editor makes values of come to be
+    /// registered.
+    #[test]
+    fn a_new_app_has_aspects_and_their_field_types() {
+        let app = App::new();
+        let registry = app.world().resource::<AppTypeRegistry>().read();
+        for (id, name) in [
+            (TypeId::of::<SceneryModels>(), "SceneryModels"),
+            (TypeId::of::<Vec<ModelComponent>>(), "Vec<ModelComponent>"),
+            (TypeId::of::<Vec<ColliderDesc>>(), "Vec<ColliderDesc>"),
+            (TypeId::of::<Vec<Vec3>>(), "Vec<Vec3>"),
+            (TypeId::of::<Vec<String>>(), "Vec<String>"),
+            (TypeId::of::<Option<Vec3>>(), "Option<Vec3>"),
+            (TypeId::of::<Option<HexColor>>(), "Option<HexColor>"),
+            (TypeId::of::<Option<TextureFile>>(), "Option<TextureFile>"),
+            (
+                TypeId::of::<BTreeMap<String, Vec<Vec3>>>(),
+                "BTreeMap<String, Vec<Vec3>>",
+            ),
+        ] {
+            assert!(registry.contains(id), "{name} is not registered");
+        }
+    }
 }

@@ -106,9 +106,7 @@ pub(crate) struct SpeechPlugin;
 
 impl Plugin for SpeechPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<SpeechCard>()
-            .register_type::<CardPart>()
-            .add_systems(Update, fade_cards);
+        app.add_systems(Update, fade_cards);
     }
 }
 

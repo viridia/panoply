@@ -275,8 +275,8 @@ impl<T: CatalogEntry> AssetLoader for EntryCatalogLoader<T> {
 
 /// Adds a kind of catalog entry to an app.
 pub trait CatalogEntryAppExt {
-    /// Registers `T`, its asset, [`EntryRef<T>`], and the loader of its files. Adds [`SagaPlugin`], which the
-    /// loader compiles formulas with, if it is not added yet.
+    /// Registers `T`'s asset, [`EntryRef<T>`], and the loader of its files. Adds [`SagaPlugin`],
+    /// which the loader compiles formulas with, if it is not added yet.
     fn register_catalog_entry<T: CatalogEntry>(&mut self) -> &mut Self;
 }
 
@@ -285,8 +285,7 @@ impl CatalogEntryAppExt for App {
         if !self.is_plugin_added::<SagaPlugin>() {
             self.add_plugins(SagaPlugin);
         }
-        self.register_type::<T>()
-            .register_type::<EntryRef<T>>()
+        self.register_type::<EntryRef<T>>()
             .init_asset::<T>()
             .init_asset::<EntryCatalog<T>>()
             .init_asset_loader::<EntryCatalogLoader<T>>()

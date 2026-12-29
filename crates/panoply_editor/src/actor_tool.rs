@@ -96,7 +96,6 @@ pub struct ActorToolPlugin;
 impl Plugin for ActorToolPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ActorTarget>()
-            .register_type::<ActorToolSettings>()
             .add_overlay::<ActorFootprint>()
             .add_systems(OnEnter(SceneryTool::PlaceActor), spawn_footprint)
             .add_systems(

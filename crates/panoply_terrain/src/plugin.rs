@@ -11,7 +11,7 @@ use crate::{
     water_material::{create_water_material, sync_water_surface, WaterMaterialResource},
     water_mesh::{gen_water_meshes, insert_water_meshes},
     BiomesAsset, BiomesHandle, BiomesLoader, ParcelCache, TerrainContoursHandle,
-    TerrainContoursTableAsset, TerrainContoursTableLoader, TerrainTypes, WaterMaterial,
+    TerrainContoursTableAsset, TerrainContoursTableLoader, WaterMaterial,
 };
 use bevy::{asset::embedded_asset, prelude::*};
 
@@ -26,7 +26,6 @@ impl Plugin for PanoplyTerrainPlugin {
             .register_asset_loader(TerrainContoursTableLoader)
             .register_asset_loader(TerrainMapLoader)
             .register_asset_loader(BiomesLoader)
-            .register_type::<TerrainTypes>()
             .init_asset::<TerrainContoursTableAsset>()
             .init_asset::<TerrainMapAsset>()
             .init_asset::<BiomesAsset>()

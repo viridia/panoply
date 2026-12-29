@@ -5,7 +5,7 @@ use std::sync::{Arc, OnceLock};
 use bevy::{app::MainScheduleOrder, prelude::*};
 
 use crate::{
-    HostState, QuestIndex, ReactionPass, ReactionReads, Reactions, RunAction, ScriptModuleAsset,
+    HostState, QuestIndex, ReactionPass, ReactionReads, Reactions, ScriptModuleAsset,
     ScriptModuleLoader, natives::add_natives, quest::RunningQuests, quest_index::QuestIndexLoader,
     reactive::run_reactions, run_action::run_actions,
 };
@@ -46,7 +46,6 @@ impl Plugin for SagaPlugin {
             .insert_resource(host.clone())
             .init_resource::<Reactions>()
             .init_resource::<ReactionReads>()
-            .register_type::<ReactionReads>()
             .init_asset::<ScriptModuleAsset>()
             .register_asset_loader(ScriptModuleLoader { host })
             .init_asset::<QuestIndex>()
@@ -54,7 +53,6 @@ impl Plugin for SagaPlugin {
             .init_resource::<RunningQuests>()
             .init_schedule(ReactionPass)
             .add_systems(ReactionPass, run_reactions)
-            .register_type::<RunAction>()
             .add_systems(Update, run_actions);
         app.world_mut()
             .resource_mut::<MainScheduleOrder>()

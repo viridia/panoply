@@ -65,7 +65,6 @@ pub struct FixtureToolPlugin;
 impl Plugin for FixtureToolPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FixtureTarget>()
-            .register_type::<FixtureToolSettings>()
             .add_systems(OnEnter(SceneryTool::PlaceFixture), spawn_fixture_preview)
             .add_systems(
                 Update,

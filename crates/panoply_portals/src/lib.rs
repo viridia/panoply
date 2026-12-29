@@ -23,10 +23,7 @@ pub struct PanoplyPortalsPlugin;
 impl Plugin for PanoplyPortalsPlugin {
     fn build(&self, app: &mut App) {
         embedded_asset!(app, "assets/aperture.wesl");
-        app.register_type::<Portal>()
-            .register_type::<PortalSide>()
-            .register_type::<PortalTarget>()
-            .add_plugins(MaterialPlugin::<ApertureMaterial>::default())
+        app.add_plugins(MaterialPlugin::<ApertureMaterial>::default())
             .add_systems(
                 PostUpdate,
                 portal_view::update_portal_views

@@ -19,9 +19,9 @@ use crate::{
     health_meter::{follow_health, tick_health_meters},
     player_skills::can_use_opening,
     wind_up_orbs::{arc_height, draw_orbs, spawn_orbs, OrbCount},
-    Actor, ActorScale, CollisionSize, CombatClock, CombatMoves, Engaged, FoeMark, FoeMarkIcon,
-    FoeMarkStyle, HealthBarStyle, HealthMeter, HealthState, LandedBlow, LeftOpen, PlayerActor,
-    PlayerTarget, WindUp, WindUpOrbStyle, WindUpOrbs, TARGET_RANGE,
+    Actor, ActorScale, CollisionSize, CombatClock, CombatMoves, Engaged, FoeMark, FoeMarkStyle,
+    HealthBarStyle, HealthMeter, HealthState, LandedBlow, LeftOpen, PlayerActor, PlayerTarget,
+    WindUp, WindUpOrbStyle, TARGET_RANGE,
 };
 
 /// How a nameplate's name looks, tuned live in the inspector. Lengths are logical pixels.
@@ -117,14 +117,7 @@ pub(crate) struct NameplatePlugin;
 
 impl Plugin for NameplatePlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<HealthMeter>()
-            .register_type::<HealthBarStyle>()
-            .register_type::<NameplateStyle>()
-            .register_type::<WindUpOrbStyle>()
-            .register_type::<WindUpOrbs>()
-            .register_type::<FoeMarkStyle>()
-            .register_type::<FoeMarkIcon>()
-            .init_resource::<HealthBarStyle>()
+        app.init_resource::<HealthBarStyle>()
             .init_resource::<NameplateStyle>()
             .init_resource::<WindUpOrbStyle>()
             .init_resource::<FoeMarkStyle>()
@@ -571,6 +564,7 @@ fn draw_health_bars(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::FoeMarkIcon;
 
     /// A world in play, with a player at the origin of a realm.
     fn world() -> (World, Entity) {

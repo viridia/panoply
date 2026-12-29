@@ -207,8 +207,9 @@ fn every_precinct_saves_as_it_loads() {
     ))
     .init_asset::<PrecinctAsset>()
     .init_asset_loader::<PrecinctAssetLoader>()
-    // The instance aspect types the game registers. `Group` and `Combatant` are faery's, which no
-    // plugin registers yet.
+    // The instance aspect types the game has. Bevy registers them by itself only where their crates
+    // are linked, and nothing else here names those crates. `Group` and `Combatant` are faery's,
+    // which the game lacks so far.
     .register_type::<panoply_portals::PortalTarget>()
     .register_type::<panoply_scenery::SignalInput>();
     app.finish();

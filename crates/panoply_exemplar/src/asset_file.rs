@@ -151,14 +151,14 @@ pub type TextureFile = AssetFile<TextureKind>;
 /// A field naming a sound effect.
 pub type SoundFile = AssetFile<SoundKind>;
 
-/// Registers each kind's [`AssetFile`], and the floor's optional texture. Each is a type SAGA
-/// knows by its alias, so a scripted aspect's field is declared one as `icon: IconFile`.
+/// Registers each kind's [`AssetFile`], a generic type, which Bevy does not register by itself. Each
+/// is a type SAGA knows by its alias, so a scripted aspect's field is declared one as
+/// `icon: IconFile`.
 pub(crate) fn register_asset_files(app: &mut App) {
     app.register_type::<IconFile>()
         .register_type::<TextureFile>()
         .register_type::<SoundFile>()
-        .register_type::<DocumentFile>()
-        .register_type::<Option<TextureFile>>();
+        .register_type::<DocumentFile>();
     add_host_types(&mut app.world_mut().resource_mut::<SagaHostBuilder>().0);
 }
 

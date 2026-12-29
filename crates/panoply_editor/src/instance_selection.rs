@@ -202,8 +202,6 @@ impl Plugin for InstanceSelectionPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ScenerySelection>()
             .init_resource::<Reselect>()
-            .register_type::<ScenerySelection>()
-            .register_type::<InstanceOutline>()
             .add_overlay::<InstanceOutline>()
             .add_observer(reselect_after_reset)
             .add_systems(

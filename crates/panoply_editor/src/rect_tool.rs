@@ -212,7 +212,6 @@ pub struct RectToolPlugin;
 impl Plugin for RectToolPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<RectDragState>()
-            .register_type::<RectToolSettings>()
             .add_overlay::<RectOutline>()
             .add_context::<RectToolKeys>(|context| {
                 context.active_in_state(SceneryTool::RectSelect);

@@ -117,8 +117,6 @@ impl Plugin for InstanceGizmoPlugin {
         app.init_resource::<GizmoPlace>()
             .init_resource::<GizmoDragState>()
             .init_resource::<GizmoActive>()
-            .register_type::<GizmoActive>()
-            .register_type::<GizmoHandle>()
             .add_overlay::<GizmoHandle>()
             .add_context::<InstanceGizmoKeys>(|context| {
                 context.active_in_state(SceneryTool::SelectInstance);

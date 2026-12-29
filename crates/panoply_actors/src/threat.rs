@@ -34,9 +34,7 @@ pub(crate) struct ThreatPlugin;
 
 impl Plugin for ThreatPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<PlayerThreat>()
-            .register_type::<CombatMode>()
-            .init_resource::<CombatMode>()
+        app.init_resource::<CombatMode>()
             .add_systems(
                 Update,
                 (draw_aggro, follow_threat)

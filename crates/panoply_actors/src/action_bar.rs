@@ -387,12 +387,7 @@ pub(crate) struct ActionBarPlugin;
 
 impl Plugin for ActionBarPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<BarPeek>()
-            .register_type::<ActionBarStyle>()
-            .register_type::<ActionBar>()
-            .register_type::<BarPiece>()
-            .register_type::<BarSlot>()
-            .init_resource::<BarPeek>()
+        app.init_resource::<BarPeek>()
             .init_resource::<ActionBarStyle>()
             .init_resource::<BarKeyLabels>()
             .add_message::<SlotClicked>()

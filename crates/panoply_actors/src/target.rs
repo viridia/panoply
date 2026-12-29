@@ -100,9 +100,7 @@ pub(crate) struct TargetPlugin;
 
 impl Plugin for TargetPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<PlayerTarget>()
-            .init_resource::<PlayerTarget>()
-            .register_type::<TargetStyle>()
+        app.init_resource::<PlayerTarget>()
             .init_resource::<TargetStyle>()
             .add_context::<TargetControl>(|context| {
                 context.active_if(targeting);

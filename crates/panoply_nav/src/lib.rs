@@ -27,9 +27,7 @@ pub struct PanoplyNavPlugin;
 
 impl Plugin for PanoplyNavPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<PrecinctNavMesh>()
-            .register_type::<PlannedRoute>()
-            .add_plugins(build::plugin);
+        app.add_plugins(build::plugin);
         // At startup, once BRP's plugin has added its methods, as the editor's survey does.
         app.add_systems(Startup, remote::register);
     }

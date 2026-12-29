@@ -54,8 +54,6 @@ impl Plugin for GameUiPlugin {
             paged_text::PagedTextPlugin,
             reader::ReaderPlugin,
         ))
-        .register_type::<PagedText>()
-        .register_type::<ReaderPages>()
         .init_asset::<Document>()
         .init_asset_loader::<document::DocumentLoader>()
         .add_systems(PostUpdate, button::show_focus.run_if(button::focus_changed));

@@ -68,7 +68,6 @@ impl Plugin for ContourChooserPlugin {
         app.register_asset_loader(TerrainGroupsLoader)
             .init_asset::<TerrainGroupsAsset>()
             .init_resource::<TerrainGroupsHandle>()
-            .register_type::<ContourItem>()
             .add_plugins(BevyImmediateAttachPlugin::<CapsUiFeathers, ContourChooser>::new())
             .add_systems(Update, scroll_to_contour);
     }

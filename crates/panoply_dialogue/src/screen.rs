@@ -102,13 +102,7 @@ pub(crate) struct ConversationScreenPlugin;
 
 impl Plugin for ConversationScreenPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<ConversationDialog>()
-            .register_type::<ConversationContents>()
-            .register_type::<ConversationCard>()
-            .register_type::<OptionButton>()
-            .register_type::<OptionPart>()
-            .register_type::<OptionGrowth>()
-            .add_observer(conversation_changed)
+        app.add_observer(conversation_changed)
             .add_observer(conversation_ended)
             .add_systems(
                 Update,

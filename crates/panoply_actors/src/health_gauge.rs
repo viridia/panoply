@@ -153,8 +153,7 @@ pub(crate) struct HealthGaugePlugin;
 
 impl Plugin for HealthGaugePlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<HealthGaugeStyle>()
-            .init_resource::<HealthGaugeStyle>()
+        app.init_resource::<HealthGaugeStyle>()
             .init_resource::<GaugeArt>()
             .add_observer(give_gauge_material)
             .add_systems(Update, draw_health_gauges.after(tick_health_meters));

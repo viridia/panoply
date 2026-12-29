@@ -194,7 +194,6 @@ pub struct FloorToolPlugin;
 impl Plugin for FloorToolPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FloorDraftState>()
-            .register_type::<FloorToolSettings>()
             .add_overlay::<FloorCursor>()
             .add_context::<FloorDraftKeys>(|context| {
                 context.active_if(|draft: Res<FloorDraftState>| draft.0.is_some());

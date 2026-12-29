@@ -125,8 +125,7 @@ pub(crate) struct CombatLogPlugin;
 
 impl Plugin for CombatLogPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<CombatLog>()
-            .init_resource::<CombatLog>()
+        app.init_resource::<CombatLog>()
             .add_systems(Update, log_target.run_if(resource_changed::<PlayerTarget>));
     }
 }

@@ -34,8 +34,7 @@ pub(crate) struct StackPlugin;
 
 impl Plugin for StackPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<StackSlot>()
-            .add_systems(Startup, spawn_stack)
+        app.add_systems(Startup, spawn_stack)
             .add_systems(PreUpdate, adopt_parts);
     }
 }

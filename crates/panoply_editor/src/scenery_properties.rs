@@ -81,15 +81,7 @@ impl Plugin for SceneryPropertiesPlugin {
             .init_resource::<InspectedRoots>()
             .init_resource::<InspectedValues>()
             .init_resource::<CollapsedRows>()
-            // So an edit can find what each root can do (`AspectHolder`, `AspectPane`).
-            .register_type::<ExemplarRoot>()
-            .register_type::<ExemplarAspect>()
-            .register_type::<InheritedAspect>()
-            .register_type::<MissingAspect>()
-            .register_type::<InstanceRoot>()
-            .register_type::<InstanceAspect>()
             // So plans can read a number input's value.
-            .register_type::<NumericValue>()
             .register_type_data::<NumericValue, ReflectComponent>()
             .add_systems(PreUpdate, count_edit_gestures)
             .add_systems(OnExit(EditorMode::Catalogs), forget_inspected)

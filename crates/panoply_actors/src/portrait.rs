@@ -428,9 +428,7 @@ pub(crate) struct PortraitPlugin;
 
 impl Plugin for PortraitPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<PortraitStyle>()
-            .register_type::<PortraitFraming>()
-            .init_resource::<PortraitStyle>()
+        app.init_resource::<PortraitStyle>()
             .init_resource::<PortraitMaterials>()
             .init_resource::<PortraitPipelinesReady>()
             .init_resource::<SharedTurn>()

@@ -177,8 +177,7 @@ pub(crate) struct PortraitFramePlugin;
 
 impl Plugin for PortraitFramePlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<PortraitFrameStyle>()
-            .init_resource::<PortraitFrameStyle>()
+        app.init_resource::<PortraitFrameStyle>()
             .init_resource::<FrameArt>()
             .add_observer(build_frame)
             .add_systems(

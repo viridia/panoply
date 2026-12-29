@@ -278,8 +278,7 @@ pub struct MarkerOverlaysPlugin;
 
 impl Plugin for MarkerOverlaysPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<MarkerOverlay>()
-            .init_resource::<PinAssets>()
+        app.init_resource::<PinAssets>()
             .init_resource::<PathPreview>()
             .add_overlay::<MarkerFigure>()
             .add_systems(

@@ -176,7 +176,7 @@ use self::precinct_actors::{
 };
 use self::world_pick::{pick_world, spawn_world_backstop};
 
-use self::actor_aspect::{Armature, ClipNames, Colors, Features, WieldedItems};
+use self::actor_aspect::WieldedItems;
 
 /// A character: the player, an NPC or a monster.
 #[derive(Debug, Component)]
@@ -212,22 +212,10 @@ impl Plugin for ActorsPlugin {
             .init_resource::<SkillBook>()
             .add_systems(Startup, load_skills)
             .add_systems(Update, follow_skills)
-            .register_type::<StatusOf>()
-            .register_type::<Statuses>()
-            .register_type::<AppliedStatus>()
-            .register_type::<LeftOpen>()
-            .register_type::<CombatMoves>()
-            .register_type::<WindUp>()
-            .register_type::<LandedBlow>()
-            .register_type::<CombatClock>()
-            .register_type::<Engaged>()
-            .register_type::<CircleStand>()
-            .register_type::<VacantPlace>()
             .init_resource::<combat_restart::CombatBeganAt>()
             .add_systems(Update, combat_restart::note_where_combat_begins)
             .init_resource::<ActiveCombatRules>()
             .init_resource::<CombatClock>()
-            .register_type::<PlayerSkills>()
             .init_resource::<PlayerSkills>()
             .init_resource::<CombatRng>()
             .add_systems(Startup, load_combat_rules)
@@ -247,36 +235,6 @@ impl Plugin for ActorsPlugin {
                     .before(replan_blocked)
                     .run_if(in_state(GameScreen::None)),
             )
-            .register_type::<Armature>()
-            .register_type::<ClipNames>()
-            .register_type::<Skin>()
-            .register_type::<CollisionSize>()
-            .register_type::<ActorScale>()
-            .register_type::<HomePrecinct>()
-            .register_type::<PrecinctActors>()
-            .register_type::<ActorMotion>()
-            .register_type::<ActorResting>()
-            .register_type::<ActorHeld>()
-            .register_type::<ActorParking>()
-            .register_type::<ActorIntent>()
-            .register_type::<ActorFooting>()
-            .register_type::<TravelTo>()
-            .register_type::<RouteTo>()
-            .register_type::<TurnTo>()
-            .register_type::<DoorWork>()
-            .register_type::<Pace>()
-            .register_type::<PlayClip>()
-            .register_type::<ActorAnimationState>()
-            .register_type::<ActorIdle>()
-            .register_type::<Colors>()
-            .register_type::<Features>()
-            .register_type::<Ally>()
-            .register_type::<WieldedItems>()
-            .register_type::<Health>()
-            .register_type::<HealthMax>()
-            .register_type::<HealthState>()
-            .register_type::<UnseenBlows>()
-            .register_type::<HitReaction>()
             .add_observer(hit_reaction::hold_back_blow)
             .add_observer(hit_reaction::sound_blow)
             .add_systems(
@@ -286,8 +244,6 @@ impl Plugin for ActorsPlugin {
                     .before(combat_stance::take_combat_stance),
             )
             .add_systems(OnExit(GameMode::Play), hit_reaction::forget_blows)
-            .register_type::<Flinch>()
-            .register_type::<FlinchStyle>()
             .init_resource::<FlinchStyle>()
             .add_systems(
                 Update,
@@ -440,7 +396,6 @@ impl Plugin for ActorsPlugin {
         ));
         world_pick::add_cursor_hiding(app);
         script_player::add_script_player(app);
-        app.register_type::<Talk>();
         let host = &mut app
             .world_mut()
             .get_resource_mut::<SagaHostBuilder>()

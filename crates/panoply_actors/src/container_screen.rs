@@ -74,9 +74,7 @@ pub(crate) struct ContainerScreenPlugin;
 
 impl Plugin for ContainerScreenPlugin {
     fn build(&self, app: &mut App) {
-        app.register_type::<ContainerScreen>()
-            .register_type::<ContainerRow>()
-            .init_resource::<ContainerRows>()
+        app.init_resource::<ContainerRows>()
             .init_resource::<HoveredContainerRow>()
             .init_resource::<FocusContainerRow>()
             .add_systems(Update, close_when_gone)

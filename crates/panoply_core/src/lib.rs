@@ -68,10 +68,6 @@ impl Plugin for PanoplyCorePlugin {
             .register_type_mutable_state::<GameMode>()
             .add_sub_state::<GameScreen>()
             .register_type_state::<GameScreen>()
-            // So plans can trigger it.
-            .register_type::<ResetWorld>()
-            .register_type::<HexColor>()
-            .register_type::<Option<HexColor>>()
             .register_asset_loader(RealmsLoader)
             .init_asset::<RealmData>()
             .init_resource::<RealmsHandleResource>()
