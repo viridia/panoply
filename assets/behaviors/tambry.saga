@@ -22,6 +22,13 @@ aspect Poul for Actor {
     }
 }
 
+// Sergeant Stone, `tambry.sgt.stone`: sits in the inn, getting up only to talk.
+aspect Stone for Actor {
+    goals {
+        Park { fixture: "tambry.chair.stone" },
+    }
+}
+
 // Ivy Fischer, `ivy`: works the inn, at the cook pot, the two cutting boards, sweeping or minding
 // the counter, never the same twice running, resting a while between. She minds the counter with
 // empty hands, putting away the broom she swept with.

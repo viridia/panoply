@@ -10,11 +10,10 @@ Welcome back, what can I get you?
 
 > I'm looking for work.
 
-<!-- TODO: only if quest not started. -->
-
 You might want to check in with Sergeant Stone over there.
 
 ```
+when: quests.up_in_arms.unstarted
 next: stone
 ```
 
@@ -204,18 +203,15 @@ next: @start
 
 ## @intro
 
-Hey, looking for work?
+I don't have anything else for you right now.
 
 ## @start
 
-> [!ask] What kind of work?
-
-I need someone to go check out the old Heron Creek Armory.
-
-It's supposed to be abandoned, but I've been hearing rumors of some unusual activity
-coming from there.
-
 > I didn't catch your name.
+
+```
+next: guard
+```
 
 Sorry, my name is Matthias Stone. I'm a sergeant in the Marheim Royal Guard.
 
@@ -224,4 +220,21 @@ Sorry, my name is Matthias Stone. I'm a sergeant in the Marheim Royal Guard.
 ```
 id: @exit
 next: @end
+```
+
+## guard
+
+> [!ask] Who are the Marheim Royal Guard?
+
+```
+next: @start
+```
+
+The Guard are dedicated to the protection of the city-state of Marheim. That's a large city located
+some distance to the southeast from here.
+
+> Let's talk about something else.
+
+```
+next: @start
 ```

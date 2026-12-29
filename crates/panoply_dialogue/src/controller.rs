@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 
 use bevy::prelude::*;
-use panoply_actors::{PlayerTarget, Talk};
+use panoply_actors::{PlayerTarget, PlayerThreat, Talk};
 use panoply_core::ScreenExempt;
 use panoply_goals::GoalClock;
 use panoply_saga::HostState;
@@ -285,8 +285,8 @@ pub fn choose_exit(world: &mut World, host: &HostState) {
     }
 }
 
-/// Ends the conversation under way: the speaker is no longer asked to talk, and its goals hold
-/// behind a screen again.
+/// Ends the conversation under way: the speaker is no longer asked to talk, its goals hold behind a
+/// screen again, and it is no longer the player's target, unless what was said turned it on them.
 pub fn end_conversation(world: &mut World) {
     let Some(open) = world.remove_resource::<OpenConversation>() else {
         return;
@@ -296,6 +296,13 @@ pub fn end_conversation(world: &mut World) {
         entity.remove::<ScreenExempt>();
         if let Some(mut talk) = entity.get_mut::<Talk>() {
             talk.asked = false;
+        }
+    }
+    if world.get::<PlayerThreat>(speaker).is_none() {
+        if let Some(mut target) = world.get_resource_mut::<PlayerTarget>() {
+            if target.0 == Some(speaker) {
+                target.0 = None;
+            }
         }
     }
     let now = world
@@ -514,6 +521,28 @@ next: @end
         assert!(!world.contains_resource::<OpenConversation>());
         assert!(!world.get::<Talk>(guard).unwrap().asked);
         assert!(!world.entity(guard).contains::<ScreenExempt>());
+    }
+
+    #[test]
+    fn ending_lets_go_of_the_speaker_unless_it_turned_on_the_player() {
+        let host = host();
+        let mut world = World::new();
+        let guard = speaker(&mut world, &host, &[BASE]);
+        let other = world.spawn_empty().id();
+
+        assert!(open_conversation(&mut world, &host, guard));
+        end_conversation(&mut world);
+        assert_eq!(world.resource::<PlayerTarget>().0, None);
+
+        assert!(open_conversation(&mut world, &host, guard));
+        world.resource_mut::<PlayerTarget>().0 = Some(other);
+        end_conversation(&mut world);
+        assert_eq!(world.resource::<PlayerTarget>().0, Some(other));
+
+        assert!(open_conversation(&mut world, &host, guard));
+        world.entity_mut(guard).insert(PlayerThreat);
+        end_conversation(&mut world);
+        assert_eq!(world.resource::<PlayerTarget>().0, Some(guard));
     }
 
     #[test]

@@ -94,3 +94,6 @@ when done; numbers come from issues.md's counter.
   several creatures). Suggested: begin from a copy of a dressed woman already on the humanoid rig,
   so that its clips work, with a long ragged dress that hides the feet, and hair, hem and claws as
   separate pieces. Weights, export and clips can be Claude's.
+- **I193** A sound of its own for selecting a target, soft enough not to draw attention to itself.
+  Every change of target plays `sfx/deselect.ogg` today, so a conversation plays it as it opens and
+  as it ends. Once there is a file, `sound_target_change` (`target.rs`) picks between the two.

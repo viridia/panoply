@@ -1,0 +1,19 @@
+// Sergeant Stone, in Tambry's inn, wants somebody to look into the old Heron Creek Armory, where his
+// orders keep him from going himself.
+#[accessor(up_in_arms)]
+quest UpInArms {
+    title: "Up in Arms",
+
+    role stone = actor("tambry.sgt.stone") {
+        lines: ["dialogue/up_in_arms.dialogue.md#SgtStoneArmory"]
+    }
+
+    action accept { stage = Accepted }
+
+    stages {
+        // TODO(PAN120q): on to the armory, as the player reaches it.
+        Accepted {
+            hint: "Sergeant Stone has asked you to travel to the Heron Creek Armory and investigate any suspicious activity.",
+        }
+    }
+}

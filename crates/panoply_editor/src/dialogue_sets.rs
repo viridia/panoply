@@ -129,8 +129,8 @@ mod tests {
     fn a_set_is_shown_by_its_file_and_label() {
         assert_eq!(set_caption(GUARDSMAN), "playground#Guardsman");
         assert_eq!(
-            set_caption("dialogue/tambry.stone.dialogue.md#SgtStone"),
-            "tambry.stone#SgtStone"
+            set_caption("dialogue/up_in_arms.dialogue.md#SgtStoneArmory"),
+            "up_in_arms#SgtStoneArmory"
         );
         assert_eq!(set_caption(""), "none");
     }

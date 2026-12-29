@@ -1567,8 +1567,7 @@ def check_guard_talks(driver):
     Space, a click on the card and Space skip, and at the last line the prompt goes. Opening, the
     conversation targets him. With the options shown, Escape takes the way out, which the lunch
     quest, not begun, has taken over: he speaks again. Escape then leaves: the screen closes, he is
-    no longer asked, and he walks on, still the target, until the next Escape, which lets go of him
-    rather than opening the system menu.
+    no longer asked nor the target, and he walks on.
     The controller's rules are checked by `cargo test`. Checked by eye in `conversation.png`: at
     the bottom of the view, his greeting on the speech card, "Guardsman:" before it, and right of
     it four options, each a green icon, a question mark but on Goodbye's exclamation mark, and
@@ -1651,11 +1650,7 @@ def check_guard_talks(driver):
     driver.key("Escape")
     driver.absent("Conversation")
     driver.expect(guard, TALK, {"asked": False})
-    assert target(driver) == speaker, "the conversation's Escape let go of the target"
-    # The next Escape lets go of the target, not opening the system menu.
-    driver.key("Escape")
-    driver.frames(3)
-    assert target(driver) is None, f"still targeting {target(driver)} after Escape"
+    assert target(driver) is None, f"still targeting {target(driver)} after the conversation"
     driver.absent("SystemMenu")
     driver.wait(
         lambda: (component(driver, guard, ROUTE_TO) is not None, "no route"),

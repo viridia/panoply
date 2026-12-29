@@ -26,7 +26,8 @@ The top right portrait is the target's. The player has at most one target, an ac
   after the fall is seen to begin (`TargetStyle`). An attack pressed before then is refused, not
   turned on him, since a new target may call for other tactics.
 - **Cleared** when the target dies with no other foe engaged, despawns, leaves the realm or goes out
-  of range, or the player presses Esc.
+  of range, when the player presses Esc, or when a conversation with it ends, unless it has turned
+  on the player.
 
 A sound plays at each change of target.
 

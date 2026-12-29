@@ -567,13 +567,6 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
 - **PAN184 Snoring.** The `Snoring` effect, which a test fixture shows today, over a sleeping actor:
   started while it is parked on a `sleep` mark and stopped as it gets out. `ParticleEmitters`
   attaches only to walls and fixtures, so this is an emitter an actor's state starts, at its head.
-- **PAN143 Talking to the parked.** Two kinds of conversation, chosen for each character by
-  temperament. In one, PAN120a's `Converse` pre-empts `Park`, whose exit stands the actor up, and
-  the conversation is held standing. In the other, the actor stays in its seat and speaks from it,
-  an exception to R57. It serves Sergeant Stone seated as "Up in Arms" begins (PAN6). Settled first:
-  how a package chooses, and what a seated speaker does for a gesture, since `Converse`'s
-  `StandGesture` is a standing clip. Proved on the park stage, talked to while parked: one actor
-  gets out at a free `enter` mark and the conversation opens; another keeps its seat as it opens.
 - **PAN267 Places, everyone!** After a hard cut (Go To, a respawn, a load, a cutscene that moves the
   player), the player finds the NPCs already where their goals put them, seated, asleep or at work,
   not setting out from their authored places (D80), since no actor can be authored in a sitting or
@@ -1279,12 +1272,13 @@ mechanism, not taken with the mechanic the brainstorm gave it.
     fell and F5 starting the fight over.
   - Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a
     nearer one never seen.
-- **PAN6 Up in Arms.** *Needs:* PAN79, PAN120p, PAN120q, PAN120r, PAN125b, PAN143, PAN198, PAN233,
-  PAN234b. The first playable: the "Up in Arms" quest, end to end. Its steps and what each needs are
-  in [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, so it builds on
-  presence (D123), with both latches: an actor appears and disappears only out of view, whether its
-  presence changes or its precinct is evicted ([instances.md](instances.md), Actors far from home).
-  Revises R10, which latches only disappearing.
+- **PAN6 Up in Arms.** *Needs:* PAN79, PAN120p, PAN120q, PAN120r, PAN125b, PAN198, PAN233, PAN234b.
+  The first playable: the "Up in Arms" quest, end to end, from the stage where Sergeant Stone's
+  offer is accepted. Its steps and what each needs are in [goals.md](goals.md). Its quest phases
+  Sergeant Stone and the Crimson Watch, so it builds on presence (D123), with both latches: an actor
+  appears and disappears only out of view, whether its presence changes or its precinct is evicted
+  ([instances.md](instances.md), Actors far from home). Revises R10, which latches only
+  disappearing.
 
 ## Performance
 

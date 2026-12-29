@@ -57,3 +57,6 @@ these entries too.
   interest nearby. The fixtures themselves are too small to see there, and PAN153 leaves them out.
 - **X287** A main menu: a new game (X46), continue and load (PAN82), with startup's loading behind
   it (X22). The system menu then leads back to it, and loses New Game, which is there for testing.
+- **X288** An actor who talks from its seat, an exception to R57 for a character of that
+  temperament; today everyone stands up first. To settle: how a package chooses, and what a seated
+  speaker does for a gesture, since `Converse`'s `StandGesture` is a standing clip.
