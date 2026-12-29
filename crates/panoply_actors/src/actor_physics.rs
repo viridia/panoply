@@ -221,8 +221,8 @@ impl GroundReady<'_, '_> {
     }
 }
 
-/// Gives an actor physics once the ground under it is built: its footprint (`GroundReady`), and a
-/// ray down from above the actor hits a collider, which it does only after the realm has stepped
+/// Gives an actor physics once the ground under it is built: its footprint (`GroundReady`), and
+/// casts down from the actor meet it (`over_ground`), which they do only after the realm has stepped
 /// since the collider was inserted.
 pub(crate) fn start_actor_physics(
     mut commands: Commands,
@@ -244,21 +244,28 @@ pub(crate) fn start_actor_physics(
             continue;
         };
         let position = transform.translation;
-        if !ground.under(actor.realm, position, capsule(size, scale).radius) {
+        let shape = capsule(size, scale);
+        if !ground.under(actor.realm, position, shape.radius) {
             continue;
         }
         let facing = transform.rotation.to_euler(EulerRot::YXZ).0;
-        let ray = down_ray(position + Vec3::Y * GROUND_RAY_RISE);
-        let ground = physics
-            .world()
-            .cast_ray(&ray, GROUND_RAY_LENGTH, true, blocking());
-        // Over ground, as the ray found, so where it stands is where it last stood.
-        if ground.is_some() {
+        // Over ground, so where it stands is where it last stood.
+        if over_ground(physics, &shape, position) {
             commands
                 .entity(entity)
                 .insert(ActorMotion::standing_at(position, facing));
         }
     }
+}
+
+/// Whether an actor of `shape` with its feet at `position` has ground to land on, or stands on some
+/// already: on a brink, its edge holds it up with nothing under its middle.
+fn over_ground(physics: &RealmPhysics, shape: &Capsule, position: Vec3) -> bool {
+    let queries = physics.world().query_pipeline_with_filter(blocking());
+    let ray = down_ray(position + Vec3::Y * GROUND_RAY_RISE);
+    let center = position + Vec3::Y * (shape.half_height() + shape.radius);
+    queries.cast_ray(&ray, GROUND_RAY_LENGTH, true).is_some()
+        || walkable_ground(&queries, shape, center).is_some()
 }
 
 /// Moves actors one fixed tick: turning toward their intent's heading, travelling along their
@@ -700,6 +707,22 @@ mod tests {
         size.pick_height = Some(1.7);
         assert!((top(pick_capsule(Some(&size), Some(&scale))) - 3.4).abs() < 1e-5);
         assert!((top(capsule(Some(&size), Some(&scale))) - 2.8).abs() < 1e-5);
+    }
+
+    #[test]
+    fn an_actor_held_up_by_its_edge_on_a_brink_is_over_ground() {
+        let physics = parcel_ground();
+        let shape = capsule(None, None);
+        // `out` past the parcel's edge, at x 0, its rounded bottom on that edge.
+        let on_brink = |out: f32| {
+            let sunk = shape.radius - (shape.radius.powi(2) - out.powi(2)).sqrt();
+            Vec3::new(-out, GROUND_CAST_GAP - sunk, 8.0)
+        };
+        assert!(over_ground(&physics, &shape, on_brink(0.1)));
+        // Falling past the edge, or clear of it, it has nothing to stand on.
+        let below = on_brink(0.1) - Vec3::Y * 3.0;
+        assert!(!over_ground(&physics, &shape, below));
+        assert!(!over_ground(&physics, &shape, Vec3::new(-3.0, 0.0, 8.0)));
     }
 
     #[test]

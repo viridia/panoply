@@ -14,7 +14,7 @@ use bevy::{
     prelude::*,
     tasks::{futures::check_ready, AsyncComputeTaskPool, Task},
 };
-use panoply_core::Viewpoint;
+use panoply_core::{ResetWorld, Viewpoint};
 use panoply_scenery::{
     floor_region::RebuildFloorMesh,
     precinct::{Precinct, ReadPrecinctData},
@@ -41,6 +41,7 @@ pub(crate) fn plugin(app: &mut App) {
         .add_observer(stale_ancestor::<RebuildFloorMesh>)
         .add_observer(stale_parcel::<RebuildParcelGroundMesh>)
         .add_observer(stale_parcel::<ParcelFloraChanged>)
+        .add_observer(reset_meshes)
         .add_systems(
             Update,
             (want_simulated, start_builds, finish_builds).chain(),
@@ -65,6 +66,21 @@ impl Command for MarkNavMeshStale {
         if has_mesh {
             precinct.remove::<NavMeshBuild>().insert(NavMeshWanted);
         }
+    }
+}
+
+/// Resetting the world spawns doors again, and a mesh names its precinct's doors by entity, so it is
+/// dropped rather than kept until the new one lands.
+fn reset_meshes(
+    _: On<ResetWorld>,
+    precincts: Query<Entity, Or<(With<PrecinctNavMesh>, With<NavMeshBuild>)>>,
+    mut commands: Commands,
+) {
+    for entity in &precincts {
+        commands
+            .entity(entity)
+            .remove::<(PrecinctNavMesh, NavMeshBuild)>()
+            .insert(NavMeshWanted);
     }
 }
 

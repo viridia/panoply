@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I192.**
+**Next: I193.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -225,7 +225,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   the game's five on Falryn, of which `actors.py` is 4 min 6 s and `combat.py` 2 min 19 s, then 46 s
   for `perf.py`. The species' fights have since left `combat.py`, now 1 min 42 s, for `species.py`,
   42 s, which runs only when named. First, where those two spend their time, step by step. Run
-  (PAN250).
+  (PAN250). On 2026-12-28 `actors.py`, with more stages, is 5 min 19 s, 18 s of it resets (PAN19).
 - **I184** A wounded foe's health bar cannot be read without color: in gray, the red fill is as dark
   as the empty glass over a dark body, so where it ends does not show, and under simulated
   protanopia it barely does. A lighter fill, or a bright line at its end, would tell it. The orbs
@@ -246,3 +246,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   (`fade_options`), 0.2 s whatever the speed; a click after it chooses the option. Candidate: drop
   the click from the plan and check by `cargo test` that a disabled option is not chosen. The
   failure run once, its cause by reading (PAN273).
+- **I192** Leaving play in an arena trial logs a warning that a command's entity is despawned:
+  `clear_trial` despawns the foes while `forget_blows` queues a removal on them, both in `OnExit`,
+  in no set order. Harmless. Candidate: order `forget_blows` after `clear_trial`. Run, at the end of
+  each stage of `plans/species.py`; the cause by reading (PAN19).

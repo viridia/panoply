@@ -18,6 +18,7 @@ use bevy::{
     ecs::{lifecycle::HookContext, world::DeferredWorld},
     prelude::*,
 };
+use panoply_core::ResetWorld;
 use panoply_saga::{
     CellId, Formula, ReactionPass, Reactions, SagaHost, VMError,
     quest::{QuestDecl, QuestInstance, QuestStage, RunningQuests},
@@ -35,7 +36,28 @@ impl Plugin for PanoplyQuestsPlugin {
                 Update,
                 (load::read_quest_index, load::run_loaded_quests).chain(),
             )
-            .add_systems(ReactionPass, advance_quests.after(run_reactions));
+            .add_systems(ReactionPass, advance_quests.after(run_reactions))
+            .add_observer(|_: On<ResetWorld>, mut commands: Commands| {
+                commands.queue(restart_quests);
+            });
+    }
+}
+
+/// Runs every running quest again, unstarted, from the declaration it has. Each gets a new entity,
+/// since [`run_quest`] on the old one would keep its stage, as for an edit.
+fn restart_quests(world: &mut World) {
+    let running: Vec<Entity> = world
+        .resource::<RunningQuests>()
+        .iter()
+        .map(|(_, quest)| quest)
+        .collect();
+    for entity in running {
+        let Some(instance) = world.get::<QuestInstance>(entity) else {
+            continue;
+        };
+        let quest = instance.quest().clone();
+        world.despawn(entity);
+        run_quest(world, quest);
     }
 }
 

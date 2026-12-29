@@ -1,4 +1,4 @@
-//! The system menu, which Escape opens in play: Resume, and Quit, which asks first.
+//! The system menu, which Escape opens in play: Resume, New Game, and Quit, which asks first.
 
 use bevy::{
     prelude::*,
@@ -6,7 +6,7 @@ use bevy::{
     ui_widgets::{Activate, RequestClose},
 };
 use bevy_action_map::prelude::*;
-use panoply_core::{GameMode, GameScreen, QuitRequest};
+use panoply_core::{GameMode, GameScreen, QuitRequest, ResetWorld};
 
 use crate::{
     styles::ColumnDialogStyle, CloseDialogExt, ConfirmDialog, Confirmed, DialogButton, DialogStart,
@@ -65,6 +65,10 @@ fn system_menu_buttons() -> impl SceneList {
         DialogStart
         on(resume)
         --
+        @DialogButton { @caption: {String::from("New Game")} }
+        #NewGame
+        on(new_game)
+        --
         @DialogButton { @caption: {String::from("Quit")} }
         #Quit
         on(ask_to_quit)
@@ -89,6 +93,14 @@ fn resume(activate: On<Activate>, mut commands: Commands) {
     commands.trigger(RequestClose {
         source: activate.event_target(),
     });
+}
+
+/// Resets the world around the player where they stand, for testing, without asking first. The reset
+/// closes the menu.
+///
+/// TODO(X287): goes once a main menu starts games.
+fn new_game(_activate: On<Activate>, mut commands: Commands) {
+    commands.trigger(ResetWorld);
 }
 
 /// The confirmation replaces the menu, so cancelling it returns to play.

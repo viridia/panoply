@@ -28,9 +28,10 @@ saves most chunks are unchanged, and saves share them rather than copying them.
   not they save.
 - **Save:** flush every cached precinct, as for eviction; write next; next becomes prev, and a
   copy of it becomes the new next.
-- **Load:** read the save's root index as prev; clear the precinct cache entirely; reload
-  precincts around the player, applying each one's chunk version from prev over its authored
-  asset.
+- **Load:** read the save's root index as prev; reset the world (`ResetWorld`, D225), which fills
+  each cached precinct again from its authored asset; put the player and the view where the save has
+  them; and apply each precinct's chunk version from prev as its aspects attach, in those cached and
+  those loaded after.
 - **Orphans:** quitting without saving leaves chunks no root index points to, and deleting a save
   deletes only its root index, since other saves may share its chunks. A mark-and-sweep pass over
   all root indexes removes orphans.
@@ -128,7 +129,7 @@ component field by field would fix that, if it ever matters.
   precinct.
 - **Item exemplar paths are a table per chunk,** each written once, which entries name by index
   (`ItemTypeTable`), as a precinct names its exemplars.
-- **The precinct cache can be cleared** on load, and precincts rebuild cleanly from nothing.
+- **Cached precincts return to their authored state** on load, which `ResetWorld` does.
 - **Actors belong to a home precinct** (a relationship whose despawn is linked), so their state is
   part of that precinct's chunk, except their places: a precinct that loads again starts its actors
   where they were authored, and their goals move them on (D80). Followers are global, persisted in

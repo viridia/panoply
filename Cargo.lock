@@ -5092,6 +5092,7 @@ name = "panoply_quests"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "panoply_core",
  "panoply_saga",
 ]
 

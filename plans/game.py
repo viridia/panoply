@@ -25,10 +25,11 @@
   note's description showing under the pointer. The carried book's Read opens it as a codex, its
   chapter filling more than a spread (`codex`), and the right arrow key turns it
   (`codex_turned`); then I closes the menu.
-- System menu: in play, Escape opens it and closes it again, each over a moment; its Quit swaps it
+- System menu: in play, Escape opens it and closes it again, each over a moment; its New Game closes
+  it and replaces the player where they stand (`ResetWorld`); its Quit swaps it
   for the quit confirmation, whose Cancel returns to play; screenshots of each at rest
   (`system_menu`, `quit_confirmation`). The plan then quits by keys alone: focus starts on Resume,
-  Down moves it to Quit and Enter chooses it; in the confirmation focus starts on Cancel, Right
+  Down twice moves it to Quit and Enter chooses it; in the confirmation focus starts on Cancel, Right
   moves it to Quit, outlined (`quit_focused`), and Enter quits.
 
 Settings start empty, so the panel starts hidden.
@@ -245,7 +246,8 @@ def read_book(driver):
 
 
 def system_menu(driver):
-    """Escape in play opens the system menu, whose Quit asks first; the plan ends by quitting."""
+    """Escape in play opens the system menu, whose New Game resets the world at once and whose Quit
+    asks first; the plan ends by quitting."""
     driver.goto(SPOT, 20.0)
     driver.mode("Play")
     driver.key("Escape")
@@ -256,6 +258,20 @@ def system_menu(driver):
     driver.screenshot("system_menu")
     driver.key("Escape")
     driver.absent("SystemMenu")
+
+    old, stood = driver.select("Actor")[0], driver.get("Actor", MOTION)["position"]
+    driver.key("Escape")
+    driver.seconds(OPENED)
+    driver.click("SystemMenu/NewGame")
+    driver.absent("SystemMenu")
+    driver.wait(
+        lambda: (component(driver, "Actor", MOTION) is not None, "no ground under the player"),
+        "the new player to have physics",
+        WAIT,
+    )
+    assert driver.select("Actor")[0] != old, "a new game kept the old player"
+    at = driver.get("Actor", MOTION)["position"]
+    assert flat_distance(stood, at) < 0.05, f"a new game moved the player from {stood} to {at}"
 
     driver.key("Escape")
     driver.seconds(OPENED)
@@ -271,6 +287,7 @@ def system_menu(driver):
     # Focus starts on the safe button, Resume and then Cancel; the arrows move it.
     driver.key("Escape")
     driver.seconds(OPENED)
+    driver.key("ArrowDown")
     driver.key("ArrowDown")
     driver.key("Enter")
     driver.present("QuitConfirmation")

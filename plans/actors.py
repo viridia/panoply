@@ -339,8 +339,9 @@ def check_precinct_actors(driver):
 @stage
 def check_landing(driver):
     """The actor lands, stands still while its idle clip plays, and rests."""
-    # Spawned 2 m over ground level (0), the actor gets physics once the ground is built, falls,
-    # lands, and stays there.
+    # Dropped from 2 m over ground level (0), the actor falls, lands, and stays there.
+    driver.goto(SPOT, 20.0)
+    place(driver, [SPOT[0], 2.0, SPOT[2]])
     driver.expect("Actor", MOTION, {"grounded": True})
     landed = driver.get("Actor", MOTION)
     print(f"landed: {landed}")
@@ -369,6 +370,8 @@ def check_movement(driver):
     into a hole or off the map."""
     # In editing, W moves the free camera, not the actor.
     driver.goto(SPOT, 20.0, azimuth=math.pi / 2)
+    place(driver, SPOT)
+    driver.expect("Actor", MOTION, {"grounded": True})
     start = driver.get("Actor", MOTION)["position"]
     driver.key("KeyW", hold=10)
     driver.frames(5)
@@ -1019,11 +1022,6 @@ def check_door(driver):
     through = driver.get("Actor", MOTION)["position"]
     print(f"through the gate to {through}")
     assert through[0] > GATE_LINE_X + 0.5, f"did not pass the open gate: {through}"
-    # Shut again, as the later checks found it.
-    driver.call(
-        "world.insert_components",
-        {"entity": gate["entity"], "components": {DOOR_STATE: {"open": False}}},
-    )
     driver.mode("Edit")
 
 
@@ -1276,12 +1274,6 @@ def check_combatant(driver):
     driver.mode("Edit")
     expect_play_portraits(driver, 0)
     driver.absent("Nameplate")
-    # Healed, for the later steps' views of its group, and the player too.
-    set_health(40.0)
-    driver.call(
-        "world.insert_components",
-        {"entity": player, "components": {HEALTH_STATE: {"current": 50.0}}},
-    )
 
 
 def check_tab(driver, nearest):
@@ -1679,8 +1671,7 @@ def check_free_lunch(driver):
     go...", and the lunch is agreed to. The player takes it from its sarcophagus
     (`open_lunch_chest`), after which the guardsman is offered it: chosen, it leaves the player's
     inventory, he thanks them, and the conversation ends. Talked to again, he offers neither, and
-    Goodbye is the screen's own, which leaves at once. Nothing puts a quest back until PAN19, so
-    this runs once a launch, after `check_guard_talks`, which needs it not begun."""
+    Goodbye is the screen's own, which leaves at once."""
     meet_guard(driver)
     ask_guard(driver)
     choose_option(driver, 3, "Goodbye.")
@@ -2363,7 +2354,6 @@ def check_bumping(driver):
     """The player's actor, travelling into a townsperson, shoves it aside (R23, R28):
     it stumbles, moves, and rests again, and the player goes on to its target. Made immovable, the
     townsperson holds, and the player is held off short of the target."""
-    home = driver.get("Actor", MOTION)["position"]
     position, azimuth = GROUPS["townsfolk"]
     driver.goto(position, 12.0, azimuth=azimuth)
     rows = driver.call(
@@ -2417,15 +2407,9 @@ def check_bumping(driver):
         nearest = min(nearest, flat_distance(driver.get("Actor", MOTION)["position"], held))
         driver.seconds(0.05)
     stayed = driver.get(townsperson, MOTION)["position"]
-    driver.set(townsperson, FOOTING, "Free")
     print(f"went round {townsperson}, nearest {nearest:.2f} m; it stayed at {stayed}")
     assert flat_distance(stayed, held) < 0.01, f"{townsperson} moved: {held} to {stayed}"
     assert nearest > 0.2, f"came within {nearest} m of {townsperson}"
-
-    # Back where it was, in the first precinct, which the steps after this rely on.
-    driver.goto(home, 20.0)
-    place(driver, [home[0], home[1] + 0.5, home[2]])
-    driver.expect("Actor", MOTION, {"grounded": True})
 
 
 def gait(driver):
@@ -2540,6 +2524,10 @@ def check_reload(driver):
 def check_despawn(driver):
     # A precinct's actors despawn with it, and its colliders go too. The player stands in it, so
     # the ground under it is no longer built: it holds where it is, still resting as of before.
+    # The last stage, as it despawns the precinct behind the cache, which no reset undoes.
+    driver.goto(SPOT, 20.0)
+    place(driver, SPOT)
+    driver.expect("Actor", MOTION, {"grounded": True})
     before = wait_resting(driver, "Actor", True)["collider_changes"]
     stood = driver.get("Actor", MOTION)["position"]
     driver.call("world.despawn_entity", {"entity": driver.select(FIRST_PRECINCT)[0]})

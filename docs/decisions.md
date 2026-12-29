@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D225.**
+**Next: D226.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1459,9 +1459,9 @@ never reused.
   pacing, speech and transitions read real time and do not speed up, so a block holds no
   conversation. A plan is also a list of stages (`Stages`), which `STAGES` narrows to those it
   names, so a failure late in a plan is tried again without what comes before it; each stage starts
-  from a reset world, once a new game exists (PAN19), as a stage run alone proves nothing if the
-  full run's earlier stages leave it state. Reversing it means the waits at 1× and every run whole.
-  (PAN194)
+  from a reset world (D225), as a stage run alone proves nothing if the full run's earlier stages
+  leave it state, and says where the player and the view should be. Reversing it means the waits at
+  1× and every run whole. (PAN194)
 - **D174** An item type is an exemplar spawned once as a definition entity, holding its aspects'
   config and no state; what a container holds is entries, entities related to it by `ContainedBy`
   (with `linked_spawn`), each of an `ItemType`, a definition with a count and the state of the
@@ -1886,3 +1886,11 @@ never reused.
   to seconds, not beats, so a foe growls on while the fight waits for the player, and one actor at a
   time, any cry putting off the next, or a pack is a din. Which take is heard is drawn apart from
   `CombatRng`, so sounds never change how a seeded fight goes. (PAN278)
+- **D225** One event, `ResetWorld`, puts back everything play changed, and each crate that holds
+  such state observes it, so no list of what to reset is kept apart from its owners. It chooses no
+  place: the player is a new actor where the old one stood, and the view stays. Whoever wants them
+  elsewhere, a plan's stage, a save or a new game's opening scene, knows where, and moves them
+  after. Precincts keep their entity: their elements and actors are despawned and read again from
+  the asset. Despawned whole, a precinct would wait for its asset's load event, which does not come
+  again while the asset is held, as the editor holds one with unsaved edits. Floors and terrain
+  effects, which play does not change, stay, so no ground is rebuilt. (PAN19)

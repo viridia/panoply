@@ -517,6 +517,26 @@ next: @end
     }
 
     #[test]
+    fn a_reset_ends_a_conversation_and_forgets_it() {
+        let host = host();
+        let mut world = World::new();
+        let guard = speaker(&mut world, &host, &[BASE]);
+        world.insert_resource(GoalClock(100.));
+        assert!(open_conversation(&mut world, &host, guard));
+        choose(&mut world, &host, 0);
+        assert!(!world.resource::<DialogueMemory>().chosen.is_empty());
+
+        // The reset may have despawned the speaker already.
+        world.despawn(guard);
+        crate::reset_dialogue(&mut world);
+        assert!(!world.contains_resource::<OpenConversation>());
+        assert!(world.resource::<DialogueMemory>().chosen.is_empty());
+        let floor = world.resource::<SpeechFloor>();
+        // Not free only from a time the goals' clock, set back too, is long from reaching.
+        assert_eq!((floor.holder, floor.free_at), (None, 0.));
+    }
+
+    #[test]
     fn a_later_sets_intro_comes_first_and_its_option_shadows_the_way_out() {
         let host = host();
         let mut world = World::new();

@@ -7,12 +7,12 @@ use bevy::{
     input_focus::{FocusCause, InputFocus},
     prelude::*,
 };
-use panoply_core::GameScreen;
+use panoply_core::{GameScreen, ResetWorld};
 
 use crate::{
     styles::{BARRIER_Z, DIALOG_Z},
     transition::{cover, uncover},
-    DialogTransition, ModalBarriers,
+    CloseDialogExt, DialogTransition, ModalBarriers,
 };
 
 /// Marks the root of the dialog that is a screen.
@@ -36,6 +36,7 @@ impl Plugin for ScreenPlugin {
         app.init_resource::<ScreenStack>()
             .add_observer(open_screen)
             .add_observer(close_screen)
+            .add_observer(close_all_screens)
             .add_systems(
                 PostUpdate,
                 remember_focus.run_if(resource_exists_and_changed::<InputFocus>),
@@ -106,6 +107,14 @@ fn close_screen(
     let depth = stack.0.len();
     for (index, open) in stack.0.iter().enumerate() {
         commands.queue(set_depth(open.dialog, 2 * (depth - 1 - index) as i32));
+    }
+}
+
+/// Resetting the world closes every screen, since what they show is replaced. From the bottom, so
+/// that the top one, closed last, keeps focus while it fades, and uncovers nothing once it has.
+fn close_all_screens(_: On<ResetWorld>, stack: Res<ScreenStack>, mut commands: Commands) {
+    for open in &stack.0 {
+        commands.entity(open.dialog).close_dialog();
     }
 }
 
@@ -215,6 +224,18 @@ mod tests {
         assert_eq!(screen(&mut app), GameScreen::CharacterMenu);
         assert_eq!(app.world().resource::<InputFocus>().get(), Some(button));
         assert_eq!(z(&app, menu), DIALOG_Z);
+    }
+
+    #[test]
+    fn a_reset_closes_every_screen() {
+        let mut app = app();
+        for open in [GameScreen::CharacterMenu, GameScreen::Reader] {
+            app.world_mut().spawn(ScreenDialog(open));
+        }
+        assert_eq!(screen(&mut app), GameScreen::Reader);
+        app.world_mut().trigger(ResetWorld);
+        assert_eq!(screen(&mut app), GameScreen::None);
+        assert!(app.world().resource::<ScreenStack>().0.is_empty());
     }
 
     #[test]

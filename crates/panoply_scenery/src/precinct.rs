@@ -4,7 +4,7 @@ use bevy::{
     platform::collections::HashMap,
     prelude::*,
 };
-use panoply_core::RealmPhysics;
+use panoply_core::{RealmPhysics, ResetWorld};
 use panoply_exemplar::*;
 use panoply_precinct::{InstanceKey, PrecinctAsset, SceneryInstanceId};
 use rapier3d::prelude::RigidBodyHandle;
@@ -343,13 +343,15 @@ fn element_key(
 
 impl Precinct {
     /// Decodes the precinct's terrain effects. Every loaded precinct gets a `TerrainFxMap`, empty
-    /// if the asset has none, since parcels wait for it before building ground (D11).
+    /// if the asset has none, since parcels wait for it before building ground (D11). Effects the
+    /// same as `current` are left alone, as is the ground built from them.
     pub fn rebuild_terrain_fx(
         &self,
         commands: &mut Commands,
         entity: Entity,
         asset: &PrecinctAsset,
         effects: Vec<Handle<TerrainEffect>>,
+        current: Option<&TerrainFxMap>,
     ) {
         let mut fx = TerrainFxMap::new();
         if let Some(ref encoded) = asset.terrain_fx {
@@ -357,6 +359,9 @@ impl Precinct {
                 error!("Precinct {:?}: bad terrain effects: {err:?}", self.coords);
             }
             fx.effects = effects;
+        }
+        if current.is_some_and(|current| current.effects == fx.effects && current.map == fx.map) {
+            return;
         }
         commands
             .entity(entity)
@@ -395,14 +400,17 @@ pub fn mark_precinct_data(
 /** Update a marked precinct's scenery from its asset, once its exemplar catalogs have loaded. */
 pub fn read_precinct_data(
     mut commands: Commands,
-    q_precincts: Query<(Entity, &Precinct, Option<&Children>), With<ReadPrecinctData>>,
+    q_precincts: Query<
+        (Entity, &Precinct, Option<&Children>, Option<&TerrainFxMap>),
+        With<ReadPrecinctData>,
+    >,
     q_tiers: Query<(&PrecinctTier, Option<&Children>)>,
     mut q_floor_regions: Query<&mut FloorRegion>,
     mut q_scenery_elements: Query<(&mut SceneryElement, Option<&InstanceAspects>)>,
     assets: Res<Assets<PrecinctAsset>>,
     mut catalogs: CatalogServer,
 ) {
-    for (precinct_entity, precinct, precinct_children) in q_precincts.iter() {
+    for (precinct_entity, precinct, precinct_children, terrain_fx) in q_precincts.iter() {
         let Some(precinct_asset) = precinct.asset_in(&assets) else {
             continue;
         };
@@ -441,6 +449,89 @@ pub fn read_precinct_data(
             &mut q_scenery_elements,
         );
 
-        precinct.rebuild_terrain_fx(&mut commands, precinct_entity, precinct_asset, effects);
+        precinct.rebuild_terrain_fx(
+            &mut commands,
+            precinct_entity,
+            precinct_asset,
+            effects,
+            terrain_fx,
+        );
+    }
+}
+
+/// Resetting the world spawns each precinct's walls and fixtures again from its asset, since play
+/// changes them: doors, locks, what a chest holds. Play changes no floor or terrain effect, so the
+/// precinct and those stay. One still loading is read once it has loaded.
+pub(crate) fn reset_scenery(
+    _: On<ResetWorld>,
+    precincts: Query<(Entity, &Precinct, &Children)>,
+    elements: Query<(), With<SceneryElement>>,
+    assets: Res<Assets<PrecinctAsset>>,
+    mut commands: Commands,
+) {
+    for (entity, precinct, children) in &precincts {
+        if precinct.asset_in(&assets).is_none() {
+            continue;
+        }
+        for child in children.iter().filter(|&child| elements.contains(child)) {
+            commands.entity(child).despawn();
+        }
+        commands.entity(entity).insert(ReadPrecinctData);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A precinct with no file is not left waiting to be read.
+    #[test]
+    fn a_reset_despawns_elements_and_keeps_the_rest() {
+        let mut app = App::new();
+        app.add_plugins((TaskPoolPlugin::default(), AssetPlugin::default()))
+            .init_asset::<PrecinctAsset>()
+            .add_observer(reset_scenery);
+        let world = app.world_mut();
+        let asset = world
+            .resource_mut::<Assets<PrecinctAsset>>()
+            .add(PrecinctAsset::default());
+        let realm = world.spawn_empty().id();
+        let mut precinct = |asset| {
+            let precinct = world
+                .spawn(Precinct {
+                    realm,
+                    render_layer: RenderLayers::default(),
+                    coords: IVec2::ZERO,
+                    visible: true,
+                    asset,
+                    physics: RigidBodyHandle::invalid(),
+                })
+                .id();
+            let tier = world
+                .spawn((PrecinctTier::default(), ChildOf(precinct)))
+                .id();
+            let element = world
+                .spawn((
+                    SceneryElement {
+                        iid: SceneryInstanceId::default(),
+                        label: None,
+                        exemplar: Handle::default(),
+                        facing: 0.,
+                        position: Vec3::ZERO,
+                    },
+                    ChildOf(precinct),
+                ))
+                .id();
+            (precinct, tier, element)
+        };
+        let (loaded, tier, element) = precinct(Some(asset));
+        let (empty, ..) = precinct(None);
+
+        world.trigger(ResetWorld);
+        world.flush();
+        assert!(world.get_entity(element).is_err());
+        assert!(world.get_entity(tier).is_ok());
+        assert!(world.get::<ReadPrecinctData>(loaded).is_some());
+        assert!(world.get::<ReadPrecinctData>(empty).is_none());
     }
 }

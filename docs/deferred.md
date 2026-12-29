@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X287.**
+**Next: X288.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -67,7 +67,12 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X46** The player's start: a new game offers four avatars (a limited customization), then an
   opening cut scene places the chosen one at the start and fills their inventory, as faery's story
   and debug scenes did. Until then `spawn_player` drops a fixed avatar into the playground carrying
-  `PLAYER_CARRIES`. Not a precinct actor (D47). *Gate:* PAN199 has landed.
+  `PLAYER_CARRIES`. Not a precinct actor (D47). A new game is a reset (D225) that starts nowhere,
+  with no player and `Viewpoint::realm` `None`, until the scene's first command places them, so the
+  playground is not loaded for nothing. The app already starts so, before its realms load: by
+  reading, not by running, the view is black and what looks up the player allows for none. It also
+  evicts the precincts the last game left cached, rather than filling them again. *Gate:* PAN199 has
+  landed.
 - **X48** One property editor for Panoply and arbor_day, in a crate both use. PAN28 forks
   arbor_day's instead, so each grows without satisfying the other. *Gate:* both have settled, or the
   same fix has to be made in both.

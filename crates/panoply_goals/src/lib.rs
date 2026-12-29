@@ -4,7 +4,7 @@
 //! declared in SAGA, by behavior packages.
 
 use bevy::prelude::*;
-use panoply_core::{GameMode, GameScreen};
+use panoply_core::{GameMode, GameScreen, ResetWorld};
 use panoply_saga::{ReactionPass, SagaHostBuilder};
 
 mod approach;
@@ -134,6 +134,10 @@ impl Plugin for PanoplyGoalsPlugin {
                 ReactionPass,
                 goal::wake_on_when.after(panoply_saga::reactive::run_reactions),
             )
+            // Every deadline is an actor's or its goals', which the reset replaces.
+            .add_observer(|_: On<ResetWorld>, mut clock: ResMut<GoalClock>| {
+                *clock = GoalClock::default();
+            })
             .add_observer(goal::evaluate_new_tree)
             .add_observer(goal::evaluate_on_finished)
             .add_observer(goal::evaluate_on_failed)

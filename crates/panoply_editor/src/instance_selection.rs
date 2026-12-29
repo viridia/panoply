@@ -33,7 +33,7 @@ use bevy_action_map::prelude::*;
 use panoply_actors::{capsule, ActorScale, CollisionSize, HomePrecinct, PlacedAs, PrecinctActors};
 use panoply_core::{
     realm_physics::{collision_groups, owner_shown},
-    PrimaryCamera, Realm, RealmPhysics, Viewpoint,
+    PrimaryCamera, Realm, RealmPhysics, ResetWorld, Viewpoint,
 };
 use panoply_overlays::{
     AddOverlay, DrawPlane, OverlayColor, OverlayShape, PolygonOptions, ShapeBuilder,
@@ -199,6 +199,7 @@ impl Plugin for InstanceSelectionPlugin {
             .register_type::<ScenerySelection>()
             .register_type::<InstanceOutline>()
             .add_overlay::<InstanceOutline>()
+            .add_observer(reselect_after_reset)
             .add_systems(
                 PreUpdate,
                 pick_scenery
@@ -319,6 +320,17 @@ fn follow_selection(
         },
     };
     selection.set_if_neq(followed);
+}
+
+/// Resetting the world spawns the selected instance again, so it is selected again then.
+fn reselect_after_reset(
+    _: On<ResetWorld>,
+    selection: Res<ScenerySelection>,
+    mut pending: ResMut<Reselect>,
+) {
+    if let (Some(precinct), Some(instance)) = (selection.precinct, selection.instance) {
+        pending.wait_for(precinct, selection.iid.clone(), instance);
+    }
 }
 
 /// Selects the instance [`Reselect`] waits for, once its precinct has spawned it; gives up after a

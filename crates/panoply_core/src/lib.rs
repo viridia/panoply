@@ -9,6 +9,7 @@ pub mod random;
 pub mod rapier_math;
 pub mod realm;
 pub mod realm_physics;
+mod reset;
 pub mod sunlight;
 pub mod transition;
 pub mod viewpoint;
@@ -37,6 +38,7 @@ pub use realm::Realm;
 use realm::{load_realms, RealmData, RealmsHandleResource, RealmsLoader};
 use realm_physics::{cap_catch_up, realm_physics_system};
 pub use realm_physics::{OwnedColliders, RealmPhysics};
+pub use reset::ResetWorld;
 pub use sunlight::Sunlight;
 use viewpoint::{fit_shadow_cascades, goto_location, viewpoint_transitions};
 pub use viewpoint::{
@@ -66,6 +68,8 @@ impl Plugin for PanoplyCorePlugin {
             .register_type_mutable_state::<GameMode>()
             .add_sub_state::<GameScreen>()
             .register_type_state::<GameScreen>()
+            // So plans can trigger it.
+            .register_type::<ResetWorld>()
             .register_type::<HexColor>()
             .register_type::<Option<HexColor>>()
             .register_asset_loader(RealmsLoader)

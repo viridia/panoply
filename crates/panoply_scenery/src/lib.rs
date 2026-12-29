@@ -20,7 +20,7 @@ use self::{
     floor_mesh::{
         gen_floor_meshes, insert_floor_meshes, rebuild_floor_materials, update_floor_aspects,
     },
-    precinct::{mark_precinct_data, read_precinct_data},
+    precinct::{mark_precinct_data, read_precinct_data, reset_scenery},
     scenery_aspect::{LightSource, ModelComponent, SceneryModels},
     scenery_colliders::{build_se_colliders, follow_animated_colliders},
     scenery_element::{
@@ -166,6 +166,7 @@ impl Plugin for PanoplySceneryPlugin {
                 follow_animated_colliders.after(TransformSystems::Propagate),
             )
             .add_systems(Startup, init_outline)
+            .add_observer(reset_scenery)
             .add_systems(
                 Update,
                 (

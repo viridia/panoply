@@ -19,6 +19,8 @@ WINDOW = "bevy_window::window::Window"
 WINDOW_EVENT = "bevy_window::event::WindowEvent"
 INSET = "panoply_core::viewport::ViewportInset"
 COMBAT_LOG = "panoply_actors::combat_log::CombatLog"
+MOTION = "panoply_actors::actor_physics::ActorMotion"
+RESET = "panoply_core::reset::ResetWorld"
 RUN_ACTION = "panoply_saga::run_action::RunAction"
 
 # Grid cells for a parcel's first pending stage; a ready parcel is `o` when shown, `.` when hidden.
@@ -72,6 +74,43 @@ class PanoplyDriver(Driver):
             return current == mode, lambda: f"in {current}"
 
         self.wait(check, f"the mode {mode}", {"seconds": 2})
+
+    @step
+    def reset(self):
+        """Returns to Edit and puts the world back to its authored state (`ResetWorld`), then waits
+        until what it spawned again has loaded and the player stands on the ground. The player is a
+        new actor where the old one stood, and the view stays: say where they should be next."""
+        start = time.monotonic()
+        self.mode("Edit")
+        # After play the view goes on following the player, and is not ready until it has caught up,
+        # up to half a minute. Going to where it is ends that.
+        view = self.call("world.get_resources", {"resource": VIEW_READY})["value"]
+        self._send(GOTO, {"realm": view["realm"], "position": view["position"]})
+        self._until(self.frame() + 1)
+        self._write("world.trigger_event", {"event": RESET})
+        # `ViewReady` sees what the reset marked only from the next frame.
+        self._until(self.frame() + RENDER_FRAMES)
+
+        def check():
+            ready = self.call("world.get_resources", {"resource": VIEW_READY})["value"]
+            return ready["ready"], lambda: f"{ready}\n{readiness_grid(self.readiness())}"
+
+        self.wait(check, "the reset world to load", READY_TIMEOUT)
+        loaded = time.monotonic()
+
+        def standing():
+            entities = self.select("Actor")
+            if len(entities) != 1:
+                return False, f"{len(entities)} players"
+            found = self.call(
+                "world.get_components",
+                {"entity": entities[0], "components": [MOTION], "strict": False},
+            )["components"]
+            return MOTION in found, "no ground under the player"
+
+        self.wait(standing, "the player to have physics", {"seconds": 10})
+        now = time.monotonic()
+        print(f"reset: {now - start:.2f} s, {loaded - start:.2f} of them the view")
 
     @step
     def run_action(self, entity, action):
@@ -166,8 +205,8 @@ class Stages:
 
     def run(self, driver):
         """Runs the stages in order, or, with `STAGES` set, as `STAGES=guard_talks,lab_path`, only
-        those it names; a name the plan lacks is an error. Each starts from a reset world
-        (`reset`)."""
+        those it names; a name the plan lacks is an error. Each starts in Edit, in a reset world
+        (`PanoplyDriver.reset`), and puts the player and the view where it needs them."""
         chosen = [name for name in os.environ.get("STAGES", "").split(",") if name]
         unknown = [name for name in chosen if name not in self.checks]
         if unknown:
@@ -175,14 +214,9 @@ class Stages:
         for name, check in self.checks.items():
             if chosen and name not in chosen:
                 continue
-            reset(driver)
             print(f"stage: {name}")
+            driver.reset()
             check(driver)
-
-
-def reset(driver):
-    """Returns the world to its authored state before a stage, so that no stage depends on what
-    ran before it. A no-op until a new game exists (PAN19)."""
 
 
 def view_points(driver):

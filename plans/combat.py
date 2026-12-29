@@ -307,7 +307,6 @@ def start_fight(driver):
         "every henchman",
         WAIT,
     )
-    # A stage before may have ended with the player dead, under every blow held landing at once.
     heal_all(driver)
     assert not newtype(driver.get_resource(COMBAT_MODE)), "in combat out of the aggro radius"
 
@@ -678,6 +677,7 @@ def check_kiting(driver):
 def check_start_over(driver):
     """Dead, the player does not walk. F5 puts the fight back as it began, and in the approach two
     henchmen come up to the player, who stands still, at no cost."""
+    start_fight(driver)
     player = driver.select("Actor")[0]
     set_health(driver, player, 1.0)
     # Until the loss has drained.

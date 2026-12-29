@@ -10,6 +10,7 @@ use bevy::{
     },
     prelude::*,
 };
+use panoply_core::ResetWorld;
 use panoply_quests::{PanoplyQuestsPlugin, quest_fact, quest_stage, run_quest_action};
 use panoply_saga::{
     ExprType, HostParam, InvocationContext, QuestIndex, Reactions, SagaHostBuilder, SagaPlugin,
@@ -326,6 +327,25 @@ fn a_stage_not_yet_entered_is_entered_after_an_edit() {
     app.update();
     assert_eq!(stage(&app, quest), "Accepted");
     assert_eq!(notes(&app), [1]);
+}
+
+#[test]
+fn a_reset_makes_a_quest_unstarted() {
+    let (mut app, quest, _) = app_with(LUNCH);
+    act(&mut app, quest, "accept");
+    app.update();
+    assert_eq!((stage(&app, quest).as_str(), cells(&app)), ("Accepted", 1));
+
+    app.world_mut().trigger(ResetWorld);
+    app.update();
+    let again = running(&app, "quest").unwrap();
+    assert_eq!(facts(&app, again), ["unstarted"]);
+    assert_eq!(cells(&app), 0);
+    // It can be done again from the start.
+    act(&mut app, again, "accept");
+    app.update();
+    assert_eq!(stage(&app, again), "Accepted");
+    assert_eq!(notes(&app), [1, 1]);
 }
 
 /// A module that fails, or lacks the quest the index says it has, costs only its quest, which

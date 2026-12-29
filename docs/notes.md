@@ -9,6 +9,11 @@ calls for work becomes an issue in [issues.md](issues.md).
   - `Aerdra`: Framework Laptop 13 (AMD Ryzen AI 300 Series), Ryzen AI 7 350 (8 cores, 16 threads),
     integrated Radeon 860M (Vulkan, RADV), 14 GB usable, shared with the GPU, built-in 2880x1920
     display (120 Hz), Ubuntu 26.04.
+- A world reset (`ResetWorld`) in the playground, on Falryn (2026-12-28): 0.6 s until the view is
+  ready, up to 1.0 s with more precincts loaded, and the player has physics within 0.05 s of that.
+  Navigation meshes are rebuilt after it, untimed. The view is not ready while it follows the
+  player: left to catch up after play, it took up to 33 s, so the plans' `reset` ends the following
+  first.
 - Performance at playground (80, 80), camera distance 40, M1 Pro, from `plans/ablate.py`
   (2026-10-10), in the developer's window: 13.7 ms/frame. (Plans now run in the default window
   size, where the same spot measures 15.6 ms; compare runs only with each other.) Camera off:

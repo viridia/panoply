@@ -13,7 +13,7 @@ mod screen;
 mod set;
 
 use bevy::prelude::*;
-use panoply_core::{GameMode, GameScreen, ScreenExempt};
+use panoply_core::{GameMode, GameScreen, ResetWorld, ScreenExempt};
 use panoply_saga::{SagaHost, SagaHostBuilder};
 
 pub use aspect::{DialogueSetRef, Dialogues};
@@ -34,6 +34,14 @@ pub use set::{
 /// leave theirs to it.
 fn clear_floor(mut floor: ResMut<SpeechFloor>) {
     *floor = SpeechFloor::default();
+}
+
+/// Resetting the world cuts off whoever is speaking, and forgets what has been said. In that order:
+/// ending a conversation gives up the floor it held, which writes when it is next free.
+fn reset_dialogue(world: &mut World) {
+    end_conversation(world);
+    world.insert_resource(SpeechFloor::default());
+    world.insert_resource(DialogueMemory::default());
 }
 
 /// Dialogue sets, the `Dialogues` aspect, the `Conversation` and `Speak` goals, the speech floor
@@ -72,6 +80,9 @@ impl Plugin for PanoplyDialoguePlugin {
             )
             .add_systems(Update, roles::load_role_lines)
             .add_systems(OnEnter(GameMode::Edit), clear_floor)
+            .add_observer(|_: On<ResetWorld>, mut commands: Commands| {
+                commands.queue(reset_dialogue);
+            })
             .add_plugins((screen::ConversationScreenPlugin, pacing::PacingPlugin));
     }
 }

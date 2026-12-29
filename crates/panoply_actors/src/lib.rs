@@ -31,6 +31,7 @@ mod actor_parking;
 mod actor_physics;
 mod actor_portals;
 mod actor_probe;
+mod actor_reset;
 mod actor_route;
 mod actor_slots;
 mod actor_travel;
@@ -339,6 +340,9 @@ impl Plugin for ActorsPlugin {
                     put_back_precinct_actors,
                 ),
             )
+            .add_observer(actor_reset::reset_precinct_actors)
+            .add_observer(actor_reset::reset_player)
+            .add_observer(actor_reset::reset_combat)
             .add_observer(fixture_clicked)
             .add_systems(
                 Update,
@@ -481,14 +485,37 @@ fn spawn_player(
     let Some(exemplar) = exemplars.get::<Exemplar>(PLAYER_EXEMPLAR) else {
         return;
     };
-    let actor = commands.spawn((
+    let actor = commands.spawn(player_actor(
+        exemplar,
+        (realm_entity, realm),
+        Transform::from_translation(PLAYER_POSITION),
+    ));
+    // A view already placed (the editor's saved view) stays there; entering play follows the actor.
+    if viewpoint.position == Vec3::ZERO {
+        viewpoint.follow = Some(actor.id());
+    }
+    *spawned = true;
+}
+
+/// The player's actor as a game starts it, standing at `transform` in `realm`, facing its way.
+pub(crate) fn player_actor(
+    exemplar: Handle<Exemplar>,
+    realm: (Entity, &Realm),
+    transform: Transform,
+) -> impl Bundle {
+    let (realm_entity, realm) = realm;
+    (
         Name::new("Actor"),
         Actor {
             exemplar,
             realm: realm_entity,
         },
         PlayerActor,
-        ActorIntent::default(),
+        // Without a heading, the actor would turn to 0.
+        ActorIntent {
+            heading: transform.rotation.to_euler(EulerRot::YXZ).0,
+            ..default()
+        },
         InstanceAspects(vec![
             std::sync::Arc::new(WieldedItems(vec![PLAYER_WIELDS.to_owned()])),
             std::sync::Arc::new(StartingContents(
@@ -499,15 +526,10 @@ fn spawn_player(
             )),
         ]),
         ActorRebuildAspects,
-        Transform::from_translation(PLAYER_POSITION),
+        transform,
         Visibility::default(),
         Propagate(realm.layer.clone()),
-    ));
-    // A view already placed (the editor's saved view) stays there; entering play follows the actor.
-    if viewpoint.position == Vec3::ZERO {
-        viewpoint.follow = Some(actor.id());
-    }
-    *spawned = true;
+    )
 }
 
 /// Applies the aspects again to each actor whose exemplar, or one it extends, changed: edited, or

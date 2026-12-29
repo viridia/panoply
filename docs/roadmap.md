@@ -713,8 +713,8 @@ D111.
   native memo over it, coupled with day/night lighting: the sun moving with the hour, its shadows
   fading out in the evening before they grow long, and the night's cinematic blue filter, red and
   green reduced and blue brighter, artistic rather than realistic. The first slice is the clock
-  driving the sun and the predicate; later, the moon, which casts shadows only at night. Tuning by
-  eye is I173.
+  driving the sun and the predicate; later, the moon, which casts shadows only at night. The clock,
+  and any calendar, start over on `ResetWorld` (D225). Tuning by eye is I173.
 
 ## Outlines and clips
 
@@ -869,32 +869,18 @@ D111.
 
 ## Saves
 
-- **PAN19 New game.** An explicit command, since leaving play in the editor resets no quest. Resets
-  every precinct, with its actors and what its containers hold, to its authored state: despawn them
-  and spawn them again from their assets and exemplars. Saves are sparse, holding only what play
-  changed (PAN82), so loading a save is a new game with the save's changes applied. R12 is the same
-  reset for one actor. The player starts over too, with their first place, facing, health, skills
-  and inventory, and the camera with its first angle and distance. The reset covers play's
-  resources: the goal clock, quests' stages, dialogue memory, the speech floor, voice and remark
-  cooldowns, and any fight, target, conversation or screen. In the game an opening cutscene then
-  sets the scene (X46). Plans call the reset before each stage (`reset` in
-  `plans/_panoply_driver.py`, D173), so no stage depends on the ones before, and `STAGES` can be
-  trusted to run one alone. Theirs leaves the player and the camera where they are, so that a run of
-  bouts is not a teleport to the start and back each time, but still restores the player's health,
-  skills and inventory. Measure what it adds to a plan, the navigation mesh's rebuild most of all.
-- **PAN82 Save games.** *Needs:* PAN19. Save games with structural sharing: one chunk of play
-  changes per precinct, written on eviction; a save is only a root index of chunk versions. Design
-  and what it asks of the engine in [save-games.md](save-games.md). X14's picked cells would live in
-  the precinct chunk. The camera angle is saved too; a load follows the player with
-  `Viewpoint::follow_snapped`, which keeps it. Open and shut does not save, so the first state to
-  save is a chest unlocked (`LockState`), or its contents. Its save and load dialogs are styles on
-  PAN126's sliced column frame, taller than the menu, opened from the system menu. As faery's
-  (`SaveGameDialog.tsx`, `LoadGameDialog.tsx` and `SavedGameList.tsx` in
-  `../faery/packages/game-ui/src`): a list of saves, newest first, each its name, the character's
-  name and the real date and time (dimmed), and game time, with a delete button that asks PAN126's
-  confirmation; "No Saved Games" when empty. Save adds a name field and Save and Cancel; Load has
-  Load, disabled until a save is chosen, and Cancel. Screenshots: `save-game.png`,
-  `load-game-delete.png`, `load-game-empty.png` in `docs/faery-screenshots/`.
+- **PAN82 Save games.** Save games with structural sharing: one chunk of play changes per precinct,
+  written on eviction; a save is only a root index of chunk versions. Design and what it asks of the
+  engine in [save-games.md](save-games.md). X14's picked cells would live in the precinct chunk. The
+  camera angle is saved too; a load follows the player with `Viewpoint::follow_snapped`, which keeps
+  it. Open and shut does not save, so the first state to save is a chest unlocked (`LockState`), or
+  its contents. Its save and load dialogs are styles on PAN126's sliced column frame, taller than
+  the menu, opened from the system menu. As faery's (`SaveGameDialog.tsx`, `LoadGameDialog.tsx` and
+  `SavedGameList.tsx` in `../faery/packages/game-ui/src`): a list of saves, newest first, each its
+  name, the character's name and the real date and time (dimmed), and game time, with a delete
+  button that asks PAN126's confirmation; "No Saved Games" when empty. Save adds a name field and
+  Save and Cancel; Load has Load, disabled until a save is chosen, and Cancel. Screenshots:
+  `save-game.png`, `load-game-delete.png`, `load-game-empty.png` in `docs/faery-screenshots/`.
 
 ## Inventories
 
