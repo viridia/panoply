@@ -148,9 +148,10 @@ scripted aspects were, with fields and hooks. Precedents for its field kinds: Un
     `run_reactions`'s divergence limit ([saga.md](saga.md), When reactions run).
   - Proved by a hook writing state that a formula reads, and by `MossyBrickButton` as faery's
     `pushButton`: Use presses it, a deadline releases it after 0.7 s, and its
-    `MossyStoneToggleAction` animation plays with faery's release sound, delayed 0.5 s. The toggle
-    switch is not offered while it animates, as faery's `toggleButton` timed it. Wiring across
-    entities is PAN79's.
+    `MossyStoneToggleAction` animation plays with faery's release sound, delayed 0.5 s. Whether it
+    is pressed is marked `#[signal]` (D122), so a mechanism can follow it. The toggle switch is not
+    offered while it animates, as faery's `toggleButton` timed it. Wiring across entities is
+    PAN79's.
   - And by a door that shuts itself: `SelfClosingDoor` in `door.saga`, beside `ManualDoor` and
     requiring `Door` as it does, whose Open sets a deadline a few seconds on, which closes it.
 
@@ -323,21 +324,26 @@ options.
   source, and its picking observers and `InputFocus` set the wire that is drawn highlighted. Logic
   over several signals is a gate, a placed instance with a native visualization aspect giving its
   gizmo in the editor (icon, shape, color) and a scripted logic aspect whose inputs are bindings and
-  whose output is a signal. faery's `triggerGroup`, plates carpeting an area acting as one, is
-  `SignalInputs` set to any; each plate still depresses under whatever is on it. Precedents:
-  Planet's Edge's logic tiles beyond the map's edge, Source's `logic_relay`, and Unreal's placed
-  Blueprint actors with picked references. A precinct is named by its realm and coordinates, and is
-  like a module: its walls and fixtures that others can refer to are its exports, by key
-  ([instances.md](instances.md), Ids). A reference into a precinct that is not loaded suspends the
-  formula reading it ([saga.md](saga.md), Values). faery's notes, of unknown currency, and likely to
-  differ from what Panoply builds: in `design/Scripting.md`, a reference syntax, an `Instance`
-  observable that is null while its target is not loaded, a `StructureRefNode` watching structures
-  load and unload, and global variables or lazily loaded scope objects for long-range wiring; global
-  references by realm and coordinates in `design/scripting/predicates.md`; animated instances
-  (moving parts) kept apart from static instancing in `engine/src/models/InstancedModels.ts`. The
-  first gate is PAN79b's trap's second part, which faery never built: once past the spears, the
-  player throws a switch that locks them down, so the follower on the plate can rejoin the party;
-  the trap is then open while the plate is pressed or the switch is on, logic across three entities.
+  whose output is a signal. The latch among them (D122) is a toggle flip-flop, so that a push button
+  works a door as a toggle switch does: its `on`, state that saves, flips as its input turns true,
+  and not as it turns false. That takes a hook on a value changing, beside PAN104d's deadline, and
+  the input's last value kept as state, so that loading a game with the button held is not a press.
+  A latch with set and reset inputs waits for a puzzle that needs one. faery's `triggerGroup`,
+  plates carpeting an area acting as one, is `SignalInputs` set to any; each plate still depresses
+  under whatever is on it. Precedents: Planet's Edge's logic tiles beyond the map's edge, Source's
+  `logic_relay`, and Unreal's placed Blueprint actors with picked references. A precinct is named by
+  its realm and coordinates, and is like a module: its walls and fixtures that others can refer to
+  are its exports, by key ([instances.md](instances.md), Ids). A reference into a precinct that is
+  not loaded suspends the formula reading it ([saga.md](saga.md), Values). faery's notes, of unknown
+  currency, and likely to differ from what Panoply builds: in `design/Scripting.md`, a reference
+  syntax, an `Instance` observable that is null while its target is not loaded, a `StructureRefNode`
+  watching structures load and unload, and global variables or lazily loaded scope objects for
+  long-range wiring; global references by realm and coordinates in `design/scripting/predicates.md`;
+  animated instances (moving parts) kept apart from static instancing in
+  `engine/src/models/InstancedModels.ts`. The first gate is PAN79b's trap's second part, which faery
+  never built: once past the spears, the player throws a switch that locks them down, so the
+  follower on the plate can rejoin the party; the trap is then open while the plate is pressed or
+  the switch is on, logic across three entities.
 - **PAN181 Town doors.** *Needs:* PAN104d. `TownDoor`, a third scripted door beside `ManualDoor` and
   PAN104d's `SelfClosingDoor`, requiring `Door`: it shuts itself once the player has been farther
   than some distance for some seconds (`proximity` and a deadline), as though someone closed it, so
