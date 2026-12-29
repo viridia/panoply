@@ -302,11 +302,11 @@ def catalogs_mode(driver):
 def exemplar_properties(driver):
     """The chosen exemplar's properties show below the list: its own pane, then one per aspect. A
     number typed into one changes the exemplar, undoably."""
-    driver.present("Exemplars/FeralDogAlpha", timeout=WAIT)
+    driver.present("Exemplars/OldWolf", timeout=WAIT)
     driver.click("Exemplars/Filter")
-    driver.type("FeralDogAlpha")
-    driver.click("Exemplars/FeralDogAlpha")
-    expect_choice(driver, "actor", "FeralDogAlpha")
+    driver.type("OldWolf")
+    driver.click("Exemplars/OldWolf")
+    expect_choice(driver, "actor", "OldWolf")
     driver.present("Properties/extends")
     scale = "Properties/ActorScale/input"
     loaded = f32(1.2)
@@ -314,12 +314,12 @@ def exemplar_properties(driver):
     driver.expect(scale, NUMERIC, loaded)
     # Its `Precision` rounds a drag to two places.
     expect_marker(driver, scale, PRECISION, True, ("rounded", "unrounded"))
-    # A color's input holds it: Fur is #a68d6b, its channels as `f32`s.
+    # A color's input holds it: Fur is #34343a, its channels as `f32`s.
     fur = {
         "Srgba": {
-            "red": 0.6509804129600525,
-            "green": 0.5529412031173706,
-            "blue": 0.41960784792900085,
+            "red": f32(0x34 / 255)["F32"],
+            "green": f32(0x34 / 255)["F32"],
+            "blue": f32(0x3A / 255)["F32"],
             "alpha": 1.0,
         }
     }
@@ -334,7 +334,7 @@ def exemplar_properties(driver):
     driver.expect(scale, NUMERIC, edited)
     # Undo goes back to the value before the edit, and redo forward again. The input keeps the
     # keys, which the history waits for: the list takes them back.
-    driver.click("Exemplars/FeralDogAlpha")
+    driver.click("Exemplars/OldWolf")
     undo(driver)
     driver.expect("Toast/ToastText", TEXT, "Undo: Set ActorScale")
     driver.expect(scale, NUMERIC, loaded)
@@ -354,11 +354,11 @@ def exemplar_properties(driver):
             )
             if before != after
         ]
-        assert changed == [('      "ActorScale": 1.2', '      "ActorScale": 1.5')], changed
+        assert changed == [('      "ActorScale": 1.2,', '      "ActorScale": 1.5,')], changed
         # The reload brings the edit back from the file.
         driver.expect(scale, NUMERIC, edited)
         # Undone and saved again, the file is as it was.
-        driver.click("Exemplars/FeralDogAlpha")
+        driver.click("Exemplars/OldWolf")
         undo(driver)
         driver.expect(scale, NUMERIC, loaded)
         save(driver)

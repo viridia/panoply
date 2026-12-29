@@ -7,7 +7,7 @@ henchmen's moves, and its beats and damage are guesses until tried (PAN269).
 
 - **The species** gives a rhythm, the beats of its common moves, and one question that no other
   species asks.
-- **The variant** (a scout, an alpha, a color) adds, drops or swaps one thing, and keeps the
+- **The variant** (a scout, an old one, a color) adds, drops or swaps one thing, and keeps the
   question.
 - **The weapon,** for those who carry one, gives its special (PAN251).
 - **An elite** has a trick besides ([foe-tricks.md](foe-tricks.md)).
@@ -36,7 +36,7 @@ Timing is touchy: a beat more on the henchmen's common blows made the author's f
 | Kreekin     | 2, 3  | 1/2    | Which blow must not land?     |
 | War wasps   | 4     | 1      | What do I spend on its dodge? |
 | Red jackets | 2     | 1/2    | Do I dare kill one?           |
-| Wolves      | 3     | 1      | Can I stop the first bite?    |
+| Wolves      | 3     | 2/3    | Can I stop the first bite?    |
 | Bears       | 3, 7  | 2      | Have I kept my Dodge?         |
 | Skeletons   | open  | 1      | Do I have the right tool?     |
 | Wraiths     | 4     | 1      | How do I fight without Parry? |
@@ -69,8 +69,9 @@ Timing is touchy: a beat more on the henchmen's common blows made the author's f
 - **Red jackets** are tiny and many. A dead one enrages the rest, as real wasps' alarm scent does,
   so they are worn down evenly and felled together, which suits Crescent Cut.
 - **Wolves:** when a bite lands undefended, the next wolf's count jumps a beat. Parry the first, and
-  the pack never gets going. Feral dogs lack this, being the first real foes the player meets; their
-  alpha has it.
+  the pack never gets going. Each is weak alone, and three fit in the circle, or one beside an old
+  wolf, who takes a whole place, bites harder and lasts longer. Feral dogs lack the jump, being the
+  first real foes the player meets.
 - **Bears** fight alone. The blow of 7 is a maul that cannot be parried, and the swipes of 3 tempt
   the player to spend Dodge early. The small black bear has no maul.
 

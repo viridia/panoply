@@ -41,7 +41,7 @@ pub action one_feral_dog() {
 
 pub action three_wolves() {
     begin_trial(self, 7);
-    spawn_foe(self, "exemplars/characters.exem.json#WolfAlpha", 2.0, 7.2);
+    spawn_foe(self, "exemplars/characters.exem.json#OldWolf", 2.0, 7.2);
     spawn_foe(self, "exemplars/characters.exem.json#Wolf1", 0.7, 7.0);
     spawn_foe(self, "exemplars/characters.exem.json#Wolf2", 3.3, 7.0);
 }

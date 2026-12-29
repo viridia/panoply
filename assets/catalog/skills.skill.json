@@ -342,5 +342,39 @@
         }
       }
     ]
+  },
+  "WolfBite": {
+    "name": "Bite",
+    "icon": "icons/skills/swing.png",
+    "clips": [
+      {
+        "clip": "LeapBite",
+        "connects": 0.37
+      },
+      {
+        "clip": "LeapBiteLeft",
+        "connects": 0.37
+      },
+      {
+        "clip": "LeapBiteLow",
+        "connects": 0.37
+      }
+    ],
+    "strike_sound": "sfx/pierce-flesh.ogg",
+    "price": {
+      "Beats": 3
+    },
+    "target": {
+      "Foe": {
+        "reach": 1.5
+      }
+    },
+    "effects": [
+      {
+        "Damage": {
+          "amount": 7
+        }
+      }
+    ]
   }
 }

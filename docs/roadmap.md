@@ -609,7 +609,7 @@ well, and which need the author's hand.
   leap and more weight, rearing up into a swipe of the paw. With it, what lets the bear be tried: a
   skill, its moves and an arena fight.
 - **PAN160e A canine's heavy bite.** It leaps up, latches on and wriggles, as if to tear flesh, then
-  drops back: a slow, hard move beside the quick bites, for the wolves or only the alpha. Longer
+  drops back: a slow, hard move beside the quick bites, for the wolves or only the old one. Longer
   than a beat, so first settle whether it lands one blow or one for each wrench, and what the player
   sees and can do while it hangs on.
 - **PAN160c The dog's everyday clips.** Sniff and Dig for PAN144, a trot, a sit and a stretch.

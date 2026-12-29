@@ -1253,19 +1253,6 @@
     },
     "extends": "#Proto.FeralDog"
   },
-  "FeralDogAlpha": {
-    "kind": "Actor",
-    "display_name": "Feral Dog",
-    "aspects": {
-      "Colors": {
-        "Eye": "#e6bb1f",
-        "Fur": "#a68d6b",
-        "Nose": "#4a3f37"
-      },
-      "ActorScale": 1.2
-    },
-    "extends": "#Proto.FeralDog"
-  },
   "Proto.Wolf": {
     "kind": "Actor",
     "abstract": true,
@@ -1273,12 +1260,16 @@
     "aspects": {
       "Ally": "wolf",
       "ActorScale": 1.1,
+      "Health": {
+        "max": 25
+      },
       "scripts::combatant::Combatant": {},
       "CombatMoves": {
         "aggro_radius": 4,
+        "places": 0.66,
         "moves": [
           {
-            "skill": "catalog/skills.skill.json#CanineBite",
+            "skill": "catalog/skills.skill.json#WolfBite",
             "weight": 1
           }
         ]
@@ -1309,16 +1300,29 @@
     },
     "extends": "#Proto.Wolf"
   },
-  "WolfAlpha": {
+  "OldWolf": {
     "kind": "Actor",
-    "display_name": "Alpha Wolf",
+    "display_name": "Old Wolf",
     "aspects": {
       "Colors": {
         "Eye": "#e6bb1f",
         "Fur": "#34343a",
         "Nose": "#1d1b1a"
       },
-      "ActorScale": 1.2
+      "ActorScale": 1.2,
+      "Health": {
+        "max": 60
+      },
+      "CombatMoves": {
+        "aggro_radius": 4,
+        "places": 1,
+        "moves": [
+          {
+            "skill": "catalog/skills.skill.json#CanineBite",
+            "weight": 1
+          }
+        ]
+      }
     },
     "extends": "#Proto.Wolf"
   },

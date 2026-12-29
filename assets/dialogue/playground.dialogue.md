@@ -182,7 +182,7 @@ note: a placeholder, for the author to rewrite
 
 He hasn't been fed. Step into the ring when you're ready.
 
-> Two wolves and their alpha.
+> Two wolves and an old one.
 
 ```
 effect: package::trials::playground::three_wolves()
