@@ -37,6 +37,7 @@ Timing is touchy: a beat more on the henchmen's common blows made the author's f
 | War wasps   | 4     | 1      | What do I spend on its dodge? |
 | Red jackets | 2     | 1/2    | Do I dare kill one?           |
 | Wolves      | 3     | 2/3    | Can I stop the first bite?    |
+| Nighthounds | open  | open   | open                          |
 | Bears       | 3, 7  | 2      | Have I kept my Dodge?         |
 | Skeletons   | open  | 1      | Do I have the right tool?     |
 | Wraiths     | 4     | 1      | How do I fight without Parry? |
@@ -72,6 +73,9 @@ Timing is touchy: a beat more on the henchmen's common blows made the author's f
   the pack never gets going. Each is weak alone, and three fit in the circle, or one beside an old
   wolf, who takes a whole place, bites harder and lasts longer. Feral dogs lack the jump, being the
   first real foes the player meets.
+- **Nighthounds,** gaunt and monstrous, are met later in the game than wolves, on the same rig. A
+  candidate, not settled: they are starving, and a bite that lands undefended heals the biter, so
+  the question is whether the player can kill it faster than it feeds.
 - **Bears** fight alone. The blow of 7 is a maul that cannot be parried, and the swipes of 3 tempt
   the player to spend Dodge early. The small black bear has no maul.
 

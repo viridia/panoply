@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN281.**
+**Next: PAN284.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -770,6 +770,13 @@ D111.
   of its own or `DrawWeapon` played backward, as `Sword_Exit` appears to be `Sword_Enter` backward
   (each joint's peak speed is the same, at the mirrored time). Proved in `plans/actors.py`: an actor
   draws, the sword at the hip before the marker and in hand after.
+- **PAN282 A spine that flexes.** Keys on `spine.rear` alone, added by script to the canine's `Run`
+  and its leaping bites, whose other keys stay as they are: the back arches as the legs gather and
+  straightens as they reach. Judged by the author, in motion.
+- **PAN283 A tail on springs.** X263's spring bones, begun on the canine's four-bone tail rather
+  than the humanoid's hair: a simulation run after the animation poses the rest, so that every clip
+  gets the lag and the whip. Stiffness is set per exemplar, looser for the nighthound than for the
+  dogs. PAN144's wag is a push on the same springs. Judged by the author, in motion.
 - **PAN24 Clip audit.** A script in `scripts/`, as `outlines.py`, lists clips whose bones' roll
   strays far from their mirror or from `Stand`, as the hand-keyed `Punch` had until a Quaternius
   punch replaced it, its right arm rolled about 140°. What it finds is repaired or replaced. The

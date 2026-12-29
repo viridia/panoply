@@ -950,12 +950,12 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X270** Food: eating from an item's row in the inventory, which uses it up. What it does is not
   settled; healing slowly is one candidate ([combat.md](combat.md), Healing), and sleep restores
   health whatever is chosen (X243). *Gate:* the author settles what eating does.
-- **X271** Beasts, undead and dungeon critters in combat: feral dogs and wolves, bears, war wasps,
-  red jackets, skeletons, wraiths, rusalkas, rats, spiders, snakes and slimes, each with the moves
-  and trait [species.md](species.md) gives it, a chunk for each. Only the dogs and wolves have a
-  move yet, one bite with placeholder numbers. Skeletons and slimes need damage types too (X149),
-  wraiths and rusalkas their model (I186), and the critters models of their own, the slime's from
-  PAN270. *Gate:* PAN269 has tried the rhythms.
+- **X271** Beasts, undead and dungeon critters in combat: feral dogs and wolves, nighthounds, bears,
+  war wasps, red jackets, skeletons, wraiths, rusalkas, rats, spiders, snakes and slimes, each with
+  the moves and trait [species.md](species.md) gives it, a chunk for each. Only the dogs and wolves
+  have a move yet, one bite with placeholder numbers. Skeletons and slimes need damage types too
+  (X149), wraiths and rusalkas their model (I186), and the critters models of their own, the slime's
+  from PAN270. *Gate:* PAN269 has tried the rhythms.
 - **X273** The `quests` namespace beyond dialogue: in goals, exemplars, modules and other quests
   (D198, D217). Those formulas are reactive, and a memo that a quest's fact calls is keyed by its
   call site, which two cells naming one fact would share. *Gate:* the first formula outside dialogue

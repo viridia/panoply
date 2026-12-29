@@ -313,7 +313,7 @@ pub fn end_conversation(world: &mut World) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::sync::Arc;
 
     use bevy::ecs::system::EntityCommand;
@@ -346,7 +346,7 @@ mod tests {
         })
     }
 
-    fn host() -> HostState {
+    pub(crate) fn host() -> HostState {
         let mut host = HostState::new();
         host.add_component::<Alert>("alert");
         host.add_command(
@@ -361,7 +361,7 @@ mod tests {
     }
 
     /// A speaker whose sets are the files' sets, in order.
-    fn speaker(world: &mut World, host: &HostState, files: &[&str]) -> Entity {
+    pub(crate) fn speaker(world: &mut World, host: &HostState, files: &[&str]) -> Entity {
         world.init_resource::<Assets<DialogueSet>>();
         let mut handles = Vec::new();
         for (index, text) in files.iter().enumerate() {
@@ -410,7 +410,7 @@ mod tests {
             .map(String::from)
     }
 
-    const BASE: &str = "# Guard {#Guard}
+    pub(crate) const BASE: &str = "# Guard {#Guard}
 
 ## @intro
 

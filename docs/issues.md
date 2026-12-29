@@ -241,11 +241,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   quest's, is not reloaded when only the import is fixed; saving the module itself reloads it. Bevy
   drops the dependencies of a nested load that fails, and `LoadContextResolver` records only the
   failed module. By reading (PAN120l).
-- **I189** `plans/actors.py`'s `check_guard_talks` sometimes fails with no `Option0`. Its click must
-  land while the options fade in, and it slows game time for that, but the fade runs on real time
-  (`fade_options`), 0.2 s whatever the speed; a click after it chooses the option. Candidate: drop
-  the click from the plan and check by `cargo test` that a disabled option is not chosen. The
-  failure run twice (PAN273, PAN79c), its cause by reading.
 - **I192** Leaving play in an arena trial logs a warning that a command's entity is despawned:
   `clear_trial` despawns the foes while `forget_blows` queues a removal on them, both in `OnExit`,
   in no set order. Harmless. Candidate: order `forget_blows` after `clear_trial`. Run, at the end of

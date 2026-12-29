@@ -1618,8 +1618,7 @@ def check_guard_talks(driver):
     play starts, he makes a remark on the remark card, one of his own package's or of his
     exemplar's gripes, and the prompt offers Talk. E asks him: the remark goes, the conversation
     holding the floor, he stops his patrol and the conversation opens on his greeting and
-    `@start`'s options with the way out last. A click on the options as they fade in, and Space
-    once they have, choose nothing. A
+    `@start`'s options with the way out last. Space, once they have faded in, chooses nothing. A
     click on the first option goes to `bumbee`: its two lines are spoken in turn, the first
     leaving as its reading time runs out, the options only with the second. `bumbee`'s first
     option goes back to `@start` on four lines: on the first, the prompt line is empty until
@@ -1646,15 +1645,9 @@ def check_guard_talks(driver):
     speaker = driver.select(guard)[0]
     assert target(driver) == speaker, f"targeting {target(driver)}, not the guardsman"
     driver.seconds(OPENED)
-    # Fading in, the options take no click. Slowed, so the steps before the click fit in the fade,
-    # which at 1× lasts 0.2 s.
-    with driver.sped_up("the options' fade", speed=0.1):
-        for index in range(4):
-            driver.present(f"Option{index}")
-        driver.absent("Option4")
-        driver.click("Option0")
-        driver.frames(3)
-        driver.present("Option0", {"frames": 0})
+    for index in range(4):
+        driver.present(f"Option{index}")
+    driver.absent("Option4")
     wait_enabled(driver, "Option0")
     # Space skips lines, and never chooses an option.
     driver.key("Space")

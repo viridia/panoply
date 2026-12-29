@@ -2341,26 +2341,18 @@
     "kind": "Actor",
     "display_name": "Nighthound",
     "abstract": true,
-    "extends": "#Proto.Monster",
+    "extends": "#Proto.Canine",
     "aspects": {
-      "Armature": {},
       "Skin": "characters/canine.glb#Nighthound",
-      "Colors": {},
-      "PortraitFraming": {
-        "aim": [-0.15, 0.04, 0],
-        "distance": 3,
-        "rise": 1.65,
-        "turn": 28.805077
-      },
       "CombatCries": {
         "notice": [
           {
-            "asset": "sfx/dog-bark1.ogg",
+            "asset": "sfx/dog-growl1.ogg",
             "volume": 0.8
           },
           {
-            "asset": "sfx/dog-bark2.ogg",
-            "volume": 1
+            "asset": "sfx/dog-growl2.ogg",
+            "volume": 0.8
           }
         ],
         "waiting": [
@@ -2371,10 +2363,6 @@
           {
             "asset": "sfx/dog-growl2.ogg",
             "volume": 0.4
-          },
-          {
-            "asset": "sfx/dog-bark2.ogg",
-            "volume": 0.8
           }
         ],
         "strike": [

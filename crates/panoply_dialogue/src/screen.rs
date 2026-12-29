@@ -497,3 +497,54 @@ fn close_requested(
         choose_exit(world, host.get());
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+    use panoply_saga::{SagaHostBuilder, SagaPlugin};
+
+    use super::*;
+    use crate::{
+        controller::tests::{host, speaker, BASE},
+        open_conversation,
+    };
+
+    /// The rows show disabled, and one still fading in is not chosen, however it is activated.
+    #[test]
+    fn an_option_fading_in_is_not_chosen() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default(), SagaPlugin))
+            .init_asset::<Image>()
+            .insert_resource(SagaHostBuilder(host()));
+        app.finish();
+        let world = app.world_mut();
+        let saga = world.resource::<SagaHost>().clone();
+        let guard = speaker(world, saga.get(), &[BASE]);
+        assert!(open_conversation(world, saga.get(), guard));
+        world.spawn(ConversationContents {
+            built: true,
+            options_in: Some(0.),
+            fade: None,
+        });
+        world.run_system_once(show_options).unwrap();
+
+        let rows: Vec<(Entity, usize, bool)> = world
+            .query::<(Entity, &OptionButton, Has<InteractionDisabled>)>()
+            .iter(world)
+            .map(|(row, button, disabled)| (row, button.index, disabled))
+            .collect();
+        assert_eq!(rows.len(), 3);
+        assert!(rows.iter().all(|&(.., disabled)| disabled));
+        let row = rows.iter().find(|&&(_, index, _)| index == 0).unwrap().0;
+        let lines = |world: &World| world.resource::<OpenConversation>().lines.clone();
+
+        world.trigger(Activate { entity: row });
+        world.flush();
+        assert_eq!(lines(world), ["Something I can do for you?"]);
+
+        world.entity_mut(row).remove::<InteractionDisabled>();
+        world.trigger(Activate { entity: row });
+        world.flush();
+        assert_eq!(lines(world), ["A guard."]);
+    }
+}
