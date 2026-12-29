@@ -273,17 +273,6 @@ options.
   actor whose `Idle` switches clips on a scripted aspect's `derived` field, and one whose `Presence`
   follows a global, since only dialogue can read a quest yet (X273); the latch is PAN6's. Checked in
   `plans/actors.py`.
-- **PAN79c Switched door.** The first signal binding (D122), for "Up in Arms": the switch in the
-  armory's basement (`Keep1WallBottomSwitch`, in `holm-underground/p012-p017`) opens the metal door
-  there (`Keep1MetalDoor`), and shuts it when thrown back. Both work already, unwired: the switch
-  keeps its `on`, and the door follows its `door.open`.
-  - The door has a `SignalInput`, bound on the instance to the switch's `toggle_switch.on`, marked
-    `#[signal]`; the switch gets a key (D87). A binding whose source is gone reads false, so this
-    does not wait for PAN116.
-  - Settled in the chunk: how the input reaches `door.open`, with no hooks yet (PAN104d), and how a
-    formula reads a binding.
-  - The binding is written into the precinct without a picker, which is PAN79b's.
-  - Proved by `cargo test`, for the binding, and by throwing the switch in a plan.
 - **PAN79a Pressure plate.** *Needs:* PAN116. The first mechanism's sensor, from faery's
   `pressurePlate` (`game/src/aspects/mechanisms.ts`): a native sensor on the `PressurePlate`'s
   sensor collider, whose config names the collision layers it senses (actors only, as faery's
@@ -291,15 +280,15 @@ options.
   reports and scripts read: nothing calls a script from the physics step, so faery's per-pair
   `canSense` has no counterpart. The plate sounds as it is pressed. Proved by the player stepping on
   and off it. Where it is placed is decided in the chunk.
-- **PAN79b Spears.** *Needs:* PAN79a, PAN79c. A trap wired to a plate, from faery's `spearTrap2`
+- **PAN79b Spears.** *Needs:* PAN79a. A trap wired to a plate, from faery's `spearTrap2`
   (`game/src/behaviors/playground.ts`). The puzzle: the spears are down only while something stands
   on PAN79a's plate, so the player must get a follower or a weight onto it to pass.
-  - `SpearTrapControlled` requires a `SignalInput` (PAN79c), bound on the instance to the plate's
+  - `SpearTrapControlled` requires a `SignalInput` (D122), bound on the instance to the plate's
     `SensorState.active`, the first native output, marked `@Signal`, and its `SceneryAnimations`
     open the spears while the input reads true. Which way the `SpearsAction` clip plays is read in
     the chunk. Its collider already follows the animated node, as a door's leaf does.
-  - `SignalInput`'s source is the first field without a default that an instance must supply, the
-    error case of `#[require]` (D121) met in a game.
+  - `SignalInput`'s source, now optional, becomes the first field without a default that an instance
+    must supply, the error case of `#[require]` (D121) met in a game.
   - The first collider that rises under an actor: as the spears start up, actors whose footprint
     overlaps the trap are woken and pushed sideways out of it (`ActorMotion::push`, as `bump_actors`
     shoves), before the collider rises, so that none is lifted onto the wall.
@@ -1276,11 +1265,11 @@ mechanism, not taken with the mechanic the brainstorm gave it.
     fell and F5 starting the fight over.
   - Proved in `plans/combat.py`: a lost fight returns the player to the visited safe point, not to a
     nearer one never seen.
-- **PAN6b Up in Arms, to its end.** *Needs:* PAN79c, PAN198. The quest's remaining stages, from the
-  one where the player reaches the armory: finding the orders on Sentinel Rosseau's body, then
-  bringing them to Sergeant Stone, with faery's lines for his replies and for Rosseau's attack. The
-  Crimson Watch are there whether or not the quest is active, until PAN6. Two documents, their text
-  written and approved, are to be placed:
+- **PAN6b Up in Arms, to its end.** *Needs:* PAN198. The quest's remaining stages, from the one
+  where the player reaches the armory: finding the orders on Sentinel Rosseau's body, then bringing
+  them to Sergeant Stone, with faery's lines for his replies and for Rosseau's attack. The Crimson
+  Watch are there whether or not the quest is active, until PAN6. Two documents, their text written
+  and approved, are to be placed:
   - `armory-ledger.doc.md`, on the open book already in the basement (`BookFlatOpenBrown`): read
     there, never taken. It lists the weapons going to each town, by road, which teaches the player
     the map.

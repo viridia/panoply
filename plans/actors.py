@@ -15,7 +15,8 @@ The movement keys drive the actor only in play (`GameMode`); in editing W moves 
 play the arrows do as WASD, and Go To moves the actor. Facing a chest shows its prompt, and E
 opens it on the container screen, whose rows the player takes, and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
 its swing, and an opened gate lets it through. Facing the wall switch shows Use, and E throws it, its lever following the
-state the interaction writes. Facing the goal lab's signpost shows Read, and E opens the reader
+state the interaction writes. The switch in the armory's basement opens and shuts the metal door
+bound to it. Facing the goal lab's signpost shows Read, and E opens the reader
 on its two lines, which Escape closes. In play the player's portrait stands top left. A click on
 the skirmisher targets it, a ring under it and its portrait top right, and the action bar below;
 facing it shows Target, then Attack, and four blows kill it, which lets go of it: by the bar's 1 key, a click
@@ -119,6 +120,10 @@ OFF_THE_MAP = [-5.0, 2.0, 47.0]
 INSIDE = [53.0, 0.5, 41.0]
 # In front of the mossy wall switch at (7.6, 26.4), on a wall facing +z.
 SWITCH_STAND = [7.6, 1.0, 27.2]
+# In `holm-underground`, the armory's basement: in front of its wall switch at (799.5, 1134.5), on a
+# wall facing -z; and the metal door the switch opens.
+ARMORY_SWITCH_STAND = [799.5, -1.8, 1133.7]
+ARMORY_DOOR = [795.5, -1.98, 1112.5]
 # The cottage door at (60.5, 59.5) in precinct (0, 0), on a wall along x, with room to stand clear
 # of its swing: south of it, facing it; and in its swing, 0.6 m south of its hinge at (60.9, 59.8),
 # which its leaf passes as it opens, and far enough in from the next wall, at x 61, that the prompt's
@@ -1051,6 +1056,61 @@ def check_switch(driver):
     driver.key("KeyE")
     driver.seconds(1.0)
     assert prompt(driver) == "[E] Use", f"prompt {prompt(driver)!r} after using it again"
+    driver.mode("Edit")
+
+
+@stage
+def check_switched_door(driver):
+    """In the armory's basement, E at the wall switch opens the metal door across the room, whose
+    `SignalInput` is bound to the switch's `on`, and E again shuts it."""
+
+    def take_player(position, distance, realm):
+        # In play, Go To takes the player along, into another realm too. The view follows the
+        # player, so `goto`'s own wait, for a view just at the spot, would not end.
+        driver.goto(position, distance, realm=realm, wait=False)
+
+        def there():
+            ready = driver.get_resource(VIEW_READY)
+            motion = component(driver, "Actor", MOTION)
+            arrived = (
+                ready["ready"]
+                and ready["realm"] == realm
+                and motion is not None
+                and motion["grounded"]
+                and flat_distance(motion["position"], position) < 0.5
+            )
+            return arrived, lambda: f"the view {ready}, the player {motion}"
+
+        driver.wait(there, f"the player to stand at {realm} {position}", WAIT)
+
+    driver.mode("Play")
+    take_player(ARMORY_SWITCH_STAND, 8.0, "holm-underground")
+    rows = driver.call(
+        "world.query",
+        {
+            "data": {"components": [DOOR_STATE, GLOBAL_TRANSFORM]},
+            "filter": {"with": [DOOR_STATE]},
+        },
+    )
+    doors = [
+        row["entity"]
+        for row in rows
+        if flat_distance(row["components"][GLOBAL_TRANSFORM][9:], ARMORY_DOOR) < 0.1
+    ]
+    assert len(doors) == 1, f"{len(doors)} doors at {ARMORY_DOOR}"
+    stand_facing(driver, ARMORY_SWITCH_STAND, 0.0)
+    for expected in (True, False):
+        assert door_open(driver, doors[0]) != expected, f"door open {not expected} too soon"
+        assert prompt(driver) == "[E] Use", f"prompt {prompt(driver)!r} at the armory's switch"
+        driver.key("KeyE")
+        driver.wait(
+            lambda: (door_open(driver, doors[0]) == expected, f"still not {expected}"),
+            f"the switch to make the metal door's open {expected}",
+            {"seconds": 5},
+        )
+        driver.seconds(1.0)
+    # Back to the realm the other stages expect the player in.
+    take_player(SPOT, 20.0, "playground")
     driver.mode("Edit")
 
 

@@ -5082,6 +5082,7 @@ dependencies = [
  "panoply_exemplar",
  "panoply_portals",
  "panoply_saga",
+ "panoply_scenery",
  "rmp-serde",
  "serde",
  "serde_json",

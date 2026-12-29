@@ -73,7 +73,7 @@ li .id { color: var(--accent); }
     <div class="chains">
 <p class="chain"><b>PAN236a</b> → <b>PAN236c</b> → <b>PAN251</b> → <b>PAN171</b> → <b>PAN172</b> → <b>PAN173</b></p>
     </div>
-    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN104d</span>, <span class="id">PAN127b</span>, <span class="id">PAN167</span>, <span class="id">PAN125a</span>, <span class="id">PAN79c</span>, <span class="id">PAN188a</span>, <span class="id">PAN214</span>, <span class="id">PAN138a</span>, <span class="id">PAN160c</span>, <span class="id">PAN87</span>, <span class="id">PAN121</span>, <span class="id">PAN221</span>, <span class="id">PAN222</span>, <span class="id">PAN257</span>, <span class="id">PAN210</span>, <span class="id">PAN116</span>, <span class="id">PAN82</span>, <span class="id">PAN198</span>, <span class="id">PAN182</span>, <span class="id">PAN120o</span>, <span class="id">PAN120i</span>, <span class="id">PAN249</span>, <span class="id">PAN219</span>, <span class="id">PAN269</span>, <span class="id">PAN254a</span>, <span class="id">PAN170a</span>, <span class="id">PAN246</span>, <span class="id">PAN112</span>, <span class="id">PAN216a</span>, <span class="id">PAN236a</span>.</p>
+    <p class="meta">Can start now, with something waiting on it: <span class="id">PAN38d</span>, <span class="id">PAN104d</span>, <span class="id">PAN127b</span>, <span class="id">PAN167</span>, <span class="id">PAN125a</span>, <span class="id">PAN188a</span>, <span class="id">PAN214</span>, <span class="id">PAN138a</span>, <span class="id">PAN160c</span>, <span class="id">PAN87</span>, <span class="id">PAN121</span>, <span class="id">PAN221</span>, <span class="id">PAN222</span>, <span class="id">PAN257</span>, <span class="id">PAN210</span>, <span class="id">PAN116</span>, <span class="id">PAN82</span>, <span class="id">PAN198</span>, <span class="id">PAN182</span>, <span class="id">PAN120o</span>, <span class="id">PAN120i</span>, <span class="id">PAN249</span>, <span class="id">PAN219</span>, <span class="id">PAN269</span>, <span class="id">PAN254a</span>, <span class="id">PAN170a</span>, <span class="id">PAN246</span>, <span class="id">PAN112</span>, <span class="id">PAN216a</span>, <span class="id">PAN236a</span>.</p>
   </section>
 
   <div class="graph">
@@ -96,7 +96,6 @@ flowchart LR
   subgraph S3[&quot;Interaction&quot;]
     PAN125a[&quot;PAN125a Derived fields&quot;]
     PAN125b[&quot;PAN125b Presence and idle&quot;]
-    PAN79c[&quot;PAN79c Switched door&quot;]
     PAN79a[&quot;PAN79a Pressure plate&quot;]
     PAN79b[&quot;PAN79b Spears&quot;]
     PAN79[&quot;PAN79 Mechanisms&quot;]
@@ -212,7 +211,6 @@ flowchart LR
   PAN125a --&gt; PAN125b
   PAN116 --&gt; PAN79a
   PAN79a --&gt; PAN79b
-  PAN79c --&gt; PAN79b
   PAN79b --&gt; PAN79
   PAN104d --&gt; PAN79
   PAN104d --&gt; PAN181
@@ -272,7 +270,6 @@ flowchart LR
   PAN170a --&gt; PAN170i
   PAN120i --&gt; PAN199
   PAN246 --&gt; PAN233
-  PAN79c --&gt; PAN6b
   PAN198 --&gt; PAN6b
   PAN6b --&gt; PAN6
   PAN120p --&gt; PAN6
@@ -289,9 +286,9 @@ flowchart LR
   class PAN236c,PAN251,PAN171,PAN172,PAN173 crit
   class PAN236a critstart
   class I174,I175 gate
-  class PAN38d,PAN104d,PAN127b,PAN167,PAN125a,PAN79c,PAN188a,PAN214,PAN138a,PAN160c,PAN87,PAN121,PAN221,PAN222,PAN257,PAN210,PAN116,PAN82,PAN198,PAN182,PAN120o,PAN120i,PAN249,PAN219,PAN269,PAN254a,PAN170a,PAN246,PAN112,PAN216a start
-  linkStyle 30,33,42,54,55 stroke:#d0683c,stroke-width:3px
-  linkStyle 21,39 stroke-dasharray:2 3
+  class PAN38d,PAN104d,PAN127b,PAN167,PAN125a,PAN188a,PAN214,PAN138a,PAN160c,PAN87,PAN121,PAN221,PAN222,PAN257,PAN210,PAN116,PAN82,PAN198,PAN182,PAN120o,PAN120i,PAN249,PAN219,PAN269,PAN254a,PAN170a,PAN246,PAN112,PAN216a start
+  linkStyle 29,32,41,53,54 stroke:#d0683c,stroke-width:3px
+  linkStyle 20,38 stroke-dasharray:2 3
     </pre>
   </div>
 

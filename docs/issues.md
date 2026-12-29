@@ -245,7 +245,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   land while the options fade in, and it slows game time for that, but the fade runs on real time
   (`fade_options`), 0.2 s whatever the speed; a click after it chooses the option. Candidate: drop
   the click from the plan and check by `cargo test` that a disabled option is not chosen. The
-  failure run once, its cause by reading (PAN273).
+  failure run twice (PAN273, PAN79c), its cause by reading.
 - **I192** Leaving play in an arena trial logs a warning that a command's entity is despawned:
   `clear_trial` despawns the foes while `forget_blows` queues a removal on them, both in `OnExit`,
   in no set order. Harmless. Candidate: order `forget_blows` after `clear_trial`. Run, at the end of

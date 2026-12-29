@@ -17,8 +17,9 @@ use crate::Exemplar;
 
 /// Registers on `host` the attributes a scripted aspect and its fields may take, each the
 /// annotation a native aspect gives itself with `#[reflect(@...)]`: `#[icon("path")]` on the
-/// aspect, and `#[range(min, max)]`, `#[step(step)]`, `#[precision(places)]`, `#[multiline]`
-/// and `#[read_only]` on a field. [`ExemplarPlugin`](crate::ExemplarPlugin) registers them on the game's host.
+/// aspect, and `#[range(min, max)]`, `#[step(step)]`, `#[precision(places)]`, `#[multiline]`,
+/// `#[read_only]` and `#[signal]` on a field. [`ExemplarPlugin`](crate::ExemplarPlugin)
+/// registers them on the game's host.
 pub fn add_editor_attributes(host: &mut HostState) {
     fn number(args: &[Box<dyn Reflect>], index: usize) -> f64 {
         args[index]
@@ -50,6 +51,7 @@ pub fn add_editor_attributes(host: &mut HostState) {
     host.add_field_attribute("read_only", Vec::new(), |builder, _| {
         builder.attribute(ReadOnly)
     });
+    host.add_field_attribute("signal", Vec::new(), |builder, _| builder.attribute(Signal));
 }
 
 /// `text`, kept for good, for what takes a `&'static str` but is named at runtime: a scripted
@@ -78,6 +80,11 @@ pub struct AspectIcon(pub &'static str);
 /// line, as `#[reflect(@Multiline)]` on the field.
 #[derive(Clone, Copy, Debug, Reflect)]
 pub struct Multiline;
+
+/// An output, a `bool` that another instance's signal input may be bound to (D122), as
+/// `#[signal]` on a scripted aspect's field. No other field can be bound.
+#[derive(Clone, Copy, Debug, Reflect)]
+pub struct Signal;
 
 /// The keys a map aspect may hold, such as one per slot of an actor's `Features`: the panel shows a
 /// row for each, then marks any other key the map holds as unused. Registered with

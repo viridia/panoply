@@ -2,7 +2,8 @@
 // back once pressed.
 #[accessor(toggle_switch)]
 aspect ToggleSwitch for Wall, Fixture {
-    // Whether it is on.
+    // Whether it is on, which a door or a trap can follow.
+    #[signal]
     state on: bool = false,
 
     interaction use {

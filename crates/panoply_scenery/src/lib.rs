@@ -11,7 +11,7 @@ use panoply_precinct::{
     KeyedInstances, PrecinctAsset, PrecinctAssetLoader, PrecinctIndex, PrecinctIndexLoader,
 };
 use panoply_render::OutlineMaterial;
-use panoply_saga::SagaHostBuilder;
+use panoply_saga::{reactive::run_reactions, ReactionPass, SagaHostBuilder};
 use precinct_cache::{spawn_precincts, PrecinctIndices};
 
 use self::{
@@ -26,6 +26,7 @@ use self::{
     scenery_element::{
         rebuild_changed_se_aspects, spawn_se_model_instances, spawn_se_models, update_se_aspects,
     },
+    signal_aspect::{move_signalled_doors, read_signals},
     terrain_fx_map::{
         mark_changed_terrain_effects, rebuild_parcel_terrain_fx, rebuild_terrain_fx_vertex_attrs,
     },
@@ -44,6 +45,7 @@ mod floor_surface;
 mod lock_aspect;
 mod marker_aspect;
 mod model_pick;
+mod signal_aspect;
 
 mod writing_aspect;
 
@@ -52,6 +54,7 @@ pub use floor_surface::{FloorMaterial, FloorSurface};
 pub use lock_aspect::{Lock, LockState};
 pub use marker_aspect::{MarkerArea, MarkerAreaShape, MarkerPath, MarkerPin};
 pub use model_pick::{nearer, MeshPicked, ModelPick};
+pub use signal_aspect::{SignalBinding, SignalInput, SignalInputState};
 pub use writing_aspect::{add_read_command, ReadWriting, Writing};
 mod pending;
 pub mod precinct;
@@ -118,6 +121,16 @@ impl Plugin for PanoplySceneryPlugin {
             .register_type::<Door>()
             .register_type::<DoorState>()
             .register_writable_script_component::<Door, DoorState>("door")
+            .register_type::<SignalInput>()
+            .register_type::<SignalInputState>()
+            .register_script_component::<SignalInput, SignalInputState>("signal_input")
+            // Before the reactions, so a door's animation follows its switch in the same frame.
+            .add_systems(
+                ReactionPass,
+                (read_signals, move_signalled_doors)
+                    .chain()
+                    .before(run_reactions),
+            )
             .register_type::<Writing>()
             .register_type::<MarkerPin>()
             .register_type::<MarkerArea>()

@@ -209,7 +209,8 @@ fn every_precinct_saves_as_it_loads() {
     .init_asset_loader::<PrecinctAssetLoader>()
     // The instance aspect types the game registers. `Group` and `Combatant` are faery's, which no
     // plugin registers yet.
-    .register_type::<panoply_portals::PortalTarget>();
+    .register_type::<panoply_portals::PortalTarget>()
+    .register_type::<panoply_scenery::SignalInput>();
     app.finish();
     app.cleanup();
 

@@ -248,7 +248,9 @@ aspect ToggleSwitch for Wall, Fixture {
   native aspect. Panoply's change only how the editor shows it:
   `#[icon("editor/icons/lucide/lock.png")]` names its pane's icon, and on a field
   `#[range(0.0, 4.0)]`, `#[step(0.5)]` and `#[precision(2)]` limit a number, step it and round it
-  while dragged, and `#[read_only]` shows a field the editor does not edit.
+  while dragged, and `#[read_only]` shows a field the editor does not edit. One is not for the
+  editor: `#[signal]` marks a `bool` field as an output, which another instance's `SignalInput` may
+  follow (D122).
 - An aspect declares the interactions it offers (D114). An interaction is a struct literal of the
   interaction type the host registers (D120), each field `name: value`, and a field the type lacks,
   a repeated one, or a missing required one is a compile error. Panoply's type has:

@@ -15,3 +15,4 @@ thiserror = { workspace = true }
 [dev-dependencies]
 # The round-trip test registers the instance aspect types the game does.
 panoply_portals = { workspace = true }
+panoply_scenery = { workspace = true }

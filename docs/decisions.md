@@ -1021,19 +1021,23 @@ never reused.
   `@Signal` on a native one, so the picker offers outputs alone, usually leaving one aspect and one
   field and so choosing them for the author, and renaming an output visibly breaks what binds it.
   Each source's output is its own field (a lever's `on`, a plate's `SensorState.active`), so there
-  is still no shared `active` such as faery's `controlledOpenable` read. Loaded, a binding becomes
-  the read a formula would make, so the reaction pass tracks it and D71 checks it: data for the
-  author, a formula's read for the engine. One whose instance, aspect or field is gone reads `false`
-  and is logged (D108). A mechanism taking an input requires a general input aspect, one source
-  (`SignalInput`) or several combined, any or all (`SignalInputs`). The editor draws a sink's wires
-  from its bindings and a source's from a reverse index it builds, of the loaded precincts as they
-  load and are edited, and across the game in the instance index, which gains a line per binding
-  that `asset_xref.py` checks. Relays are only gates, logic over several signals giving a new one
-  (not, and, or, a latch, a timer): placed instances whose inputs are bindings and whose output is a
-  signal. PAN79 proposed relays holding all wiring because faery's wiring, stored on the parts it
-  joined, left no list of what was wired; the reverse index is that list. Signals are booleans until
-  a counter or a level needs more, when the picker filters outputs by the input's type. Reversing it
-  means wiring held on relays, or formulas typed as wiring. (PAN79)
+  is still no shared `active` such as faery's `controlledOpenable` read. Before each frame's
+  reactions, a native system reads each binding into a component of the sink, which formulas read as
+  `self.signal_input.active`, D71 checking it, and native systems read directly: a `Door` with a
+  `SignalInput` is open exactly while it is true. The poll is a lookup per bound input and runs no
+  script; a memo, `signal(self)`, would escape D71's check and leave the door needing a system all
+  the same. A binding whose instance is not loaded reads `false`, and so does one whose aspect or
+  field is gone, which is logged (D108). A mechanism taking an input requires a general input
+  aspect, one source (`SignalInput`) or several combined, any or all (`SignalInputs`). The editor
+  draws a sink's wires from its bindings and a source's from a reverse index it builds, of the
+  loaded precincts as they load and are edited, and across the game in the instance index, which
+  gains a line per binding that `asset_xref.py` checks. Relays are only gates, logic over several
+  signals giving a new one (not, and, or, a latch, a timer): placed instances whose inputs are
+  bindings and whose output is a signal. PAN79 proposed relays holding all wiring because faery's
+  wiring, stored on the parts it joined, left no list of what was wired; the reverse index is that
+  list. Signals are booleans until a counter or a level needs more, when the picker filters outputs
+  by the input's type. Reversing it means wiring held on relays, or formulas typed as wiring.
+  (PAN79, PAN79c)
 - **D123** Whether an actor is present (R10) and what it plays while standing each come from one
   native aspect embedding a formula, as `SceneryAnimations` does: `Presence { when }`, a `bool`, and
   `Idle { clip }`, a clip name from the actor's `ClipNames`. Keyed by type, an entity holds at most

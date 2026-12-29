@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN79c** The switch in the armory's basement opens the metal door there, and shuts it again.
 - **PAN120q** A quest can wait for you to reach a place; "Up in Arms" goes on at the armory.
 - **PAN120n** The character menu's Quests tab, on L, lists your quests and what each asks of you.
 - **PAN6a** Sergeant Stone sits in Tambry's inn, stands to talk, and offers "Up in Arms" to accept.
