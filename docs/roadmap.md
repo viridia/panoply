@@ -770,9 +770,6 @@ D111.
   of its own or `DrawWeapon` played backward, as `Sword_Exit` appears to be `Sword_Enter` backward
   (each joint's peak speed is the same, at the mirrored time). Proved in `plans/actors.py`: an actor
   draws, the sword at the hip before the marker and in hand after.
-- **PAN282 A spine that flexes.** Keys on `spine.rear` alone, added by script to the canine's `Run`
-  and its leaping bites, whose other keys stay as they are: the back arches as the legs gather and
-  straightens as they reach. Judged by the author, in motion.
 - **PAN283 A tail on springs.** X263's spring bones, begun on the canine's four-bone tail rather
   than the humanoid's hair: a simulation run after the animation poses the rest, so that every clip
   gets the lag and the whip. Stiffness is set per exemplar, looser for the nighthound than for the

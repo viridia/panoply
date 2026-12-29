@@ -16,6 +16,10 @@ actor's position stays where it is. It crouches, springs at its foe, bites, and 
 tables are its keys, eased between without overshoot, and the jaw shuts at `CONNECTS`, for the
 skill's `connects`. The left one is the right one's mirror image.
 
+`flex("Run")` bends the back through a clip that is already there, for each in `FLEX`: it turns
+the bones in `FLEXED` and leaves the others' keys as they are. `make` does the same to a clip it
+makes.
+
 `WalkRight` is a loop in place, from an even blend of `Stand` and `CombatStance`. The feet go in
 diagonal pairs, and one on the ground slides back as the engine moves the actor: `STEP` over the
 clip's length is `SIDESTEP_NOMINAL` in `actor_animation.rs`. Played backward, it steps to the left.
@@ -128,6 +132,30 @@ STAGGER = 1
 STEP_FRAMES = 28
 # How far the ground goes by in a loop, in metres.
 STEP = 0.392
+# Of the back: degrees that `spine.rear` is tucked under, turning at the middle of the back; below 0,
+# the back is hollowed. `Run` loops, so its keys go on past its ends. The spine turns back by half as
+# much, about the shoulders, so that the middle rises rather than the hips sinking, and the neck
+# undoes that, so that the head stays level.
+FLEXED = {"spine.rear": 1.0, "spine": -0.5, "neck": 0.5}
+LEAP_FLEX = [
+    (0, 0),
+    (11, 14),
+    (18, -5),
+    (21, -5),
+    (27, 18),
+    (33, 10),
+    (38, -3),
+    (43, 9),
+    (54, 0),
+]
+FLEX = {
+    # The legs reach furthest at 6, too far for the back to hollow, and gather at 21.
+    "Run": [(-9, 24), (6, 0), (21, 24), (36, 0)],
+    "LeapBite": LEAP_FLEX,
+    "LeapBiteLeft": LEAP_FLEX,
+    "LeapBiteLow": LEAP_FLEX,
+}
+
 # Between a pair of feet, on average, in metres.
 SPREAD = 0.36
 # How high a foot is picked up, in metres.
@@ -319,6 +347,51 @@ def key_frames(rig, frames, frame_of):
             b.keyframe_insert("location", frame=frame, group=b.name)
 
 
+def flex_back(arm, name, action):
+    """Bends the back over a clip by its `FLEX`, keying these bones' turns on every frame. What
+    `spine.rear` was already tucked by is taken off first, so a clip can be flexed again."""
+    curves = action.layers[0].strips[0].channelbags[0].fcurves
+    start, end = (round(x) for x in action.frame_range)
+    frames = range(start, end + 1)
+    paths, turns = {}, {}
+    for bone in FLEXED:
+        path = paths[bone] = arm.pose.bones[bone].path_from_id("rotation_quaternion")
+        found = [curves.find(path, index=i) for i in range(4)]
+        turns[bone] = [
+            Quaternion([c.evaluate(f) if c else rest for c, rest in zip(found, (1, 0, 0, 0))])
+            for f in frames
+        ]
+        for curve in filter(None, found):
+            curves.remove(curve)
+
+    def about_level(bone, degrees):
+        axes = arm.data.bones[bone].matrix_local.to_quaternion()
+        return axes.inverted() @ turn((1, 0, 0), degrees) @ axes
+
+    level = arm.data.bones["spine.rear"].matrix_local.to_quaternion()
+    more = []
+    for frame, q in zip(frames, turns["spine.rear"]):
+        had = (level @ q.normalized() @ level.inverted()).to_euler().x
+        more.append(eased(FLEX[name], frame)[0] - math.degrees(had))
+    for bone, share in FLEXED.items():
+        channels = [curves.new(paths[bone], index=i, group_name=bone) for i in range(4)]
+        last = None
+        for frame, q, degrees in zip(frames, turns[bone], more):
+            q = about_level(bone, share * degrees) @ q
+            if last and last.dot(q) < 0:
+                q = -q
+            last = q.copy()
+            for channel, value in zip(channels, q):
+                channel.keyframe_points.insert(frame, value).interpolation = "LINEAR"
+
+
+def flex(name):
+    """Flexes the back in a clip there is, the keys of bones not in `FLEXED` left as they are."""
+    arm = bpy.data.objects[ARMATURE]
+    track = arm.animation_data.nla_tracks[name]
+    flex_back(arm, name, track.strips[0].action)
+
+
 def measure(arm, frames):
     """What the rig makes of the active action, a row for each second frame, in the world."""
     rows = []
@@ -360,6 +433,8 @@ def make(name):
     for curve in action.layers[0].strips[0].channelbags[0].fcurves:
         for key in curve.keyframe_points:
             key.interpolation = "LINEAR"
+    if name in FLEX:
+        flex_back(arm, name, action)
     rows = measure(arm, frames)
 
     slot = ad.action_slot

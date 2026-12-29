@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X289.**
+**Next: X290.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -1024,3 +1024,9 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   if the player steps in. The engine would shift the drawn model by the difference as the blow
   connects, the actor's position staying at its stand. *Gate:* a leaping attack visibly misses, or
   goes through its target.
+- **X289** Clips of the nighthound's own, whose way of moving should look unnatural, where today it
+  plays the dogs'. They go in `canine.blend` beside the dogs', on the same rig, named in its
+  `ClipNames`: a slinking walk and run, bending from side to side at the waist (`spine.rear`); a
+  combat stance with the head held low on its long neck, raised as it attacks; and a leap backward.
+  Made by script, as the leaping bites were (`beast_clips.py`). *Gate:* the nighthound's moves are
+  being built (X271).
