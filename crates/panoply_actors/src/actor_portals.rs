@@ -67,24 +67,13 @@ mod tests {
 
     use super::*;
 
-    fn realm(index: usize, name: &str) -> Realm {
-        Realm {
-            layer_index: index,
-            layer: RenderLayers::layer(index),
-            name: name.to_string(),
-            lighting: default(),
-            parcel_bounds: default(),
-            precinct_bounds: default(),
-        }
-    }
-
     /// The player and the view cross together, keeping their places relative to each other, and the
     /// player's motion carries on.
     #[test]
     fn the_player_and_the_view_cross_together() {
         let mut world = World::new();
-        let near = world.spawn(realm(1, "near")).id();
-        let far = world.spawn(realm(2, "far")).id();
+        let near = world.spawn(Realm::new("near", 1)).id();
+        let far = world.spawn(Realm::new("far", 2)).id();
         world.spawn((
             Portal {
                 size: Vec2::new(1.8, 1.6),

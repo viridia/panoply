@@ -18,8 +18,4 @@ impl ReservedLayers {
         self.0 = self.0.clone().with(layer);
         layer
     }
-
-    pub fn release(&mut self, layer: usize) {
-        self.0 = self.0.clone().without(layer);
-    }
 }

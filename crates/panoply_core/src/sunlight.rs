@@ -1,4 +1,6 @@
-use bevy::{annotations::Step, prelude::*};
+use bevy::{
+    annotations::Step, camera::visibility::RenderLayers, light::CascadeShadowConfig, prelude::*,
+};
 
 /// Color and strength of every realm's sun. Kept low next to the hemisphere light, as in the
 /// three.js version (sun 0.4, hemisphere 0.5), so shadows stay soft and the painted textures read
@@ -29,6 +31,22 @@ impl Default for Sunlight {
 /// Marker for a realm's sun, the directional light that `Sunlight` controls.
 #[derive(Component, Default)]
 pub struct RealmSun;
+
+/// The sun of the realm drawn on `layer`. `sync_sunlight` sets its color and illuminance.
+pub fn realm_sun(layer: RenderLayers, cascades: CascadeShadowConfig) -> impl Bundle {
+    (
+        DirectionalLight {
+            shadow_maps_enabled: true,
+            ..default()
+        },
+        RealmSun,
+        // Off the axes, so walls on the building grid are lit unequally and shadow edges do not run
+        // along it.
+        Transform::default().looking_to(Vec3::new(-3.0, -10.0, -5.0), Vec3::Y),
+        cascades,
+        layer,
+    )
+}
 
 /// Copies `Sunlight` into realm suns that differ from it (including newly spawned ones).
 pub(crate) fn sync_sunlight(

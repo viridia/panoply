@@ -87,15 +87,6 @@ line counts are estimates. They are in order of what they save against their ris
 planned work, or loses its point after it, says what it comes before. PAN30 is one of them too, and
 PAN15 comes after them all.
 
-- **PAN289 Realms bound to their terrain once.** Two systems in `terrain_map.rs` bind maps to realms
-  by names cut from paths, and only one sets a realm's bounds, so a map that loads before its realm
-  leaves it without scenery. About 165 lines fewer.
-  - A realm is given its map as it spawns, and one system before `spawn_parcels` copies the map's
-    bounds when they differ. Not by `AssetChanged`, a frame later, which could build ground without
-    its roads (D11).
-  - The arm for a removed realm goes, which would panic if ever reached; X79 will need a despawn of
-    its own. A render layer is reserved only for a new realm, where each reload now wastes one.
-  - One constructor for the five `Realm` literals, and one owner of the sun's direction.
 - **PAN290 SAGA runs its instructions directly.** The compiler's instruction enum, run by the VM, in
   place of the bytes it is encoded to: an instruction is written in 6 places that must agree by
   hand, and a mismatch is undefined behavior in the code that runs mods' scripts. About 700 lines
@@ -1537,7 +1528,7 @@ sooner when it bites.
 
 Passes over a whole document or module, a unit at a time, each unit small enough for one session.
 
-- **PAN15 Design out of decisions.** After PAN30 and PAN289 to PAN295, the engine review's
+- **PAN15 Design out of decisions.** After PAN30 and PAN290 to PAN295, the engine review's
   refactors, which change what some decisions describe. Many decisions carry design (how it works
   now) beside their reason, so it is found only by date. Move each decision's design into the
   section of the design doc that owns its subject, leaving the decision its choice, its reason, what

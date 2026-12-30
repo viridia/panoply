@@ -176,7 +176,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   *Gate:* content or play that misses each.
 - **X79** Deleting a realm from the editor. Today its files (`realms/<name>.realm.json`,
   `terrain/maps/<name>.terrain`) are removed by hand, which also undoes a realm made by mistake
-  (D65). *Gate:* realms deleted often enough to miss it.
+  (D65). It will need to despawn the realm and its sun and free its render layer, which no code
+  does. *Gate:* realms deleted often enough to miss it.
 - **X80** Nav points drawn as markers in the editor's view, those of other realms dimmed, so an
   underground level can be laid out against its overland counterpart without showing two realms at
   once. *Gate:* building a level that needs it; at the earliest, PAN36's overlays.

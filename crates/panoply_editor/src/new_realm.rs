@@ -1,5 +1,5 @@
-//! Making a new, empty realm: its files are written at once (D65), then loaded directly, since
-//! the folders of realms and terrain maps are read only at startup. The view cuts to the new realm
+//! Making a new, empty realm: its files are written at once (D65), then its realm file is loaded
+//! directly, since the folder of realms is read only at startup. The view cuts to the new realm
 //! when it exists.
 
 use std::{io::Write, path::Path};
@@ -7,15 +7,15 @@ use std::{io::Write, path::Path};
 use bevy::prelude::*;
 use panoply_core::{realm::RealmData, GotoLocation, Realm};
 use panoply_precinct::{precinct_index_path, PrecinctIndex};
-use panoply_terrain::TerrainMapAsset;
+use panoply_terrain::{terrain_map_path, TerrainMapAsset};
 
 use crate::{json::to_asset_json, toast::ShowToast, unsaved::asset_file};
 
-/// Handles of the realms made this run, without which their assets would be dropped and the realms
-/// despawned; and the one still waiting for its entity.
+/// Handles of the realms made this run, without which their files would neither finish loading nor
+/// reload; and the one still waiting for its entity.
 #[derive(Resource, Default)]
 struct CreatedRealms {
-    handles: Vec<UntypedHandle>,
+    handles: Vec<Handle<RealmData>>,
     pending: Option<String>,
 }
 
@@ -43,10 +43,6 @@ fn realm_path(name: &str) -> String {
     format!("realms/{name}.realm.json")
 }
 
-fn terrain_path(name: &str) -> String {
-    format!("terrain/maps/{name}.terrain")
-}
-
 /// Writes a file that must not exist yet, and its folder if need be.
 fn write_new(path: &str, bytes: &[u8]) -> Result<(), BevyError> {
     let path = asset_file(Path::new(path));
@@ -69,7 +65,10 @@ fn write_realm_files(name: &str) -> Result<(), BevyError> {
             realm_path(name),
             to_asset_json(&RealmData::default())?.into_bytes(),
         ),
-        (terrain_path(name), TerrainMapAsset::default().to_bytes()?),
+        (
+            terrain_map_path(name),
+            TerrainMapAsset::default().to_bytes()?,
+        ),
         (
             precinct_index_path(name),
             PrecinctIndex::default().to_json().into_bytes(),
@@ -99,32 +98,21 @@ fn create_realms(
             continue;
         }
         let handle = server.load::<RealmData>(realm_path(name));
-        created.handles.push(handle.untyped());
+        created.handles.push(handle);
         created.pending = Some(name.clone());
     }
 }
 
-/// Once the new realm's entity exists, loads its terrain and moves the view there. In this order,
-/// because a terrain map that loads before its realm exists is never bound to it.
+/// Moves the view to the new realm once its entity exists.
 fn finish_created_realm(
     mut created: ResMut<CreatedRealms>,
     realms: Query<&Realm>,
-    server: Res<AssetServer>,
     mut gotos: MessageWriter<GotoLocation>,
 ) {
-    let Some(name) = created.pending.clone() else {
-        return;
-    };
-    if !realms.iter().any(|realm| realm.name == name) {
-        return;
+    let made = |name: &mut String| realms.iter().any(|realm| realm.name == *name);
+    if let Some(realm) = created.pending.take_if(made) {
+        gotos.write(GotoLocation { realm, ..default() });
     }
-    let terrain = server.load::<TerrainMapAsset>(terrain_path(&name));
-    created.handles.push(terrain.untyped());
-    created.pending = None;
-    gotos.write(GotoLocation {
-        realm: name,
-        ..default()
-    });
 }
 
 #[cfg(test)]

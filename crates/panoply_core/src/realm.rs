@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::layers::ReservedLayers;
 use crate::realm_physics::RealmPhysics;
-use crate::sunlight::RealmSun;
+use crate::sunlight::realm_sun;
 
 #[derive(Default, Serialize, Deserialize, TypePath, Asset)]
 pub struct RealmData {
@@ -53,6 +53,16 @@ pub struct Realm {
 pub struct HiddenRealm;
 
 impl Realm {
+    /// A realm drawn on layer `layer_index`, its bounds empty until its terrain map loads.
+    pub fn new(name: impl Into<String>, layer_index: usize) -> Self {
+        Self {
+            layer_index,
+            layer: RenderLayers::layer(layer_index),
+            name: name.into(),
+            ..default()
+        }
+    }
+
     pub fn update_bounds(&mut self, parcel_bounds: IRect, precinct_bounds: IRect) {
         self.parcel_bounds = parcel_bounds;
         self.precinct_bounds = precinct_bounds;
@@ -93,102 +103,46 @@ impl FromWorld for RealmsHandleResource {
     }
 }
 
+/// Spawns a realm and its sun as its file first loads, and updates the realm as the file reloads.
 pub fn load_realms(
     mut commands: Commands,
     server: Res<AssetServer>,
-    assets: ResMut<Assets<RealmData>>,
-    mut q_realms: Query<(Entity, &mut Realm)>,
-    q_lights: Query<(Entity, &RenderLayers), With<DirectionalLight>>,
+    assets: Res<Assets<RealmData>>,
+    mut q_realms: Query<&mut Realm>,
     mut r_layers: ResMut<ReservedLayers>,
     mut ev_asset: MessageReader<AssetEvent<RealmData>>,
 ) {
     for ev in ev_asset.read() {
-        match ev {
-            AssetEvent::Added { id } | AssetEvent::LoadedWithDependencies { id } => {
-                let realm = assets.get(*id).unwrap();
-                let realm_name = realm_name_from_id(&server, id);
-
-                // Assign first unused id.
-                let layer_index = r_layers.next_unused();
-
-                let mut exists = false;
-                for (_, mut comp) in q_realms.iter_mut() {
-                    if comp.name == realm_name {
-                        comp.lighting = realm.lighting;
-                        exists = true;
-                    }
-                }
-
-                if !exists {
-                    println!("Realm created: [{}], layer={}.", realm_name, layer_index);
-                    let render_layer = RenderLayers::layer(layer_index);
-                    commands.spawn((
-                        Realm {
-                            layer_index,
-                            layer: render_layer.clone(),
-                            name: realm_name.clone(),
-                            lighting: realm.lighting,
-                            parcel_bounds: IRect::default(),
-                            precinct_bounds: IRect::default(),
-                        },
-                        Name::new(format!("Realm:{}", realm_name)),
-                        RealmPhysics::default(),
-                    ));
-
-                    // Light for realm; `sync_sunlight` sets its color and illuminance.
-                    commands.spawn((
-                        DirectionalLight {
-                            shadow_maps_enabled: true,
-                            ..default()
-                        },
-                        RealmSun,
-                        // Off the axes, so walls on the building grid are lit unequally and
-                        // shadow edges do not run along it.
-                        Transform::from_xyz(0.0, 2.0, 0.0)
-                            .looking_to(Vec3::new(-3.0, -10.0, -5.0), Vec3::Y),
-                        Visibility::Visible,
-                        CascadeShadowConfigBuilder {
-                            first_cascade_far_bound: 4.0,
-                            maximum_distance: 130.0,
-                            ..default()
-                        }
-                        .build(),
-                        render_layer,
-                    ));
-                }
-            }
-
-            AssetEvent::Modified { id } => {
-                let realm = assets.get(*id).unwrap();
-                let realm_name = realm_name_from_id(&server, id);
-                println!("Realm modified: [{}].", realm_name);
-                for (_, mut comp) in q_realms.iter_mut() {
-                    if comp.name == realm_name {
-                        comp.lighting = realm.lighting;
-                    }
-                }
-            }
-
-            AssetEvent::Removed { id } => {
-                let realm_name = realm_name_from_id(&server, id);
-                println!("Realm removed: [{}].", realm_name);
-                let mut layers_to_remove = RenderLayers::none();
-                for (entity, comp) in q_realms.iter_mut() {
-                    if comp.name == realm_name {
-                        r_layers.release(comp.layer_index);
-                        layers_to_remove = layers_to_remove.with(comp.layer_index);
-                        commands.entity(entity).despawn();
-                    }
-                }
-                for (entity, layers) in q_lights.iter() {
-                    if layers.intersects(&layers_to_remove) {
-                        commands.entity(entity).despawn();
-                    }
-                }
-            }
-
-            AssetEvent::Unused { id: _ } => {}
+        // Sent once by each load or reload, where `Added` or `Modified` comes as well.
+        let AssetEvent::LoadedWithDependencies { id } = ev else {
+            continue;
+        };
+        let Some(data) = assets.get(*id) else {
+            continue;
+        };
+        let name = realm_name_from_id(&server, id);
+        if let Some(mut realm) = q_realms.iter_mut().find(|realm| realm.name == name) {
+            realm.lighting = data.lighting;
+            continue;
         }
+
+        let mut realm = Realm::new(name, r_layers.next_unused());
+        realm.lighting = data.lighting;
+        info!(
+            "Realm created: [{}], layer={}.",
+            realm.name, realm.layer_index
+        );
+        let cascades = CascadeShadowConfigBuilder {
+            first_cascade_far_bound: 4.0,
+            maximum_distance: 130.0,
+            ..default()
+        };
+        commands.spawn(realm_sun(realm.layer.clone(), cascades.build()));
+        commands.spawn((
+            Name::new(format!("Realm:{}", realm.name)),
+            realm,
+            RealmPhysics::default(),
+        ));
     }
 }
 

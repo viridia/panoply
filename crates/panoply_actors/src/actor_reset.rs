@@ -90,16 +90,7 @@ mod tests {
         let asset = world
             .resource_mut::<Assets<PrecinctAsset>>()
             .add(PrecinctAsset::default());
-        let realm = world
-            .spawn(Realm {
-                layer_index: 1,
-                layer: RenderLayers::layer(1),
-                name: "test".into(),
-                lighting: default(),
-                parcel_bounds: default(),
-                precinct_bounds: default(),
-            })
-            .id();
+        let realm = world.spawn(Realm::new("test", 1)).id();
         let precinct = world
             .spawn(Precinct {
                 realm,

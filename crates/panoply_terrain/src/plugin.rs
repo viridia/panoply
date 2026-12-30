@@ -4,10 +4,7 @@ use crate::{
     gen_ground_meshes,
     ground_material::{GroundMaterial, GroundMaterialCache},
     insert_ground_meshes, spawn_parcels,
-    terrain_map::{
-        insert_terrain_maps, update_terrain_maps, TerrainMapAsset, TerrainMapLoader,
-        TerrainMapsHandleResource,
-    },
+    terrain_map::{add_terrain_map, sync_realm_bounds, TerrainMapAsset, TerrainMapLoader},
     water_material::{create_water_material, sync_water_surface, WaterMaterialResource},
     water_mesh::{gen_water_meshes, insert_water_meshes},
     BiomesAsset, BiomesHandle, BiomesLoader, ParcelCache, TerrainContoursHandle,
@@ -32,7 +29,6 @@ impl Plugin for PanoplyTerrainPlugin {
             .init_resource::<BiomesHandle>()
             .init_resource::<TerrainContoursHandle>()
             .init_resource::<GroundMaterialCache>()
-            .init_resource::<TerrainMapsHandleResource>()
             .init_resource::<WaterMaterialResource>()
             .init_resource::<crate::HemisphereLight>()
             .init_resource::<crate::WaterSurface>()
@@ -40,6 +36,7 @@ impl Plugin for PanoplyTerrainPlugin {
                 MaterialPlugin::<GroundMaterial>::default(),
                 MaterialPlugin::<WaterMaterial>::default(),
             ))
+            .add_observer(add_terrain_map)
             .add_systems(Startup, (create_water_material, cleanup_parcel_physics))
             .add_systems(
                 PostUpdate,
@@ -48,6 +45,7 @@ impl Plugin for PanoplyTerrainPlugin {
             .add_systems(
                 Update,
                 (
+                    sync_realm_bounds.before(spawn_parcels),
                     spawn_parcels,
                     gen_ground_meshes.after(spawn_parcels),
                     gen_water_meshes.after(spawn_parcels),
@@ -55,8 +53,6 @@ impl Plugin for PanoplyTerrainPlugin {
                     insert_ground_meshes,
                     insert_water_meshes,
                     insert_flora,
-                    insert_terrain_maps,
-                    update_terrain_maps,
                     spawn_flora_model_instances,
                 ),
             );

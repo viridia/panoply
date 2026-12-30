@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN289** A realm always gets its scenery, even if its terrain map loads before the realm does.
 - **PAN296** The old editor's code is gone, but for its sculpting tools; the editor is unchanged.
 - **PAN288** A native aspect takes 4 lines to declare, not 11; play and files are unchanged.
 - **PAN287** Code that nothing used is gone, most of it left from the port; play is unchanged.

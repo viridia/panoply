@@ -1,7 +1,7 @@
 extern crate rmp_serde as rmps;
 use crate::{ShapeRef, ADJACENT_COUNT};
 use bevy::{
-    asset::{io::Reader, AssetLoader, LoadContext, LoadedFolder},
+    asset::{io::Reader, AssetLoader, LoadContext},
     math::IRect,
     prelude::*,
     reflect::TypePath,
@@ -149,11 +149,6 @@ pub struct TerrainMap {
     pub handle: Handle<TerrainMapAsset>,
 }
 
-/// Marker component that a terrain map has changed.
-#[derive(Component)]
-#[component(storage = "SparseSet")]
-pub struct TerrainMapChanged;
-
 #[derive(Default, TypePath)]
 pub struct TerrainMapLoader;
 
@@ -178,124 +173,40 @@ impl AssetLoader for TerrainMapLoader {
     }
 }
 
-#[derive(Resource)]
-pub struct TerrainMapsHandleResource(pub Handle<LoadedFolder>);
-
-impl FromWorld for TerrainMapsHandleResource {
-    fn from_world(world: &mut World) -> Self {
-        let server = world.resource::<AssetServer>();
-        TerrainMapsHandleResource(server.load_folder("terrain/maps"))
-    }
+/// The file of the terrain map of the realm called `name`.
+pub fn terrain_map_path(name: &str) -> String {
+    format!("terrain/maps/{name}.terrain")
 }
 
-/** Discover terrain map assets, load them, and bind them to realm entities. */
-pub fn insert_terrain_maps(
-    mut commands: Commands,
+/// Gives a realm its map as it spawns, unless it is spawned with one, as the contour thumbnails'
+/// realm is.
+pub(crate) fn add_terrain_map(
+    add: On<Add<Realm>>,
+    realms: Query<&Realm, Without<TerrainMap>>,
     server: Res<AssetServer>,
-    mut query: Query<(Entity, &mut Realm), Without<TerrainMap>>,
-    terrain_folder: Res<TerrainMapsHandleResource>,
-    terrain_folder_asset: Res<Assets<LoadedFolder>>,
-) {
-    if let Some(st) = server.get_recursive_dependency_load_state(&terrain_folder.0) {
-        if !st.is_loaded() {
-            return;
-        }
-    }
-
-    let files: &LoadedFolder = terrain_folder_asset.get(&terrain_folder.0).unwrap();
-    for (entity, realm) in query.iter_mut() {
-        let terrain_path = format!("terrain/maps/{}.terrain", realm.name);
-        if !files.handles.iter().any(|handle| {
-            server
-                .get_path(handle.id())
-                .unwrap()
-                .path()
-                .to_str()
-                .unwrap()
-                == terrain_path
-        }) {
-            continue;
-        }
-        commands.entity(entity).insert((
-            TerrainMap {
-                handle: server.load(terrain_path.to_string()),
-            },
-            TerrainMapChanged,
-        ));
-    }
-}
-
-/** React when terrain map assets change and update the realm entities. */
-#[allow(clippy::too_many_arguments)]
-pub fn update_terrain_maps(
     mut commands: Commands,
-    server: Res<AssetServer>,
-    mut query: Query<(Entity, &mut Realm, Option<&mut TerrainMap>)>,
-    mut ev_asset: MessageReader<AssetEvent<TerrainMapAsset>>,
-    tm_assets: Res<Assets<TerrainMapAsset>>,
 ) {
-    for ev in ev_asset.read() {
-        match ev {
-            AssetEvent::Added { id } | AssetEvent::LoadedWithDependencies { id } => {
-                let realm_name = asset_name_from_id(&server, id);
-                if let Some((re, mut realm, terrain)) =
-                    query.iter_mut().find(|r| r.1.name == realm_name)
-                {
-                    let tm = tm_assets.get(*id).unwrap();
-                    if realm.parcel_bounds != tm.bounds {
-                        realm.update_bounds(tm.bounds, convert_parcel_to_precinct(&tm.bounds))
-                    }
-                    if terrain.is_none() {
-                        commands.entity(re).insert((
-                            TerrainMap {
-                                handle: server.get_id_handle(*id).unwrap(),
-                            },
-                            TerrainMapChanged,
-                        ));
-                        println!("Terrain map created: [{}].", realm_name);
-                    } else {
-                        println!("Terrain map changed: [{}].", realm_name);
-                        commands.entity(re).insert(TerrainMapChanged);
-                    }
-                }
-            }
-
-            AssetEvent::Modified { id } => {
-                let realm_name = asset_name_from_id(&server, id);
-                if let Some((entity, mut realm, _)) =
-                    query.iter_mut().find(|(_, r, _)| r.name == realm_name)
-                {
-                    let tm = tm_assets.get(*id).unwrap();
-                    if realm.parcel_bounds != tm.bounds {
-                        realm.update_bounds(tm.bounds, convert_parcel_to_precinct(&tm.bounds))
-                    }
-                    commands.entity(entity).insert(TerrainMapChanged);
-                }
-            }
-
-            AssetEvent::Removed { id } => {
-                let map_name = asset_name_from_id(&server, id);
-                println!("Terrain map removed: [{}].", map_name);
-                for (entity, realm, _terrain) in query.iter_mut() {
-                    if realm.name == map_name {
-                        commands.entity(entity).remove::<TerrainMap>();
-                        commands.entity(entity).remove::<TerrainMapChanged>();
-                    }
-                }
-            }
-
-            AssetEvent::Unused { id: _ } => {}
-        }
+    if let Ok(realm) = realms.get(add.entity) {
+        let handle = server.load(terrain_map_path(&realm.name));
+        commands.entity(add.entity).insert(TerrainMap { handle });
     }
 }
 
-fn asset_name_from_id(server: &Res<AssetServer>, id: &AssetId<TerrainMapAsset>) -> String {
-    let asset_path = server.get_path(*id).unwrap();
-    let path = asset_path.path();
-    let filename = path.file_name().expect("Asset has no file name!");
-    let filename_str = filename.to_str().unwrap();
-    let dot = filename_str.find('.').unwrap_or(filename_str.len());
-    filename_str[0..dot].to_string()
+/// Copies each map's bounds to its realm when they differ. It runs before `spawn_parcels`, and
+/// compares rather than waits for `AssetChanged`, which comes a frame later: a parcel spawned while
+/// its realm's bounds are empty takes itself to be off the map, and builds its ground without its
+/// roads (D11).
+pub(crate) fn sync_realm_bounds(
+    mut realms: Query<(&mut Realm, &TerrainMap)>,
+    maps: Res<Assets<TerrainMapAsset>>,
+) {
+    for (mut realm, terrain) in &mut realms {
+        if let Some(map) = maps.get(&terrain.handle) {
+            if realm.parcel_bounds != map.bounds {
+                realm.update_bounds(map.bounds, convert_parcel_to_precinct(&map.bounds));
+            }
+        }
+    }
 }
 
 const PARCELS_PER_PRECINCT: i32 = PRECINCT_SIZE / PARCEL_SIZE;
@@ -350,6 +261,54 @@ mod tests {
         assert_eq!(precincts(-1, -5, 1, 5), IRect::new(-1, -2, 1, 2));
         assert_eq!(precincts(-8, -4, -3, 4), IRect::new(-2, -1, 0, 1));
         assert_eq!(precincts(-8, -8, -4, -5), IRect::new(-2, -2, -1, -1));
+    }
+
+    /// A realm takes its map's bounds whether the map loads after the realm spawns or before, and
+    /// again when the map is resized.
+    #[test]
+    fn a_realm_takes_its_maps_bounds_whichever_comes_first() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<TerrainMapAsset>()
+            .add_observer(add_terrain_map)
+            .add_systems(Update, sync_realm_bounds);
+        let bounds = |app: &App, realm| {
+            let realm = app.world().get::<Realm>(realm).unwrap();
+            (realm.parcel_bounds, realm.precinct_bounds)
+        };
+        let expected = (IRect::new(-1, -1, 1, 1), IRect::new(-1, -1, 1, 1));
+
+        let early = app.world_mut().spawn(Realm::new("early", 1)).id();
+        let handle = app.world().get::<TerrainMap>(early).unwrap().handle.clone();
+        assert_eq!(
+            handle.path().unwrap().to_string(),
+            terrain_map_path("early")
+        );
+        app.update();
+        assert_eq!(bounds(&app, early), default());
+        let mut maps = app.world_mut().resource_mut::<Assets<TerrainMapAsset>>();
+        maps.insert(&handle, map()).unwrap();
+        app.update();
+        assert_eq!(bounds(&app, early), expected);
+
+        let mut maps = app.world_mut().resource_mut::<Assets<TerrainMapAsset>>();
+        let handle = maps.add(map());
+        let late = (
+            Realm::new("late", 2),
+            TerrainMap {
+                handle: handle.clone(),
+            },
+        );
+        let late = app.world_mut().spawn(late).id();
+        assert_eq!(app.world().get::<TerrainMap>(late).unwrap().handle, handle);
+        app.update();
+        assert_eq!(bounds(&app, late), expected);
+
+        let mut maps = app.world_mut().resource_mut::<Assets<TerrainMapAsset>>();
+        let resized = IRect::new(-1, -1, 5, 1);
+        maps.get_mut(&handle).unwrap().resize(resized);
+        app.update();
+        assert_eq!(bounds(&app, late), (resized, IRect::new(-1, -1, 2, 1)));
     }
 
     #[test]

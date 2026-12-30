@@ -246,17 +246,6 @@ mod tests {
         );
     }
 
-    fn realm(index: usize, name: &str) -> Realm {
-        Realm {
-            layer_index: index,
-            layer: RenderLayers::layer(index),
-            name: name.to_string(),
-            lighting: default(),
-            parcel_bounds: default(),
-            precinct_bounds: default(),
-        }
-    }
-
     /// Two realms and a pair of portals between them, each passed through eastward from the first
     /// realm: apertures over z = 0, at x = 0 in the first and `FAR_X` in the second. Each target
     /// is `short` of the other's aperture, on the way to it. The far one turns half about if
@@ -272,8 +261,8 @@ mod tests {
     impl Pair {
         fn new(side: PortalSide, short: f32, turned: bool) -> Self {
             let mut world = World::new();
-            let near = world.spawn(realm(1, "near")).id();
-            let far = world.spawn(realm(2, "far")).id();
+            let near = world.spawn(Realm::new("near", 1)).id();
+            let far = world.spawn(Realm::new("far", 2)).id();
             let portal = Portal {
                 offset: Vec3::Y * 0.8,
                 ..portal(side)

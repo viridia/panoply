@@ -25,9 +25,7 @@ use bevy::{
     window::PrimaryWindow,
 };
 use panoply_core::{
-    realm::{HiddenRealm, RealmLighting},
-    sunlight::RealmSun,
-    Realm, RealmPhysics, ReservedLayers, ToRapier,
+    realm::HiddenRealm, sunlight::realm_sun, Realm, RealmPhysics, ReservedLayers, ToRapier,
 };
 use rapier3d::prelude::{RigidBodyBuilder, RigidBodyHandle};
 
@@ -415,43 +413,27 @@ fn render_thumbnails(
 /// The hidden realm the preview parcels stand in, with a sun of its own: what the terrain systems
 /// need of a realm to build a parcel's ground, water and flora.
 fn spawn_realm(layers: &mut ReservedLayers, commands: &mut Commands) -> (Entity, RenderLayers) {
-    let index = layers.next_unused();
-    let layer = RenderLayers::layer(index);
+    let realm = Realm::new("ContourThumbnails", layers.next_unused());
+    let layer = realm.layer.clone();
     let realm = commands
         .spawn((
             Name::new("Realm:ContourThumbnails"),
-            Realm {
-                layer_index: index,
-                layer: layer.clone(),
-                name: "ContourThumbnails".to_string(),
-                lighting: RealmLighting::Exterior,
-                parcel_bounds: IRect::default(),
-                precinct_bounds: IRect::default(),
-            },
+            realm,
             HiddenRealm,
-            TerrainMap {
-                handle: Handle::default(),
-            },
+            // No map, since the preview parcels are spawned here.
+            TerrainMap::default(),
             RealmPhysics::default(),
         ))
         .id();
-    // As a realm's sun is (`load_realms`), kept in step with `Sunlight` by `RealmSun`; its one
-    // cascade covers the camera's distance.
+    // One cascade, which covers the camera's distance.
+    let cascades = CascadeShadowConfigBuilder {
+        num_cascades: 1,
+        maximum_distance: CAMERA_DISTANCE * 2.,
+        ..default()
+    };
     commands.spawn((
         Name::new("ContourThumbnailSun"),
-        DirectionalLight {
-            shadow_maps_enabled: true,
-            ..default()
-        },
-        RealmSun,
-        Transform::from_xyz(0.0, 2.0, 0.0).looking_to(Vec3::new(-3.0, -10.0, -5.0), Vec3::Y),
-        CascadeShadowConfigBuilder {
-            num_cascades: 1,
-            maximum_distance: CAMERA_DISTANCE * 2.,
-            ..default()
-        }
-        .build(),
-        layer.clone(),
+        realm_sun(layer.clone(), cascades.build()),
     ));
     (realm, layer)
 }
