@@ -23,15 +23,9 @@ impl Goal for Wait {
     type State = WaitState;
     const LANE: GoalLane = GoalLane::Derived;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(delay) = cx.world.get::<Wait>(node).map(|wait| wait.delay) else {
-            return GoalOutcome::Failed;
-        };
+    fn evaluate(&self, state: &mut WaitState, cx: &mut GoalContext, _node: Entity) -> GoalOutcome {
         let now = cx.now();
-        let Some(mut state) = cx.world.get_mut::<WaitState>(node) else {
-            return GoalOutcome::Failed;
-        };
-        let end = *state.started.get_or_insert(now) + f64::from(delay);
+        let end = *state.started.get_or_insert(now) + f64::from(self.delay);
         if now >= end {
             GoalOutcome::Satisfied
         } else {

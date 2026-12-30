@@ -103,15 +103,6 @@ PAN15 comes after them all.
     shifts, division by zero and saturating casts must stay.
   - Saving compiled scripts stays possible, and the enum can derive `Serialize`; the rest of a
     module, its types and its links to others, is the hard part either way.
-- **PAN291 Goals are given their state.** `Goal::evaluate(&self, state, cx, node)`: `GoalEval::of`
-  fetches the goal and its state and stores the state after, where each goal now does so in its own
-  way. About 110 lines fewer, across all 18 goals, mostly re-indented, so reviewed with whitespace
-  hidden. Before PAN134s, PAN138a and PAN120h, which write or rewrite these functions, or not at
-  all.
-  - While a goal is evaluated, its state in the world is the old one. Nothing reads it then;
-    `Conversation::exit` reads its stored `speaker`, so nothing may come to exit one in between.
-  - With it, two small faults: `LookAt` and `FaceToward` ask for a wake while the actor has no
-    `ActorMotion`, and `Repeat` does not warn while a wake is pending.
 - **PAN292 Player screens crate.** Moves only, before PAN272. The character menu, the quests tab,
   the container screen, `entry_rows.rs` and `Writing` with its `read` go to a new
   `panoply_player_screens`, which holds a screen that joins several concepts; one about a single
@@ -546,10 +537,10 @@ real content cannot cheaply or repeatably: failures, contention, pre-emption, cr
   priority walk (D159) and holds the body: the playground's copy of Sigrid, whose package is on her
   exemplar and names `tambry.sigrid.sweep`, would never run a lower tree there. Telling a label in
   another precinct from one that does not exist is I130's. Proved by `cargo test`: a lower tree runs
-  under a tree whose marker is missing, and gives way to it once the marker comes. After PAN291.
-  Whether a missing marker was reported moves from five goals' states, which a reset clears, to
-  `MarkerMissing`, or a looping `Sequence` would warn each lap. It is removed only once all that was
-  asked for is found, a fixture's marks included, or the warning never comes.
+  under a tree whose marker is missing, and gives way to it once the marker comes. Whether a missing
+  marker was reported moves from five goals' states, which a reset clears, to `MarkerMissing`, or a
+  looping `Sequence` would warn each lap. It is removed only once all that was asked for is found, a
+  fixture's marks included, or the warning never comes.
 - **PAN178 Gaze.** An actor turns its head to look at something, not only its body, for drama as
   much as for life: a guard's eyes following the hero, a speaker looking from one listener to the
   next. Procedural, not a clip: each frame, after the clips have posed the skeleton and before
@@ -1015,10 +1006,10 @@ of the first quest.
 - **PAN120h Variants.** [dialogue.md](dialogue.md)'s Variants: control lines and their checks (a
   group left open, a reply that could speak no line), and the guardsman greeting the player by
   gender, a native `Gender` aspect on `Proto.HumanMale` and `Proto.HumanFemale` read as
-  `player().gender`. After PAN291. First, the speech floor says every line of a remark, where
-  `Speak` says some and the floor the rest: `Speak` hands it the lines and is satisfied once they
-  are said, each line's end worked out as it is reached, since a variant's length is not known
-  before. That also frees a floor whose speaker is despawned in mid-remark, which now stays held.
+  `player().gender`. First, the speech floor says every line of a remark, where `Speak` says some
+  and the floor the rest: `Speak` hands it the lines and is satisfied once they are said, each
+  line's end worked out as it is reached, since a variant's length is not known before. That also
+  frees a floor whose speaker is despawned in mid-remark, which now stays held.
 - **PAN120j Topics.** What the player has heard of. A remark's or an option's `topic:`, a string
   (`tambry.festival`), teaches it as the remark is said or the option chosen, into the player's
   known topics, kept with the dialogue memory (saved with PAN82). `knows("tambry.festival")`, a memo

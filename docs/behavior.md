@@ -18,7 +18,8 @@ rooted at the actor by `GoalOf` / `Goals`, so a tree despawns with its actor.
 Each goal type is its own component of immutable parameters (`Pose { clip, hold }`), so BSN writes a
 tree as components and `Subgoals [ ... ]`. It requires its state, a separate reflected component
 whose default is the reset state, and a `GoalEval::of::<Self>()`: function pointers, monomorphized
-for the type, that evaluate it, exit it (Format, Scoped goals) and reset it. The walk goes from each
+for the type, that evaluate it, exit it (Format, Scoped goals) and reset it. An evaluation is given
+the goal and its state, and what it leaves in the state is stored after. The walk goes from each
 root through those pointers, because a combinator evaluates its active child and acts on the result
 in the same pass. The Rust goal types are a closed set per build; mods compose them.
 

@@ -27,13 +27,7 @@ pub struct EquipState {
 impl Goal for Equip {
     type State = EquipState;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(item) = cx.world.get::<Equip>(node).map(|equip| equip.item.clone()) else {
-            return GoalOutcome::Failed;
-        };
-        let Some(mut state) = cx.world.get_mut::<EquipState>(node) else {
-            return GoalOutcome::Failed;
-        };
+    fn evaluate(&self, state: &mut EquipState, cx: &mut GoalContext, _node: Entity) -> GoalOutcome {
         if std::mem::replace(&mut state.done, true) {
             return GoalOutcome::Satisfied;
         }
@@ -43,9 +37,10 @@ impl Goal for Equip {
             .into_iter()
             .flat_map(|wielding| wielding.iter())
             .filter_map(|held| cx.world.get::<WieldedItem>(held))
-            .any(|held| held.item() == item);
+            .any(|held| held.item() == self.item);
         if !held {
-            cx.world.spawn(WieldedItem::held_by(cx.actor, item));
+            cx.world
+                .spawn(WieldedItem::held_by(cx.actor, self.item.clone()));
         }
         GoalOutcome::Satisfied
     }
@@ -64,7 +59,7 @@ pub struct UnequipState;
 impl Goal for Unequip {
     type State = UnequipState;
 
-    fn evaluate(cx: &mut GoalContext, _node: Entity) -> GoalOutcome {
+    fn evaluate(&self, _: &mut UnequipState, cx: &mut GoalContext, _node: Entity) -> GoalOutcome {
         cx.world.entity_mut(cx.actor).despawn_related::<Wielding>();
         GoalOutcome::Satisfied
     }

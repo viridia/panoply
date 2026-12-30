@@ -69,83 +69,63 @@ pub struct TravelState {
 
 impl Goal for Travel {
     type State = TravelState;
-    // One parked where it was going has arrived: `advance` asks only when it has not.
+    // One parked where it was going has arrived: `evaluate` asks only when it has not.
     const STANDS: bool = false;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(travel) = cx.world.get::<Travel>(node).cloned() else {
-            return GoalOutcome::Failed;
+    fn evaluate(&self, state: &mut TravelState, cx: &mut GoalContext, node: Entity) -> GoalOutcome {
+        let destination = match (&self.to, state.stand) {
+            (GoalTarget::Point(point), _) => Destination {
+                distance: self.distance,
+                ..Destination::at(*point)
+            },
+            (_, Some(stand)) => Destination::stand(stand),
+            (_, None) if cx.must_stand_first(node) => return GoalOutcome::Waiting,
+            (_, None) => match choose_stand(cx, node, self, &mut state.reported) {
+                Ok(stand) => {
+                    state.stand = Some(stand);
+                    Destination::stand(stand)
+                }
+                Err(outcome) => return outcome,
+            },
         };
-        let Some(mut state) = cx.world.get::<TravelState>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
-        let outcome = advance(cx, node, &travel, &mut state);
-        if let Some(mut stored) = cx.world.get_mut::<TravelState>(node) {
-            *stored = state;
-        }
-        outcome
-    }
-}
-
-/// Evaluates `travel` on `node`, from `state`, which it updates.
-pub(crate) fn advance(
-    cx: &mut GoalContext,
-    node: Entity,
-    travel: &Travel,
-    state: &mut TravelState,
-) -> GoalOutcome {
-    let destination = match (&travel.to, state.stand) {
-        (GoalTarget::Point(point), _) => Destination {
-            distance: travel.distance,
-            ..Destination::at(*point)
-        },
-        (_, Some(stand)) => Destination::stand(stand),
-        (_, None) if cx.must_stand_first(node) => return GoalOutcome::Waiting,
-        (_, None) => match choose_stand(cx, node, travel, &mut state.reported) {
-            Ok(stand) => {
-                state.stand = Some(stand);
-                Destination::stand(stand)
+        // Without its motion the actor's physics has not started, and it is nowhere yet.
+        let position = cx
+            .world
+            .get::<ActorMotion>(cx.actor)
+            .map(|motion| motion.position);
+        state.arrived = position.is_some_and(|position| {
+            if state.arrived {
+                destination.kept_from(position)
+            } else {
+                destination.reached_from(position)
             }
-            Err(outcome) => return outcome,
-        },
-    };
-    // Without its motion the actor's physics has not started, and it is nowhere yet.
-    let position = cx
-        .world
-        .get::<ActorMotion>(cx.actor)
-        .map(|motion| motion.position);
-    state.arrived = position.is_some_and(|position| {
+        });
+        // Its own route, not one a later step of a `Contingent` asked for.
+        let routing = cx
+            .world
+            .get::<RouteTo>(cx.actor)
+            .is_some_and(|route| route.goal == destination.point);
         if state.arrived {
-            destination.kept_from(position)
+            // Near enough before the route's end: what is left of it is not this goal's.
+            if routing {
+                BodyAction::stop(&mut cx.world.entity_mut(cx.actor));
+            }
+            return GoalOutcome::Satisfied;
+        }
+        if cx.must_stand_first(node) {
+            return GoalOutcome::Waiting;
+        }
+        if !state.started {
+            state.started = true;
+            GoalOutcome::Act(BodyAction::RouteTo(RouteTo {
+                must_reach: true,
+                ..RouteTo::new(destination.point, destination.distance, self.pace.speed())
+            }))
+        } else if routing {
+            GoalOutcome::Waiting
         } else {
-            destination.reached_from(position)
+            GoalOutcome::Failed
         }
-    });
-    // Its own route, not one a later step of a `Contingent` asked for.
-    let routing = cx
-        .world
-        .get::<RouteTo>(cx.actor)
-        .is_some_and(|route| route.goal == destination.point);
-    if state.arrived {
-        // Near enough before the route's end: what is left of it is not this goal's.
-        if routing {
-            BodyAction::stop(&mut cx.world.entity_mut(cx.actor));
-        }
-        return GoalOutcome::Satisfied;
-    }
-    if cx.must_stand_first(node) {
-        return GoalOutcome::Waiting;
-    }
-    if !state.started {
-        state.started = true;
-        GoalOutcome::Act(BodyAction::RouteTo(RouteTo {
-            must_reach: true,
-            ..RouteTo::new(destination.point, destination.distance, travel.pace.speed())
-        }))
-    } else if routing {
-        GoalOutcome::Waiting
-    } else {
-        GoalOutcome::Failed
     }
 }
 
@@ -197,9 +177,7 @@ fn choose_stand(
         .get::<ActorMotion>(actor)
         .map(|motion| motion.position)
     else {
-        let wake = cx.now() + STAND_RETRY;
-        cx.wake_at(wake);
-        return Err(GoalOutcome::Waiting);
+        return Err(cx.wait_for(STAND_RETRY));
     };
     let Some(realm) = cx
         .world
@@ -220,11 +198,7 @@ fn choose_stand(
     };
     match routes.nearest_stand(realm, start, &points, travel.distance, agent_radius) {
         Ok(Some(stand)) => Ok(stand),
-        Err(RouteError::NotReady(_)) => {
-            let wake = cx.now() + STAND_RETRY;
-            cx.wake_at(wake);
-            Err(GoalOutcome::Waiting)
-        }
+        Err(RouteError::NotReady(_)) => Err(cx.wait_for(STAND_RETRY)),
         result => {
             debug!(
                 "Travel {}: no route comes within {} m of {label:?}: {result:?}",

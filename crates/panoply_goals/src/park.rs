@@ -9,7 +9,7 @@ use crate::{
     goal::{actor_of, subgoals},
     marker::{await_marker, find_scenery},
     package::node_label,
-    travel, BodyAction, Goal, GoalContext, GoalEval, GoalOutcome, GoalTarget, Travel, TravelState,
+    BodyAction, Goal, GoalContext, GoalEval, GoalOutcome, GoalTarget, Travel, TravelState,
 };
 
 /// How near its `enter` mark an actor starts getting in from, in m: the marks lie close enough to
@@ -50,18 +50,42 @@ impl Goal for Park {
     type State = ParkState;
     const STANDS: bool = false;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(park) = cx.world.get::<Park>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
-        let Some(mut state) = cx.world.get::<ParkState>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
-        let outcome = advance(cx, node, &park, &mut state);
-        if let Some(mut stored) = cx.world.get_mut::<ParkState>(node) {
-            *stored = state;
+    fn evaluate(&self, state: &mut ParkState, cx: &mut GoalContext, node: Entity) -> GoalOutcome {
+        if let Some(mut parking) = cx.world.get_mut::<ActorParking>(cx.actor) {
+            if !state.parked || parking.goal != node {
+                // Still in the fixture it was in before.
+                parking.leave();
+                return GoalOutcome::Waiting;
+            }
+            if !parking.settled() {
+                return GoalOutcome::Waiting;
+            }
+            return run_child(cx, node, state);
         }
-        outcome
+        match state.ended {
+            Some(true) => return GoalOutcome::Satisfied,
+            Some(false) => return GoalOutcome::Failed,
+            // Taken out of it by something else, as when a fight starts over.
+            None if state.parked => *state = ParkState::default(),
+            None => {}
+        }
+        let travel = Travel {
+            to: GoalTarget::Mark(self.fixture.clone(), "enter".to_owned()),
+            pace: self.pace,
+            distance: ENTER_REACH,
+        };
+        match travel.evaluate(&mut state.travel, cx, node) {
+            GoalOutcome::Satisfied => {}
+            outcome => return outcome,
+        }
+        match choose_parking(cx, node, &self.fixture, &mut state.reported) {
+            Ok(parking) => {
+                cx.world.entity_mut(cx.actor).insert(parking);
+                state.parked = true;
+                GoalOutcome::Waiting
+            }
+            Err(outcome) => outcome,
+        }
     }
 
     fn exit(world: &mut World, node: Entity) {
@@ -73,45 +97,6 @@ impl Goal for Park {
                 parking.leave();
             }
         }
-    }
-}
-
-/// Evaluates `park` on `node`, from `state`, which it updates.
-fn advance(cx: &mut GoalContext, node: Entity, park: &Park, state: &mut ParkState) -> GoalOutcome {
-    if let Some(mut parking) = cx.world.get_mut::<ActorParking>(cx.actor) {
-        if !state.parked || parking.goal != node {
-            // Still in the fixture it was in before.
-            parking.leave();
-            return GoalOutcome::Waiting;
-        }
-        if !parking.settled() {
-            return GoalOutcome::Waiting;
-        }
-        return run_child(cx, node, state);
-    }
-    match state.ended {
-        Some(true) => return GoalOutcome::Satisfied,
-        Some(false) => return GoalOutcome::Failed,
-        // Taken out of it by something else, as when a fight starts over.
-        None if state.parked => *state = ParkState::default(),
-        None => {}
-    }
-    let travel = Travel {
-        to: GoalTarget::Mark(park.fixture.clone(), "enter".to_owned()),
-        pace: park.pace,
-        distance: ENTER_REACH,
-    };
-    match travel::advance(cx, node, &travel, &mut state.travel) {
-        GoalOutcome::Satisfied => {}
-        outcome => return outcome,
-    }
-    match choose_parking(cx, node, &park.fixture, &mut state.reported) {
-        Ok(parking) => {
-            cx.world.entity_mut(cx.actor).insert(parking);
-            state.parked = true;
-            GoalOutcome::Waiting
-        }
-        Err(outcome) => outcome,
     }
 }
 

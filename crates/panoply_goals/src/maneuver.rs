@@ -50,21 +50,6 @@ pub struct ManeuverState {
     pub following: bool,
 }
 
-impl Goal for Maneuver {
-    type State = ManeuverState;
-
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(mut state) = cx.world.get::<ManeuverState>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
-        let outcome = advance(cx, &mut state);
-        if let Some(mut stored) = cx.world.get_mut::<ManeuverState>(node) {
-            *stored = state;
-        }
-        outcome
-    }
-}
-
 /// How near its stand an actor that runs slows to a trot, in m: well inside where it began to run,
 /// or after a player who jogs, faster than a trot, it would go back and forth between the two.
 const RUN_UNTIL: f32 = 2.5;
@@ -82,81 +67,90 @@ fn closing_pace(left: f32, speed: f32) -> Pace {
     }
 }
 
-fn advance(cx: &mut GoalContext, state: &mut ManeuverState) -> GoalOutcome {
-    let wake = cx.now() + LOOK_INTERVAL;
-    cx.wake_at(wake);
-    let actor = cx.actor;
-    let stand = cx.world.get::<CircleStand>(actor).copied();
-    let position = cx
-        .world
-        .get::<ActorMotion>(actor)
-        .map(|motion| motion.position);
-    let (Some(stand), Some(position)) = (stand, position) else {
-        state.settled = None;
-        if let Some(goal) = state.goal.take() {
-            let mut body = cx.world.entity_mut(actor);
-            if body
-                .get::<RouteTo>()
-                .is_some_and(|route| route.goal == goal)
-            {
-                // Only the route: a swing begun as the fight ended plays on.
-                body.remove::<RouteTo>();
-                if let Some(mut intent) = body.get_mut::<ActorIntent>() {
-                    intent.speed = 0.0;
+impl Goal for Maneuver {
+    type State = ManeuverState;
+
+    fn evaluate(
+        &self,
+        state: &mut ManeuverState,
+        cx: &mut GoalContext,
+        _node: Entity,
+    ) -> GoalOutcome {
+        let wake = cx.now() + LOOK_INTERVAL;
+        cx.wake_at(wake);
+        let actor = cx.actor;
+        let stand = cx.world.get::<CircleStand>(actor).copied();
+        let position = cx
+            .world
+            .get::<ActorMotion>(actor)
+            .map(|motion| motion.position);
+        let (Some(stand), Some(position)) = (stand, position) else {
+            state.settled = None;
+            if let Some(goal) = state.goal.take() {
+                let mut body = cx.world.entity_mut(actor);
+                if body
+                    .get::<RouteTo>()
+                    .is_some_and(|route| route.goal == goal)
+                {
+                    // Only the route: a swing begun as the fight ended plays on.
+                    body.remove::<RouteTo>();
+                    if let Some(mut intent) = body.get_mut::<ActorIntent>() {
+                        intent.speed = 0.0;
+                    }
                 }
             }
+            return GoalOutcome::Waiting;
+        };
+        let point = stand.point;
+        if let Some(settled) = state.settled {
+            if floor_distance(settled, point) <= SHIFT && !stand.must_close {
+                return GoalOutcome::Satisfied;
+            }
+            state.settled = None;
         }
-        return GoalOutcome::Waiting;
-    };
-    let point = stand.point;
-    if let Some(settled) = state.settled {
-        if floor_distance(settled, point) <= SHIFT && !stand.must_close {
+        // Its own route, not one a later step of a `Contingent` asked for.
+        let own_route = cx
+            .world
+            .get::<RouteTo>(actor)
+            .filter(|route| state.goal == Some(route.goal))
+            .map(|route| route.speed);
+        let left = floor_distance(position, point);
+        if let Some(retreat) = retreat(&stand) {
+            state.following = true;
+            // Where the stand will be, so that he does not come to the end of his route and stop.
+            let ahead = point + retreat * FOLLOW_LEAD;
+            let behind = (point - position).dot(retreat.normalize());
+            let speed = if behind <= ARRIVE {
+                retreat.length()
+            } else {
+                closing_pace(left, own_route.unwrap_or(0.0)).speed()
+            };
+            return go(cx, state, &stand, ahead, own_route, speed);
+        }
+        // Following until the player stopped, he may be a little off his stand, and rests there.
+        let followed = std::mem::take(&mut state.following);
+        let near_enough = if followed && !stand.must_close {
+            SHIFT
+        } else {
+            ARRIVE
+        };
+        // A route that ended short of a stand that has not moved went as near as it could.
+        let ended_near = own_route.is_none()
+            && state
+                .goal
+                .is_some_and(|goal| floor_distance(goal, point) <= SHIFT);
+        if left <= near_enough || ended_near {
+            if own_route.is_some() {
+                BodyAction::stop(&mut cx.world.entity_mut(actor));
+            }
+            state.goal = None;
+            state.settled = Some(point);
             return GoalOutcome::Satisfied;
         }
-        state.settled = None;
-    }
-    // Its own route, not one a later step of a `Contingent` asked for.
-    let own_route = cx
-        .world
-        .get::<RouteTo>(actor)
-        .filter(|route| state.goal == Some(route.goal))
-        .map(|route| route.speed);
-    let left = floor_distance(position, point);
-    if let Some(retreat) = retreat(&stand) {
-        state.following = true;
-        // Where the stand will be, so that he does not come to the end of his route and stop.
-        let ahead = point + retreat * FOLLOW_LEAD;
-        let behind = (point - position).dot(retreat.normalize());
-        let speed = if behind <= ARRIVE {
-            retreat.length()
-        } else {
-            closing_pace(left, own_route.unwrap_or(0.0)).speed()
-        };
-        return go(cx, state, &stand, ahead, own_route, speed);
-    }
-    // Following until the player stopped, he may be a little off his stand, and rests there.
-    let followed = std::mem::take(&mut state.following);
-    let near_enough = if followed && !stand.must_close {
-        SHIFT
-    } else {
-        ARRIVE
-    };
-    // A route that ended short of a stand that has not moved went as near as it could.
-    let ended_near = own_route.is_none()
-        && state
-            .goal
-            .is_some_and(|goal| floor_distance(goal, point) <= SHIFT);
-    if left <= near_enough || ended_near {
-        if own_route.is_some() {
-            BodyAction::stop(&mut cx.world.entity_mut(actor));
-        }
-        state.goal = None;
-        state.settled = Some(point);
-        return GoalOutcome::Satisfied;
-    }
 
-    let pace = closing_pace(left, own_route.unwrap_or(0.0)).speed();
-    go(cx, state, &stand, point, own_route, pace)
+        let pace = closing_pace(left, own_route.unwrap_or(0.0)).speed();
+        go(cx, state, &stand, point, own_route, pace)
+    }
 }
 
 /// The player's velocity across the ground, if they are moving away from the actor who has

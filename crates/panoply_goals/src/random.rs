@@ -103,15 +103,9 @@ impl Goal for Random {
     type State = RandomState;
     const LANE: GoalLane = GoalLane::Derived;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(no_repeat) = cx.world.get::<Random>(node).map(|random| random.no_repeat) else {
-            return GoalOutcome::Failed;
-        };
+    fn evaluate(&self, state: &mut RandomState, cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let children = subgoals(cx.world, node);
         loop {
-            let Some(state) = cx.world.get::<RandomState>(node).cloned() else {
-                return GoalOutcome::Failed;
-            };
             let index = match state.chosen {
                 Some(index) => index,
                 None => {
@@ -121,7 +115,7 @@ impl Goal for Random {
                         })
                         .collect();
                     let last = cx.world.get::<RandomLastPick>(node).and_then(|last| last.0);
-                    if let Some(last) = last.filter(|_| no_repeat && candidates.len() > 1) {
+                    if let Some(last) = last.filter(|_| self.no_repeat && candidates.len() > 1) {
                         candidates.retain(|&index| index != last);
                     }
                     if candidates.is_empty() {
@@ -132,13 +126,10 @@ impl Goal for Random {
                         };
                     }
                     let index = pick(cx.world, &children, &candidates);
-                    cx.world.entity_mut(node).insert((
-                        RandomLastPick(Some(index)),
-                        RandomState {
-                            chosen: Some(index),
-                            ..state
-                        },
-                    ));
+                    cx.world
+                        .entity_mut(node)
+                        .insert(RandomLastPick(Some(index)));
+                    state.chosen = Some(index);
                     index
                 }
             };
@@ -152,12 +143,10 @@ impl Goal for Random {
                 "Random {node} picks again: its goal {} {put_aside}",
                 children[index]
             );
-            if let Some(mut state) = cx.world.get_mut::<RandomState>(node) {
-                state.chosen = None;
-                match outcome {
-                    GoalOutcome::Failed => state.failed.push(index),
-                    _ => state.skipped.push(index),
-                }
+            state.chosen = None;
+            match outcome {
+                GoalOutcome::Failed => state.failed.push(index),
+                _ => state.skipped.push(index),
             }
         }
     }

@@ -65,86 +65,64 @@ fn sample(rng: &mut impl RngExt, origin: Vec3, area: &MarkerArea) -> Vec3 {
 impl Goal for Wander {
     type State = WanderState;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(wander) = cx.world.get::<Wander>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
-        let Some(mut state) = cx.world.get::<WanderState>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
-        let outcome = advance(cx, node, &wander, &mut state);
-        if let Some(mut stored) = cx.world.get_mut::<WanderState>(node) {
-            *stored = state;
-        }
-        outcome
-    }
-}
-
-/// Evaluates `wander` on `node`, from `state`, which it updates.
-fn advance(
-    cx: &mut GoalContext,
-    node: Entity,
-    wander: &Wander,
-    state: &mut WanderState,
-) -> GoalOutcome {
-    let actor = cx.actor;
-    if let Some(point) = state.point {
-        // Without its motion the actor's physics has not started, and it is nowhere yet.
-        let arrived = cx
-            .world
-            .get::<ActorMotion>(actor)
-            .is_some_and(|motion| Destination::at(point).reached_from(motion.position));
-        let routing = cx
-            .world
-            .get::<RouteTo>(actor)
-            .is_some_and(|route| route.goal == point);
-        if arrived {
-            // Near enough before the route's end: what is left of it is not this goal's.
-            if routing {
-                BodyAction::stop(&mut cx.world.entity_mut(actor));
+    fn evaluate(&self, state: &mut WanderState, cx: &mut GoalContext, node: Entity) -> GoalOutcome {
+        let actor = cx.actor;
+        if let Some(point) = state.point {
+            // Without its motion the actor's physics has not started, and it is nowhere yet.
+            let arrived = cx
+                .world
+                .get::<ActorMotion>(actor)
+                .is_some_and(|motion| Destination::at(point).reached_from(motion.position));
+            let routing = cx
+                .world
+                .get::<RouteTo>(actor)
+                .is_some_and(|route| route.goal == point);
+            if arrived {
+                // Near enough before the route's end: what is left of it is not this goal's.
+                if routing {
+                    BodyAction::stop(&mut cx.world.entity_mut(actor));
+                }
+                return GoalOutcome::Satisfied;
             }
-            return GoalOutcome::Satisfied;
+            if routing {
+                return GoalOutcome::Waiting;
+            }
+            debug!(
+                "Wander {}: no route reached {point}, sampling again",
+                node_label(cx.world, node)
+            );
+            state.point = None;
         }
-        if routing {
-            return GoalOutcome::Waiting;
-        }
-        debug!(
-            "Wander {}: no route reached {point}, sampling again",
-            node_label(cx.world, node)
-        );
-        state.point = None;
-    }
-    let Some((origin, area)) = find_marker::<MarkerArea>(cx.world, actor, &wander.area) else {
-        return await_marker(cx, node, "area", &wander.area, &mut state.reported);
-    };
-    let Some(realm) = cx
-        .world
-        .get::<HomePrecinct>(actor)
-        .and_then(|home| cx.world.get::<Precinct>(home.0))
-        .map(|precinct| precinct.realm)
-    else {
-        return GoalOutcome::Failed;
-    };
-    let mut nav = SystemState::<NavRoutes>::new(cx.world);
-    while state.tries < MAX_POINTS {
-        let sampled = sample(&mut cx.world.resource_mut::<GoalRng>().0, origin, &area);
-        let Ok(routes) = nav.get(cx.world) else {
+        let Some((origin, area)) = find_marker::<MarkerArea>(cx.world, actor, &self.area) else {
+            return await_marker(cx, node, "area", &self.area, &mut state.reported);
+        };
+        let Some(realm) = cx
+            .world
+            .get::<HomePrecinct>(actor)
+            .and_then(|home| cx.world.get::<Precinct>(home.0))
+            .map(|precinct| precinct.realm)
+        else {
             return GoalOutcome::Failed;
         };
-        // An unbuilt mesh, its only error, is no try: there is nothing yet to try the point on.
-        let Ok(ground) = routes.ground_at(realm, sampled) else {
-            let wake = cx.now() + MESH_RETRY;
-            cx.wake_at(wake);
-            return GoalOutcome::Waiting;
-        };
-        state.tries += 1;
-        if let Some(point) = ground {
-            state.point = Some(point);
-            return GoalOutcome::Act(BodyAction::RouteTo(RouteTo {
-                must_reach: true,
-                ..RouteTo::new(point, 0.0, wander.pace.speed())
-            }));
+        let mut nav = SystemState::<NavRoutes>::new(cx.world);
+        while state.tries < MAX_POINTS {
+            let sampled = sample(&mut cx.world.resource_mut::<GoalRng>().0, origin, &area);
+            let Ok(routes) = nav.get(cx.world) else {
+                return GoalOutcome::Failed;
+            };
+            // An unbuilt mesh, its only error, is no try: there is nothing yet to try the point on.
+            let Ok(ground) = routes.ground_at(realm, sampled) else {
+                return cx.wait_for(MESH_RETRY);
+            };
+            state.tries += 1;
+            if let Some(point) = ground {
+                state.point = Some(point);
+                return GoalOutcome::Act(BodyAction::RouteTo(RouteTo {
+                    must_reach: true,
+                    ..RouteTo::new(point, 0.0, self.pace.speed())
+                }));
+            }
         }
+        GoalOutcome::Failed
     }
-    GoalOutcome::Failed
 }

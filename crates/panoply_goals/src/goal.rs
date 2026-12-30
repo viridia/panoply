@@ -1,6 +1,6 @@
 //! The goal runtime: the relations that make a tree, and the walk that evaluates it.
 
-use bevy::prelude::*;
+use bevy::{ecs::component::Mutable, prelude::*};
 use panoply_actors::{
     ActionFailed, ActionFinished, ActorIntent, ActorParking, DamageTaken, PlayClip, RouteTo, TurnTo,
 };
@@ -13,6 +13,10 @@ use crate::{
     random::{pick, weight_problems},
     GoalPriority, GoalWhen, GoalWhenState,
 };
+
+/// How long a goal that turns its actor waits for the actor's physics to start before it looks
+/// again, in seconds.
+pub(crate) const MOTION_RETRY: f64 = 0.2;
 
 /// The root of a goal tree, and the actor whose goal it is. The tree despawns with the actor.
 #[derive(Component, Reflect, Debug)]
@@ -102,9 +106,9 @@ pub enum GoalLane {
 
 /// A goal type: a component of its immutable parameters, which requires its state (`State`) and
 /// its `GoalEval`.
-pub trait Goal: Component + std::fmt::Debug {
+pub trait Goal: Component + Clone + std::fmt::Debug {
     /// The goal's state, whose default is the state it starts or restarts in.
-    type State: Component + Default + std::fmt::Debug;
+    type State: Component<Mutability = Mutable> + Clone + Default + std::fmt::Debug;
 
     /// The lane a tree holding this goal runs in ([`GoalLane`]).
     const LANE: GoalLane = GoalLane::Body;
@@ -114,11 +118,14 @@ pub trait Goal: Component + std::fmt::Debug {
     /// that itself.
     const STANDS: bool = !matches!(Self::LANE, GoalLane::Derived);
 
-    /// Evaluates the goal on entity `node`.
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome;
+    /// Evaluates the goal, which is on entity `node`, from `state`, which it updates. Both are
+    /// copies: `state` is stored on `node` once this returns, and until then the world holds the
+    /// old one.
+    fn evaluate(&self, state: &mut Self::State, cx: &mut GoalContext, node: Entity) -> GoalOutcome;
 
     /// Undoes what a scoped goal did as it started, if it has started and not ended: it is reset,
-    /// or cut short by a timeout or its tree's removal.
+    /// or cut short by a timeout or its tree's removal. It reads its state from the world, so
+    /// nothing may exit a goal while that goal is evaluated.
     fn exit(_world: &mut World, _node: Entity) {}
 }
 
@@ -142,7 +149,18 @@ impl GoalEval {
         Self {
             lane: T::LANE,
             stands: T::STANDS,
-            evaluate: T::evaluate,
+            evaluate: |cx, node| {
+                let goal = cx.world.get::<T>(node).cloned();
+                let state = cx.world.get::<T::State>(node).cloned();
+                let (Some(goal), Some(mut state)) = (goal, state) else {
+                    return GoalOutcome::Failed;
+                };
+                let outcome = goal.evaluate(&mut state, cx, node);
+                if let Some(mut stored) = cx.world.get_mut::<T::State>(node) {
+                    *stored = state;
+                }
+                outcome
+            },
             exit: T::exit,
             reset: |world, node| {
                 T::exit(world, node);
@@ -240,6 +258,13 @@ impl GoalContext<'_> {
                 actor.insert(GoalWake(time));
             }
         }
+    }
+
+    /// Waits, to be evaluated again in `seconds` at the latest.
+    pub fn wait_for(&mut self, seconds: f64) -> GoalOutcome {
+        let time = self.now() + seconds;
+        self.wake_at(time);
+        GoalOutcome::Waiting
     }
 
     /// Whether a goal has asked for a wake in this evaluation.

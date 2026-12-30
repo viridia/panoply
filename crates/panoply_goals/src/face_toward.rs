@@ -2,7 +2,9 @@ use bevy::prelude::*;
 use panoply_actors::{angle_between, faces, heading_toward, ActorMotion, TurnTo};
 use panoply_saga::{Formula, Required, SagaHost};
 
-use crate::{package::node_label, BodyAction, Goal, GoalContext, GoalEval, GoalOutcome};
+use crate::{
+    goal::MOTION_RETRY, package::node_label, BodyAction, Goal, GoalContext, GoalEval, GoalOutcome,
+};
 
 /// How far off its target, in radians, a satisfied `FaceToward` may come before it no longer
 /// holds, so a Contingent going back to it does not turn for every step the target takes.
@@ -34,59 +36,51 @@ pub struct FaceTowardState {
 impl Goal for FaceToward {
     type State = FaceTowardState;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(face) = cx.world.get::<FaceToward>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
-        let Some(state) = cx.world.get::<FaceTowardState>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
+    fn evaluate(
+        &self,
+        state: &mut FaceTowardState,
+        cx: &mut GoalContext,
+        node: Entity,
+    ) -> GoalOutcome {
         // Without its motion the actor's physics has not started, and it faces nowhere yet.
         let Some((position, facing)) = cx
             .world
             .get::<ActorMotion>(cx.actor)
             .map(|motion| (motion.position, motion.facing))
         else {
-            return GoalOutcome::Waiting;
+            return cx.wait_for(MOTION_RETRY);
         };
         let target = cx.world.get_resource::<SagaHost>().and_then(|host| {
-            let target = face.target.evaluate(cx.world, host.get(), cx.actor)?;
+            let target = self.target.evaluate(cx.world, host.get(), cx.actor)?;
             cx.world.get::<GlobalTransform>(target)
         });
         let Some(point) = target.map(GlobalTransform::translation) else {
             if !state.reported {
+                state.reported = true;
                 warn!(
                     "FaceToward {} has no target to face",
                     node_label(cx.world, node)
                 );
-                if let Some(mut state) = cx.world.get_mut::<FaceTowardState>(node) {
-                    state.reported = true;
-                }
             }
             return GoalOutcome::Failed;
         };
         let heading = heading_toward(position, point);
         let off = angle_between(facing, heading).abs();
-        if faces(facing, heading) || (state.faced && off <= SLACK) {
-            if let Some(mut state) = cx.world.get_mut::<FaceTowardState>(node) {
-                state.faced = true;
-            }
+        state.faced = faces(facing, heading) || (state.faced && off <= SLACK);
+        if state.faced {
             return GoalOutcome::Satisfied;
         }
         let turning = cx
             .world
             .get::<TurnTo>(cx.actor)
             .is_some_and(|turn| faces(turn.heading, heading));
-        if let Some(mut state) = cx.world.get_mut::<FaceTowardState>(node) {
-            state.faced = false;
-        }
         if turning {
             GoalOutcome::Waiting
         } else {
             // First, or again for a target that moved on while it turned or since it faced it.
             GoalOutcome::Act(BodyAction::TurnTo(TurnTo {
                 heading,
-                brisk: face.brisk,
+                brisk: self.brisk,
             }))
         }
     }

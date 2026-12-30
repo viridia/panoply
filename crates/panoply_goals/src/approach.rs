@@ -110,121 +110,104 @@ pub struct ApproachState {
 impl Goal for Approach {
     type State = ApproachState;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(approach) = cx.world.get::<Approach>(node).cloned() else {
+    fn evaluate(
+        &self,
+        state: &mut ApproachState,
+        cx: &mut GoalContext,
+        node: Entity,
+    ) -> GoalOutcome {
+        let target = cx.world.get_resource::<SagaHost>().and_then(|host| {
+            let target = self
+                .target
+                .evaluate(cx.world, host.get(), cx.actor)
+                .filter(|&target| same_realm(cx.world, cx.actor, target))?;
+            Some((target, position_of(cx.world, target)?))
+        });
+        let Some((target, point)) = target else {
+            if !state.reported {
+                state.reported = true;
+                warn!(
+                    "Approach {} has no target in its realm",
+                    node_label(cx.world, node)
+                );
+            }
             return GoalOutcome::Failed;
         };
-        let Some(mut state) = cx.world.get::<ApproachState>(node).cloned() else {
-            return GoalOutcome::Failed;
+        let actor = cx.actor;
+        // Without its motion the actor's physics has not started, and it is nowhere yet.
+        let Some(position) = cx
+            .world
+            .get::<ActorMotion>(actor)
+            .map(|motion| motion.position)
+        else {
+            return cx.wait_for(LOOK_INTERVAL);
         };
-        let outcome = advance(cx, node, &approach, &mut state);
-        if let Some(mut stored) = cx.world.get_mut::<ApproachState>(node) {
-            *stored = state;
-        }
-        outcome
-    }
-}
+        let distance = floor_distance(position, point);
+        let stop = self.stop_distance();
+        // Its own route, not one a later step of a `Contingent` asked for.
+        let own_route = cx
+            .world
+            .get::<RouteTo>(actor)
+            .filter(|route| state.goal == Some(route.goal))
+            .map(|route| route.speed);
 
-/// Evaluates `approach` on `node`, from `state`, which it updates.
-fn advance(
-    cx: &mut GoalContext,
-    node: Entity,
-    approach: &Approach,
-    state: &mut ApproachState,
-) -> GoalOutcome {
-    let target = cx.world.get_resource::<SagaHost>().and_then(|host| {
-        let target = approach
-            .target
-            .evaluate(cx.world, host.get(), cx.actor)
-            .filter(|&target| same_realm(cx.world, cx.actor, target))?;
-        Some((target, position_of(cx.world, target)?))
-    });
-    let Some((target, point)) = target else {
-        if !state.reported {
-            state.reported = true;
-            warn!(
-                "Approach {} has no target in its realm",
-                node_label(cx.world, node)
-            );
-        }
-        return GoalOutcome::Failed;
-    };
-    let actor = cx.actor;
-    // Without its motion the actor's physics has not started, and it is nowhere yet.
-    let Some(position) = cx
-        .world
-        .get::<ActorMotion>(actor)
-        .map(|motion| motion.position)
-    else {
-        let wake = cx.now() + LOOK_INTERVAL;
-        cx.wake_at(wake);
-        return GoalOutcome::Waiting;
-    };
-    let distance = floor_distance(position, point);
-    let stop = approach.stop_distance();
-    // Its own route, not one a later step of a `Contingent` asked for.
-    let own_route = cx
-        .world
-        .get::<RouteTo>(actor)
-        .filter(|route| state.goal == Some(route.goal))
-        .map(|route| route.speed);
-
-    // On its way, it goes on to its stop; standing, anywhere in range will do.
-    let near = if own_route.is_some() {
-        stop
-    } else {
-        approach.range
-    };
-    if distance <= near {
-        if own_route.is_some() {
-            BodyAction::stop(&mut cx.world.entity_mut(actor));
-        }
-        state.goal = None;
-        return GoalOutcome::Satisfied;
-    }
-
-    let pace = approach
-        .urgency
-        .pace(distance - approach.range, own_route.unwrap_or(0.0))
-        .speed();
-    let reroute = match state.goal {
-        None => true,
-        Some(goal) => {
-            let moved = floor_distance(goal, point);
+        // On its way, it goes on to its stop; standing, anywhere in range will do.
+        let near = if own_route.is_some() {
+            stop
+        } else {
+            self.range
+        };
+        if distance <= near {
             if own_route.is_some() {
-                moved >= REROUTE_DISTANCE && !at_door(cx.world, actor)
-            } else {
-                // The route ended. If the actor followed it to its end, the target went on
-                // meanwhile; otherwise it gave up.
-                let followed = floor_distance(position, goal) <= stop + ROUTE_TOLERANCE;
-                if !followed || moved <= ROUTE_TOLERANCE {
-                    return GoalOutcome::Failed;
+                BodyAction::stop(&mut cx.world.entity_mut(actor));
+            }
+            state.goal = None;
+            return GoalOutcome::Satisfied;
+        }
+
+        let pace = self
+            .urgency
+            .pace(distance - self.range, own_route.unwrap_or(0.0))
+            .speed();
+        let reroute = match state.goal {
+            None => true,
+            Some(goal) => {
+                let moved = floor_distance(goal, point);
+                if own_route.is_some() {
+                    moved >= REROUTE_DISTANCE && !at_door(cx.world, actor)
+                } else {
+                    // The route ended. If the actor followed it to its end, the target went on
+                    // meanwhile; otherwise it gave up.
+                    let followed = floor_distance(position, goal) <= stop + ROUTE_TOLERANCE;
+                    if !followed || moved <= ROUTE_TOLERANCE {
+                        return GoalOutcome::Failed;
+                    }
+                    true
                 }
-                true
+            }
+        };
+
+        // Soon enough to stop where it should, though both come on: the route leads to the target, not
+        // to the edge of its range.
+        let closing = pace + speed_of(cx.world, target);
+        let arrival = f64::from((distance - stop) / closing);
+        let wake = cx.now() + arrival.min(LOOK_INTERVAL);
+        cx.wake_at(wake);
+
+        if reroute {
+            state.goal = Some(point);
+            return GoalOutcome::Act(BodyAction::RouteTo(RouteTo {
+                must_reach: true,
+                ..RouteTo::new(point, stop, pace)
+            }));
+        }
+        if let Some(mut route) = cx.world.get_mut::<RouteTo>(actor) {
+            if route.speed != pace {
+                route.speed = pace;
             }
         }
-    };
-
-    // Soon enough to stop where it should, though both come on: the route leads to the target, not
-    // to the edge of its range.
-    let closing = pace + speed_of(cx.world, target);
-    let arrival = f64::from((distance - stop) / closing);
-    let wake = cx.now() + arrival.min(LOOK_INTERVAL);
-    cx.wake_at(wake);
-
-    if reroute {
-        state.goal = Some(point);
-        return GoalOutcome::Act(BodyAction::RouteTo(RouteTo {
-            must_reach: true,
-            ..RouteTo::new(point, stop, pace)
-        }));
+        GoalOutcome::Waiting
     }
-    if let Some(mut route) = cx.world.get_mut::<RouteTo>(actor) {
-        if route.speed != pace {
-            route.speed = pace;
-        }
-    }
-    GoalOutcome::Waiting
 }
 
 /// Whether `target` may be gone to by `actor`: not if it is an actor in another realm.

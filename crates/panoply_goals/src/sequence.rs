@@ -25,28 +25,17 @@ impl Goal for Sequence {
     type State = SequenceState;
     const LANE: GoalLane = GoalLane::Derived;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(looping) = cx
-            .world
-            .get::<Sequence>(node)
-            .map(|sequence| sequence.looping)
-        else {
-            return GoalOutcome::Failed;
-        };
+    fn evaluate(
+        &self,
+        state: &mut SequenceState,
+        cx: &mut GoalContext,
+        node: Entity,
+    ) -> GoalOutcome {
         let children = subgoals(cx.world, node);
-        let set_index = |cx: &mut GoalContext, index| {
-            if let Some(mut state) = cx.world.get_mut::<SequenceState>(node) {
-                state.index = index;
-            }
-        };
         let mut wrapped = false;
         loop {
-            let index = cx
-                .world
-                .get::<SequenceState>(node)
-                .map_or(0, |state| state.index);
-            let Some(&child) = children.get(index) else {
-                if !looping {
+            let Some(&child) = children.get(state.index) else {
+                if !self.looping {
                     return GoalOutcome::Satisfied;
                 }
                 // A second pass in one evaluation would be a third, and so on: nothing in the
@@ -64,11 +53,11 @@ impl Goal for Sequence {
                 for &child in &children {
                     cx.reset(child);
                 }
-                set_index(cx, 0);
+                state.index = 0;
                 continue;
             };
             match cx.evaluate(child) {
-                GoalOutcome::Satisfied | GoalOutcome::Skipped => set_index(cx, index + 1),
+                GoalOutcome::Satisfied | GoalOutcome::Skipped => state.index += 1,
                 outcome => return outcome,
             }
         }

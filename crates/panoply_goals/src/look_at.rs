@@ -4,6 +4,7 @@ use panoply_saga::Required;
 use panoply_scenery::SceneryMarks;
 
 use crate::{
+    goal::MOTION_RETRY,
     marker::{await_marker, find_scenery},
     package::node_label,
     BodyAction, Goal, GoalContext, GoalEval, GoalOutcome, GoalTarget,
@@ -32,27 +33,16 @@ pub struct LookAtState {
 impl Goal for LookAt {
     type State = LookAtState;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(look) = cx.world.get::<LookAt>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
+    fn evaluate(&self, state: &mut LookAtState, cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         // Without its motion the actor's physics has not started, and it faces nowhere yet.
         let Some((position, facing)) = cx
             .world
             .get::<ActorMotion>(cx.actor)
             .map(|motion| (motion.position, motion.facing))
         else {
-            return GoalOutcome::Waiting;
+            return cx.wait_for(MOTION_RETRY);
         };
-        let mut reported = cx
-            .world
-            .get::<LookAtState>(node)
-            .is_some_and(|state| state.reported);
-        let point = look_point(cx, node, &look.target, position, &mut reported);
-        if let Some(mut state) = cx.world.get_mut::<LookAtState>(node) {
-            state.reported = reported;
-        }
-        let point = match point {
+        let point = match look_point(cx, node, &self.target, position, &mut state.reported) {
             Ok(point) => point,
             Err(outcome) => return outcome,
         };
@@ -70,7 +60,7 @@ impl Goal for LookAt {
             // First, or again for a heading moved off while it turned.
             GoalOutcome::Act(BodyAction::TurnTo(TurnTo {
                 heading,
-                brisk: look.brisk,
+                brisk: self.brisk,
             }))
         }
     }

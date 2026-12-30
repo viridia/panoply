@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I204.**
+**Next: I205.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -267,3 +267,11 @@ confirmed by running something or only by reading. Numbers are never reused.
   read where it is used; `Route::turns`, which only tests read; `meshes` a map of `PrecinctMesh`;
   `cross` is glam's `perp_dot`; the counting allocator in `tests/build.rs`; and `panoply_actors`
   takes `WALKABLE_NORMAL_Y` from it. By reading (PAN109).
+- **I204** `plans/game.py` failed once at "the wander actor to walk": the lab wanderer's tree failed
+  within 2 ms of the cook's, as play began on a precinct just loaded, and stayed idle (I111). Run
+  (PAN291): it passed the next time, and 15 loops of the same steps, without the precinct unloading,
+  did not fail. `Wander` fails after five points off the mesh or with no route. Chance is unlikely:
+  13% of the region is off the mesh and 6% fenced off, so about 1 in 4,000. Suspected: a first mesh
+  that lacks ground, or an actor off it. What settles it: a failing run with
+  `RUST_LOG=info,panoply_goals=debug,panoply_actors=debug`, which logs why each route was refused.
+  If it logs none, the points were off the mesh.

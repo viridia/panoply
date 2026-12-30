@@ -23,11 +23,12 @@ use panoply_scenery::{
 use rapier3d::prelude::RigidBodyHandle;
 
 use crate::{
-    goal::wake_goals, random::weight_problems, Contingent, Equip, Goal, GoalClock, GoalContext,
-    GoalCooldown, GoalCooldownEnded, GoalEval, GoalLane, GoalOf, GoalOutcome, GoalPriority,
-    GoalRng, GoalTarget, GoalTimeout, GoalWake, GoalWeight, LookAt, Maneuver, PanoplyGoalsPlugin,
-    Park, Patrol, PatrolState, Pose, PoseState, Random, Repeat, Sequence, Subgoals, Travel,
-    Unequip, VoiceQuiet, Wait, Wander, WanderState,
+    goal::{wake_goals, MOTION_RETRY},
+    random::weight_problems,
+    Contingent, Equip, Goal, GoalClock, GoalContext, GoalCooldown, GoalCooldownEnded, GoalEval,
+    GoalLane, GoalOf, GoalOutcome, GoalPriority, GoalRng, GoalTarget, GoalTimeout, GoalWake,
+    GoalWeight, LookAt, Maneuver, PanoplyGoalsPlugin, Park, Patrol, PatrolState, Pose, PoseState,
+    Random, Repeat, Sequence, Subgoals, Travel, Unequip, VoiceQuiet, Wait, Wander, WanderState,
 };
 
 /// A voice goal, as `Speak` is: says `line` for `seconds` (1 without), then is satisfied, leaving
@@ -40,7 +41,7 @@ struct Say {
     seconds: Option<f32>,
 }
 
-#[derive(Component, Default, Debug)]
+#[derive(Component, Clone, Default, Debug)]
 struct SayState {
     started: Option<f64>,
 }
@@ -57,12 +58,10 @@ impl Goal for Say {
     type State = SayState;
     const LANE: GoalLane = GoalLane::Voice;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
+    fn evaluate(&self, state: &mut SayState, cx: &mut GoalContext, _node: Entity) -> GoalOutcome {
         let now = cx.now();
-        let say = cx.world.get::<Say>(node).unwrap().clone();
-        let mut state = cx.world.get_mut::<SayState>(node).unwrap();
         let started = *state.started.get_or_insert(now);
-        let end = started + f64::from(say.seconds.unwrap_or(1.0));
+        let end = started + f64::from(self.seconds.unwrap_or(1.0));
         if now >= end {
             let quiet = cx.world.resource::<QuietFor>().0;
             let mut actor = cx.world.entity_mut(cx.actor);
@@ -72,7 +71,9 @@ impl Goal for Say {
             }
             return GoalOutcome::Satisfied;
         }
-        cx.world.entity_mut(cx.actor).insert(Saying(say.line));
+        cx.world
+            .entity_mut(cx.actor)
+            .insert(Saying(self.line.clone()));
         cx.wake_at(end);
         GoalOutcome::Waiting
     }
@@ -423,13 +424,13 @@ fn tree_despawns_with_its_actor() {
 #[require(FailsState, GoalEval = GoalEval::of::<Fails>())]
 struct Fails;
 
-#[derive(Component, Default, Debug)]
+#[derive(Component, Clone, Default, Debug)]
 struct FailsState;
 
 impl Goal for Fails {
     type State = FailsState;
 
-    fn evaluate(_: &mut GoalContext, _: Entity) -> GoalOutcome {
+    fn evaluate(&self, _: &mut FailsState, _: &mut GoalContext, _: Entity) -> GoalOutcome {
         GoalOutcome::Failed
     }
 }
@@ -1017,6 +1018,23 @@ fn look_at_turns_to_its_target() {
     world.trigger(ActionFinished { entity: actor });
     world.flush();
     assert_eq!(playing(&app, actor), wave());
+}
+
+#[test]
+fn look_at_turns_once_its_actor_stands() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    root(
+        &mut app,
+        actor,
+        bsn! { LookAt { target: {GoalTarget::Point(THERE)} } },
+    );
+    assert_eq!(turning(&app, actor), None);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    advance(&mut app, MOTION_RETRY);
+    assert_eq!(
+        turning(&app, actor),
+        Some(heading_toward(Vec3::ZERO, THERE))
+    );
 }
 
 #[test]
@@ -2165,6 +2183,28 @@ fn face_toward_turns_and_turns_again_once_its_target_moves_off() {
     set_alert(&mut app, false);
     assert_eq!(turning(&app, actor), None);
     assert_eq!(playing(&app, actor), labor_held());
+}
+
+#[test]
+fn face_toward_turns_once_its_actor_stands() {
+    let (mut app, actor) = world_with_actor(GameMode::Play);
+    let mark = app
+        .world_mut()
+        .spawn(GlobalTransform::from_translation(THERE))
+        .id();
+    app.world_mut().resource_mut::<Mark>().0 = Some(mark);
+    let _module = attach(
+        &mut app,
+        actor,
+        "aspect Guard for Actor { goals { FaceToward { target: mark } } }",
+    );
+    assert_eq!(turning(&app, actor), None);
+    stand_at(&mut app, actor, Vec3::ZERO);
+    advance(&mut app, MOTION_RETRY);
+    assert_eq!(
+        turning(&app, actor),
+        Some(heading_toward(Vec3::ZERO, THERE))
+    );
 }
 
 #[test]

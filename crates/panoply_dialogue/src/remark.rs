@@ -145,9 +145,10 @@ fn split_line(line: &str) -> Option<(&str, &str)> {
 }
 
 /// The lines of the remark `line` names, `None` while its entry loads, or why there are none.
+/// `entry` holds the entry, which is loaded the first time.
 fn remark_lines(
-    cx: &mut GoalContext,
-    node: Entity,
+    world: &World,
+    entry: &mut Option<Handle<DialogueSet>>,
     line: &str,
 ) -> Result<Option<Vec<String>>, String> {
     let Some((path, id)) = split_line(line) else {
@@ -155,33 +156,15 @@ fn remark_lines(
             "{line:?} names no remark, as `dialogue/x.dialogue.md#Entry/id`"
         ));
     };
-    let entry = match cx
-        .world
-        .get::<SpeakState>(node)
-        .and_then(|s| s.entry.clone())
-    {
-        Some(entry) => entry,
-        None => {
-            let entry: Handle<DialogueSet> =
-                cx.world.resource::<AssetServer>().load(path.to_owned());
-            if let Some(mut state) = cx.world.get_mut::<SpeakState>(node) {
-                state.entry = Some(entry.clone());
-            }
-            entry
-        }
-    };
-    if let Some(set) = cx.world.resource::<Assets<DialogueSet>>().get(&entry) {
+    let assets = world.resource::<AssetServer>();
+    let entry = entry.get_or_insert_with(|| assets.load(path.to_owned()));
+    if let Some(set) = world.resource::<Assets<DialogueSet>>().get(&*entry) {
         return match set.remark(id) {
             Some(remark) => Ok(Some(remark.lines.clone())),
             None => Err(format!("{path} has no remark {id}")),
         };
     }
-    let failed = cx
-        .world
-        .resource::<AssetServer>()
-        .load_state(&entry)
-        .is_failed();
-    if failed {
+    if assets.load_state(&*entry).is_failed() {
         Err(format!("{path} did not load"))
     } else {
         Ok(None)
@@ -200,23 +183,13 @@ impl Goal for Speak {
     type State = SpeakState;
     const LANE: GoalLane = GoalLane::Voice;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(state) = cx.world.get::<SpeakState>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
+    fn evaluate(&self, state: &mut SpeakState, cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         if state.done {
             return GoalOutcome::Satisfied;
         }
-        let Some(line) = cx.world.get::<Speak>(node).map(|speak| speak.line.clone()) else {
-            return GoalOutcome::Failed;
-        };
-        let lines = match remark_lines(cx, node, &line) {
+        let lines = match remark_lines(cx.world, &mut state.entry, &self.line) {
             Ok(Some(lines)) => lines,
-            Ok(None) => {
-                let retry = cx.now() + LOADING_RETRY;
-                cx.wake_at(retry);
-                return GoalOutcome::Waiting;
-            }
+            Ok(None) => return cx.wait_for(LOADING_RETRY),
             Err(message) => {
                 warn!("Speak {node} of actor {}: {message}", cx.actor);
                 return GoalOutcome::Failed;
@@ -246,18 +219,15 @@ impl Goal for Speak {
             floor.holder = Some(actor);
             floor.line = lines.first().cloned();
             floor.waiting.retain(|&waiting| waiting != actor);
-            cx.world.entity_mut(node).insert(SpeakState {
-                speaker: Some(actor),
-                line: 0,
-                line_end,
-                ..state
-            });
+            state.speaker = Some(actor);
+            state.line = 0;
+            state.line_end = line_end;
             cx.wake_at(line_end);
             return GoalOutcome::Waiting;
         }
         if holder != Some(actor) {
             debug!("Speak {node} of actor {actor} cut off");
-            return finish(cx, node, now);
+            return finish(state, cx, now);
         }
         if now < state.line_end {
             cx.wake_at(state.line_end);
@@ -266,14 +236,12 @@ impl Goal for Speak {
         let next = state.line + 1;
         let Some(text) = lines.get(next).cloned() else {
             SpeechFloor::release(cx.world, actor, now);
-            return finish(cx, node, now);
+            return finish(state, cx, now);
         };
         let line_end = now + line_time(cx.world, &text);
         cx.world.resource_mut::<SpeechFloor>().line = Some(text);
-        if let Some(mut state) = cx.world.get_mut::<SpeakState>(node) {
-            state.line = next;
-            state.line_end = line_end;
-        }
+        state.line = next;
+        state.line_end = line_end;
         cx.wake_at(line_end);
         GoalOutcome::Waiting
     }
@@ -326,11 +294,9 @@ impl Goal for Speak {
 }
 
 /// Marks the remark said, and quiets the actor's voice.
-fn finish(cx: &mut GoalContext, node: Entity, now: f64) -> GoalOutcome {
-    if let Some(mut state) = cx.world.get_mut::<SpeakState>(node) {
-        state.speaker = None;
-        state.done = true;
-    }
+fn finish(state: &mut SpeakState, cx: &mut GoalContext, now: f64) -> GoalOutcome {
+    state.speaker = None;
+    state.done = true;
     cx.world
         .entity_mut(cx.actor)
         .insert(VoiceQuiet(now + REMARK_COOLDOWN));

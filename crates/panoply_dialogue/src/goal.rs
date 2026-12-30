@@ -34,22 +34,20 @@ impl Goal for Conversation {
     const LANE: GoalLane = GoalLane::Derived;
     const STANDS: bool = true;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let started = cx
-            .world
-            .get::<ConversationState>(node)
-            .and_then(|state| state.speaker)
-            .is_some();
-        if !started {
+    fn evaluate(
+        &self,
+        state: &mut ConversationState,
+        cx: &mut GoalContext,
+        node: Entity,
+    ) -> GoalOutcome {
+        if state.speaker.is_none() {
             let Some(host) = cx.world.get_resource::<SagaHost>().cloned() else {
                 return GoalOutcome::Failed;
             };
             if !open_conversation(cx.world, host.get(), cx.actor) {
                 return GoalOutcome::Failed;
             }
-            if let Some(mut state) = cx.world.get_mut::<ConversationState>(node) {
-                state.speaker = Some(cx.actor);
-            }
+            state.speaker = Some(cx.actor);
         } else if !open_with(cx.world, cx.actor) {
             return GoalOutcome::Satisfied;
         }

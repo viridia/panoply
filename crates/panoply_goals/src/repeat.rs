@@ -25,10 +25,7 @@ impl Goal for Repeat {
     type State = RepeatState;
     const LANE: GoalLane = GoalLane::Derived;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(count) = cx.world.get::<Repeat>(node).map(|repeat| repeat.count) else {
-            return GoalOutcome::Failed;
-        };
+    fn evaluate(&self, state: &mut RepeatState, cx: &mut GoalContext, node: Entity) -> GoalOutcome {
         let Some(&child) = subgoals(cx.world, node).first() else {
             warn!(
                 "Repeat {} has nothing to repeat",
@@ -38,26 +35,23 @@ impl Goal for Repeat {
         };
         let mut restarted = false;
         loop {
-            let done = cx
-                .world
-                .get::<RepeatState>(node)
-                .map_or(0, |state| state.done);
-            if count.is_some_and(|count| done >= count) {
+            if self.count.is_some_and(|count| state.done >= count) {
                 return GoalOutcome::Satisfied;
             }
             match cx.evaluate(child) {
                 GoalOutcome::Satisfied => {}
                 outcome => return outcome,
             }
-            if let Some(mut state) = cx.world.get_mut::<RepeatState>(node) {
-                state.done += 1;
-            }
-            // Counted, the passes end; forever, a second pass that did nothing would be a third.
-            if restarted && count.is_none() {
-                warn!(
-                    "Repeat {} passed through its goal without acting",
-                    node_label(cx.world, node)
-                );
+            state.done += 1;
+            // Counted, the passes end; forever, a second pass that did nothing would be a third. A
+            // wake asked for, by a goal cooling down, ends the wait.
+            if restarted && self.count.is_none() {
+                if !cx.wake_pending() {
+                    warn!(
+                        "Repeat {} passed through its goal without acting",
+                        node_label(cx.world, node)
+                    );
+                }
                 return GoalOutcome::Waiting;
             }
             restarted = true;

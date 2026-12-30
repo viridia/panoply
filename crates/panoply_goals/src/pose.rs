@@ -27,24 +27,17 @@ pub struct PoseState {
 impl Goal for Pose {
     type State = PoseState;
 
-    fn evaluate(cx: &mut GoalContext, node: Entity) -> GoalOutcome {
-        let Some(pose) = cx.world.get::<Pose>(node).cloned() else {
-            return GoalOutcome::Failed;
-        };
-        let playing = cx.world.get::<PlayClip>(cx.actor).is_some();
-        let Some(mut state) = cx.world.get_mut::<PoseState>(node) else {
-            return GoalOutcome::Failed;
-        };
+    fn evaluate(&self, state: &mut PoseState, cx: &mut GoalContext, _node: Entity) -> GoalOutcome {
         if state.done {
             GoalOutcome::Satisfied
         } else if !state.started {
             state.started = true;
             GoalOutcome::Act(BodyAction::PlayClip(PlayClip {
-                clip: pose.clip,
-                hold: pose.hold,
+                clip: self.clip.clone(),
+                hold: self.hold,
                 ..default()
             }))
-        } else if playing {
+        } else if cx.world.get::<PlayClip>(cx.actor).is_some() {
             GoalOutcome::Waiting
         } else {
             state.done = true;
