@@ -5,16 +5,11 @@ use std::sync::{Arc, RwLock};
 
 use super::{PARCEL_HEIGHT_SCALE, PARCEL_SIZE_U};
 use bevy::{
-    asset::{
-        io::{AssetWriterError, Reader},
-        saver::AssetSaver,
-        AssetLoader, AsyncWriteExt, LoadContext,
-    },
+    asset::{io::Reader, AssetLoader, LoadContext},
     prelude::*,
     reflect::TypePath,
 };
 use serde::{de::Error as _, Deserialize, Serialize};
-use thiserror::Error;
 
 const HEIGHT_STRIDE: usize = PARCEL_SIZE_U + 1;
 const FLORA_STRIDE: usize = PARCEL_SIZE_U;
@@ -232,6 +227,13 @@ impl TerrainContoursTable {
 #[derive(TypePath, Asset, Default, Clone)]
 pub struct TerrainContoursTableAsset(pub Arc<RwLock<TerrainContoursTable>>);
 
+impl TerrainContoursTableAsset {
+    /// The contents of a `.contours` file.
+    pub fn to_bytes(&self) -> Result<Vec<u8>, rmps::encode::Error> {
+        rmps::encode::to_vec_named(&self.0.read().unwrap().shapes)
+    }
+}
+
 /// The highest id a terrain map can name, in the 14 bits it gives one.
 const MAX_CONTOUR_ID: usize = (u16::MAX >> 2) as usize;
 
@@ -269,49 +271,6 @@ impl AssetLoader for TerrainContoursTableLoader {
 
     fn extensions(&self) -> &[&str] {
         &["contours"]
-    }
-}
-
-#[derive(Default, TypePath)]
-pub struct TerrainContoursTableSaver;
-
-#[non_exhaustive]
-#[derive(Debug, Error)]
-pub enum TerrainContoursSaverError {
-    #[error("Could not save terrain contours: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("Could not encode terrain contours: {0}")]
-    Encode(#[from] rmps::encode::Error),
-    #[error("Could not commit terrain contours file: {0}")]
-    Commit(#[from] AssetWriterError),
-}
-
-impl TerrainContoursTableSaver {
-    pub fn encode(
-        &self,
-        asset: &TerrainContoursTableAsset,
-    ) -> Result<Vec<u8>, rmps::encode::Error> {
-        let table = asset.0.read().unwrap();
-        rmps::encode::to_vec_named(&table.shapes)
-    }
-}
-
-impl AssetSaver for TerrainContoursTableSaver {
-    type Asset = TerrainContoursTableAsset;
-    type Settings = ();
-    type OutputLoader = TerrainContoursTableLoader;
-    type Error = TerrainContoursSaverError;
-
-    async fn save(
-        &self,
-        writer: &mut bevy::asset::io::Writer,
-        asset: bevy::asset::saver::SavedAsset<'_, '_, Self::Asset>,
-        _settings: &Self::Settings,
-        _asset_path: bevy::asset::AssetPath<'_>,
-    ) -> Result<(), Self::Error> {
-        let v = self.encode(&asset)?;
-        writer.write_all(&v).await?;
-        Ok(())
     }
 }
 
@@ -387,6 +346,6 @@ mod tests {
         let asset =
             TerrainContoursTableAsset(Arc::new(RwLock::new(TerrainContoursTable::new(shapes))));
         // Not `assert_eq`, which would print both files.
-        assert!(TerrainContoursTableSaver.encode(&asset).unwrap() == bytes);
+        assert!(asset.to_bytes().unwrap() == bytes);
     }
 }

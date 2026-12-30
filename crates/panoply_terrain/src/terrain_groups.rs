@@ -5,15 +5,14 @@ use bevy::{
     prelude::*,
     reflect::TypePath,
 };
+use panoply_core::HexColor;
 use serde::{Deserialize, Serialize};
 
 #[derive(Default, Serialize, Deserialize)]
 pub struct TerrainGroup {
     pub name: String,
     pub visible: bool,
-
-    #[serde(with = "panoply_exemplar::ser::hex_color")]
-    pub color: Srgba,
+    pub color: HexColor,
     pub contours: Vec<usize>,
 }
 

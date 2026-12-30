@@ -431,7 +431,6 @@ fn spawn_realm(layers: &mut ReservedLayers, commands: &mut Commands) -> (Entity,
             HiddenRealm,
             TerrainMap {
                 handle: Handle::default(),
-                needs_rebuild_biomes: false,
             },
             RealmPhysics::default(),
         ))

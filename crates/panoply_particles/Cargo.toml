@@ -13,7 +13,6 @@ serde = { workspace = true }
 
 [dev-dependencies]
 panoply_saga = { workspace = true }
-serde_json = { workspace = true }
 
 [lints.clippy]
 type_complexity = "allow"

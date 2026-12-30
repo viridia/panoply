@@ -260,7 +260,6 @@ pub fn rebuild_parcel_terrain_fx(
             }
         }
         parcel.terrain_fx = ParcelTerrainFx(terrain_fx);
-        // println!("Rebuilt terrain fx for parcel {:?}", parcel.coords);
         commands
             .entity(entity)
             .insert((RebuildParcelGroundMesh, ParcelFloraChanged))

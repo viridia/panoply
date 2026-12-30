@@ -87,18 +87,6 @@ line counts are estimates. They are in order of what they save against their ris
 planned work, or loses its point after it, says what it comes before. PAN30 is one of them too, and
 PAN15 comes after them all.
 
-- **PAN287 Dead code.** About 700 lines of what nothing reaches, searched for in code, assets,
-  scripts and plans: commented-out TypeScript and Rust already ported (`flora.rs`,
-  `parcel_cache.rs`, `viewpoint.rs`, `ground.wesl`, `water.wesl` and its unused second wave), the
-  terrain map's and contours' savers, `panoply_exemplar::ser`, and unused functions and
-  dependencies.
-  - Not pure deletion, so listed first in the commit: the contours get a `to_bytes`, since the
-    editor saves through their saver; `terrain_groups.rs` uses `HexColor`, so terrain no longer
-    needs the exemplar crate; `vec_rect` moves to `panoply_precinct`; the unused `trunk_radius`
-    goes; and the water mesh's `index_map` is filled, so that vertices are shared as meant.
-  - Kept: what only `src/editor` uses but PAN38d will want (`unscaled_height_at`, `set_height_at`),
-    `src/view/picking.rs` (PAN95b), and `ground.wesl`'s notes on effects not yet ported.
-  - Shader mistakes show only at run time: `plans/game.py` and `plans/lighting.py`.
 - **PAN288 Aspects read and declared once.** No change in behavior, in three commits, before PAN145.
   About 585 lines fewer.
   - One `AspectReader` (the type registry, load context, formulas and scripted aspects) in place of
@@ -1562,7 +1550,7 @@ sooner when it bites.
 
 Passes over a whole document or module, a unit at a time, each unit small enough for one session.
 
-- **PAN15 Design out of decisions.** After PAN30 and PAN287 to PAN295, the engine review's
+- **PAN15 Design out of decisions.** After PAN30 and PAN288 to PAN295, the engine review's
   refactors, which change what some decisions describe. Many decisions carry design (how it works
   now) beside their reason, so it is found only by date. Move each decision's design into the
   section of the design doc that owns its subject, leaving the decision its choice, its reason, what

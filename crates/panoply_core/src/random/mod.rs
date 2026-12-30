@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 mod noise;
 mod weighted_choice;
 

@@ -2,7 +2,6 @@ import bevy_core_pipeline::tonemapping::tone_mapping;
 import bevy_pbr::render::{
     mesh_functions as mfns,
     pbr_functions as fns,
-    mesh_bindings::mesh,
     mesh_types::MESH_FLAGS_SHADOW_RECEIVER_BIT,
     mesh_view_bindings::view,
     pbr_types::{PbrInput, pbr_input_new}
@@ -63,11 +62,6 @@ var surface3: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(14)
 var surface3_sampler: sampler;
 
-// @group(constants::MATERIAL_BIND_GROUP) @binding(7)
-// var moss: texture_2d<f32>;
-// @group(constants::MATERIAL_BIND_GROUP) @binding(8)
-// var moss_sampler: sampler;
-
 @group(constants::MATERIAL_BIND_GROUP) @binding(20)
 var<uniform> water_color: vec4<f32>;
 
@@ -81,25 +75,10 @@ var<uniform> biome_surface: array<BiomeSurfaceAttrs, 4>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(23)
 var<uniform> hemisphere: array<vec4<f32>, 2>;
 
-const NUM_GROUND_TYPES = 9u;
-const GT_ROCK = 0u;
-const GT_DIRT = 1u;
-const GT_GRASS = 2u;
-const GT_MOSS = 3u;
-const GT_TAIGA = 4u;
-const GT_SAND = 5u;
-const GT_TUNDRA = 6u;
-const GT_SNOW = 7u;
-const GT_CHAPARRAL = 8u;
-
 const UV_ROT = mat2x2<f32>(
         vec2<f32>(0.8775825618903728, 0.479425538604203),
         vec2<f32>(-0.479425538604203, 0.8775825618903728),
     );
-
-// struct BiomeWeights {
-//     weights: array<f32, 10>,
-// }
 
 struct Vertex {
     @location(0) position: vec3<f32>,
@@ -115,23 +94,6 @@ struct VertexOutput {
     @location(3) biome_weight: vec4<f32>,
     @location(4) terrain_style: vec4<f32>,
 }
-
-// const dirt_biome = BiomeSurfaceAttrs(
-//     0.99,
-//     0.1, 0.4, 0.5,
-//     0.5, 0.45, 0.9,
-//     0.1, // tx_scale
-//     vec3<f32>(0.65, 0.65, 0.65));
-// const moss_biome = BiomeSurfaceAttrs(
-//     0.99,
-//     0.8, 0.65, 0.67,
-//     0.8, 0.65, 0.85,
-//     0.45, // tx_scale
-//     vec3<f32>(0.6, 0.6, 0.6));
-
-// const cobbles_fx = TerrainFxSurfaceAttrs(
-//     0.45, // tx_scale
-// );
 
 struct SurfaceAccum {
     color: vec4<f32>,
@@ -216,25 +178,6 @@ fn vertex(vertex: Vertex, @builtin(instance_index) instance_index: u32) -> Verte
             parcel_uv.x * parcel_uv.y,
         );
 
-    // // Compute weights for each ground cover type.
-    // var first_layer = true;
-    // var biome_weight = array<f32, NUM_GROUND_TYPES>();
-    // for (var i = 0u; i < NUM_GROUND_TYPES; i++) {
-    //     var eq = vec4<f32>();
-    //     eq.x = select(0., 1., i == biome_selection.x);
-    //     eq.y = select(0., 1., i == biome_selection.y);
-    //     eq.z = select(0., 1., i == biome_selection.z);
-    //     eq.w = select(0., 1., i == biome_selection.w);
-    //     // let eq = vec4(equal(vec4<u32>(i), biome_selection));
-    //     var weight = dot(eq, biome_interpolation);
-    //     // The first non-zero layer covers the entire parcel.
-    //     if (dot(eq, eq) > 0. && first_layer) {
-    //         weight = 1.;
-    //         first_layer = false;
-    //     }
-    //     biome_weight[i] = weight;
-    // }
-
     out.world_position = wposition;
     out.position = mfns::mesh_position_local_to_clip(
             mfns::get_world_from_local(instance_index),
@@ -281,7 +224,6 @@ fn fragment(@builtin(front_facing) is_front: bool, mesh: VertexOutput) -> @locat
 
     let under_roughness = 0.9
         - (dirt_color.r - dirt_color.g - dirt_color.b) * 0.8; // Roughness for underlayers
-    //   // let under_noise = dot(persist0_6, terrainNoise_2_5) * 0.5;
 
     // No top coats on steep hillsides.
     let slope_mix = slope + sfc.terrain_noise * 0.5;

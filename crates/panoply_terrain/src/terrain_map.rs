@@ -1,18 +1,12 @@
 extern crate rmp_serde as rmps;
 use crate::{ShapeRef, ADJACENT_COUNT};
 use bevy::{
-    asset::{
-        io::{AssetWriterError, Reader},
-        saver::AssetSaver,
-        AssetLoader, LoadContext, LoadedFolder,
-    },
+    asset::{io::Reader, AssetLoader, LoadContext, LoadedFolder},
     math::IRect,
     prelude::*,
     reflect::TypePath,
 };
-use futures_lite::AsyncWriteExt;
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 
 use panoply_core::{metrics::PRECINCT_SIZE, Realm};
 
@@ -153,11 +147,6 @@ impl TerrainMapAsset {
 pub struct TerrainMap {
     /** Asset data for terrain map. */
     pub handle: Handle<TerrainMapAsset>,
-
-    // /** Material to use when rendering terrain. */
-    // pub ground_material: Handle<GroundMaterial>,
-    /** Flag indicating we need to rebuild the biome texture. */
-    pub needs_rebuild_biomes: bool,
 }
 
 /// Marker component that a terrain map has changed.
@@ -189,40 +178,6 @@ impl AssetLoader for TerrainMapLoader {
     }
 }
 
-#[derive(Default, TypePath)]
-pub struct TerrainMapSaver;
-
-#[non_exhaustive]
-#[derive(Debug, Error)]
-pub enum TerrainMapSaverError {
-    #[error("Could not save terrain map: {0}")]
-    Io(#[from] std::io::Error),
-    #[error("Could not encode terrain map: {0}")]
-    Encode(#[from] rmps::encode::Error),
-    #[error("Could not commit terrain map: {0}")]
-    Commit(#[from] AssetWriterError),
-}
-
-impl AssetSaver for TerrainMapSaver {
-    type Asset = TerrainMapAsset;
-    type Error = TerrainMapSaverError;
-    type Settings = ();
-
-    type OutputLoader = TerrainMapLoader;
-
-    async fn save(
-        &self,
-        writer: &mut bevy::asset::io::Writer,
-        asset: bevy::asset::saver::SavedAsset<'_, '_, Self::Asset>,
-        _settings: &Self::Settings,
-        _asset_path: bevy::asset::AssetPath<'_>,
-    ) -> Result<(), TerrainMapSaverError> {
-        let v = asset.to_bytes()?;
-        writer.write_all(&v).await?;
-        Ok(())
-    }
-}
-
 #[derive(Resource)]
 pub struct TerrainMapsHandleResource(pub Handle<LoadedFolder>);
 
@@ -238,8 +193,6 @@ pub fn insert_terrain_maps(
     mut commands: Commands,
     server: Res<AssetServer>,
     mut query: Query<(Entity, &mut Realm), Without<TerrainMap>>,
-    // mut materials: ResMut<Assets<GroundMaterial>>,
-    // mut images: ResMut<Assets<Image>>,
     terrain_folder: Res<TerrainMapsHandleResource>,
     terrain_folder_asset: Res<Assets<LoadedFolder>>,
 ) {
@@ -263,12 +216,9 @@ pub fn insert_terrain_maps(
         }) {
             continue;
         }
-        // println!("Inserting terrain map: [{}].", realm.name);
         commands.entity(entity).insert((
             TerrainMap {
                 handle: server.load(terrain_path.to_string()),
-                // ground_material: create_ground_material(&mut materials, &mut images, &server),
-                needs_rebuild_biomes: false,
             },
             TerrainMapChanged,
         ));
@@ -282,10 +232,7 @@ pub fn update_terrain_maps(
     server: Res<AssetServer>,
     mut query: Query<(Entity, &mut Realm, Option<&mut TerrainMap>)>,
     mut ev_asset: MessageReader<AssetEvent<TerrainMapAsset>>,
-    // mut materials: ResMut<Assets<GroundMaterial>>,
-    // mut images: ResMut<Assets<Image>>,
     tm_assets: Res<Assets<TerrainMapAsset>>,
-    // asset_server: Res<AssetServer>,
 ) {
     for ev in ev_asset.read() {
         match ev {
@@ -302,12 +249,6 @@ pub fn update_terrain_maps(
                         commands.entity(re).insert((
                             TerrainMap {
                                 handle: server.get_id_handle(*id).unwrap(),
-                                // ground_material: create_ground_material(
-                                //     &mut materials,
-                                //     &mut images,
-                                //     &asset_server,
-                                // ),
-                                needs_rebuild_biomes: false,
                             },
                             TerrainMapChanged,
                         ));
@@ -324,7 +265,6 @@ pub fn update_terrain_maps(
                 if let Some((entity, mut realm, _)) =
                     query.iter_mut().find(|(_, r, _)| r.name == realm_name)
                 {
-                    // println!("Terrain map modified: [{}].", realm_name);
                     let tm = tm_assets.get(*id).unwrap();
                     if realm.parcel_bounds != tm.bounds {
                         realm.update_bounds(tm.bounds, convert_parcel_to_precinct(&tm.bounds))

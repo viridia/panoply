@@ -17,8 +17,6 @@ mod loader;
 mod save;
 mod script_components;
 mod scripted_aspect;
-/// Serialzation and deserialization functions.
-pub mod ser;
 
 use bevy::{
     app::{App, Plugin, Update},

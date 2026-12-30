@@ -7,6 +7,7 @@ mod floor_region;
 mod instance_key;
 mod precinct_asset;
 mod precinct_index;
+mod vec_rect;
 
 pub use actor_instance::ActorInstanceData;
 pub use floor_region::FloorRegionSer;

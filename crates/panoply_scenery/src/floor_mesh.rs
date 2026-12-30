@@ -512,12 +512,10 @@ fn compute_outline_sides(
             position.push([lx, y_min, lz]);
 
             let normal2 = Vec2::new(v_dir2.y, -v_dir2.x).normalize() + v_dir2 * 0.2;
-            // normal2.addScaledVector(vDir2, 0.2);
             normal.push([normal2.x, 0., normal2.y]);
             normal.push([normal2.x, 0., normal2.y]);
 
             let normal2 = Vec2::new(v_dir.y, -v_dir.x).normalize() + v_dir * -0.2;
-            // normal2.addScaledVector(vDir, -0.2);
             normal.push([normal2.x, 0., normal2.y]);
             normal.push([normal2.x, 0., normal2.y]);
 

@@ -10,8 +10,6 @@ use crate::layers::ReservedLayers;
 use crate::realm_physics::RealmPhysics;
 use crate::sunlight::RealmSun;
 
-// use crate::view::layers::ReservedLayers;
-
 #[derive(Default, Serialize, Deserialize, TypePath, Asset)]
 pub struct RealmData {
     /** Type of lighting for this realm. */

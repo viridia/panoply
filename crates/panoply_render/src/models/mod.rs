@@ -1,4 +1,3 @@
-// mod model_loader;
 mod warmup;
 
 pub use warmup::ModelsPending;
@@ -37,24 +36,16 @@ struct MaterialOptions {
 
     material: Option<String>,
 
-    #[allow(dead_code)] // Read once interaction is restored.
-    #[serde(default, deserialize_with = "deserialize_bool")]
-    interact: Option<bool>,
-
     #[serde(default, deserialize_with = "deserialize_bool")]
     black: Option<bool>,
 
     #[serde(default, deserialize_with = "deserialize_bool")]
     unlit: Option<bool>,
 
-    // #[serde(default, deserialize_with = "deserialize_bool")]
     flame: Option<Value>,
 
     #[serde(default, deserialize_with = "deserialize_bool")]
     portalglow: Option<bool>,
-
-    #[serde(flatten)]
-    extra: HashMap<String, Value>,
 }
 
 fn process_material_extras(
@@ -81,9 +72,7 @@ fn process_material_extras(
     >,
 ) {
     for (entity, mesh, skin, extras, material) in q_materials.iter() {
-        // println!("material extras: {:?}", extras);
         let options = serde_json::from_str::<MaterialOptions>(&extras.value);
-        // println!("material options: {:?}", options);
         if let Ok(options) = options {
             // By now an actor's colors have replaced the material (`color_actor_part` runs as the
             // scene spawns), so the hair takes its color from the material on the entity.
@@ -164,9 +153,6 @@ fn process_material_extras(
                     .entity(entity)
                     .remove::<MeshMaterial3d<StandardMaterial>>()
                     .insert((MeshMaterial3d(r_portal_glow.0.clone()), NotShadowCaster));
-            } else if !options.extra.is_empty() {
-                // warn!("Unknown material option: {:?}", options.extra);
-                // println!("material extras: {:?}", extras);
             }
         }
     }

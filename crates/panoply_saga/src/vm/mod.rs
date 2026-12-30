@@ -663,7 +663,6 @@ fn load_global(vm: &mut ScriptVm) -> Result<(), VMError> {
     let n = vm.read_u16();
     let host = vm.host;
     let val = match host.members.get(n) {
-        Some(HostMember::Const(val)) => *val,
         Some(HostMember::GlobalProperty(accessor)) => accessor(vm)?,
         Some(_) => return Err(VMError::InvalidNativeProp(n)),
         None => return Err(VMError::InvalidGlobalIndex(n)),

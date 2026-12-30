@@ -1,13 +1,10 @@
 import bevy_core_pipeline::tonemapping::tone_mapping;
 import bevy_pbr::render::{
-    mesh_bindings::mesh,
     mesh_functions as mfns,
     mesh_view_bindings::globals,
     mesh_view_bindings::view,
     mesh_view_bindings::lights,
     mesh_view_types,
-    mesh_types::MESH_FLAGS_SHADOW_RECEIVER_BIT,
-    pbr_types::{PbrInput, pbr_input_new},
     pbr_functions as fns,
     shadows,
 };
@@ -15,7 +12,6 @@ import bevy_pbr::render::{
 // Feature toggles. These were `#define`s under naga_oil; WESL has no in-file defines, so they
 // are constants, and the branches on them are folded at compile time.
 const ENABLE_FRAGMENT_WAVES: bool = true;
-const ENABLE_FRAGMENT_WAVES_2: bool = false;
 const ENABLE_VERTEX_WAVES: bool = true;
 const ENABLE_FOAM: bool = true;
 
@@ -163,7 +159,6 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
     let uv = vec2<f32>(mesh.world_position.xz);
     let water_depth = mesh.world_position.y + mesh.depth;
     var normal = mesh.world_normal;
-    var chop = vec3<f32>(0.);
 
     if ENABLE_FRAGMENT_WAVES {
         var slope = vec2<f32>(0.);
@@ -195,29 +190,6 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
         normal = normalize(normal + vec3f(slope.x, 0.0, slope.y));
     }
 
-    if ENABLE_FRAGMENT_WAVES_2 {
-        // var d = 1. - min(1., length(uv) / 16.);
-        // var motion = vec2(0., 0.);
-        var iter: f32 = 0.1;
-        var frequency = 2.;
-        var weight = .1;
-        var speed = 1.0;
-        for (var i = 0; i < 12; i++) {
-            let s = sin(iter);
-            let c = cos(iter);
-            let direction = vec2(c, s);
-            let phi = dot(uv, direction) * frequency + speed * globals.time;
-            let s1 = sin(phi);
-            chop.x += direction.x * s1 * 0.01;
-            chop.z += direction.y * s1 * 0.01;
-            frequency *= 1.123;
-            speed *= 1.07;
-            // weight *= 0.82;
-            iter += 1232.399963;
-        }
-        normal = normalize(normal + chop);
-    }
-
     let view_vector = normalize(view.world_position - mesh.world_position.xyz);
     // Reflection grows as the view flattens against each ripple, which is what makes ripples
     // visible away from the sun's glint. Real water (Schlick's curve) reflects far less at 45
@@ -235,7 +207,7 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
         let n1 = textureSample(foam, foam_sampler, uv * 0.15 + globals.time * vec2(0.02, 0.02)).g;
         let n2 = textureSample(foam, foam_sampler, uv * 0.15 + globals.time * vec2(-0.01, 0.03)).g;
         let n3 = textureSample(foam, foam_sampler, uv * 0.15 + globals.time * vec2(0.03, -0.02)).g;
-        var foam_level = 0.8 - pow(max(water_depth / surface.foam_width + 0.3, 0.0), 0.6) + (n1 + n2 + n3) * 0.3; // + (n1 + n2 + n3 + n4 + n5);
+        var foam_level = 0.8 - pow(max(water_depth / surface.foam_width + 0.3, 0.0), 0.6) + (n1 + n2 + n3) * 0.3;
         foam_level = smoothstep(.3, .9, foam_level);
 
         color = mix(color, vec4(.8, .9, 1., 0.6), foam_level);
@@ -275,23 +247,6 @@ fn fragment(mesh: VertexOutput) -> @location(0) vec4<f32> {
             * glint_lobe(dot(normal, H), glint_wide2);
         color += vec4f((*light).color.rgb * view.exposure * glint * shadow, 0.0);
     }
-
-    // var pbr_input: PbrInput = pbr_input_new();
-    // pbr_input.material.base_color = color;
-    // pbr_input.material.perceptual_roughness = 0.9;
-    // pbr_input.material.metallic = 0.;
-    // pbr_input.material.clearcoat = 0.2;
-    // pbr_input.material.clearcoat_perceptual_roughness = 0.1;
-    // pbr_input.frag_coord = mesh.position;
-    // pbr_input.world_position = mesh.world_position;
-    // pbr_input.world_normal = normal;
-    // pbr_input.N = normalize(pbr_input.world_normal);
-    // pbr_input.clearcoat_N = pbr_input.N;
-    // pbr_input.V = fns::calculate_view(mesh.world_position, pbr_input.is_orthographic);
-    // pbr_input.flags |= MESH_FLAGS_SHADOW_RECEIVER_BIT;
-    // pbr_input.is_orthographic = false;
-
-    // color = fns::apply_pbr_lighting(pbr_input);
 
     // The sky's reflection hides the ground too.
     color.a = mix(surface.opacity, 1.0, sky_weight) * clamp(water_depth * 40. + 6.1, 0., 1.);

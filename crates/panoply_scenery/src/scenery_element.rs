@@ -160,7 +160,6 @@ pub fn spawn_se_model_instances(
                     error!("Model not found: [{}]", mesh.label);
                     info!("Available scenes: [{:?}]", gltf.named_scenes.keys());
                     commands.entity(entity).despawn();
-                    // panic!();
                 }
             }
         }

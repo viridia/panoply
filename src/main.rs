@@ -1,4 +1,3 @@
-#![allow(dead_code)]
 use bevy::{
     camera::{visibility::RenderLayers, CameraUpdateSystems},
     input_focus::InputDispatchPlugin,
@@ -85,11 +84,6 @@ fn main() {
         InputPlugin,
         WidgetKeysPlugin,
     ))
-    // .insert_resource(RaycastBackendSettings {
-    //     require_markers: true,
-    //     ..default()
-    // })
-    // .insert_resource(settings)
     .insert_resource(Viewpoint {
         position: Vec3::new(0., 0., 0.),
         azimuth: 0.,
@@ -138,17 +132,6 @@ fn main() {
 const CAMERA_DISTANCE: f32 = 11.;
 
 fn setup(mut commands: Commands) {
-    // commands.insert_resource(AmbientLight {
-    //     brightness: 1000.,
-    //     color: Srgba {
-    //         red: 0.2,
-    //         green: 0.5,
-    //         blue: 1.,
-    //         alpha: 1.,
-    //     }
-    //     .into(),
-    // });
-
     // TODO: Move to 'view' module
     // Ui Camera
     commands.spawn((
@@ -206,7 +189,6 @@ fn nav_to_center(mut viewpoint: ResMut<Viewpoint>, realms: Query<(Entity, &Realm
     if viewpoint.realm.is_some() {
         return;
     }
-    // let rname = "overland";
     let rname = "playground";
     if let Some(realm) = realms.iter().find(|r| r.1.name == rname) {
         println!("Navigating to [{}]", realm.1.name);

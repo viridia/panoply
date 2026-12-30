@@ -13,7 +13,7 @@ use panoply_core::{Realm, RealmPhysics};
 use crate::{TerrainContoursHandle, TerrainContoursTable, TerrainContoursTableAsset};
 use bevy::{
     asset::RenderAssetUsages,
-    mesh::{Indices, MeshVertexAttribute, PrimitiveTopology, VertexFormat},
+    mesh::{Indices, PrimitiveTopology},
     prelude::*,
     tasks::{AsyncComputeTaskPool, Task},
 };
@@ -30,9 +30,6 @@ pub struct GroundMeshResult {
 
 #[derive(Component)]
 pub struct ComputeGroundMeshTask(Task<Option<GroundMeshResult>>);
-
-pub const ATTRIBUTE_TERRAIN_FX: MeshVertexAttribute =
-    MeshVertexAttribute::new("terrain_fx", 0x1000, VertexFormat::Uint8x4);
 
 /// Spawns a task for each parcel to compute the ground mesh geometry.
 #[allow(clippy::type_complexity)]
@@ -107,13 +104,6 @@ pub fn insert_ground_meshes(
                         parcel.biomes,
                         &biomes_table,
                     );
-                    // let material = terrain_map.ground_material.clone();
-                    // let ground_mesh = MaterialMeshBundle {
-                    //     mesh: meshes.add(ground_result.mesh),
-                    //     material: terrain_map.ground_material.clone(),
-                    //     visibility: Visibility::Visible,
-                    //     ..default()
-                    // };
                     match parcel.ground_entity {
                         Some(ground_entity) => {
                             // Replace mesh
@@ -205,7 +195,6 @@ fn compute_ground_mesh(
 
             let elevation = tfx.elevation;
             let mut local_strength = [[[0.0; 5]; 5]; 3];
-            // maxStrength.fill(0);
             for fx in 0..3 {
                 let fx_mask = TerrainTypes(1 << fx);
                 let has_effect = tfx.effect.contains(fx_mask);
@@ -295,8 +284,6 @@ fn compute_ground_mesh(
                         }
                     }
                 }
-
-                // terrain_style.push([fx, 0]);
             }
 
             // Now apply the effect to the terrain
@@ -544,7 +531,6 @@ pub fn compute_smoothed_mesh(shm: &mut SquareArray<f32>, ihm: &SquareArray<f32>)
                 + ihm.get(x + 1, z + 2);
 
             shm.set(x, z, h4 * 0.25);
-            // shm[dstIndex] = h4 * 0.25 + hOffset[dstIndex];
         }
     }
 }

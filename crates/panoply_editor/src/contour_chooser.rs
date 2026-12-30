@@ -79,7 +79,7 @@ fn shown_groups(table: &TerrainGroupsTable) -> Vec<(Srgba, Vec<usize>)> {
         .0
         .iter()
         .filter(|group| group.visible)
-        .map(|group| (group.color, group.contours.clone()))
+        .map(|group| (group.color.0, group.contours.clone()))
         .collect()
 }
 
@@ -358,13 +358,14 @@ fn scroll_to_contour(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use panoply_core::HexColor;
     use panoply_terrain::TerrainGroup;
 
     fn group(name: &str, visible: bool, contours: &[usize]) -> TerrainGroup {
         TerrainGroup {
             name: name.to_string(),
             visible,
-            color: Srgba::BLACK,
+            color: HexColor(Srgba::BLACK),
             contours: contours.to_vec(),
         }
     }

@@ -433,7 +433,7 @@ pub struct TierSer {
     #[serde(
         default,
         skip_serializing_if = "Vec::is_empty",
-        with = "panoply_exemplar::ser::vec_rect"
+        with = "crate::vec_rect"
     )]
     pub cutaways: Vec<Rect>,
 }

@@ -77,31 +77,6 @@ where
     fn to_json(&self, registry: &TypeRegistry) -> Result<serde_json::Value, BevyError> {
         crate::save::reflect_json(self.as_partial_reflect(), registry)
     }
-
-    //   /** Formulas to be bound to the specified properties */
-    //   formulas?: IFormulaGenerators<SelfType, Props, Config>;
-
-    //   /** List of quest roles associated with this actor. */
-    //   questRoles?: string[];
-
-    //   /** A task which runs when instance is instantiated and is run in the instance scope.
-    //       This scope will get destroyed when the instance is unloaded.
-    //    */
-    //   init?: (self: SelfType, props: Props, config: Config) => void;
-
-    //   /** Generates list of goals to be associated with this behavior (actors only) */
-    //   goals?: (self: SelfType, props: Props) => GoalChildren;
-
-    //   /** Method invoked when the actor is not doing anything. Returns the type of animation
-    //       that should be run when idling.
-    //    */
-    //   idle?: (self: SelfType, props: Props) => string | undefined;
-
-    //   /** Predicate function for sensor instances. */
-    //   canSense?: (self: SelfType, props: Props, target: PositionableInstance) => boolean;
-
-    //   /** If defined, this actor is conditional - only appears in specific quest stages. */
-    //   present?: (self: SelfType, props: Props) => boolean;
 }
 
 /// An aspect that is a Rust type. Its config is a [`Bundle`], which attaching inserts and

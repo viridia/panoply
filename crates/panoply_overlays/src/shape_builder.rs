@@ -136,10 +136,6 @@ impl ShapeBuilder {
         index
     }
 
-    fn triangle(&mut self, a: Vec2, b: Vec2, c: Vec2) {
-        self.triangle_at(a, b, c, 0.);
-    }
-
     fn triangle_at(&mut self, a: Vec2, b: Vec2, c: Vec2, height: f32) {
         let start = self.vertex_at(a, height);
         self.vertex_at(b, height);
@@ -246,17 +242,6 @@ impl ShapeBuilder {
             self.indices
                 .extend([start, start + 1 + i, start + 1 + next]);
         }
-        self
-    }
-
-    pub fn fill_triangle(&mut self, a: Vec2, b: Vec2, c: Vec2) -> &mut Self {
-        self.triangle(a, b, c);
-        self
-    }
-
-    /// A quad from its corners in order around it.
-    pub fn fill_quad(&mut self, a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> &mut Self {
-        self.quad(a, b, c, d);
         self
     }
 

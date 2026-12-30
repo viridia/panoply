@@ -185,7 +185,6 @@ pub fn spawn_parcels(
                                     parcel.contours = contours;
                                     parcel.biomes = biomes;
                                     parcel.has_terrain = center.has_terrain;
-                                    // println!("Parcel {} {} changed: {:?}.", x, z, biomes);
                                     commands.entity(*entity).insert((
                                         RebuildParcelGroundMesh,
                                         ParcelWaterChanged,
@@ -209,7 +208,6 @@ pub fn spawn_parcels(
                         }
 
                         None => {
-                            // println!("Creating parcel {} {}; biomes: {:?}.", x, z, biomes);
                             // Insert new parcel
                             let rb_builder = RigidBodyBuilder::fixed().translation(
                                 Vec3::new(x as f32 * PARCEL_SIZE_F, 0., z as f32 * PARCEL_SIZE_F)
@@ -217,7 +215,6 @@ pub fn spawn_parcels(
                             );
                             let rigid_body = rb_builder.build();
                             let rb_handle = realm_physics.insert_body(rigid_body);
-                            // println!("Creating parcel {} {}; center shape {}", x, z, center.id);
                             let entity = commands.spawn((
                                 Parcel {
                                     realm: realm_id,
@@ -249,47 +246,6 @@ pub fn spawn_parcels(
                                 ParcelFloraChanged,
                                 RebuildParcelTerrainFx,
                             ));
-                            // TODO: Restore picking
-                            // entity.insert((On::<Pointer<Down>>::run(
-                            //     move |mut ev: ListenerMut<Pointer<Down>>,
-                            //           mut commands: Commands| {
-                            //         ev.stop_propagation();
-                            //         commands.trigger(PickEvent {
-                            //             action: PickAction::Down(ev.hit.position.unwrap()),
-                            //             target: PickTarget::Parcel(ev.listener()),
-                            //         });
-                            //     },
-                            // ), On::<Pointer<DragStart>>::run(
-                            //     move |mut ev: ListenerMut<Pointer<DragStart>>,
-                            //           mut commands: Commands| {
-                            //         ev.stop_propagation();
-                            //         commands.trigger(PickEvent {
-                            //             action: PickAction::DragStart{
-                            //                 realm: realm_id,
-                            //                 pos: ev.hit.position.unwrap()
-                            //             },
-                            //             target: PickTarget::Parcel(ev.listener()),
-                            //         });
-                            //     },
-                            // ), On::<Pointer<Drag>>::run(
-                            //     move |mut ev: ListenerMut<Pointer<Drag>>,
-                            //           mut commands: Commands| {
-                            //         ev.stop_propagation();
-                            //         commands.trigger(PickEvent {
-                            //             action: PickAction::Drag,
-                            //             target: PickTarget::Parcel(ev.listener()),
-                            //         });
-                            //     },
-                            // ), On::<Pointer<DragEnd>>::run(
-                            //     move |mut ev: ListenerMut<Pointer<DragEnd>>,
-                            //           mut commands: Commands| {
-                            //         ev.stop_propagation();
-                            //         commands.trigger(PickEvent {
-                            //             action: PickAction::DragEnd,
-                            //             target: PickTarget::Parcel(ev.listener()),
-                            //         });
-                            //     },
-                            // )));
                             parcel_cache.parcels.put(key, entity.id());
                         }
                     };

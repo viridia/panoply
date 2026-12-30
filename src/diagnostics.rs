@@ -49,7 +49,6 @@ pub fn extract_fps(diagnostics: &Res<DiagnosticsStore>) -> Option<f64> {
 }
 
 fn spawn_text(mut commands: Commands, asset_server: Res<AssetServer>) {
-    // let font = asset_server.load("fonts/screen-diags-font.ttf");
     let font = asset_server.load("fonts/Rubik/Rubik-VariableFont_wght.ttf");
     commands
         .spawn((

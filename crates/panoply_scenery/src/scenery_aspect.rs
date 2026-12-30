@@ -86,7 +86,6 @@ impl PropertySummary for ModelComponent {
 #[reflect(Aspect, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/box.png"))]
 pub struct SceneryModels(pub Vec<ModelComponent>);
-//     public animations?: IAnimationSpec[];
 
 impl NativeAspect for SceneryModels {
     type Config = Self;

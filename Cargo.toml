@@ -109,18 +109,6 @@ panoply_quests = { workspace = true }
 panoply_render = { workspace = true }
 panoply_scenery = { workspace = true }
 panoply_terrain = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
-thiserror = { workspace = true }
-
-# TODO(PAN3, PAN4, PAN5): restore these dependencies with the modules that use them.
-# base64 = "0.22.0"
-# bitflags = { workspace = true }
-# i_overlay = "1.4.2"                                # editor
-# regex = "1.10.6"
-# serde_bytes = { workspace = true }
-# serde_derive = "1.0.171"
-# serde_repr = { workspace = true }
 
 # Enable a small amount of optimization in debug mode
 [profile.dev]

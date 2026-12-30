@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use rapier3d::prelude::{Collider, ColliderHandle, RigidBodyHandle};
+use rapier3d::prelude::{ColliderHandle, RigidBodyHandle};
 
 use crate::metrics::{PARCEL_TERRAIN_FX_SIZE, PARCEL_TERRAIN_FX_STRIDE};
 
@@ -81,10 +81,7 @@ pub struct Parcel {
     /// Whether this parcel has water
     pub has_water: bool,
 
-    // / Terrain height field, including margins.
-    // pub terrain_height: SquareArray<f32>,
-
-    // Flora table for this parcel
+    /// Flora table for this parcel
     pub flora: SquareArray<FloraType>,
 }
 
@@ -92,21 +89,7 @@ impl Parcel {
     pub fn center_shape(&self) -> ShapeRef {
         self.contours[CENTER_SHAPE]
     }
-
-    pub fn has_shape(&self, shape: u16) -> bool {
-        self.contours.iter().any(|&s| s.shape == shape)
-    }
 }
-
-#[derive(Component)]
-pub struct ParcelPhysics {
-    pub terrain_collider: Collider,
-    pub flora_collider: Collider,
-}
-
-#[derive(Component)]
-#[component(storage = "SparseSet")]
-pub struct RebuildTerrainShape;
 
 #[derive(Component)]
 #[component(storage = "SparseSet")]
@@ -115,10 +98,6 @@ pub struct RebuildParcelGroundMesh;
 #[derive(Component)]
 #[component(storage = "SparseSet")]
 pub struct RebuildParcelTerrainFx;
-
-#[derive(Component)]
-#[component(storage = "SparseSet")]
-pub struct RebuildParcelPhysics;
 
 #[derive(Component)]
 #[component(storage = "SparseSet")]

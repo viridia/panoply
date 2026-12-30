@@ -4875,9 +4875,6 @@ dependencies = [
  "panoply_render",
  "panoply_scenery",
  "panoply_terrain",
- "serde",
- "serde_json",
- "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -5001,7 +4998,6 @@ dependencies = [
  "panoply_core",
  "panoply_exemplar",
  "panoply_nav",
- "panoply_precinct",
  "panoply_saga",
  "panoply_scenery",
  "rand",
@@ -5059,7 +5055,6 @@ dependencies = [
  "panoply_scenery",
  "rand",
  "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -5154,14 +5149,12 @@ dependencies = [
  "futures-lite",
  "lru",
  "panoply_core",
- "panoply_exemplar",
  "rapier3d",
  "rmp-serde",
  "serde",
  "serde_bytes",
  "serde_json",
  "serde_repr",
- "thiserror 1.0.69",
 ]
 
 [[package]]

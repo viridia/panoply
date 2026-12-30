@@ -175,9 +175,6 @@ impl HostTypeBuilder<'_> {
 
 #[derive(Debug)]
 pub(crate) enum HostMember {
-    /// A constant value.
-    Const(StackValue),
-
     /// A dynamic property, such as `time`.
     GlobalProperty(GlobalPropertyAccessor),
 
@@ -547,36 +544,6 @@ impl HostState {
 
     pub fn add_type_alias(&mut self, name: impl Into<SmolStr>, typ: ExprType) {
         self.add_global(name.into(), host_decl(typ, DeclKind::TypeAlias));
-    }
-
-    /// Adds a constant.
-    ///
-    /// # Panics
-    ///
-    /// If the value is not a primitive or an entity.
-    pub fn add_global_const(&mut self, name: impl Into<SmolStr>, value: StackValue) -> usize {
-        let typ = match value {
-            StackValue::Bool(_) => ExprType::Boolean,
-            StackValue::I32(_) => ExprType::I32,
-            StackValue::I64(_) => ExprType::I64,
-            StackValue::F32(_) => ExprType::F32,
-            StackValue::F64(_) => ExprType::F64,
-            StackValue::Entity(_) => ExprType::Entity,
-            _ => panic!("Unsupported constant type"),
-        };
-        let index = self.members.len();
-        self.add_global(
-            name.into(),
-            host_decl(
-                typ,
-                DeclKind::Global {
-                    is_const: true,
-                    index,
-                },
-            ),
-        );
-        self.members.push(HostMember::Const(value));
-        index
     }
 
     pub fn add_global_prop(

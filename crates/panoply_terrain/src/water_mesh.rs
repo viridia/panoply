@@ -19,8 +19,7 @@ use panoply_core::Realm;
 
 use super::{
     compute_interpolated_mesh, compute_smoothed_mesh, terrain_map::TerrainMap, PARCEL_HEIGHT_SCALE,
-    PARCEL_MESH_STRIDE, PARCEL_MESH_VERTEX_COUNT, PARCEL_WATER_RESOLUTION,
-    PARCEL_WATER_VERTEX_COUNT, WATER_HEIGHT,
+    PARCEL_MESH_STRIDE, PARCEL_WATER_RESOLUTION, PARCEL_WATER_VERTEX_COUNT, WATER_HEIGHT,
 };
 
 /// Spawns a task for each parcel to compute the water mesh geometry.
@@ -53,11 +52,6 @@ pub fn gen_water_meshes(
             .0
             .clone();
 
-        // println!(
-        //     "Generating water mesh for parcel {}:{:?}",
-        //     realm.unwrap().0.name,
-        //     parcel.coords
-        // );
         let shape_refs = parcel.contours;
         let origin = parcel.coords.as_vec2() * PARCEL_SIZE_F;
         let currents = currents.clone();
@@ -89,10 +83,6 @@ pub fn insert_water_meshes(
                     // Add or replace water
                     match parcel.water_entity {
                         None => {
-                            // println!(
-                            //     "Inserting water mesh for parcel {}:{}:{:?}",
-                            //     realm.name, realm.layer_index, parcel.coords
-                            // );
                             parcel.water_entity = Some(
                                 commands
                                     .spawn((
@@ -108,10 +98,6 @@ pub fn insert_water_meshes(
                         }
 
                         Some(ent) => {
-                            // println!(
-                            //     "Replacing water mesh for parcel {}:{}:{:?}",
-                            //     realm.name, realm.layer_index, parcel.coords
-                            // );
                             commands.entity(ent).insert(Mesh3d(meshes.add(mesh)));
                         }
                     }
@@ -157,16 +143,16 @@ fn compute_water_mesh(
         RenderAssetUsages::default(),
     );
     let mut position: Vec<[f32; 3]> = Vec::with_capacity(PARCEL_WATER_VERTEX_COUNT);
-    let mut normal: Vec<[f32; 3]> = Vec::with_capacity(PARCEL_MESH_VERTEX_COUNT);
-    let mut depth_motion: Vec<[f32; 3]> = Vec::with_capacity(PARCEL_MESH_VERTEX_COUNT);
-    let mut indices: Vec<u32> = Vec::with_capacity(PARCEL_WATER_VERTEX_COUNT);
-    let index_map = HashMap::<UVec2, u32>::new();
+    let mut normal: Vec<[f32; 3]> = Vec::with_capacity(PARCEL_WATER_VERTEX_COUNT);
+    let mut depth_motion: Vec<[f32; 3]> = Vec::with_capacity(PARCEL_WATER_VERTEX_COUNT);
+    let mut indices: Vec<u32> = Vec::with_capacity(PARCEL_WATER_RESOLUTION.pow(2) * 6);
+    // The vertex at each grid point already used, which the quads around it share.
+    let mut index_map = HashMap::<(usize, usize), u32>::new();
 
     let n = Vec3::new(0., 1., 0.);
 
-    let mut vertex_at = |x: usize, z: usize| match index_map.get(&UVec2::new(x as u32, z as u32)) {
-        Some(&index) => index,
-        None => {
+    let mut vertex_at = |x: usize, z: usize| {
+        *index_map.entry((x, z)).or_insert_with(|| {
             let depth = shm.get(x * 2, z * 2);
             let index = position.len() as u32;
             let place =
@@ -176,7 +162,7 @@ fn compute_water_mesh(
             let current = currents.at(origin + place);
             depth_motion.push([depth * -PARCEL_HEIGHT_SCALE, current.x, current.y]);
             index
-        }
+        })
     };
 
     for z in 0..PARCEL_WATER_RESOLUTION {
