@@ -19,6 +19,7 @@ from _panoply_driver import PanoplyDriver
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
+TAGS = ["rendering"]
 
 MOTION = "panoply_actors::actor_physics::ActorMotion"
 VIEW_READY = "panoply_editor::diagnostics::view_ready::ViewReady"

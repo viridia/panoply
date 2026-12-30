@@ -8,15 +8,13 @@
 - Scenery: playground precincts spawn tiers, floor regions (with outlines) and scenery models.
   Screenshots at a scenery element (walls, and the road from terrain effects) and at the origin
   (the tiered dungeon floors of precinct 0,0).
-- Particles: the village campfire's emitter has spawned smoke, its bounds grown above the fire;
-  a screenshot of it (`campfire`). Its crackle plays (`AmbientSound`), and stops out of earshot.
-- Actors: after that tour, which evicts the ground under the actors at the start, none is falling.
 - Editor: T shows the editor panel beside the view, starting on Realm. Each mode's button
   chooses it, highlighted, its panel shown, in a screenshot each; F2 switches to play and back to
   the mode last chosen, and T hides the panel again. Each area's own checks are in its plan,
   tagged `editor`: `scenery.py`, `properties.py`, `terrain.py`, `realm.py`.
 - Parcels: those outside the view are hidden, and so are their ground meshes, but stay cached;
   once `goto` returns, the readiness survey shows nothing pending.
+- Actors: after those moves, which evict the ground under the actors at the start, none is falling.
 - Screens: in play, with the system menu open, the goal lab's wander actor stops where it walked
   and stands, its route held, and walks on once the menu closes (`GameScreen`).
 - Character menu: in play, K opens it on Skills, a click shows Quests in its place
@@ -31,6 +29,10 @@
   (`system_menu`, `quit_confirmation`). The plan then quits by keys alone: focus starts on Resume,
   Down twice moves it to Quit and Enter chooses it; in the confirmation focus starts on Cancel, Right
   moves it to Quit, outlined (`quit_focused`), and Enter quits.
+
+All of that is one stage, `tour`, in every smoke run. Before it, in runs that take in scenery, the
+stage `campfire`: the village campfire's emitter has spawned smoke, its bounds grown above the fire,
+in a screenshot (`campfire`); its crackle plays (`AmbientSound`), and stops out of earshot.
 
 Settings start empty, so the panel starts hidden.
 """
@@ -57,7 +59,7 @@ from _editor import (
     view,
     wait_mode,
 )
-from _panoply_driver import PanoplyDriver, readiness_grid
+from _panoply_driver import SMOKE, PanoplyDriver, PanoplyStages, readiness_grid
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
@@ -79,6 +81,8 @@ MODES = [
     ("Catalogs", None),
 ]
 
+stage = PanoplyStages()
+
 
 def run(driver):
     driver.present("PrimaryCamera")
@@ -86,18 +90,41 @@ def run(driver):
     # rather than freezing it (D68).
     cap = driver.get_resource(VIRTUAL, at="context.max_delta")
     assert cap == {"secs": 0, "nanos": 62_500_000}, f"catch-up cap {cap}, not 62.5 ms"
+    stage.run(driver)
+
+
+@stage("scenery")
+def check_campfire(driver):
+    """The campfire in the village, playground precinct (0, 0), smokes: its emitter's bounds,
+    which cover its particles, reach above the fire. It crackles, and stops out of earshot."""
+    driver.goto(CAMPFIRE, 6.0)
+
+    def smoking():
+        boxes = [row["components"][AABB] for row in by_name(driver, "ParticleEmitter", [AABB])]
+        return any(box["half_extents"][1] > 0.5 for box in boxes), lambda: f"bounds {boxes}"
+
+    driver.wait(smoking, "smoke to rise above the fire", {"seconds": 5})
+    driver.screenshot("campfire")
+    driver.present("AmbientLoop")
+    driver.goto(FAR, 6.0)
+    driver.absent("AmbientLoop")
+
+
+# One stage, since a reset ahead of each part would cost more than skipping any would save; and the
+# last, since it ends by quitting.
+@stage("game", SMOKE)
+def check_tour(driver):
+    """Everything else, a part after another, in one world."""
     driver.caption("camera")
     camera(driver)
     driver.caption("scenery")
     scenery(driver)
-    driver.caption("particles")
-    particles(driver)
-    driver.caption("actors")
-    actors_hold(driver)
     driver.caption("editor")
     editor(driver)
     driver.caption("parcels")
     parcels(driver)
+    driver.caption("actors")
+    actors_hold(driver)
     driver.caption("screens")
     screen_holds_actors(driver)
     driver.caption("character menu")
@@ -335,8 +362,8 @@ def camera(driver):
 
 
 def actors_hold(driver):
-    """After the tour, which evicts the parcels and precincts around the actors at the start, no
-    actor is falling: one whose ground is gone holds still until it is built again."""
+    """After the tour's moves, which evict the parcels and precincts around the actors at the start,
+    no actor is falling: one whose ground is gone holds still until it is built again."""
     driver.frames(10)
     rows = named(driver, [MOTION], [MOTION])
     falling = [row["components"][NAME] for row in rows if row["components"][MOTION]["falling"]]
@@ -379,21 +406,6 @@ def scenery(driver):
         print(f"{label} at ({x:.1f}, {z:.1f})")
         driver.goto([x, 0.0, z], 15.0)
         driver.screenshot(label)
-
-
-def particles(driver):
-    """The campfire in the village, playground precinct (0, 0), smokes: its emitter's bounds,
-    which cover its particles, reach above the fire."""
-    driver.goto(CAMPFIRE, 6.0)
-    driver.seconds(2.0)
-    emitters = by_name(driver, "ParticleEmitter", [AABB])
-    print(f"{len(emitters)} particle emitters: {[row['components'][AABB] for row in emitters]}")
-    assert emitters, "no particle emitter"
-    assert any(row["components"][AABB]["half_extents"][1] > 0.5 for row in emitters), emitters
-    driver.screenshot("campfire")
-    driver.present("AmbientLoop")
-    driver.goto(FAR, 6.0)
-    driver.absent("AmbientLoop")
 
 
 def editor(driver):

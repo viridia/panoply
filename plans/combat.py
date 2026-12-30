@@ -52,7 +52,7 @@ import math
 from pathlib import Path
 
 from _editor import MOTION, NAME, by_name
-from _panoply_driver import PanoplyDriver, Stages
+from _panoply_driver import SMOKE, PanoplyDriver, PanoplyStages
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
@@ -108,7 +108,7 @@ ARMATURES = {
     "characters/serpent.glb": "snakes",
 }
 
-stage = Stages()
+stage = PanoplyStages()
 
 
 def run(driver):
@@ -424,7 +424,7 @@ def beats_left(foe):
     return beats(wind) - wind["count"] if wind else math.inf
 
 
-@stage
+@stage("combat", SMOKE)
 def check_fight(driver):
     start_fight(driver)
 
@@ -551,7 +551,7 @@ def check_riposte(driver, struck):
     assert not driver.select("Nameplate/NameplateMark"), "still marked open a beat later"
 
 
-@stage
+@stage("combat")
 def check_defenses(driver):
     """A guard takes 70% off the blow it waits for, and a dodge avoids one, then recovers by the
     beat."""
@@ -612,7 +612,7 @@ def check_defenses(driver):
     driver.screenshot("recovering")
 
 
-@stage
+@stage("combat")
 def check_screen(driver):
     """The character menu, opened as a Strike plays out, stops the clock until it closes."""
     driver.mode("Edit")
@@ -634,7 +634,7 @@ def check_screen(driver):
     wait_played_out(driver)
 
 
-@stage
+@stage("combat")
 def check_kiting(driver):
     """Walking away, the two engaged follow abreast, not one behind the other, and the two waiting
     stay farther back."""
@@ -674,7 +674,7 @@ def check_kiting(driver):
     driver.screenshot("kiting")
 
 
-@stage
+@stage("combat")
 def check_start_over(driver):
     """Dead, the player does not walk. F5 puts the fight back as it began, and in the approach two
     henchmen come up to the player, who stands still, at no cost."""
@@ -786,7 +786,7 @@ def choose(driver, option):
     driver.absent("Conversation", {"seconds": 10})
 
 
-@stage
+@stage("combat")
 def check_arena(driver):
     """A trial of two, begun by name, is fought in the ring, and the next, begun in conversation,
     clears it."""

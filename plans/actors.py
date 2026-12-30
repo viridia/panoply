@@ -64,7 +64,14 @@ from pathlib import Path
 
 from bevy_remote_driver import Between
 
-from _panoply_driver import PanoplyDriver, Stages, button, move_pointer, view_points
+from _panoply_driver import (
+    SMOKE,
+    PanoplyDriver,
+    PanoplyStages,
+    button,
+    move_pointer,
+    view_points,
+)
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
@@ -301,7 +308,7 @@ def place(driver, position):
     driver.set("Actor", MOTION, motion)
 
 
-stage = Stages()
+stage = PanoplyStages()
 
 
 def run(driver):
@@ -318,7 +325,7 @@ def run(driver):
     driver.exits("Escape")
 
 
-@stage
+@stage("actors")
 def check_precinct_actors(driver):
     """The playground's first precinct places its 14 actors, each where and as it says."""
     precinct = driver.select(FIRST_PRECINCT)[0]
@@ -344,7 +351,7 @@ def check_precinct_actors(driver):
     assert all(s == Between(1.299, 1.301) for s in scale), f"bear scale {scale}"
 
 
-@stage
+@stage("movement", SMOKE)
 def check_landing(driver):
     """The actor lands, stands still while its idle clip plays, and rests."""
     # Dropped from 2 m over ground level (0), the actor falls, lands, and stays there.
@@ -372,7 +379,7 @@ def check_landing(driver):
     driver.screenshot("actor")
 
 
-@stage
+@stage("movement", SMOKE)
 def check_movement(driver):
     """The movement keys, slopes, curbs, falls, travel and Go To, and being put back after a fall
     into a hole or off the map."""
@@ -884,7 +891,7 @@ def stand_facing(driver, position, facing):
     driver.frames(5)
 
 
-@stage
+@stage("interaction")
 def check_door(driver):
     """The cottage door's leaf is solid: W into it does not pass. Facing it, the prompt
     offers Open; from within the leaf's swing, E has the player step out to the use mark, then
@@ -1033,7 +1040,7 @@ def check_door(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("interaction")
 def check_switch(driver):
     """Facing the mossy wall switch in precinct (0, 0), whose `ToggleSwitch` declares Use, the
     prompt offers Use, and E throws the switch, whose animation's `when` reads the state Use
@@ -1062,7 +1069,7 @@ def check_switch(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("interaction")
 def check_switched_door(driver):
     """In the armory's basement, E at the wall switch opens the metal door across the room, whose
     `SignalInput` is bound to the switch's `on`, and E again shuts it."""
@@ -1117,7 +1124,7 @@ def check_switched_door(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("combat")
 def check_combatant(driver):
     """Facing the Crimson Watch skirmisher, whose `Combatant` requires `Health`, attached at its
     defaults (40), the prompt offers Target, Tab goes round the combatants near the player
@@ -1408,7 +1415,7 @@ def check_portrait_redrawn(driver):
     expect_play_portraits(driver, 1)
 
 
-@stage
+@stage("scenery")
 def check_spears(driver):
     """The spear trap in the lair whose animation's `when` is `proximity(player, self, 3.0, 4.0)`
     (`proximate-spears`, at `SPEARS`, approached from +z): its spears stay up with the player 6 m
@@ -1436,7 +1443,7 @@ def check_spears(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("goals")
 def check_guard_travels(driver):
     """The test guardsman's goals, his package's tree in `behaviors/playground.saga`, which
     `panoply.goal_trees` dumps with its source lines: while editing he holds still; in play he
@@ -1615,7 +1622,7 @@ def choose_option(driver, option, text):
     driver.click(f"Option{option}")
 
 
-@stage
+@stage("dialogue", SMOKE)
 def check_guard_talks(driver):
     """Standing on the test guardsman's first leg, facing him as he walks toward the player when
     play starts, he makes a remark on the remark card, one of his own package's or of his
@@ -1716,7 +1723,7 @@ def check_guard_talks(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("dialogue", "interaction")
 def check_free_lunch(driver):
     """The quest "A Free Lunch", from its offer to its end. Goodbye brings "Actually, before you
     go...", and the lunch is agreed to. The player takes it from its sarcophagus
@@ -1782,7 +1789,7 @@ def door_open(driver, door):
     ][DOOR_STATE]["open"]
 
 
-@stage
+@stage("goals", "navigation")
 def check_lab_path(driver):
     """The goal lab's path actor, its package `PathWalker` in `behaviors/playground.saga`: in play
     it patrols `lab.path.square`, its route to the path leaving its pen by the shut door, which it
@@ -1928,7 +1935,7 @@ def check_lab_path(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("goals", SMOKE)
 def check_lab_wander(driver):
     """The goal lab's wander actor, its tree in `panoply_goals`: in play it walks to a random spot
     in `lab.wander.region` and stands there, again and again, each spot in the region and none in
@@ -2001,7 +2008,7 @@ def check_lab_wander(driver):
     driver.absent(broom)
 
 
-@stage
+@stage("goals")
 def check_lab_fixture(driver):
     """The goal lab's fixture stage, its trees in `panoply_goals`: in play the smith travels to
     the nearer of `lab.fixture.anvil`'s `use` marks, faces the anvil and works it (`Anvil`), hammer
@@ -2105,7 +2112,7 @@ def check_lab_fixture(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("goals")
 def check_lab_arena(driver):
     """The goal lab's arena actor, its package `Approacher` in `behaviors/playground.saga`: in play
     it comes up to the player, and as the player trots off round a pillar follows on one route after
@@ -2186,7 +2193,7 @@ def check_lab_arena(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("goals")
 def check_lab_park(driver):
     """The goal lab's parking actor, its package `Parker` in `behaviors/playground.saga`: in play it
     sits exactly on the chair's mark, though the table is in its way, then lies in the double bed.
@@ -2246,7 +2253,7 @@ def check_lab_park(driver):
 
 
 # After the lab's stages: in play there, the path actor opens its pen's door, which stays open.
-@stage
+@stage("interaction")
 def check_sign(driver):
     """The goal lab's signpost, whose `Readable` requires `Writing`, holds a phrase of two lines,
     its instance's override. Facing its post, the prompt offers Read, and E opens the reader, which
@@ -2323,7 +2330,7 @@ def check_sign(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("navigation")
 def check_route(driver):
     """In play, at `SPOT`, a click on the ground below the player in the view gives the player a
     route there (`PlannedRoute`), from where it stands, which it walks to its end (R92). With
@@ -2376,7 +2383,7 @@ def check_route(driver):
     driver.mode("Edit")
 
 
-@stage
+@stage("scenery")
 def check_cutaways(driver):
     """In play, standing in the house in the playground's precinct (0, 0), its upper floor, on
     tier 2, is cut away, walls and floors, and the actor stays shown; back in editing, nothing
@@ -2399,7 +2406,7 @@ def check_cutaways(driver):
     assert hidden(driver) == ([], []), f"hidden after play: {hidden(driver)}"
 
 
-@stage
+@stage("actors")
 def check_groups(driver):
     """Screenshots of each group of precinct actors (`GROUPS`)."""
     for name, (position, azimuth) in GROUPS.items():
@@ -2421,7 +2428,7 @@ def hidden(driver):
     return found["SceneryElement"], found["FloorRegion"]
 
 
-@stage
+@stage("movement")
 def check_bumping(driver):
     """The player's actor, travelling into a townsperson, shoves it aside (R23, R28):
     it stumbles, moves, and rests again, and the player goes on to its target. Made immovable, the
@@ -2566,7 +2573,7 @@ def travelling(driver):
     return TRAVEL not in found, lambda: f"{found} at {driver.get('Actor', MOTION)}"
 
 
-@stage
+@stage("navigation")
 def check_nav_input(driver):
     # The navigation generator's tests read these precincts' input: the lair and the village, and
     # the goal lab, whose path stage's routes pass its bystanders. A parcel without terrain, as
@@ -2580,7 +2587,7 @@ def check_nav_input(driver):
     assert lab["ground"] > 0 and lab["doors"] > 0, f"lab: {lab}"
 
 
-@stage
+@stage("actors")
 def check_exemplar_edit(driver):
     # An exemplar file edited on disk reaches the actors made from it, here the shopkeeper through
     # the base two up his chain, which is given health; put back, it is taken from him again.
@@ -2607,7 +2614,7 @@ def check_exemplar_edit(driver):
     driver.wait(lambda: has_health(None), "the health gone again", WAIT)
 
 
-@stage
+@stage("actors")
 def check_reload(driver):
     # A reloaded character file rebuilds the actors made from it, hair and sword included, rather
     # than Bevy respawning its scenes in place, which panicked on the sword's.
@@ -2619,7 +2626,7 @@ def check_reload(driver):
     assert len(skeletons) == 1, f"{len(skeletons)} skeletons after the reload, not one"
 
 
-@stage
+@stage("actors")
 def check_despawn(driver):
     # A precinct's actors despawn with it, and its colliders go too. The player stands in it, so
     # the ground under it is no longer built: it holds where it is, still resting as of before.

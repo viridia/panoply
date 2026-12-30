@@ -123,15 +123,21 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
   `~/.local/bin`), given the absolute path of a plan or of `plans/`: it builds the workspace that
   holds the plan, and a relative path resolves against the working directory, which may be another
   repo's. Never two runs at once: plans compete for the window and its timing.
-- Plans run by what a failure costs (D112). The game's plans are those not tagged `editor`; each
-  editor area has its own plan (`scenery.py`, `properties.py`, `terrain.py`, `realm.py`). A plan
-  clicks a rarely used editor feature at most once, to show it is wired, its logic checked by
-  `cargo test`, and checks no overlays or layout. `species.py`, each species' fight, is skipped by a
-  directory run: name it too when the chunk changed a species, its moves or combat's code.
+- Plans run by what a failure costs (D112). A stage of the game's plans is tagged with its areas
+  (`AREAS` in `plans/_panoply_driver.py`), and `smoke` if every run includes it; a new stage is not
+  smoke unless its area has none. `portals.py` and `scroll.py` are tagged `rendering`. A stage's
+  name is a tag too: `plans -t guard_talks` runs that stage alone.
+- Each editor area has its own plan (`scenery.py`, `properties.py`, `terrain.py`, `realm.py`), run
+  by its path. A plan clicks a rarely used editor feature at most once, to show it is wired, its
+  logic checked by `cargo test`, and checks no overlays or layout. `species.py`, each species'
+  fight, is skipped by a directory run: name it too when the chunk changed a species, its moves or
+  combat's code.
 - A chunk's end, in order: `scripts/verify.sh`; then stop and hand the build to the author to try;
-  when they report back, one run, approved once: of `plans -x editor` and the plans of the editor
-  areas the chunk touched, by absolute path; or, for the day's first chunk to run every plan, of
-  `/Users/talin/Projects/games/panoply/plans`, whose commit then says "Every plan ran" in a bullet
-  (`git log --since=midnight` shows whether one has). Then one run of `plans/perf.py`, which the
-  directory run skips, and whose line in `docs/perf.csv` goes in the chunk's commit; the commit
-  message last. While iterating, run one plan by its path.
+  when they report back, one run, approved once: of `plans -t smoke`, with `-t` for each area the
+  chunk touched and the plans of the editor areas it touched, by absolute path
+  (`plans -t smoke -t goals`, `plans -t smoke -t rendering plans/terrain.py`); or, for the day's
+  first chunk to run every plan, and for one that changed what every area shares (`panoply_core`,
+  physics, loading, Bevy), of `/Users/talin/Projects/games/panoply/plans`, whose commit then says
+  "Every plan ran" in a bullet (`git log --since=midnight` shows whether one has). Then one run of
+  `plans/perf.py`, which the directory run skips, and whose line in `docs/perf.csv` goes in the
+  chunk's commit; the commit message last. While iterating, run one plan by its path.

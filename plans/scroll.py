@@ -17,6 +17,7 @@ from _panoply_driver import PanoplyDriver
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
+TAGS = ["rendering"]
 FEATURES = ["bevy/trace_chrome"] if os.environ.get("TRACE") else None
 # The game inherits the runner's environment; the hitch log is opt-in, and this plan reads it.
 os.environ["PANOPLY_HITCH_LOG"] = "1"

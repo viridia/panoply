@@ -213,11 +213,6 @@ confirmed by running something or only by reading. Numbers are never reused.
   actor its precinct did not place goes when the precinct does (R7), but nothing says whether one
   goes sooner, once looted or after a time. The arena's stay until its next fight, or until the
   player leaves. Raised by the author (PAN234a).
-- **I180** The plans run at each chunk's end take longer than the author would like: 7 min 57 s for
-  the game's five on Falryn, of which `actors.py` is 4 min 6 s and `combat.py` 2 min 19 s, then 46 s
-  for `perf.py`. The species' fights have since left `combat.py`, now 1 min 42 s, for `species.py`,
-  42 s, which runs only when named. First, where those two spend their time, step by step. Run
-  (PAN250). On 2026-12-28 `actors.py`, with more stages, is 5 min 19 s, 18 s of it resets (PAN19).
 - **I184** A wounded foe's health bar cannot be read without color: in gray, the red fill is as dark
   as the empty glass over a dark body, so where it ends does not show, and under simulated
   protanopia it barely does. A lighter fill, or a bright line at its end, would tell it. The orbs

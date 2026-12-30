@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN299** Plan stages have tags: a change runs a short smoke test and the areas it touched.
 - **PAN153a** Zoomed out, the editor shows ground and trees to the screen's edges, and moves faster.
 - **PAN298** Zoomed all the way out, the editor no longer slows by the second or leaves out trees.
 - **PAN30** Exemplars that extend each other in a circle log an error, rather than freeze the game.

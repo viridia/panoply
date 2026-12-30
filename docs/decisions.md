@@ -923,15 +923,20 @@ never reused.
   nothing there is simulated (X119). Reversing it means culling that drops what an aperture shows,
   or a camera that can read its own image. (PAN4b)
 - **D112** Plans are run by what a failure costs. A broken game reaches players; a broken editor
-  reaches only its author, who fixes it on noticing. So a chunk's end runs the game's plans and the
-  plans of the editor areas it touched, and the first chunk to end each day runs every plan, so that
-  an editor break is found with at most a day's chunks behind it. The logic under a rarely used
-  editor feature (a floor's height raised) is checked by `cargo test`, with no window, and its plan
-  clicks it at most once, to show it is wired. Plans do not check overlays or layout: overlays are
+  reaches only its author, who fixes it on noticing. So a chunk's end runs a few smoke stages across
+  the game, every stage of the game's areas it touched, and the plans of the editor areas it
+  touched; and the first chunk to end each day runs every plan, so that a break elsewhere is found
+  with at most a day's chunks behind it. The game's plans all ran at every chunk's end until they
+  took 9 minutes, against 2 and a half for the smoke stages. `smoke` is opted into: a stage without
+  it still runs with its area and once a day, where a tag to opt out would let each new stage slow
+  every run, as they had. An area is required, and one not listed is an error. Rejected: sizes, as
+  Google's small to large, since every plan launches the game. The logic under a rarely used editor
+  feature (a floor's height raised) is checked by `cargo test`, with no window, and its plan clicks
+  it at most once, to show it is wired. Plans do not check overlays or layout: overlays are
   debugging aids, used to find bugs themselves, and layout is visual, seen when the pane is next
   used. The species' fights (`species.py`) run only when a species or combat's code changes, since
   `combat.py` covers the rules they share. Reversing it means every chunk's end paying for the whole
-  editor again. (PAN118)
+  game and editor again. (PAN118, PAN299)
 - **D113** A scripted aspect's config and state are each a component with an id of its own,
   registered at runtime (`ComponentDescriptor::new_with_layout`), all laid out as one Rust type,
   `ScriptedFields`, which holds the aspect's declaration and its values ([saga.md](saga.md),
@@ -1462,7 +1467,7 @@ never reused.
   clipped, so its speed would vary with frame time. A block ends before any check of a passing
   moment and any screenshot, since each frame then covers three times the game time. Dialogue
   pacing, speech and transitions read real time and do not speed up, so a block holds no
-  conversation. A plan is also a list of stages (`Stages`), which `STAGES` narrows to those it
+  conversation. A plan is also a list of stages (`PanoplyStages`), which `-t` narrows to those it
   names, so a failure late in a plan is tried again without what comes before it; each stage starts
   from a reset world (D225), as a stage run alone proves nothing if the full run's earlier stages
   leave it state, and says where the player and the view should be. Reversing it means the waits at

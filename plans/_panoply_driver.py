@@ -1,11 +1,26 @@
 """Panoply's own steps, for its plans: `from _panoply_driver import PanoplyDriver`, then
 `DRIVER = PanoplyDriver`."""
 
-import os
 import time
 from contextlib import contextmanager
 
-from bevy_remote_driver import Driver, step
+from bevy_remote_driver import Driver, Stages, step
+
+# What a stage can check, chosen with `-t` when a chunk changed it.
+AREAS = {
+    "actors",  # Placing, loading, reloading and despawning them.
+    "combat",
+    "dialogue",  # Conversations, and quests through them.
+    "game",  # `game.py`'s tour.
+    "goals",
+    "interaction",  # Doors, switches, signs.
+    "movement",
+    "navigation",
+    "scenery",  # What precincts place that is not an actor: traps, cutaways, particles.
+}
+# The tag of the few stages every run includes. A new stage goes without: it runs with its area and
+# in the day's full run, so forgetting it costs a day at most, where the reverse slows every run.
+SMOKE = "smoke"
 
 GOTO = "panoply_core::viewpoint::GotoLocation"
 VIRTUAL = "bevy_time::time::Time<bevy_time::virt::Virtual>"
@@ -191,32 +206,20 @@ class PanoplyDriver(Driver):
         return self.select("PrimaryCamera")[0]
 
 
-class Stages:
-    """A plan's stages: `stage = Stages()`, then `@stage` on each function of the driver named
-    `check_<stage>`, in the order they run, and `stage.run(driver)`. Each is its own plan's, as a
-    directory run loads every plan into one process."""
+class PanoplyStages(Stages):
+    """The driver's `Stages`, each tagged with one or more of `AREAS`, and `SMOKE` where it is its
+    area's check for every run: `@stage("goals", SMOKE)`. Each starts in Edit, in a reset world
+    (`PanoplyDriver.reset`), and puts the player and the view where it needs them."""
 
-    def __init__(self):
-        self.checks = {}
+    def __call__(self, *tags):
+        areas = [tag for tag in tags if tag != SMOKE]
+        if not areas or not AREAS.issuperset(areas):
+            raise ValueError(f"a stage is tagged with one or more of {sorted(AREAS)}, not {areas}")
+        return super().__call__(*tags)
 
-    def __call__(self, check):
-        self.checks[check.__name__.removeprefix("check_")] = check
-        return check
-
-    def run(self, driver):
-        """Runs the stages in order, or, with `STAGES` set, as `STAGES=guard_talks,lab_path`, only
-        those it names; a name the plan lacks is an error. Each starts in Edit, in a reset world
-        (`PanoplyDriver.reset`), and puts the player and the view where it needs them."""
-        chosen = [name for name in os.environ.get("STAGES", "").split(",") if name]
-        unknown = [name for name in chosen if name not in self.checks]
-        if unknown:
-            raise ValueError(f"no stages {unknown} in this plan; it has {list(self.checks)}")
-        for name, check in self.checks.items():
-            if chosen and name not in chosen:
-                continue
-            print(f"stage: {name}")
-            driver.reset()
-            check(driver)
+    def before(self, driver):
+        print(f"stage: {driver.current_caption}")
+        driver.reset()
 
 
 def view_points(driver):

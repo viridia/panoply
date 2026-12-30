@@ -467,7 +467,11 @@ calls for work becomes an issue in [issues.md](issues.md).
   s, the path actor to its door 1.0, to the sign 6.0, round the square 3.3, the wanderer's three
   spots 7.2, the smith to its anvil 1.0; `game.py`'s first wander walk 0.1. Each reached 3.00×, so
   23.2 s of waits were about 70 s at 1×; `actors.py` passed in 3 min 33 s. A failing stage run alone
-  (`STAGES=guard_talks`) takes 8 s where the whole plan took 2 min to reach it.
+  (`plans -t guard_talks`) takes 8 s where the whole plan took 2 min to reach it.
+- Plan times, `Falryn`, 2026-12-30: the game's five 9 min 20 s (`actors.py` 5 min 52 s, `combat.py`
+  1 min 45 s, `game.py` 58 s, `portals.py` 26 s, `scroll.py` 19 s). With `-t smoke -t scenery`, 2
+  min 56 s, 22 s of it the scenery stages; the longest are `game.py`'s `tour`, 50 s, `movement`, 30
+  s, and `fight`, 25 s. A plan's report lists its stages' times.
 - Goal testing recipe (2026-12-10): to watch characters work through their goals by hand, open the
   entity inspector (F12, PAN190) and set Speed, in its draggable bar, to 4×. It makes testing much
   faster.

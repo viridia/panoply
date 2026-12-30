@@ -3,7 +3,7 @@ henchmen's, whom `combat.py` fights.
 
     bevy-remote-driver plans/species.py
 
-A stage apiece, from `ARMATURES` in `combat.py`, run alone as `STAGES=kreekin`. They come up to the
+A stage apiece, from `ARMATURES` in `combat.py`, run alone as `plans -t kreekin`. They come up to the
 player, who stands still; each of their moves lands; one is struck, and dies. Checked by eye in
 `reshari.png` and so on: two or three of them before the player, on guard, weapons in hand if they
 have any.
@@ -16,7 +16,7 @@ import json
 import math
 
 from _editor import NAME
-from _panoply_driver import PanoplyDriver, Stages
+from _panoply_driver import PanoplyDriver, PanoplyStages
 from combat import (
     ANIMATION_STATE,
     ARMATURES,
@@ -54,7 +54,7 @@ DRIVER = PanoplyDriver
 TAGS = ["manual"]
 CHILD_OF = "bevy_ecs::hierarchy::ChildOf"
 
-stage = Stages()
+stage = PanoplyStages()
 
 
 def run(driver):
@@ -181,7 +181,7 @@ def add_armature_stage(species):
         check_armature(driver, species)
 
     check.__name__ = f"check_{species}"
-    stage(check)
+    stage("combat")(check)
 
 
 for fought in filter(None, ARMATURES.values()):
