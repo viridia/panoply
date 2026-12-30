@@ -179,16 +179,15 @@ mod tests {
 
     impl NativeAspect for Lidded {
         type Config = ();
-
-        fn config(&self) {}
+        const KINDS: &'static [InstanceKind] = &InstanceKind::ALL;
 
         fn attach_state(&self, entity: &mut EntityWorldMut) {
             entity.insert_if_new(Lid::default());
         }
+    }
 
-        fn can_attach(&self, _kind: InstanceKind) -> bool {
-            true
-        }
+    impl From<Lidded> for () {
+        fn from(_: Lidded) {}
     }
 
     /// An aspect that requires [`Lidded`] (D121), as `ManualDoor` requires `Door`.
@@ -200,16 +199,15 @@ mod tests {
 
     impl NativeAspect for Latch {
         type Config = ();
-
-        fn config(&self) {}
-
-        fn can_attach(&self, _kind: InstanceKind) -> bool {
-            true
-        }
+        const KINDS: &'static [InstanceKind] = &InstanceKind::ALL;
 
         fn requires(&self) -> &[Arc<str>] {
             &self.requires
         }
+    }
+
+    impl From<Latch> for () {
+        fn from(_: Latch) {}
     }
 
     fn exemplar(

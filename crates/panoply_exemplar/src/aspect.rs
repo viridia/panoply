@@ -31,7 +31,7 @@ where
 
     /// Load any dependencies required by this aspect.
     #[allow(unused_variables)]
-    fn load_dependencies(&mut self, label: &str, load_context: &mut LoadContext) {}
+    fn load_dependencies(&mut self, load_context: &mut LoadContext) {}
 
     /// Insert this aspect's config on the given entity.
     fn attach(&self, entity: &mut EntityWorldMut);
@@ -85,24 +85,21 @@ pub trait NativeAspect: Reflect + TypePath + Clone
 where
     Self: 'static + Sync + Send,
 {
-    /// The components attaching inserts: usually the aspect itself, several where systems want
-    /// them apart, `()` where nothing queries it.
-    type Config: Bundle;
+    /// The components attaching inserts, made from the aspect: usually the aspect itself, several
+    /// where systems want them apart, `()` where nothing queries it.
+    type Config: Bundle + From<Self>;
 
-    /// The config to insert.
-    fn config(&self) -> Self::Config;
+    /// The kinds of instance the aspect can be attached to.
+    const KINDS: &'static [InstanceKind];
 
     /// Insert the aspect's state where the entity lacks it, so reapplying leaves it as it was
     /// (D74). Detaching leaves it.
     #[allow(unused_variables)]
     fn attach_state(&self, entity: &mut EntityWorldMut) {}
 
-    /// See [`Aspect::can_attach`].
-    fn can_attach(&self, kind: InstanceKind) -> bool;
-
     /// See [`Aspect::load_dependencies`].
     #[allow(unused_variables)]
-    fn load_dependencies(&mut self, label: &str, load_context: &mut LoadContext) {}
+    fn load_dependencies(&mut self, load_context: &mut LoadContext) {}
 
     /// See [`Aspect::has_state`].
     fn has_state(&self) -> bool {
@@ -121,15 +118,15 @@ impl<T: NativeAspect> Aspect for T {
     }
 
     fn can_attach(&self, kind: InstanceKind) -> bool {
-        NativeAspect::can_attach(self, kind)
+        T::KINDS.contains(&kind)
     }
 
-    fn load_dependencies(&mut self, label: &str, load_context: &mut LoadContext) {
-        NativeAspect::load_dependencies(self, label, load_context);
+    fn load_dependencies(&mut self, load_context: &mut LoadContext) {
+        NativeAspect::load_dependencies(self, load_context);
     }
 
     fn attach(&self, entity: &mut EntityWorldMut) {
-        entity.insert(self.config());
+        entity.insert(T::Config::from(self.clone()));
     }
 
     fn attach_state(&self, entity: &mut EntityWorldMut) {
@@ -300,7 +297,7 @@ impl Debug for InstanceAspects {
 
 impl InstanceAspects {
     /// The aspects as a file holds them, a map from each aspect's key to its fields,
-    /// the form [`AspectListDeserializer`](crate::AspectListDeserializer) reads.
+    /// the form [`AspectReader`](crate::AspectReader) reads.
     pub fn serializable<'a>(&'a self, registry: &'a TypeRegistry) -> SerializableAspects<'a> {
         SerializableAspects {
             aspects: &self.0,

@@ -50,14 +50,7 @@ pub struct CombatCries {
 
 impl NativeAspect for CombatCries {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 impl CombatCries {

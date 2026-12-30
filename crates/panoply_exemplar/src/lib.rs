@@ -25,8 +25,7 @@ use bevy::{
 use panoply_saga::{SagaHostBuilder, SagaPlugin};
 
 pub use aspect::*;
-pub use aspect_list::AspectList;
-pub use aspect_list::AspectListDeserializer;
+pub use aspect_list::{AspectList, AspectReader};
 pub use asset_file::{
     AssetFile, AssetFileKind, DocumentFile, DocumentKind, IconFile, IconKind, ReflectAssetFile,
     SoundFile, SoundKind, TextureFile, TextureKind,

@@ -30,14 +30,7 @@ pub struct Item {
 
 impl NativeAspect for Item {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Item
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Item];
 }
 
 /// An item that stacks: one entry holds up to `max` of it. An item without it holds one per
@@ -60,14 +53,7 @@ impl Default for Stackable {
 
 impl NativeAspect for Stackable {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Item
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Item];
 }
 
 /// The sound the item makes moving into or out of the player's inventory, in place of its
@@ -79,14 +65,7 @@ pub struct ItemSound(pub SoundFile);
 
 impl NativeAspect for ItemSound {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Item
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Item];
 }
 
 /// The sound of a blow with the item landing on somebody, in place of the skill's.
@@ -97,14 +76,7 @@ pub struct StrikeSound(pub SoundFile);
 
 impl NativeAspect for StrikeSound {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Item
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Item];
 }
 
 /// The item's model: a `file#Scene` path to a named scene of a props glTF.
@@ -115,14 +87,7 @@ pub struct ItemModel(pub String);
 
 impl NativeAspect for ItemModel {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Item
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Item];
 }
 
 /// Where the item is held.
@@ -140,12 +105,5 @@ pub struct EquipSlot {
 
 impl NativeAspect for EquipSlot {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Item
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Item];
 }

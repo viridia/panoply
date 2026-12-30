@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN288** A native aspect takes 4 lines to declare, not 11; play and files are unchanged.
 - **PAN287** Code that nothing used is gone, most of it left from the port; play is unchanged.
 - **PAN286** Crops, trees and headstones no longer stand all alike; seven smaller fixes.
 - **PAN284** The arena offers a snake and three nighthounds, under "Beasts"; you sidestep bites.

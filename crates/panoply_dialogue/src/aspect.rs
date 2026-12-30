@@ -29,10 +29,7 @@ pub struct Dialogues {
 
 impl NativeAspect for Dialogues {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 
     fn attach_state(&self, entity: &mut EntityWorldMut) {
         if !entity.contains::<Talk>() {
@@ -40,11 +37,7 @@ impl NativeAspect for Dialogues {
         }
     }
 
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
-
-    fn load_dependencies(&mut self, _label: &str, load_context: &mut LoadContext) {
+    fn load_dependencies(&mut self, load_context: &mut LoadContext) {
         self.handles = self
             .sets
             .iter()

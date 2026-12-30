@@ -16,14 +16,7 @@ pub struct Lock {
 
 impl NativeAspect for Lock {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Fixture || kind == InstanceKind::Wall
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 
     fn attach_state(&self, entity: &mut EntityWorldMut) {
         entity.insert_if_new(LockState {

@@ -17,12 +17,5 @@ pub struct WallSize {
 
 impl NativeAspect for WallSize {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Wall
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall];
 }

@@ -174,14 +174,7 @@ pub struct PortraitFraming {
 
 impl NativeAspect for PortraitFraming {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// Where a portrait's camera stands, as [`PortraitStyle`]'s fields of the same names, once an

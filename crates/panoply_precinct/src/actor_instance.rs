@@ -1,10 +1,9 @@
-use bevy::{asset::LoadContext, math::Vec3, reflect::TypeRegistry};
-use panoply_exemplar::{AspectListDeserializer, InstanceAspects};
-use panoply_saga::{scripted::AspectDecl, FormulaQueue};
+use bevy::{math::Vec3, reflect::TypeRegistry};
+use panoply_exemplar::{AspectReader, InstanceAspects};
 use serde::{
     de::{self, DeserializeSeed, Visitor},
     ser::SerializeMap,
-    Deserialize, Serialize,
+    Deserialize, Deserializer, Serialize,
 };
 use std::{fmt, sync::Arc};
 
@@ -86,15 +85,18 @@ enum Field {
     Aspects,
 }
 
-struct ActorInstanceVisitor<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    parent_label: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
+/// Reads one actor.
+struct ActorSeed<'r, 'a, 'b>(&'r mut AspectReader<'a, 'b>);
+
+impl<'de> DeserializeSeed<'de> for ActorSeed<'_, '_, '_> {
+    type Value = ActorInstanceData;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        deserializer.deserialize_map(self)
+    }
 }
 
-impl<'de> Visitor<'de> for ActorInstanceVisitor<'_, '_> {
+impl<'de> Visitor<'de> for ActorSeed<'_, '_, '_> {
     type Value = ActorInstanceData;
 
     fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
@@ -115,14 +117,7 @@ impl<'de> Visitor<'de> for ActorInstanceVisitor<'_, '_> {
                 Field::Key => result.iid = SceneryInstanceId::Keyed(map.next_value()?),
                 Field::Label => result.label = Some(map.next_value::<String>()?.into()),
                 Field::Aspects => {
-                    result.aspects =
-                        InstanceAspects(map.next_value_seed(AspectListDeserializer {
-                            type_registry: self.type_registry,
-                            load_context: self.load_context,
-                            formulas: self.formulas,
-                            label_prefix: self.parent_label,
-                            scripted: self.scripted,
-                        })?);
+                    result.aspects = InstanceAspects(map.next_value_seed(&mut *self.0)?);
                 }
             }
         }
@@ -131,40 +126,18 @@ impl<'de> Visitor<'de> for ActorInstanceVisitor<'_, '_> {
     }
 }
 
-struct ActorInstanceDeserializer<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    parent_label: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
-}
+/// Reads a precinct's list of actors.
+pub(crate) struct ActorListSeed<'r, 'a, 'b>(pub(crate) &'r mut AspectReader<'a, 'b>);
 
-impl<'de> DeserializeSeed<'de> for ActorInstanceDeserializer<'_, '_> {
-    type Value = ActorInstanceData;
+impl<'de> DeserializeSeed<'de> for ActorListSeed<'_, '_, '_> {
+    type Value = Vec<ActorInstanceData>;
 
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_map(ActorInstanceVisitor {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            parent_label: self.parent_label,
-            scripted: self.scripted,
-        })
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        deserializer.deserialize_seq(self)
     }
 }
 
-struct ActorInstanceListVisitor<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    parent_label: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
-}
-
-impl<'de> Visitor<'de> for ActorInstanceListVisitor<'_, '_> {
+impl<'de> Visitor<'de> for ActorListSeed<'_, '_, '_> {
     type Value = Vec<ActorInstanceData>;
 
     fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
@@ -176,40 +149,9 @@ impl<'de> Visitor<'de> for ActorInstanceListVisitor<'_, '_> {
         A: de::SeqAccess<'de>,
     {
         let mut result = Vec::with_capacity(seq.size_hint().unwrap_or(0));
-        while let Some(instance) = seq.next_element_seed(ActorInstanceDeserializer {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            parent_label: self.parent_label,
-            scripted: self.scripted,
-        })? {
+        while let Some(instance) = seq.next_element_seed(ActorSeed(&mut *self.0))? {
             result.push(instance);
         }
         Ok(result)
-    }
-}
-
-pub(crate) struct ActorInstanceListDeserializer<'a, 'b> {
-    pub(crate) type_registry: &'a TypeRegistry,
-    pub(crate) load_context: &'a mut LoadContext<'b>,
-    pub(crate) formulas: &'a mut FormulaQueue,
-    pub(crate) parent_label: &'a str,
-    pub(crate) scripted: &'a [Arc<AspectDecl>],
-}
-
-impl<'de> DeserializeSeed<'de> for ActorInstanceListDeserializer<'_, '_> {
-    type Value = Vec<ActorInstanceData>;
-
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_seq(ActorInstanceListVisitor {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            parent_label: self.parent_label,
-            scripted: self.scripted,
-        })
     }
 }

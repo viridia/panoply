@@ -33,14 +33,7 @@ impl Default for WaterCurrent {
 
 impl NativeAspect for WaterCurrent {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Fixture];
 
     fn requires(&self) -> &[Arc<str>] {
         static MARKER_AREA: LazyLock<[Arc<str>; 1]> =

@@ -25,14 +25,7 @@ pub struct ParticleEmitters(pub Vec<ParticleEmitterDesc>);
 
 impl NativeAspect for ParticleEmitters {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Wall || kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
 /// One effect of a `ParticleEmitters` aspect.

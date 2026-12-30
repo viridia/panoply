@@ -3,12 +3,12 @@ use bevy::{
     prelude::*,
     reflect::{TypeRegistry, TypeRegistryArc},
 };
-use panoply_exemplar::{load_scripted_aspects, AspectListDeserializer, InstanceAspects};
-use panoply_saga::{scripted::AspectDecl, FormulaQueue, SagaHost};
+use panoply_exemplar::{load_scripted_aspects, AspectReader, InstanceAspects};
+use panoply_saga::{FormulaQueue, SagaHost};
 use serde::{
     de::{DeserializeSeed, Visitor},
     ser::{SerializeMap, SerializeTuple},
-    Deserialize, Serialize,
+    Deserialize, Deserializer, Serialize,
 };
 use std::{
     fmt::{self, Debug},
@@ -17,8 +17,8 @@ use std::{
 use thiserror::Error;
 
 use crate::{
-    actor_instance::ActorInstanceListDeserializer, aspect_keys::aspect_keys, ActorInstanceData,
-    FloorRegionSer, InstanceKey,
+    actor_instance::ActorListSeed, aspect_keys::aspect_keys, ActorInstanceData, FloorRegionSer,
+    InstanceKey,
 };
 
 extern crate rmp_serde as rmps;
@@ -572,15 +572,18 @@ pub enum TakenInstance {
     Actor(ActorInstanceData),
 }
 
-struct CompressedInstanceVisitor<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    parent_label: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
+/// Reads one scenery instance.
+struct ScenerySeed<'r, 'a, 'b>(&'r mut AspectReader<'a, 'b>);
+
+impl<'de> DeserializeSeed<'de> for ScenerySeed<'_, '_, '_> {
+    type Value = SceneryInstanceData;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        deserializer.deserialize_seq(self)
+    }
 }
 
-impl<'de> Visitor<'de> for CompressedInstanceVisitor<'_, '_> {
+impl<'de> Visitor<'de> for ScenerySeed<'_, '_, '_> {
     type Value = SceneryInstanceData;
 
     fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
@@ -615,13 +618,7 @@ impl<'de> Visitor<'de> for CompressedInstanceVisitor<'_, '_> {
         }
         // The aspects are optional, but an error in them must not be swallowed: the rest of the
         // tuple would be left unread, and the next instance would parse from the wrong place.
-        if let Some(aspects) = seq.next_element_seed(AspectListDeserializer {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            label_prefix: self.parent_label,
-            scripted: self.scripted,
-        })? {
+        if let Some(aspects) = seq.next_element_seed(&mut *self.0)? {
             result.aspects = InstanceAspects(aspects);
         }
 
@@ -629,40 +626,18 @@ impl<'de> Visitor<'de> for CompressedInstanceVisitor<'_, '_> {
     }
 }
 
-struct CompressedInstanceDeserializer<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    parent_label: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
-}
+/// Reads a precinct's list of scenery instances.
+struct SceneryListSeed<'r, 'a, 'b>(&'r mut AspectReader<'a, 'b>);
 
-impl<'de> DeserializeSeed<'de> for CompressedInstanceDeserializer<'_, '_> {
-    type Value = SceneryInstanceData;
+impl<'de> DeserializeSeed<'de> for SceneryListSeed<'_, '_, '_> {
+    type Value = Vec<SceneryInstanceData>;
 
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_seq(CompressedInstanceVisitor {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            parent_label: self.parent_label,
-            scripted: self.scripted,
-        })
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        deserializer.deserialize_seq(self)
     }
 }
 
-struct CompressedInstanceListVisitor<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    parent_label: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
-}
-
-impl<'de> Visitor<'de> for CompressedInstanceListVisitor<'_, '_> {
+impl<'de> Visitor<'de> for SceneryListSeed<'_, '_, '_> {
     type Value = Vec<SceneryInstanceData>;
 
     fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
@@ -674,146 +649,71 @@ impl<'de> Visitor<'de> for CompressedInstanceListVisitor<'_, '_> {
         A: serde::de::SeqAccess<'de>,
     {
         let mut result: Vec<SceneryInstanceData> = Vec::with_capacity(seq.size_hint().unwrap_or(0));
-        while let Some(compressed_instance) =
-            seq.next_element_seed(CompressedInstanceDeserializer {
-                type_registry: self.type_registry,
-                load_context: self.load_context,
-                formulas: self.formulas,
-                parent_label: self.parent_label,
-                scripted: self.scripted,
-            })?
-        {
-            result.push(compressed_instance);
+        while let Some(instance) = seq.next_element_seed(ScenerySeed(&mut *self.0))? {
+            result.push(instance);
         }
         Ok(result)
     }
 }
 
-struct CompressedInstanceListDeserializer<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    parent_label: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
+#[derive(Deserialize)]
+#[serde(field_identifier, rename_all = "snake_case")]
+enum PrecinctField {
+    SceneryTypes,
+    Scenery,
+    FloorSurfaces,
+    TerrainFxTypes,
+    TerrainFx,
+    Tiers,
+    Actors,
+    Layers,
 }
 
-impl<'de> DeserializeSeed<'de> for CompressedInstanceListDeserializer<'_, '_> {
-    type Value = Vec<SceneryInstanceData>;
+/// Reads a precinct.
+struct PrecinctSeed<'a, 'b>(AspectReader<'a, 'b>);
 
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_seq(CompressedInstanceListVisitor {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            parent_label: self.parent_label,
-            scripted: self.scripted,
-        })
+impl<'de> DeserializeSeed<'de> for PrecinctSeed<'_, '_> {
+    type Value = PrecinctAsset;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        deserializer.deserialize_map(self)
     }
 }
 
-struct PrecinctAssetDeserializer<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    scripted: &'a [Arc<AspectDecl>],
-}
-
-impl<'de> DeserializeSeed<'de> for PrecinctAssetDeserializer<'_, '_> {
+impl<'de> Visitor<'de> for PrecinctSeed<'_, '_> {
     type Value = PrecinctAsset;
 
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        formatter.write_str("struct Precinct")
+    }
+
+    fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
     where
-        D: serde::Deserializer<'de>,
+        A: serde::de::MapAccess<'de>,
     {
-        #[derive(Deserialize, Debug)]
-        #[serde(field_identifier, rename_all = "snake_case")]
-        enum Field {
-            SceneryTypes,
-            Scenery,
-            FloorSurfaces,
-            TerrainFxTypes,
-            TerrainFx,
-            Tiers,
-            Actors,
-            Layers,
-        }
-
-        struct PrecinctVisitor<'a, 'b> {
-            type_registry: &'a TypeRegistry,
-            load_context: &'a mut LoadContext<'b>,
-            formulas: &'a mut FormulaQueue,
-            scripted: &'a [Arc<AspectDecl>],
-        }
-
-        impl<'de> Visitor<'de> for PrecinctVisitor<'_, '_> {
-            type Value = PrecinctAsset;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("struct Precinct")
-            }
-
-            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
-            where
-                A: serde::de::MapAccess<'de>,
-            {
-                let mut precinct = PrecinctAsset::default();
-                while let Some(key) = map.next_key()? {
-                    match key {
-                        Field::SceneryTypes => {
-                            precinct.scenery_types = map.next_value()?;
-                        }
-                        Field::FloorSurfaces => {
-                            precinct.floor_surfaces = map.next_value()?;
-                        }
-                        Field::Scenery => {
-                            precinct.scenery =
-                                map.next_value_seed(CompressedInstanceListDeserializer {
-                                    type_registry: self.type_registry,
-                                    load_context: self.load_context,
-                                    formulas: self.formulas,
-                                    parent_label: "scenery",
-                                    scripted: self.scripted,
-                                })?;
-                        }
-                        Field::TerrainFxTypes => {
-                            precinct.terrain_fx_types = map.next_value()?;
-                        }
-                        Field::TerrainFx => {
-                            precinct.terrain_fx = map.next_value()?;
-                        }
-                        Field::Tiers => {
-                            precinct.tiers = map.next_value()?;
-                        }
-                        Field::Actors => {
-                            precinct.actors =
-                                map.next_value_seed(ActorInstanceListDeserializer {
-                                    type_registry: self.type_registry,
-                                    load_context: self.load_context,
-                                    formulas: self.formulas,
-                                    parent_label: "actors",
-                                    scripted: self.scripted,
-                                })?;
-                        }
-                        Field::Layers => {
-                            // faery's editing layers, which Panoply does not have.
-                            map.next_value::<serde::de::IgnoredAny>()?;
-                        }
-                    }
+        let Self(mut reader) = self;
+        let mut precinct = PrecinctAsset::default();
+        while let Some(key) = map.next_key()? {
+            match key {
+                PrecinctField::SceneryTypes => precinct.scenery_types = map.next_value()?,
+                PrecinctField::FloorSurfaces => precinct.floor_surfaces = map.next_value()?,
+                PrecinctField::Scenery => {
+                    precinct.scenery = map.next_value_seed(SceneryListSeed(&mut reader))?;
                 }
-                precinct.number_scenery();
-                Ok(precinct)
+                PrecinctField::TerrainFxTypes => precinct.terrain_fx_types = map.next_value()?,
+                PrecinctField::TerrainFx => precinct.terrain_fx = map.next_value()?,
+                PrecinctField::Tiers => precinct.tiers = map.next_value()?,
+                PrecinctField::Actors => {
+                    precinct.actors = map.next_value_seed(ActorListSeed(&mut reader))?;
+                }
+                PrecinctField::Layers => {
+                    // faery's editing layers, which Panoply does not have.
+                    map.next_value::<serde::de::IgnoredAny>()?;
+                }
             }
         }
-
-        deserializer.deserialize_map(PrecinctVisitor {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            scripted: self.scripted,
-        })
+        precinct.number_scenery();
+        Ok(precinct)
     }
 }
 
@@ -856,12 +756,12 @@ impl AssetLoader for PrecinctAssetLoader {
         reader.read_to_end(&mut bytes).await?;
         let (scripted, _modules) = load_scripted_aspects(aspect_keys(&bytes), load_context).await;
         let mut formulas = FormulaQueue::default();
-        let precinct = PrecinctAssetDeserializer {
+        let precinct = PrecinctSeed(AspectReader {
             type_registry: &self.type_registry.read(),
             load_context: &mut *load_context,
             formulas: &mut formulas,
             scripted: &scripted,
-        }
+        })
         .deserialize(&mut rmps::Deserializer::from_read_ref(&bytes))?;
         let path = load_context.path().to_string();
         formulas
@@ -889,16 +789,16 @@ mod tests {
 
     impl panoply_exemplar::NativeAspect for Stash {
         type Config = ();
-
-        fn config(&self) {}
-
-        fn can_attach(&self, _kind: panoply_exemplar::InstanceKind) -> bool {
-            true
-        }
+        const KINDS: &'static [panoply_exemplar::InstanceKind] =
+            &panoply_exemplar::InstanceKind::ALL;
 
         fn has_state(&self) -> bool {
             true
         }
+    }
+
+    impl From<Stash> for () {
+        fn from(_: Stash) {}
     }
 
     /// Whether an instance needs a key, as the editor says: the chest's exemplar has state, and so

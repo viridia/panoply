@@ -36,14 +36,7 @@ pub struct ClipsFile(pub String);
 
 impl NativeAspect for Armature {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// Renames the clips the engine asks for to the species' own, where they differ: humanoids share
@@ -55,14 +48,7 @@ pub struct ClipNames(pub BTreeMap<String, String>);
 
 impl NativeAspect for ClipNames {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// The pointer meets the actor along its bones too, as they move, not only by its capsule: for a
@@ -85,14 +71,7 @@ impl Default for PickBones {
 
 impl NativeAspect for PickBones {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// The actor's collision capsule (R4), in meters: its whole height, and its radius.
@@ -135,14 +114,7 @@ impl CollisionSize {
 
 impl NativeAspect for CollisionSize {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// Draws the actor's body this many times its modelled size, and scales its `CollisionSize` to
@@ -160,14 +132,7 @@ impl Default for ActorScale {
 
 impl NativeAspect for ActorScale {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// The actor's body: a `file#Scene` path to a named scene of a character glTF, which holds the
@@ -179,14 +144,7 @@ pub struct Skin(pub String);
 
 impl NativeAspect for Skin {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// The actor's colors, by material name: its color slots are the materials of its skin and its
@@ -198,14 +156,7 @@ pub struct Colors(pub BTreeMap<String, HexColor>);
 
 impl NativeAspect for Colors {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// The actor's features, by scene name, each shown while `true`: its feature slots are its skin
@@ -217,14 +168,7 @@ pub struct Features(pub BTreeMap<String, bool>);
 
 impl NativeAspect for Features {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// Who the actor's allies are: those of the same name, who join a fight near them (`give_threat`).
@@ -237,14 +181,7 @@ pub struct Ally(pub String);
 
 impl NativeAspect for Ally {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// Items the actor holds as it is placed, as item exemplar paths, each shown on the bone its
@@ -258,12 +195,5 @@ pub struct WieldedItems(pub Vec<String>);
 
 impl NativeAspect for WieldedItems {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }

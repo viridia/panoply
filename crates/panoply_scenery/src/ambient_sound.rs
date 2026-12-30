@@ -50,14 +50,7 @@ impl Default for AmbientSound {
 
 impl NativeAspect for AmbientSound {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Wall || kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
 /// The one loop playing a sound file for all the [`AmbientSound`]s of it in earshot. One each would

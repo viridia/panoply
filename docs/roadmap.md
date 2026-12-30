@@ -87,18 +87,6 @@ line counts are estimates. They are in order of what they save against their ris
 planned work, or loses its point after it, says what it comes before. PAN30 is one of them too, and
 PAN15 comes after them all.
 
-- **PAN288 Aspects read and declared once.** No change in behavior, in three commits, before PAN145.
-  About 585 lines fewer.
-  - One `AspectReader` (the type registry, load context, formulas and scripted aspects) in place of
-    the 16 structs in `panoply_exemplar` and `panoply_precinct` that pass the four by hand. The
-    label that `load_dependencies` takes goes, unused. A second `display_name` is reported as such,
-    not as `nanos`.
-  - serde derives for `aspect_keys.rs` and the floors' polygons, in place of visitors. The scan of
-    keys stays as lenient as the loader, or a save drops scripted aspects (X20), so every field the
-    loader does not require is defaulted, with a test.
-  - `NativeAspect` takes a `KINDS` constant and a default `config` through `Config: From<Self>`, so
-    a plain aspect is 4 lines, not 11. D107 stands. It touches some 25 files, and is the step to cut
-    if the diff is too much.
 - **PAN289 Realms bound to their terrain once.** Two systems in `terrain_map.rs` bind maps to realms
   by names cut from paths, and only one sets a realm's bounds, so a map that loads before its realm
   leaves it without scenery. About 165 lines fewer.
@@ -1506,8 +1494,7 @@ sooner when it bites.
   its label in the id as scenery's is. Still paths, not handles, so a missing exemplar cannot hold
   up the load. Every precinct is rewritten once: a loader that reads both forms, then each saved
   through `to_bytes`, as `tests/round_trip.rs` loads them all; then the old form's reader goes.
-  `aspect_keys.rs` reads the new form. After PAN288. Aspect keys stay strings: most instances have
-  no aspects.
+  `aspect_keys.rs` reads the new form. Aspect keys stay strings: most instances have no aspects.
 - **PAN91 One reload per save.** An edit made just after saving can be lost: the save barrier
   (`update_save_barrier`, `unsaved.rs`) lifts on the saved file's first reload, and one save can
   bring a second, which replaces the exemplars with the file as saved. Seen in `plans/smoke.py`'s
@@ -1550,7 +1537,7 @@ sooner when it bites.
 
 Passes over a whole document or module, a unit at a time, each unit small enough for one session.
 
-- **PAN15 Design out of decisions.** After PAN30 and PAN288 to PAN295, the engine review's
+- **PAN15 Design out of decisions.** After PAN30 and PAN289 to PAN295, the engine review's
   refactors, which change what some decisions describe. Many decisions carry design (how it works
   now) beside their reason, so it is found only by date. Move each decision's design into the
   section of the design doc that owns its subject, leaving the decision its choice, its reason, what

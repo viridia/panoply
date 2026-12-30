@@ -1042,14 +1042,7 @@ mod tests {
         ($type:ident, $requires:expr) => {
             impl panoply_exemplar::NativeAspect for $type {
                 type Config = Self;
-
-                fn config(&self) -> Self {
-                    self.clone()
-                }
-
-                fn can_attach(&self, _kind: InstanceKind) -> bool {
-                    true
-                }
+                const KINDS: &'static [InstanceKind] = &InstanceKind::ALL;
 
                 fn requires(&self) -> &[Arc<str>] {
                     $requires

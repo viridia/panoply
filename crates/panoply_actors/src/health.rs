@@ -34,15 +34,7 @@ impl Default for Health {
 
 impl NativeAspect for Health {
     type Config = (Self, HealthMax);
-
-    /// The effective max is the base until X53's modifiers make it a cell over it.
-    fn config(&self) -> Self::Config {
-        (self.clone(), HealthMax { value: self.max })
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 
     fn attach_state(&self, entity: &mut EntityWorldMut) {
         entity.insert_if_new(HealthState { current: self.max });
@@ -51,6 +43,14 @@ impl NativeAspect for Health {
     /// The current health.
     fn has_state(&self) -> bool {
         true
+    }
+}
+
+impl From<Health> for (Health, HealthMax) {
+    /// The effective max is the base until X53's modifiers make it a cell over it.
+    fn from(health: Health) -> Self {
+        let max = HealthMax { value: health.max };
+        (health, max)
     }
 }
 

@@ -172,14 +172,7 @@ mod tests {
 
     impl NativeAspect for Height {
         type Config = Self;
-
-        fn config(&self) -> Self {
-            self.clone()
-        }
-
-        fn can_attach(&self, _kind: InstanceKind) -> bool {
-            true
-        }
+        const KINDS: &'static [InstanceKind] = &InstanceKind::ALL;
     }
 
     /// An aspect keyed by a string rather than its type, as a scripted one is, and inert: it
@@ -445,14 +438,7 @@ mod tests {
 
     impl NativeAspect for Ledge {
         type Config = Self;
-
-        fn config(&self) -> Self {
-            self.clone()
-        }
-
-        fn can_attach(&self, _kind: InstanceKind) -> bool {
-            true
-        }
+        const KINDS: &'static [InstanceKind] = &InstanceKind::ALL;
 
         fn requires(&self) -> &[Arc<str>] {
             static HEIGHT: std::sync::LazyLock<[Arc<str>; 1]> =

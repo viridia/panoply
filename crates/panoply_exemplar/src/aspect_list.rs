@@ -11,15 +11,33 @@ pub type AspectList = Vec<Arc<dyn Aspect>>;
 
 use super::{aspect::Aspect, AspectDeserializer, ScriptedAspect};
 
-struct AspectListVisitor<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    label_prefix: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
+/// What reading an asset's aspects takes. A `&mut` to it reads an aspect map as an
+/// [`AspectList`]; the seeds for what holds one, an exemplar or a precinct's instance, wrap that
+/// `&mut` and pass it down.
+pub struct AspectReader<'a, 'b> {
+    /// The native aspects' types.
+    pub type_registry: &'a TypeRegistry,
+
+    /// The asset being loaded, which the aspects' dependencies become dependencies of.
+    pub load_context: &'a mut LoadContext<'b>,
+
+    /// Collects the aspects' formulas, for the loader to compile.
+    pub formulas: &'a mut FormulaQueue,
+
+    /// The scripted aspects the asset may hold, from the modules its file names. One it holds
+    /// that is not among them is skipped.
+    pub scripted: &'a [Arc<AspectDecl>],
 }
 
-impl<'de> Visitor<'de> for AspectListVisitor<'_, '_> {
+impl<'de> DeserializeSeed<'de> for &mut AspectReader<'_, '_> {
+    type Value = AspectList;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<AspectList, D::Error> {
+        deserializer.deserialize_map(self)
+    }
+}
+
+impl<'de> Visitor<'de> for &mut AspectReader<'_, '_> {
     type Value = AspectList;
 
     fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
@@ -61,45 +79,9 @@ impl<'de> Visitor<'de> for AspectListVisitor<'_, '_> {
                 type_registry: self.type_registry,
                 formulas: self.formulas,
             })?;
-            aspect.load_dependencies(self.label_prefix, self.load_context);
+            aspect.load_dependencies(self.load_context);
             result.push(Arc::from(aspect));
         }
         Ok(result)
-    }
-}
-
-/// A deserializer for a vector of boxed aspects.
-pub struct AspectListDeserializer<'a, 'b> {
-    /// Reference to the type registry.
-    pub type_registry: &'a TypeRegistry,
-
-    /// Reference to the asset loader context.
-    pub load_context: &'a mut LoadContext<'b>,
-
-    /// Collects the aspects' formulas, for the loader to compile.
-    pub formulas: &'a mut FormulaQueue,
-
-    /// Prefix for created materials
-    pub label_prefix: &'a str,
-
-    /// The scripted aspects the list may hold, from the modules its file names. One it holds
-    /// that is not among them is skipped.
-    pub scripted: &'a [Arc<AspectDecl>],
-}
-
-impl<'de> DeserializeSeed<'de> for AspectListDeserializer<'_, '_> {
-    type Value = AspectList;
-
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        deserializer.deserialize_map(AspectListVisitor {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            label_prefix: self.label_prefix,
-            scripted: self.scripted,
-        })
     }
 }

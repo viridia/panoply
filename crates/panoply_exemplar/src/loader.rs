@@ -2,7 +2,7 @@ use bevy::platform::collections::HashMap;
 use bevy::{
     asset::{io::Reader, AssetLoader, LoadContext},
     prelude::*,
-    reflect::{TypeRegistry, TypeRegistryArc},
+    reflect::TypeRegistryArc,
 };
 use panoply_saga::{scripted::AspectDecl, FormulaQueue, SagaHost, ScriptModule, ScriptModuleAsset};
 use serde::{
@@ -14,8 +14,7 @@ use thiserror::Error;
 
 use crate::{exemplar::ExemplarData, InstanceKind};
 
-use super::aspect_list::AspectListDeserializer;
-use super::{Exemplar, ExemplarCatalog};
+use super::{AspectReader, Exemplar, ExemplarCatalog};
 
 #[derive(Deserialize)]
 #[serde(field_identifier, rename_all = "snake_case")]
@@ -28,15 +27,18 @@ enum Field {
     Abstract,
 }
 
-struct ExemplarVisitor<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    exemplar_name: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
+/// Reads one exemplar, its reader's load context being the exemplar's own.
+struct ExemplarSeed<'r, 'a, 'b>(&'r mut AspectReader<'a, 'b>);
+
+impl<'de> DeserializeSeed<'de> for ExemplarSeed<'_, '_, '_> {
+    type Value = ExemplarData;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<ExemplarData, D::Error> {
+        deserializer.deserialize_map(self)
+    }
 }
 
-impl<'de> Visitor<'de> for ExemplarVisitor<'_, '_> {
+impl<'de> Visitor<'de> for ExemplarSeed<'_, '_, '_> {
     type Value = ExemplarData;
 
     fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
@@ -47,6 +49,7 @@ impl<'de> Visitor<'de> for ExemplarVisitor<'_, '_> {
     where
         A: serde::de::MapAccess<'de>,
     {
+        let Self(reader) = self;
         let mut result = ExemplarData {
             kind: None,
             display_name: None,
@@ -66,7 +69,7 @@ impl<'de> Visitor<'de> for ExemplarVisitor<'_, '_> {
                 }
                 Field::DisplayName => {
                     if result.display_name.is_some() {
-                        return Err(de::Error::duplicate_field("nanos"));
+                        return Err(de::Error::duplicate_field("display_name"));
                     }
                     result.display_name = Some(map.next_value()?);
                 }
@@ -80,22 +83,16 @@ impl<'de> Visitor<'de> for ExemplarVisitor<'_, '_> {
                     if !result.aspects.is_empty() {
                         return Err(de::Error::duplicate_field("aspects"));
                     }
-                    let mark = self.formulas.mark();
-                    result.aspects = map.next_value_seed(AspectListDeserializer {
-                        type_registry: self.type_registry,
-                        load_context: self.load_context,
-                        formulas: self.formulas,
-                        label_prefix: self.exemplar_name,
-                        scripted: self.scripted,
-                    })?;
-                    result.formulas = self.formulas.read_since(mark);
+                    let mark = reader.formulas.mark();
+                    result.aspects = map.next_value_seed(&mut *reader)?;
+                    result.formulas = reader.formulas.read_since(mark);
                 }
                 Field::Extends => {
                     if result.extends.is_some() {
                         return Err(de::Error::duplicate_field("extends"));
                     }
                     let extends = map.next_value::<String>()?;
-                    let extends_path = self
+                    let extends_path = reader
                         .load_context
                         .path()
                         .resolve_embed_str(&extends)
@@ -104,12 +101,13 @@ impl<'de> Visitor<'de> for ExemplarVisitor<'_, '_> {
                     // of this file (Bevy issue #10549).
                     result.extends = Some(match extends_path.label() {
                         Some(label)
-                            if extends_path.without_label() == *self.load_context.path() =>
+                            if extends_path.without_label() == *reader.load_context.path() =>
                         {
-                            self.load_context
+                            reader
+                                .load_context
                                 .get_label_handle::<Exemplar>(label.to_owned())
                         }
-                        _ => self.load_context.load::<Exemplar>(extends_path),
+                        _ => reader.load_context.load::<Exemplar>(extends_path),
                     });
                 }
                 Field::Abstract => {
@@ -121,39 +119,21 @@ impl<'de> Visitor<'de> for ExemplarVisitor<'_, '_> {
     }
 }
 
-struct ExemplarDeserializer<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    exemplar_name: &'a str,
-    scripted: &'a [Arc<AspectDecl>],
-}
+/// Reads a catalog, adding each exemplar to it as a labeled asset.
+struct CatalogSeed<'a, 'b>(AspectReader<'a, 'b>);
 
-impl<'de> DeserializeSeed<'de> for ExemplarDeserializer<'_, '_> {
-    type Value = ExemplarData;
+impl<'de> DeserializeSeed<'de> for CatalogSeed<'_, '_> {
+    type Value = ExemplarCatalog;
 
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        deserializer.deserialize_map(ExemplarVisitor {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            exemplar_name: self.exemplar_name,
-            scripted: self.scripted,
-        })
+    fn deserialize<D: Deserializer<'de>>(
+        self,
+        deserializer: D,
+    ) -> Result<ExemplarCatalog, D::Error> {
+        deserializer.deserialize_map(self)
     }
 }
 
-struct CatalogVisitor<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    scripted: &'a [Arc<AspectDecl>],
-}
-
-impl<'de> Visitor<'de> for CatalogVisitor<'_, '_> {
+impl<'de> Visitor<'de> for CatalogSeed<'_, '_> {
     type Value = ExemplarCatalog;
 
     fn expecting(&self, formatter: &mut fmt::Formatter) -> std::fmt::Result {
@@ -164,24 +144,24 @@ impl<'de> Visitor<'de> for CatalogVisitor<'_, '_> {
     where
         A: de::MapAccess<'de>,
     {
+        let Self(reader) = self;
         let mut entries: HashMap<String, Handle<Exemplar>> =
             HashMap::with_capacity(map.size_hint().unwrap_or(0));
         let mut local_extends: Vec<(String, String)> = Vec::new();
         let mut loaded = Vec::with_capacity(map.size_hint().unwrap_or(0));
         while let Some(key) = map.next_key::<String>()? {
-            let mut lc = self.load_context.begin_labeled_asset();
-            let sdata = map.next_value_seed(ExemplarDeserializer {
-                type_registry: self.type_registry,
+            let mut lc = reader.load_context.begin_labeled_asset();
+            let sdata = map.next_value_seed(ExemplarSeed(&mut AspectReader {
+                type_registry: reader.type_registry,
                 load_context: &mut lc,
-                formulas: self.formulas,
-                exemplar_name: &key,
-                scripted: self.scripted,
-            })?;
+                formulas: reader.formulas,
+                scripted: reader.scripted,
+            }))?;
             if let Some(label) = sdata
                 .extends
                 .as_ref()
                 .and_then(|h| h.path())
-                .filter(|p| p.without_label() == *self.load_context.path())
+                .filter(|p| p.without_label() == *reader.load_context.path())
                 .and_then(|p| p.label())
             {
                 local_extends.push((key.clone(), label.to_owned()));
@@ -190,12 +170,12 @@ impl<'de> Visitor<'de> for CatalogVisitor<'_, '_> {
             let exemplar = Arc::new(sdata);
             loaded.push((key.clone(), exemplar.clone()));
             let handle = lc.finish(Exemplar(exemplar.clone()));
-            let handle = self
+            let handle = reader
                 .load_context
                 .add_loaded_labeled_asset(key.clone(), handle);
             // The catalog holds every handle, so labels stay loaded while it is.
             for alias in aliases {
-                let alias_handle = self
+                let alias_handle = reader
                     .load_context
                     .add_labeled_asset(alias.clone(), Exemplar(exemplar.clone()));
                 entries.insert(alias, alias_handle);
@@ -209,7 +189,7 @@ impl<'de> Visitor<'de> for CatalogVisitor<'_, '_> {
             if !entries.contains_key(&label) {
                 warn!(
                     "Exemplar {}#{key} extends #{label}, which is not in the catalog",
-                    self.load_context.path()
+                    reader.load_context.path()
                 );
             }
         }
@@ -218,29 +198,6 @@ impl<'de> Visitor<'de> for CatalogVisitor<'_, '_> {
             entries,
             loaded,
             added: Vec::new(),
-        })
-    }
-}
-
-struct CatalogDeserializer<'a, 'b> {
-    type_registry: &'a TypeRegistry,
-    load_context: &'a mut LoadContext<'b>,
-    formulas: &'a mut FormulaQueue,
-    scripted: &'a [Arc<AspectDecl>],
-}
-
-impl<'de> DeserializeSeed<'de> for CatalogDeserializer<'_, '_> {
-    type Value = ExemplarCatalog;
-
-    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        deserializer.deserialize_map(CatalogVisitor {
-            type_registry: self.type_registry,
-            load_context: self.load_context,
-            formulas: self.formulas,
-            scripted: self.scripted,
         })
     }
 }
@@ -349,12 +306,12 @@ impl AssetLoader for ExemplarLoader {
         let catalog = {
             let mut deserializer =
                 serde_json::Deserializer::from_reader(formulas.track_json(&bytes));
-            CatalogDeserializer {
+            CatalogSeed(AspectReader {
                 type_registry: &self.type_registry.read(),
                 load_context: &mut *load_context,
                 formulas: &mut formulas,
                 scripted: &scripted,
-            }
+            })
             .deserialize(&mut deserializer)?
         };
         let path = load_context.path().to_string();

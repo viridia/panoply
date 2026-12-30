@@ -21,17 +21,11 @@ pub struct StartingContents(pub BTreeMap<String, u32>);
 
 impl NativeAspect for StartingContents {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        matches!(
-            kind,
-            InstanceKind::Actor | InstanceKind::Fixture | InstanceKind::Wall
-        )
-    }
+    const KINDS: &'static [InstanceKind] = &[
+        InstanceKind::Actor,
+        InstanceKind::Fixture,
+        InstanceKind::Wall,
+    ];
 }
 
 /// Marks a container whose `StartingContents` changed, until its contents are filled from them.

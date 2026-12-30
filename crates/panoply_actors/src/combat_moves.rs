@@ -41,14 +41,7 @@ impl Default for CombatMoves {
 
 impl NativeAspect for CombatMoves {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Actor
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Actor];
 }
 
 /// A skill an actor uses, once its beats are counted.

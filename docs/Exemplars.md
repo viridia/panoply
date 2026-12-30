@@ -562,17 +562,12 @@ pub struct PortalTarget {
 impl NativeAspect for PortalTarget {
     /// What attaching inserts and detaching removes.
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
     /// Which kinds of instance the aspect can be attached to, as the aspect chooser offers it.
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        matches!(kind, InstanceKind::Wall | InstanceKind::Fixture)
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 ```
+
+A `Config` other than the aspect itself is made by an `impl From<PortalTarget>` for it.
 
 ## Planned aspects
 

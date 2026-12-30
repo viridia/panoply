@@ -44,13 +44,12 @@ pub struct SignalInput {
 
 impl NativeAspect for SignalInput {
     type Config = (Self, SignalInputState);
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
+}
 
-    fn config(&self) -> Self::Config {
-        (self.clone(), SignalInputState::default())
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Fixture || kind == InstanceKind::Wall
+impl From<SignalInput> for (SignalInput, SignalInputState) {
+    fn from(input: SignalInput) -> Self {
+        (input, SignalInputState::default())
     }
 }
 

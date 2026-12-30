@@ -43,14 +43,7 @@ pub struct Portal {
 
 impl NativeAspect for Portal {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Wall || kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
 /// The far end of a portal, per instance: its realm and place. A reflected component, so plans can
@@ -66,14 +59,7 @@ pub struct PortalTarget {
 
 impl NativeAspect for PortalTarget {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Wall || kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
 #[cfg(test)]

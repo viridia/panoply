@@ -1361,14 +1361,8 @@ mod tests {
         ($type:ident) => {
             impl panoply_exemplar::NativeAspect for $type {
                 type Config = Self;
-
-                fn config(&self) -> Self {
-                    self.clone()
-                }
-
-                fn can_attach(&self, _kind: panoply_exemplar::InstanceKind) -> bool {
-                    true
-                }
+                const KINDS: &'static [panoply_exemplar::InstanceKind] =
+                    &panoply_exemplar::InstanceKind::ALL;
             }
         };
     }

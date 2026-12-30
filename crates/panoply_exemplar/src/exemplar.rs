@@ -319,14 +319,7 @@ mod tests {
 
     impl NativeAspect for Height {
         type Config = Self;
-
-        fn config(&self) -> Self {
-            self.clone()
-        }
-
-        fn can_attach(&self, _kind: InstanceKind) -> bool {
-            true
-        }
+        const KINDS: &'static [InstanceKind] = &InstanceKind::ALL;
     }
 
     fn data(height: f32, extends: Option<Handle<Exemplar>>) -> ExemplarData {

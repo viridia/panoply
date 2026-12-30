@@ -113,14 +113,7 @@ pub struct SceneryAnimations(pub Vec<SceneryAnimation>);
 
 impl NativeAspect for SceneryAnimations {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Fixture || kind == InstanceKind::Wall
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
 /// An [`AnimationTransition`], bound to its model.

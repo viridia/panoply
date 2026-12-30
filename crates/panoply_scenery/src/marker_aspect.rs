@@ -31,14 +31,7 @@ impl Default for MarkerPin {
 
 impl NativeAspect for MarkerPin {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Fixture];
 }
 
 /// An area on the ground, centered on the fixture, such as where an actor wanders or where a piece
@@ -91,14 +84,7 @@ impl MarkerArea {
 
 impl NativeAspect for MarkerArea {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Fixture];
 
     fn requires(&self) -> &[Arc<str>] {
         &*MARKER_PIN
@@ -119,14 +105,7 @@ pub struct MarkerPath {
 
 impl NativeAspect for MarkerPath {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Fixture];
 
     fn requires(&self) -> &[Arc<str>] {
         &*MARKER_PIN

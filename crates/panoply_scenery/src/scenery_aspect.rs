@@ -89,14 +89,7 @@ pub struct SceneryModels(pub Vec<ModelComponent>);
 
 impl NativeAspect for SceneryModels {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Wall || kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
 /// Physics colliders for a given scenery element.
@@ -107,14 +100,7 @@ pub struct SceneryColliders(pub Vec<ColliderDesc>);
 
 impl NativeAspect for SceneryColliders {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Wall || kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
 /// Location markers for a given scenery element, used to drive NPC behavior
@@ -152,14 +138,7 @@ pub fn mark_floor(mark: Vec3, base: f32) -> Vec3 {
 
 impl NativeAspect for SceneryMarks {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Wall || kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
 /// Location markers for a given scenery element, used to drive NPC behavior
@@ -190,14 +169,7 @@ pub struct LightSource {
 
 impl NativeAspect for LightSource {
     type Config = Self;
-
-    fn config(&self) -> Self {
-        self.clone()
-    }
-
-    fn can_attach(&self, kind: InstanceKind) -> bool {
-        kind == InstanceKind::Wall || kind == InstanceKind::Fixture
-    }
+    const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
 #[cfg(test)]
