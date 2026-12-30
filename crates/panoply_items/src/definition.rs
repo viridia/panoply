@@ -4,7 +4,9 @@
 //! not the definition they share.
 
 use bevy::{platform::collections::HashMap, prelude::*};
-use panoply_exemplar::{CatalogServer, Exemplar, SharedAspectConfig, UpdateAspects};
+use panoply_exemplar::{
+    CatalogServer, ChangedExemplars, Exemplar, SharedAspectConfig, UpdateAspects,
+};
 
 use crate::{
     aspects::{Item, Stackable},
@@ -85,6 +87,7 @@ pub(crate) fn resolve_definitions(
     mut commands: Commands,
     mut definitions: Query<(Entity, &mut ItemDefinition), With<ResolveDefinition>>,
     mut catalogs: CatalogServer,
+    exemplars: Res<Assets<Exemplar>>,
     server: Res<AssetServer>,
 ) {
     for (entity, mut definition) in definitions.iter_mut() {
@@ -94,11 +97,10 @@ pub(crate) fn resolve_definitions(
         let Some(exemplar) = definition.exemplar.clone() else {
             continue;
         };
-        let state = server.load_state(&exemplar);
-        if state.is_failed() {
+        if server.load_state(&exemplar).is_failed() {
             error!("Item [{}] did not load", definition.path);
             commands.entity(entity).remove::<ResolveDefinition>();
-        } else if state.is_loaded() {
+        } else if Exemplar::is_ready(&exemplars, &server, &exemplar) {
             commands
                 .entity(entity)
                 .remove::<ResolveDefinition>()
@@ -127,30 +129,14 @@ pub(crate) fn load_categories(
 /// from its file.
 pub(crate) fn resolve_changed_definitions(
     mut commands: Commands,
-    mut events: MessageReader<AssetEvent<Exemplar>>,
+    mut changed: ChangedExemplars,
     definitions: Query<(Entity, &ItemDefinition)>,
-    exemplars: Res<Assets<Exemplar>>,
 ) {
-    let changed: Vec<AssetId<Exemplar>> = events
-        .read()
-        .filter_map(|event| match event {
-            AssetEvent::Modified { id } => Some(*id),
-            _ => None,
-        })
-        .collect();
-    if changed.is_empty() {
-        return;
-    }
-    for (entity, definition) in &definitions {
-        let Some(exemplar) = &definition.exemplar else {
-            continue;
-        };
-        if changed
-            .iter()
-            .any(|&id| Exemplar::chain_contains(&exemplars, exemplar.id(), id))
-        {
-            commands.entity(entity).insert(ResolveDefinition);
-        }
+    let loaded = definitions
+        .iter()
+        .filter_map(|(entity, definition)| Some((entity, definition.exemplar.as_ref()?)));
+    for entity in changed.instances(loaded) {
+        commands.entity(entity).insert(ResolveDefinition);
     }
 }
 

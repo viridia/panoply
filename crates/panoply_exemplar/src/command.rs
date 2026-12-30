@@ -3,7 +3,6 @@ use std::sync::Arc;
 use super::{Aspect, Exemplar, InstanceAspects};
 use crate::{aspect::OwnedAspects, new_aspect, InstanceKind, SharedAspectConfig};
 use bevy::{ecs::system::EntityCommand, prelude::*, reflect::TypeRegistry};
-use smallvec::SmallVec;
 
 /// Custom command that updates an entity's components guided by a exemplar.
 pub struct UpdateAspects<B: Bundle> {
@@ -19,25 +18,18 @@ impl<B: Bundle> EntityCommand for UpdateAspects<B> {
 
     fn apply(self, mut entity: EntityWorldMut) {
         let exemplar_assets = entity.get_resource::<Assets<Exemplar>>().unwrap();
-        let mut exemplars: SmallVec<[Arc<crate::exemplar::ExemplarData>; 8]> = SmallVec::new();
-        // Walk the inheritance chain, nearest first.
-        let mut next = Some(&self.exemplar);
-        while let Some(exemplar) = next.and_then(|handle| exemplar_assets.get(handle)) {
-            exemplars.push(exemplar.0.clone());
-            next = exemplar.0.extends.as_ref();
-        }
+        let chain = Exemplar::chain(exemplar_assets, self.exemplar.id());
+        let kind = chain.iter().find_map(|(_, exemplar)| exemplar.kind);
 
         // The instance's own aspects, then the chain's, each key taken from the first to have it.
         let mut resolved: Vec<Arc<dyn Aspect>> = Vec::new();
         let instance = entity
             .get::<InstanceAspects>()
-            .map(|aspects| aspects.0.clone())
+            .map(|aspects| aspects.0.as_slice())
             .unwrap_or_default();
-        let candidates = instance.iter().chain(
-            exemplars
-                .iter()
-                .flat_map(|exemplar| exemplar.aspects.iter()),
-        );
+        let candidates = instance
+            .iter()
+            .chain(chain.iter().flat_map(|(_, exemplar)| &exemplar.aspects));
         for aspect in candidates {
             if !resolved.iter().any(|had| had.key() == aspect.key()) {
                 resolved.push(aspect.clone());
@@ -49,7 +41,6 @@ impl<B: Bundle> EntityCommand for UpdateAspects<B> {
                 .get_resource::<AppTypeRegistry>()
                 .cloned()
                 .unwrap_or_default();
-            let kind = exemplars.iter().find_map(|exemplar| exemplar.kind);
             let (with, failures) = with_requirements(resolved, kind, &registry.read());
             resolved = with;
             for failure in failures {
@@ -291,6 +282,23 @@ mod tests {
         update(&mut world, &exemplar, entity);
         assert_eq!(keys(&world, entity), ["test::Alpha"]);
         assert_eq!(world.get::<Height>(entity), None);
+    }
+
+    #[test]
+    fn a_cycle_gives_each_exemplars_aspects_once() {
+        let (mut world, child, entity) =
+            world_with(vec![Arc::new(Height(2.)) as Arc<dyn Aspect>], Vec::new());
+        let mut exemplars = world.resource_mut::<Assets<Exemplar>>();
+        let mut base = data(vec![keyed("test::Alpha", false)]);
+        base.extends = Some(child.clone());
+        let base = exemplars.add(Exemplar(Arc::new(base)));
+        Exemplar::edit(&mut exemplars, child.id(), |data| {
+            data.extends = Some(base);
+            Ok(())
+        })
+        .unwrap();
+        update(&mut world, &child, entity);
+        assert_eq!(keys(&world, entity), ["Height", "test::Alpha"]);
     }
 
     #[test]

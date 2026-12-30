@@ -10,8 +10,8 @@ use panoply_core::{
     Realm, Viewpoint,
 };
 use panoply_exemplar::{
-    CatalogEntryAppExt, CatalogServer, Exemplar, InstanceAspects, ScriptComponentAppExt,
-    UpdateAspects,
+    CatalogEntryAppExt, CatalogServer, ChangedExemplars, Exemplar, InstanceAspects,
+    ScriptComponentAppExt, UpdateAspects,
 };
 use panoply_items::StartingContents;
 use panoply_saga::SagaHostBuilder;
@@ -502,38 +502,24 @@ pub(crate) fn player_actor(
 /// reloaded from its file.
 fn rebuild_changed_actor_aspects(
     mut commands: Commands,
-    mut events: MessageReader<AssetEvent<Exemplar>>,
+    mut changed: ChangedExemplars,
     actors: Query<(Entity, &Actor)>,
-    exemplars: Res<Assets<Exemplar>>,
 ) {
-    let changed: Vec<AssetId<Exemplar>> = events
-        .read()
-        .filter_map(|event| match event {
-            AssetEvent::Modified { id } => Some(*id),
-            _ => None,
-        })
-        .collect();
-    if changed.is_empty() {
-        return;
-    }
-    for (entity, actor) in &actors {
-        let exemplar = actor.exemplar.id();
-        if changed
-            .iter()
-            .any(|&id| Exemplar::chain_contains(&exemplars, exemplar, id))
-        {
-            commands.entity(entity).insert(ActorRebuildAspects);
-        }
+    let actors = actors.iter().map(|(entity, a)| (entity, &a.exemplar));
+    for entity in changed.instances(actors) {
+        commands.entity(entity).insert(ActorRebuildAspects);
     }
 }
 
+/// Applies the aspects of each actor waiting for them, once its exemplar is ready.
 fn update_actor_aspects(
     mut commands: Commands,
     query: Query<(Entity, &Actor), With<ActorRebuildAspects>>,
+    exemplars: Res<Assets<Exemplar>>,
     server: Res<AssetServer>,
 ) {
     for (entity, actor) in query.iter() {
-        if server.load_state(&actor.exemplar).is_loaded() {
+        if Exemplar::is_ready(&exemplars, &server, &actor.exemplar) {
             commands
                 .entity(entity)
                 .queue(UpdateAspects {

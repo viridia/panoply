@@ -36,7 +36,7 @@ pub use entry::{
     read_entries, CatalogEntry, CatalogEntryAppExt, EntryCatalog, EntryCatalogLoader,
     EntryCatalogLoaderError, EntryRef,
 };
-pub use exemplar::{Exemplar, ExemplarCatalog, ExemplarData};
+pub use exemplar::{ChangedExemplars, Exemplar, ExemplarCatalog, ExemplarData};
 pub use instance_kind::{InstanceKind, UnknownInstanceKind};
 pub use interaction::*;
 pub use loader::load_scripted_aspects;
@@ -66,6 +66,7 @@ impl Plugin for ExemplarPlugin {
                 Update,
                 (
                     exemplar::check_extended_kinds,
+                    exemplar::check_extends_cycles,
                     script_components::check_script_components,
                 ),
             );

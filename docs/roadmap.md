@@ -36,7 +36,7 @@ unsaved and goes on the undo stack.
   deletes. After PAN295.
 - **PAN142 Contour catalog.** *Needs:* PAN38d. Create, delete, group and order contours in the
   contour list (`contour_chooser.rs`; faery's + − ▲ ▼, `terrain.png`), saved to
-  `terrain.groups.json` and the contours table. After PAN293, whose undo it uses.
+  `terrain.groups.json` and the contours table. After PAN293, whose rule for undo it follows.
 - **PAN40 Water and biome.** In terrain mode, buttons that toggle whether the selected plot is water
   or terrain, and a selector for the current parcel's biome (faery's `PlotEditPanel.tsx`,
   `terrain.png`).
@@ -84,8 +84,7 @@ scoped down. Scenery mode's overlays (faery's grid, floor cutaway, colliders, ma
 
 The refactors the author approved from the engine review (PAN109). All of it was read, not run, and
 line counts are estimates. They are in order of what they save against their risk; one that eases
-planned work, or loses its point after it, says what it comes before. PAN30 is one of them too, and
-PAN15 comes after them all.
+planned work, or loses its point after it, says what it comes before. PAN15 comes after them all.
 
 - **PAN290 SAGA runs its instructions directly.** The compiler's instruction enum, run by the VM, in
   place of the bytes it is encoded to: an instruction is written in 6 places that must agree by
@@ -114,12 +113,21 @@ PAN15 comes after them all.
   - `every_script_compiles` needs `show_contents` and `read` as stubs, and the new crate a test that
     compiles the two modules that call them.
   - `plans/actors.py` names `Writing` and `Talk` by their full paths.
-- **PAN293 One path for precinct edits and undo.** In the editor, before PAN142. `edit_precinct`,
-  `edit_precincts` and `move_instance` each copy, edit, refuse and commit, and precincts, terrain
-  maps and nav points each have an undo that swaps copies of an asset: one of each. About 155 lines
-  fewer. PAN285's refusal then stands in one place, and the terrain effect tool's own guard goes.
-  Nav points' undo labels come to name the edit, as the others do (`plans/realm.py`). The contours',
-  exemplars' and properties' undos stay apart.
+- **PAN293 One path for precinct edits, undone by part.** In the editor, before PAN142. The rule,
+  faery's, which becomes a decision: an undo entry keeps the smallest part that is convenient to
+  copy, with no diffing.
+  - `edit_precinct`, `edit_precincts` and `move_instance` each copy, edit, refuse and commit: one
+    path. PAN285's refusal then stands in one place, and the terrain effect tool's own guard goes.
+  - A precinct's undo keeps what the edit touched, where it now copies the whole precinct: the
+    scenery instances and actors, the tier for floors and cutaways, the map for terrain effects.
+  - The type tables (`scenery_types`, `floor_surfaces`, `terrain_fx_types`) only grow while editing,
+    so undo leaves them alone, and types nothing uses are left out of the file as it is written, as
+    in faery. There the copy in memory kept them; here the save's reload brings the pruned tables
+    back, so an entry names a type by its path, not its index, as `TakenInstance` does.
+  - The reload also numbers instances without keys anew (D87), so undo puts an instance back at its
+    place in the list. A test undoes and redoes past a save.
+  - Terrain maps keep their whole-map copy, being small, and nav points their undo by point, whose
+    labels come to name the edit, as the others do (`plans/realm.py`).
 - **PAN294 One pick row and one dialog frame.** In the editor, before PAN79, which adds a sixth kind
   of picked property. Two commits, about 280 lines fewer.
   - A dialog pushes its edit itself, as the contents and Extends choosers do, in place of leaving
@@ -472,17 +480,6 @@ components and every layer restartable from saved state (R104).
   actor, where and when. First PAN3m's put-backs, which log nothing today. Where the log is kept,
   and whether a plan reads it, decided when it is written; what else counts as unusual is added as
   it turns up.
-- **PAN30 One walk up `extends`.** From the engine review (PAN109). An edited exemplar now reaches
-  the actors spawned from it (`rebuild_changed_actor_aspects`), unchecked: `plans/actors.py` edits
-  an exemplar file, waits for the change on its actor, and restores the file. That is the test this
-  needs, about 70 lines fewer:
-  - Seven functions walk the `extends` chain, and four have no guard, so a cycle freezes the game,
-    its memory growing and nothing logged. All use `Exemplar::chain`, and the catalog's loader warns
-    of a cycle. Tested by applying `UpdateAspects` over one.
-  - An instance waits while a base in another file is still loading, whose aspects it would
-    otherwise never get, but not for one that failed.
-  - The three systems that find whose exemplar changed (actors, items, scenery) share a
-    `SystemParam`, which walks each entity's chain once against the set of changed ids.
 - **PAN136 Appearance edits in place.** Editing an actor's appearance no longer flickers. An
   instance's aspect edit changes its `PlacedAs`, which compares aspects, so `spawn_precinct_actors`
   despawns the actor and spawns another (`precinct_actors.rs`); an exemplar's edit keeps the entity
@@ -1356,8 +1353,7 @@ X212.
   - The rows' sum is checked against the process's measured memory, at a town and after a long walk;
     a large gap is a subsystem missed or misjudged.
   - The table goes in [notes.md](notes.md), the budget in [decisions.md](decisions.md), and whatever
-    is over it becomes a chunk or an issue. Before PAN293, whose choice of what an undo entry copies
-    it informs.
+    is over it becomes a chunk or an issue.
 - **PAN112 Entity budget.** The playground's mine entrance holds about 37,500 entities, 15,600 of
   them meshes, and every camera checks each mesh's visibility, so a portal pays for them again
   ([notes.md](notes.md), a portal's cost), 2.9 ms a frame on `Aerdra`. Flora is most of them: a tree
@@ -1534,15 +1530,15 @@ sooner when it bites.
 
 Passes over a whole document or module, a unit at a time, each unit small enough for one session.
 
-- **PAN15 Design out of decisions.** After PAN30 and PAN290 to PAN295, the engine review's
-  refactors, which change what some decisions describe. Many decisions carry design (how it works
-  now) beside their reason, so it is found only by date. Move each decision's design into the
-  section of the design doc that owns its subject, leaving the decision its choice, its reason, what
-  was given up and what reversing it would break, and a citation of that section. A principle found
-  split across files gets one owner, stated whole, which the others cite. An area with no design doc
-  (physics, loading, plans: D10, D35 and D38 most) gets one with its first unit. One design doc per
-  unit, each a lettered part. Exemplars.md landed as PAN15a; decisions left for the docs that own
-  them: [saga.md](saga.md) (D105, D113, D116, D117, D120), [items.md](items.md) (D174),
+- **PAN15 Design out of decisions.** After PAN290 to PAN295, the engine review's refactors, which
+  change what some decisions describe. Many decisions carry design (how it works now) beside their
+  reason, so it is found only by date. Move each decision's design into the section of the design
+  doc that owns its subject, leaving the decision its choice, its reason, what was given up and what
+  reversing it would break, and a citation of that section. A principle found split across files
+  gets one owner, stated whole, which the others cite. An area with no design doc (physics, loading,
+  plans: D10, D35 and D38 most) gets one with its first unit. One design doc per unit, each a
+  lettered part. Exemplars.md landed as PAN15a; decisions left for the docs that own them:
+  [saga.md](saga.md) (D105, D113, D116, D117, D120), [items.md](items.md) (D174),
   [behavior.md](behavior.md) (D86, D123, D172), and an editor doc, which none yet is (D78, D128).
 - **PAN131 faery destinations.** Every faery module gets a destination in a Destinations section of
   [faery.md](faery.md): the chunk or deferral that carries it, a new one-line deferral with a gate,

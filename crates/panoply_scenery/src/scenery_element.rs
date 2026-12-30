@@ -47,39 +47,24 @@ pub struct SceneryElementMesh {
 /// or reloaded from its file.
 pub fn rebuild_changed_se_aspects(
     mut commands: Commands,
-    mut events: MessageReader<AssetEvent<Exemplar>>,
+    mut changed: ChangedExemplars,
     elements: Query<(Entity, &SceneryElement)>,
-    exemplars: Res<Assets<Exemplar>>,
 ) {
-    let changed: Vec<AssetId<Exemplar>> = events
-        .read()
-        .filter_map(|event| match event {
-            AssetEvent::Modified { id } => Some(*id),
-            _ => None,
-        })
-        .collect();
-    if changed.is_empty() {
-        return;
-    }
-    for (entity, element) in &elements {
-        let exemplar = element.exemplar.id();
-        if changed
-            .iter()
-            .any(|&id| Exemplar::chain_contains(&exemplars, exemplar, id))
-        {
-            commands.entity(entity).insert(SceneryElementRebuildAspects);
-        }
+    let elements = elements.iter().map(|(entity, e)| (entity, &e.exemplar));
+    for entity in changed.instances(elements) {
+        commands.entity(entity).insert(SceneryElementRebuildAspects);
     }
 }
 
+/// Applies the aspects of each element waiting for them, once its exemplar is ready.
 pub fn update_se_aspects(
     mut commands: Commands,
     mut q_elements: Query<(Entity, &SceneryElement), With<SceneryElementRebuildAspects>>,
+    exemplars: Res<Assets<Exemplar>>,
     server: Res<AssetServer>,
 ) {
     for (entity, scenery_element) in q_elements.iter_mut() {
-        let st = server.load_state(&scenery_element.exemplar);
-        if st.is_loaded() {
+        if Exemplar::is_ready(&exemplars, &server, &scenery_element.exemplar) {
             // The element may be despawned before these run, as when its precinct reloads.
             commands
                 .entity(entity)

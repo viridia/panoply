@@ -10,4 +10,3 @@ serde = "1.0.171"
 serde_json = { workspace = true }
 futures-lite = "2.2.0"
 thiserror = "1.0.57"
-smallvec = "1.13.1"

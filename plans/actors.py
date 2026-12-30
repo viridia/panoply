@@ -10,7 +10,8 @@ it plays falling, landing, then standing; and it turns on the spot toward a targ
 Precincts place their actors, facing as placed, and a precinct's actors despawn with it. Standing
 actors rest (`ActorResting`), and wake when sent travelling or when a precinct's colliders go.
 Fallen into a hole or off the map, the actor is put back where it last stood. Its character file
-reloaded, it is rebuilt with its hair and sword.
+reloaded, it is rebuilt with its hair and sword. An exemplar file edited on disk reaches the actors
+whose exemplars extend the one changed.
 The movement keys drive the actor only in play (`GameMode`); in editing W moves the camera. In
 play the arrows do as WASD, and Go To moves the actor. Facing a chest shows its prompt, and E
 opens it on the container screen, whose rows the player takes, and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
@@ -57,6 +58,7 @@ at its anvil's west side; in `lab_arena.png`, the arena's actor faces the player
 `lab_park.png`, the parking actor lies on the double bed, its head at the headboard.
 """
 
+import json
 import math
 from pathlib import Path
 
@@ -82,7 +84,8 @@ VIEW_READY = "panoply_editor::diagnostics::view_ready::ViewReady"
 LOCK_STATE = "panoply_scenery::lock_aspect::LockState"
 CONTENTS = "panoply_items::stack::Contents"
 HEALTH_STATE = "panoply_actors::health::HealthState"
-HEALTH_METER = "panoply_actors::health_meter::HealthMeter"
+HEALTH_MAX = "panoply_actors::health::HealthMax"
+HEALTH_METER ="panoply_actors::health_meter::HealthMeter"
 TEXT = "bevy_ui::widget::text::Text"
 WINDOW = "bevy_window::window::Window"
 NAME = "bevy_ecs::name::Name"
@@ -2575,6 +2578,33 @@ def check_nav_input(driver):
     assert village["floors"] > 0, f"village: {village}"
     lab = capture_nav_input(driver, 0, 3)
     assert lab["ground"] > 0 and lab["doors"] > 0, f"lab: {lab}"
+
+
+@stage
+def check_exemplar_edit(driver):
+    # An exemplar file edited on disk reaches the actors made from it, here the shopkeeper through
+    # the base two up his chain, which is given health; put back, it is taken from him again.
+    path = ASSETS / "exemplars/characters.exem.json"
+    shopkeeper = "Actor:Shopkeeper"
+    # The player too: the next reset puts a new one where it stands, which needs the ground there.
+    driver.goto(SPOT, 20.0)
+    place(driver, SPOT)
+    driver.present(shopkeeper, timeout=WAIT)
+
+    def has_health(expected):
+        found = component(driver, shopkeeper, HEALTH_MAX)
+        return found == expected, lambda: found
+
+    driver.wait(lambda: has_health(None), "the shopkeeper without health", WAIT)
+    original = path.read_bytes()
+    catalog = json.loads(original)
+    catalog["Proto.HumanoidMale"]["aspects"]["Health"] = {"max": 77}
+    try:
+        path.write_text(json.dumps(catalog, indent=2))
+        driver.wait(lambda: has_health({"value": 77.0}), "health from the edited base", WAIT)
+    finally:
+        path.write_bytes(original)
+    driver.wait(lambda: has_health(None), "the health gone again", WAIT)
 
 
 @stage
