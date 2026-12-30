@@ -1,6 +1,6 @@
 use bevy::{
     camera::visibility::RenderLayers,
-    ecs::{lifecycle::HookContext, world::DeferredWorld},
+    ecs::{lifecycle::HookContext, system::SystemParam, world::DeferredWorld},
     platform::collections::HashMap,
     prelude::*,
 };
@@ -374,26 +374,48 @@ impl Precinct {
 #[component(storage = "SparseSet")]
 pub struct ReadPrecinctData;
 
-/** React when precinct assets change: mark the precinct for `read_precinct_data`. */
-pub fn mark_precinct_data(
-    mut commands: Commands,
-    q_precincts: Query<(Entity, &Precinct)>,
-    mut ev_asset: MessageReader<AssetEvent<PrecinctAsset>>,
-) {
-    for ev in ev_asset.read() {
-        // `Added` is an asset the editor made for a precinct that has no file yet.
-        let (AssetEvent::LoadedWithDependencies { id }
-        | AssetEvent::Modified { id }
-        | AssetEvent::Added { id }) = ev
-        else {
-            continue;
-        };
-        if let Some((precinct_entity, _)) = q_precincts
+/// The precincts whose asset loaded or changed since the system last ran, and those spawned since
+/// with an asset already loaded, as the editor's planning view holds, which no event is sent for.
+#[derive(SystemParam)]
+pub struct ChangedPrecincts<'w, 's> {
+    events: MessageReader<'w, 's, AssetEvent<PrecinctAsset>>,
+    precincts: Query<'w, 's, (Entity, &'static Precinct)>,
+    spawned: Query<'w, 's, (Entity, &'static Precinct), Added<Precinct>>,
+    assets: Res<'w, Assets<PrecinctAsset>>,
+}
+
+impl ChangedPrecincts<'_, '_> {
+    /// Reads the changes. A precinct may be given twice.
+    pub fn read(&mut self) -> Vec<Entity> {
+        let mut changed: Vec<Entity> = self
+            .spawned
             .iter()
-            .find(|(_, precinct)| precinct.has_asset(*id))
-        {
-            commands.entity(precinct_entity).insert(ReadPrecinctData);
+            .filter(|(_, precinct)| precinct.asset_in(&self.assets).is_some())
+            .map(|(entity, _)| entity)
+            .collect();
+        for event in self.events.read() {
+            // `Added` is an asset the editor made for a precinct that has no file yet.
+            let (AssetEvent::LoadedWithDependencies { id }
+            | AssetEvent::Modified { id }
+            | AssetEvent::Added { id }) = event
+            else {
+                continue;
+            };
+            changed.extend(
+                self.precincts
+                    .iter()
+                    .find(|(_, precinct)| precinct.has_asset(*id))
+                    .map(|(entity, _)| entity),
+            );
         }
+        changed
+    }
+}
+
+/** React when precinct assets change: mark the precinct for `read_precinct_data`. */
+pub fn mark_precinct_data(mut commands: Commands, mut changed: ChangedPrecincts) {
+    for precinct in changed.read() {
+        commands.entity(precinct).insert(ReadPrecinctData);
     }
 }
 
@@ -483,6 +505,36 @@ pub(crate) fn reset_scenery(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Its load was announced before the precinct was there to hear it.
+    #[test]
+    fn a_precinct_spawned_after_its_asset_loaded_is_read() {
+        let mut app = App::new();
+        app.add_plugins((TaskPoolPlugin::default(), AssetPlugin::default()))
+            .init_asset::<PrecinctAsset>()
+            .add_systems(Update, mark_precinct_data);
+        let asset = app
+            .world_mut()
+            .resource_mut::<Assets<PrecinctAsset>>()
+            .add(PrecinctAsset::default());
+        for _ in 0..4 {
+            app.update();
+        }
+        let realm = app.world_mut().spawn_empty().id();
+        let precinct = app
+            .world_mut()
+            .spawn(Precinct {
+                realm,
+                render_layer: RenderLayers::default(),
+                coords: IVec2::ZERO,
+                visible: true,
+                asset: Some(asset),
+                physics: RigidBodyHandle::invalid(),
+            })
+            .id();
+        app.update();
+        assert!(app.world().get::<ReadPrecinctData>(precinct).is_some());
+    }
 
     /// A precinct with no file is not left waiting to be read.
     #[test]

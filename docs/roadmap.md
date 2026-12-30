@@ -436,24 +436,9 @@ set an edit is one of (`EditKind`).
     thumbnail is now blank.
   - `plans/smoke.py`'s floor test raises a floor under actors, who stay embedded, since Rapier's
     controller depenetrates only when asked for no movement; the test raises one no actor stands on.
-- **PAN153b The planning view.** A view about 8 precincts across, to plan content in: which
-  precincts have something, which are empty, and where a hillside could take a lair (`goals.md`,
-  Scale). The editor's widest zoom is 88 m today, 2 precincts across. Raise `ZOOM_MAX_LEVEL`
-  (`zoom.rs`) from 3 to 5, 352 m. Past 88 m, draw the far layer alone (D230): hide the detailed
-  parcels and precincts, load only the simulated ones, keep the precinct lines, and turn off the
-  world tools and picking, which would pick what is not drawn. Up to about 2,500 far parcels are
-  then in view; merge them by precinct only if a measurement calls for it.
-  - Give each precinct with a file one mesh of blocks, read from its `PrecinctAsset` without
-    spawning its scenery: a block for each wall, by its `WallSize`, and for each fixture whose
-    colliders are about a wagon's size or more; cave and mine entrances in a bright color, large
-    enough to see from 352 m; and roads as a tint on the ground, if that is cheap.
-  - To settle: how an entrance is known, since `MineEntranceOutside` has a `Portal` aspect and
-    `CaveEntrance` has neither that nor colliders; and whether a town needs roofs or floors to read
-    as one.
-  - Unfilled ground and open sea are both contour 0, so they look alike. Telling them apart needs a
-    mark in the terrain map, which is not part of this.
-  - Aim for 16.7 ms on `Falryn`, over Tambry, Marheim and forest, at 88 m as well as 352 m. At 88 m
-    they take 18.2, 11.2 and 21.5 ms; try the far layer's cones for detailed trees past some zoom.
+- **PAN153c Frame time at 88 m.** The widest zoom that draws detail takes 18.2 ms over Tambry, 11.2
+  over Marheim and 21.5 over forest on `Falryn`. Aim for 16.7 over all three: try the far layer's
+  cones (D230) for detailed trees past some zoom.
 - **PAN188a Line overlays.** `panoply_overlays` in variants, each its own builder, its primitive
   topology an associated constant: today's `ShapeBuilder` is the triangles one, and lines the first
   new one. The lines builder draws Bevy's geometric primitives as wireframes from the gizmos'

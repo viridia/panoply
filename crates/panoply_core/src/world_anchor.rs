@@ -15,13 +15,14 @@ use bevy::{
     ui_widgets::popover::{Popover, PopoverAlign, PopoverAnchor, PopoverPlacement, PopoverSide},
 };
 
-use crate::PrimaryCamera;
+use crate::{PrimaryCamera, Viewpoint};
 
 /// Keeps this UI node, spawned as a root, beside a point of `target`, as the primary camera sees
 /// it: `offset` from the target's origin, in world space, so a point above the target stays above
 /// it however it turns. Where the node sits around the point is its [`Popover`]'s placements,
 /// centered above the point unless given. Hidden while the point is behind the camera or outside
-/// its viewport. Despawned with its target.
+/// its viewport, and in the planning view, which does not draw the target. Despawned with its
+/// target.
 #[derive(Component, Clone, Debug)]
 #[relationship(relationship_target = AnchoredNodes)]
 #[require(Node, PopoverAnchor, Popover = WorldAnchor::above_point(), Pickable = Pickable::IGNORE)]
@@ -80,6 +81,7 @@ impl Plugin for WorldAnchorPlugin {
 fn anchor_to_world(
     camera: Single<(&Camera, &GlobalTransform), With<PrimaryCamera>>,
     targets: Query<&GlobalTransform>,
+    viewpoint: Res<Viewpoint>,
     ui_scale: Res<UiScale>,
     mut nodes: Query<(&WorldAnchor, &mut PopoverAnchor, &mut Visibility)>,
 ) {
@@ -90,6 +92,7 @@ fn anchor_to_world(
         let point = targets
             .get(anchor.target)
             .ok()
+            .filter(|_| !viewpoint.is_planning())
             .and_then(|target| {
                 let point = target.translation() + anchor.offset;
                 camera.world_to_viewport(camera_transform, point).ok()

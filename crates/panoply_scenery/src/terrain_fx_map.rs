@@ -109,6 +109,28 @@ pub fn fill_terrain_effect(
     true
 }
 
+/// The 1 m cells of `asset` with a terrain effect, by their corners in the precinct, each with its
+/// effect's index in `terrain_fx_types`. The map's skirt, its neighbors' cells, is left out. Empty
+/// if the map cannot be read, which its precinct reports as it loads.
+pub fn terrain_effect_cells(asset: &PrecinctAsset) -> Vec<(IVec2, usize)> {
+    let mut map = [0; TERRAIN_FX_MAP_SIZE * TERRAIN_FX_MAP_SIZE];
+    let decoded = asset
+        .terrain_fx
+        .as_ref()
+        .is_some_and(|encoded| rle_decode(encoded, &mut map).is_ok());
+    if !decoded {
+        return Vec::new();
+    }
+    (0..PRECINCT_SIZE)
+        .flat_map(|z| (0..PRECINCT_SIZE).map(move |x| IVec2::new(x, z)))
+        .filter_map(|cell| {
+            let at = cell + 1;
+            let value = map[at.x as usize + at.y as usize * TERRAIN_FX_MAP_SIZE];
+            Some((cell, (value as usize).checked_sub(1)?))
+        })
+        .collect()
+}
+
 #[derive(Component)]
 #[component(storage = "SparseSet")]
 pub struct RebuildTerrainFxVertexAttrs;
@@ -294,6 +316,11 @@ mod tests {
         assert_eq!(effect_on(&asset, coords, -8, 131), Some(ROAD));
         assert_eq!(effect_on(&asset, coords, -7, 131), None);
         assert_eq!(effect_on(&asset, coords, -8, 132), None);
+        let filled = [(54, 2), (55, 2), (56, 2), (54, 3), (55, 3), (56, 3)];
+        assert_eq!(
+            terrain_effect_cells(&asset),
+            filled.map(|(x, z)| (IVec2::new(x, z), 0))
+        );
 
         let one = IRect::new(-9, 130, -8, 131);
         assert!(fill_terrain_effect(&mut asset, coords, one, Some(HOLE)));

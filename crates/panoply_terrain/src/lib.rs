@@ -23,6 +23,7 @@ mod water_mesh;
 
 pub use biome::*;
 pub use currents::{CurrentArea, CurrentSource, ParcelCurrents};
+pub use far_parcels::{far_ground, FarLight, FarMesh, FarParcels};
 pub use flora::ParcelFlora;
 pub use ground_material::{GroundMaterial, GroundMaterialCache};
 pub use ground_mesh::*;

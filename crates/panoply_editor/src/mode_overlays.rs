@@ -49,8 +49,26 @@ const GRID_HEIGHT: f32 = 0.05;
 #[reflect(Component)]
 pub struct RealmGrid {
     parcels: IRect,
-    /// Only the parcels' lines, as terrain mode draws it: no precincts, no border.
-    parcels_only: bool,
+    lines: GridLines,
+}
+
+/// Which lines a [`RealmGrid`] draws.
+#[derive(Reflect, Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum GridLines {
+    /// The parcels', the precincts' and the map's border, as realm mode draws it.
+    #[default]
+    Realm,
+    /// Only the parcels', as terrain mode draws it.
+    Terrain,
+    /// The precincts' and the border, wide enough to see from the planning view.
+    Planning,
+}
+
+impl RealmGrid {
+    /// A grid of `lines`, empty until it finds the view realm's map.
+    pub(crate) fn new(lines: GridLines) -> Self {
+        Self { lines, ..default() }
+    }
 }
 
 impl OverlayShape for RealmGrid {
@@ -65,16 +83,22 @@ impl OverlayShape for RealmGrid {
         builder
             .with_draw_plane(DrawPlane::XZ)
             .with_offset(GRID_HEIGHT);
-        builder.with_stroke_width(0.1).grid(map, PARCEL_SIZE as f32);
-        if self.parcels_only {
-            return;
+        if self.lines != GridLines::Planning {
+            builder.with_stroke_width(0.1).grid(map, PARCEL_SIZE as f32);
         }
+        let (precinct_width, border_width) = match self.lines {
+            GridLines::Terrain => return,
+            GridLines::Realm => (0.3, 0.5),
+            GridLines::Planning => (0.8, 2.),
+        };
         // Over the parcel lines, so a precinct's are brighter as well as wider.
         builder
-            .with_stroke_width(0.3)
+            .with_stroke_width(precinct_width)
             .grid(map, PRECINCT_SIZE as f32);
         // Outside the map, so the border does not hide its outer parcels' edges.
-        builder.with_stroke_width(0.5).stroke_rect(map.inflate(0.5));
+        builder
+            .with_stroke_width(border_width)
+            .stroke_rect(map.inflate(border_width));
     }
 }
 
@@ -233,11 +257,11 @@ impl Plugin for ModeOverlaysPlugin {
             )
             .add_systems(
                 OnEnter(EditorMode::Realm),
-                spawn_realm_grid(EditorMode::Realm),
+                spawn_realm_grid(EditorMode::Realm, GridLines::Realm),
             )
             .add_systems(
                 OnEnter(EditorMode::Terrain),
-                spawn_realm_grid(EditorMode::Terrain),
+                spawn_realm_grid(EditorMode::Terrain, GridLines::Terrain),
             )
             .add_systems(
                 Update,
@@ -258,15 +282,12 @@ impl Plugin for ModeOverlaysPlugin {
 #[derive(SystemSet, Clone, PartialEq, Eq, Hash, Debug)]
 pub(crate) struct SelectedContourSystems;
 
-/// Spawns `mode`'s grid: in terrain mode, only the parcels' lines.
-fn spawn_realm_grid(mode: EditorMode) -> impl Fn(Commands) {
+/// Spawns `mode`'s grid.
+fn spawn_realm_grid(mode: EditorMode, lines: GridLines) -> impl Fn(Commands) {
     move |mut commands: Commands| {
         commands.spawn((
             Name::new("RealmGrid"),
-            RealmGrid {
-                parcels_only: mode == EditorMode::Terrain,
-                ..default()
-            },
+            RealmGrid::new(lines),
             OverlayColor {
                 base: Color::WHITE.with_alpha(0.15),
                 underlay: 0.3,
@@ -279,7 +300,8 @@ fn spawn_realm_grid(mode: EditorMode) -> impl Fn(Commands) {
     }
 }
 
-/// Follows the view's realm: its map and its render layer.
+/// Follows the view's realm: its map, and its render layer but for the planning view's grid, which
+/// has that view's.
 fn update_realm_grid(
     viewpoint: Res<Viewpoint>,
     realms: Query<&Realm>,
@@ -289,12 +311,11 @@ fn update_realm_grid(
     let parcels = realm.map_or(IRect::default(), |r| r.parcel_bounds);
     let layer = realm.map_or(RenderLayers::none(), |r| r.layer.clone());
     for (mut grid, mut propagate) in &mut grids {
-        let parcels_only = grid.parcels_only;
-        grid.set_if_neq(RealmGrid {
-            parcels,
-            parcels_only,
-        });
-        propagate.set_if_neq(Propagate(layer.clone()));
+        let lines = grid.lines;
+        grid.set_if_neq(RealmGrid { parcels, lines });
+        if lines != GridLines::Planning {
+            propagate.set_if_neq(Propagate(layer.clone()));
+        }
     }
 }
 

@@ -60,6 +60,7 @@ pub mod new_realm;
 pub mod parcel_selection;
 pub mod path_edit;
 pub mod placement;
+pub mod planning_view;
 pub mod portal_gizmos;
 pub mod precinct_edit;
 pub mod precinct_index;
@@ -96,6 +97,7 @@ impl PluginGroup for EditorPlugins {
             .add(debug_views::DebugViewsPlugin)
             .add(diagnostics::EditorDiagnosticsPlugin)
             .add(zoom::EditorZoomPlugin)
+            .add(planning_view::PlanningViewPlugin)
             .add(goto::GotoDialogPlugin)
             .add(panoply_overlays::OverlaysPlugin)
             .add(mode_overlays::ModeOverlaysPlugin)

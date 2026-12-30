@@ -72,7 +72,8 @@ impl SoundFalloff {
 /// falloff measured from the camera would leave a chest 11 m away almost silent.
 pub(crate) const SOUND_PAN_ONLY: SpatialScale = SpatialScale::new(0.001);
 
-/// Starts each [`WorldSound`] whose wait is over, at the loudness its distance gives it then.
+/// Starts each [`WorldSound`] whose wait is over, at the loudness its distance gives it then. In
+/// the planning view, which draws none of what makes them, they go unheard.
 pub(crate) fn start_world_sounds(
     time: Res<Time>,
     viewpoint: Res<Viewpoint>,
@@ -87,7 +88,7 @@ pub(crate) fn start_world_sounds(
         }
         let distance = viewpoint.position.distance(transform.translation);
         let gain = sound.volume * falloff.gain(distance);
-        if gain <= 0. {
+        if gain <= 0. || viewpoint.is_planning() {
             commands.entity(entity).despawn();
             continue;
         }

@@ -1,4 +1,4 @@
-use crate::layers::PORTAL_APERTURE_LAYER;
+use crate::layers::{PLANNING_LAYER, PORTAL_APERTURE_LAYER};
 use crate::metrics::PRECINCT_SIZE_F;
 use crate::transition::Transition;
 use crate::{PrimaryCamera, Realm};
@@ -34,6 +34,10 @@ pub struct EvictionSystems;
 /// How far the simulation box reaches either way about the viewpoint, on x and z: faery's
 /// `PRIMARY_SIMULATION_RADIUS`.
 pub const SIMULATION_HALF_SIZE: f32 = 32.;
+
+/// The farthest camera distance at which the world is drawn in detail, in meters. From farther out
+/// is the planning view ([`Viewpoint::is_planning`]).
+pub const DETAIL_MAX_DISTANCE: f32 = 88.;
 
 /// How far a portal's view region reaches either way about its far end, on x and z. An aperture
 /// is about 2 m square, seen from above at an angle, so little beyond it shows.
@@ -87,9 +91,20 @@ impl Viewpoint {
         )
     }
 
+    /// Whether this is the planning view, zoomed out past [`DETAIL_MAX_DISTANCE`]: only the far
+    /// layer and the editor's blocks are drawn ([`PLANNING_LAYER`]), and only the simulated
+    /// precincts stay loaded in detail.
+    pub fn is_planning(&self) -> bool {
+        self.camera_distance > DETAIL_MAX_DISTANCE + 0.01
+    }
+
     /// The cells of `cell` meters (parcels or precincts) loaded in detail about the viewpoint, the
     /// max exclusive: enough to fill the view at the game's camera distance, but not zoomed out.
+    /// None in the planning view, which does not draw them.
     pub fn detailed_cells(&self, cell: f32) -> IRect {
+        if self.is_planning() {
+            return IRect::default();
+        }
         let center = self.position.xz();
         let reach = Vec2::splat(self.camera_distance * 0.75 + 20.);
         cells_touching(Rect::from_corners(center - reach, center + reach), cell)
@@ -303,6 +318,7 @@ pub fn update_camera_pos(
 
     // The camera renders its realm's layer, and the portal apertures in it.
     let wanted = match viewpoint.realm.and_then(|realm| q_realms.get(realm).ok()) {
+        Some(_) if viewpoint.is_planning() => RenderLayers::layer(PLANNING_LAYER),
         Some(realm) => realm.layer.clone().with(PORTAL_APERTURE_LAYER),
         None => RenderLayers::none(),
     };
@@ -366,5 +382,21 @@ mod tests {
         let seen = cells_touching(play.ground_in_view(&lens), 16.);
         let loaded = play.detailed_cells(16.);
         assert_eq!(loaded.union(seen), loaded);
+    }
+
+    #[test]
+    fn nothing_is_loaded_for_the_planning_view_but_the_simulated() {
+        let mut viewpoint = Viewpoint {
+            position: Vec3::new(100., 0., 200.),
+            camera_distance: DETAIL_MAX_DISTANCE,
+            ..default()
+        };
+        assert!(!viewpoint.is_planning());
+        assert!(!viewpoint.detailed_cells(16.).is_empty());
+        let simulated = viewpoint.simulated_precincts();
+        viewpoint.camera_distance *= 2.;
+        assert!(viewpoint.is_planning());
+        assert!(viewpoint.detailed_cells(16.).is_empty());
+        assert_eq!(viewpoint.simulated_precincts(), simulated);
     }
 }

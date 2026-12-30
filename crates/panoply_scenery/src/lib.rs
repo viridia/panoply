@@ -64,8 +64,11 @@ mod terrain_effect;
 mod terrain_fx_map;
 
 pub use terrain_effect::TerrainEffect;
-pub use terrain_fx_map::{fill_terrain_effect, RebuildTerrainFxVertexAttrs, TerrainFxMap};
+pub use terrain_fx_map::{
+    fill_terrain_effect, terrain_effect_cells, RebuildTerrainFxVertexAttrs, TerrainFxMap,
+};
 mod wall_aspect;
+pub use wall_aspect::WallSize;
 mod water_current;
 mod world_sound;
 

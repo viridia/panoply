@@ -87,7 +87,8 @@ impl AmbientMix {
 
 /// Keeps a loop playing for each sound file with a source in earshot in the viewpoint's realm, its
 /// loudness and place following the view, and ends those with none: their sources out of earshot,
-/// edited away, or gone with their precinct.
+/// edited away, or gone with their precinct. The planning view is silent, since it draws none of
+/// what makes the sounds.
 pub(crate) fn play_ambient_sounds(
     mut commands: Commands,
     viewpoint: Res<Viewpoint>,
@@ -109,7 +110,7 @@ pub(crate) fn play_ambient_sounds(
         let here = precincts
             .get(parent.parent())
             .is_ok_and(|precinct| Some(precinct.realm) == viewpoint.realm);
-        if !here || sound.asset.is_empty() {
+        if !here || viewpoint.is_planning() || sound.asset.is_empty() {
             continue;
         }
         let position = transform.translation();
@@ -156,6 +157,7 @@ pub(crate) fn play_ambient_sounds(
 #[cfg(test)]
 mod tests {
     use bevy::{asset::AssetPlugin, camera::visibility::RenderLayers};
+    use panoply_core::DETAIL_MAX_DISTANCE;
     use rapier3d::prelude::RigidBodyHandle;
 
     use super::*;
@@ -225,6 +227,13 @@ mod tests {
         assert_eq!(playing(&mut app, 0.), ["fire.ogg"]);
         assert_eq!(playing(&mut app, 4.), ["fire.ogg"]);
         assert!(playing(&mut app, 40.).is_empty());
+        assert_eq!(playing(&mut app, 0.), ["fire.ogg"]);
+        let zoom = |app: &mut App, distance: f32| {
+            app.world_mut().resource_mut::<Viewpoint>().camera_distance = distance;
+        };
+        zoom(&mut app, DETAIL_MAX_DISTANCE * 2.);
+        assert!(playing(&mut app, 0.).is_empty());
+        zoom(&mut app, DETAIL_MAX_DISTANCE);
         assert_eq!(playing(&mut app, 0.), ["fire.ogg"]);
         app.world_mut().despawn(home);
         assert!(playing(&mut app, 0.).is_empty());

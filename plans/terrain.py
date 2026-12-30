@@ -12,6 +12,8 @@
   one undo takes back whole; Escape takes back a drag without quitting (`flora_drawn.png`).
 - Widest zoom: with more parcels in view than the cache's size, each is loaded once; far parcels
   show around them and none in their place (`widest_zoom.png`), and none are left at game zoom.
+- Planning view: farther out, no detailed parcel shows, precincts show as blocks
+  (`planning_view.png`), and the tools find nothing under the pointer.
 
 Settings start empty, so the panel starts hidden.
 """
@@ -48,8 +50,10 @@ TAGS = ["editor"]
 CONTOURS = ASSETS / "terrain/terrain.contours"
 ITEM = "panoply_editor::contour_chooser::ContourItem"
 THEME_BORDER = "bevy_feathers::theme::ThemeBorderColor"
-# The camera distance at the editor's widest zoom (`zoom.rs`), and `ParcelCache`'s size.
+# The camera distances at the widest zoom that draws detail and at the planning view's widest
+# (`zoom.rs`), and `ParcelCache`'s size.
 WIDEST = 88.0
+PLANNING = 352.0
 CACHE_SIZE = 128
 TOOL_BUTTONS = [
     "RaiseDraw", "LowerDraw", "FlattenDraw", "RaiseRect", "LowerRect", "FlattenRect",
@@ -115,10 +119,31 @@ def widest_zoom(driver):
     shown = {(parcel["x"], parcel["z"]) for parcel in survey if parcel["shown"]}
     assert ahead in shown, f"the ground at the top of the view, {ahead}, is hidden"
     driver.screenshot("widest_zoom")
+    planning_view(driver, middle)
 
     driver.goto(middle, 11.0)
     left = far_parcels(driver, hidden=False) | far_parcels(driver, hidden=True)
     assert not left, f"{len(left)} far parcels at game zoom"
+    for name in ("PrecinctBlocks:", "PlanningGrid"):
+        assert not by_name(driver, name), f"{name} left at game zoom"
+
+
+def planning_view(driver, middle):
+    """Farther out than the detail goes, only the far layer, the precincts' blocks and their lines
+    show, and the tools find nothing under the pointer."""
+    window, scale, center, _ = view_points(driver)
+    driver.goto(middle, PLANNING, math.pi / 4)
+    shown = [parcel for parcel in driver.readiness()["parcels"] if parcel["shown"]]
+    assert not shown, f"{len(shown)} detailed parcels show in the planning view"
+    assert far_parcels(driver, hidden=False), "no far parcels in the planning view"
+    assert not far_parcels(driver, hidden=True), "far parcels hidden in the planning view"
+    assert overlay_drawn(driver, "PrecinctBlocks:playground:"), "no precinct has blocks"
+    assert overlay_drawn(driver, "PlanningGrid"), "no precinct lines"
+
+    # The shrub tool is still chosen, and showed its cursor in `draw_flora`.
+    move_pointer(driver, window, scale, center)
+    assert not overlay_drawn(driver, "TerrainCursor"), "a tool's cursor in the planning view"
+    driver.screenshot("planning_view")
 
 
 def far_parcels(driver, hidden):

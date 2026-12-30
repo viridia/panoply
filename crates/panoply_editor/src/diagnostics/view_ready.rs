@@ -8,6 +8,8 @@ use panoply_render::ModelsPending;
 use panoply_scenery::SceneryPending;
 use panoply_terrain::TerrainPending;
 
+use crate::planning_view::BlocksPending;
+
 /// Whether the view, as of this frame, has finished loading. Updated in `Last`, read over BRP.
 /// Covers every loaded parcel and precinct, not only those on screen, so it is a little stricter
 /// than the view needs. Loading follows the viewpoint a frame late, so a viewpoint that moved
@@ -30,6 +32,7 @@ pub(super) fn update_view_ready(
     terrain: TerrainPending,
     scenery: SceneryPending,
     models: ModelsPending,
+    blocks: BlocksPending,
     mut view_ready: ResMut<ViewReady>,
 ) {
     let realm = viewpoint
@@ -48,6 +51,7 @@ pub(super) fn update_view_ready(
             .waiting_on()
             .or_else(|| scenery.waiting_on())
             .or_else(|| models.waiting_on())
+            .or_else(|| blocks.waiting_on())
     };
     if moved {
         view_ready.realm = realm.to_string();

@@ -15,6 +15,14 @@ pub struct WallSize {
     y: u32,
 }
 
+impl WallSize {
+    /// The wall's width and depth, in meters: a tile space is a meter, and a wall takes at least
+    /// one each way.
+    pub fn meters(&self) -> Vec2 {
+        UVec2::new(self.x, self.y).max(UVec2::ONE).as_vec2()
+    }
+}
+
 impl NativeAspect for WallSize {
     type Config = Self;
     const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall];

@@ -424,7 +424,7 @@ pub(crate) fn ground_normal(
 }
 
 /// Vertices along a side of a parcel's coarse ground: one per meter.
-pub(crate) const COARSE_STRIDE: usize = PARCEL_SIZE_U + 1;
+pub const COARSE_STRIDE: usize = PARCEL_SIZE_U + 1;
 
 /// Mesh vertices per meter along a side.
 pub(crate) const MESH_PER_CELL: usize = PARCEL_MESH_SIZE_U / PARCEL_SIZE_U;

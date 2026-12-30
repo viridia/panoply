@@ -4,14 +4,14 @@ use bevy::{
     annotations::{DisplayName, Precision, Step},
     prelude::*,
 };
-use panoply_core::HexColor;
+use panoply_core::{HexColor, ToBevy};
 use panoply_exemplar::{
     annotations::{AspectIcon, PropertySummary, ReflectPropertySummary},
     *,
 };
 use serde::{Deserialize, Serialize};
 
-use super::scenery_colliders::ColliderDesc;
+use super::scenery_colliders::{ColliderDesc, ColliderType};
 
 /// A scenery model: a `file#Scene` path to a named scene of a glTF file in `scenery/models` or
 /// `terrain/models`.
@@ -97,6 +97,22 @@ impl NativeAspect for SceneryModels {
 #[reflect(Aspect, Default, Serialize, Deserialize)]
 #[reflect(@AspectIcon("editor/icons/lucide/square-dashed.png"))]
 pub struct SceneryColliders(pub Vec<ColliderDesc>);
+
+impl SceneryColliders {
+    /// The box around all that stands in the way, doors closed, in the element's coordinates: its
+    /// least and greatest corners. `None` if nothing does.
+    pub fn bounds(&self) -> Option<(Vec3, Vec3)> {
+        self.0
+            .iter()
+            .filter(|collider| matches!(collider.kind, ColliderType::Solid | ColliderType::Door))
+            .filter_map(ColliderDesc::volume)
+            .map(|(shape, pose)| {
+                let bounds = shape.compute_aabb(&pose);
+                (bounds.mins.to_bevy(), bounds.maxs.to_bevy())
+            })
+            .reduce(|(min, max), (low, high)| (min.min(low), max.max(high)))
+    }
+}
 
 impl NativeAspect for SceneryColliders {
     type Config = Self;

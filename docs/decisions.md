@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D231.**
+**Next: D232.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1932,3 +1932,9 @@ never reused.
   look. Rejected: loading detail out to the edges, since at the widest zoom the detail over a town
   takes most of a 60 fps frame already; and a billboard for each tree, more work than a cone for a
   tree a few pixels high. Play never needs the layer, and never builds it. (PAN153a)
+- **D231** Past 88 m the editor's camera switches to a render layer of its own, `PLANNING_LAYER`,
+  which has only the far layer, a mesh of blocks to a precinct and the precincts' lines
+  (`planning_view.rs`). Whatever is drawn in detail is on its realm's layer, so it all goes at once,
+  what is added later included. Rejected: hiding each kind of thing, where one forgotten shows, or
+  is picked. The pointer's rays are dropped there and the world is silent. An entrance is any
+  exemplar with a `Portal`, so a new one needs no mark of its own. (PAN153b)

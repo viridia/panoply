@@ -7,12 +7,15 @@ use bevy::{
     settings::{ReflectSettingsGroup, SaveSettingsDeferred, SettingsGroup},
 };
 use bevy_action_map::prelude::*;
-use panoply_core::Viewpoint;
+use panoply_core::{GameMode, Viewpoint};
 
 /// Camera distance at zoom level 0; each level doubles it.
 const ZOOM_BASE_DISTANCE: f32 = 11.;
 const ZOOM_MIN_LEVEL: f32 = 0.;
-const ZOOM_MAX_LEVEL: f32 = 3.;
+/// The planning view's widest, about 8 precincts across.
+const ZOOM_MAX_LEVEL: f32 = 5.;
+/// The widest in play, `DETAIL_MAX_DISTANCE`: from farther out the player is not drawn.
+const PLAY_MAX_LEVEL: f32 = 3.;
 const ZOOM_STEP: f32 = 0.5;
 const ZOOM_SECONDS: f32 = 0.2;
 
@@ -68,7 +71,24 @@ impl Plugin for EditorZoomPlugin {
                 apply_zoom_settings,
             ),
         )
+        .add_systems(OnEnter(GameMode::Play), zoom_in_for_play)
         .add_systems(Update, zoom_viewpoint);
+    }
+}
+
+/// The widest zoom level in `mode`.
+fn max_level(mode: GameMode) -> f32 {
+    match mode {
+        GameMode::Play => PLAY_MAX_LEVEL,
+        GameMode::Edit => ZOOM_MAX_LEVEL,
+    }
+}
+
+/// Play begun in the planning view comes in to where the player is drawn.
+fn zoom_in_for_play(mut zoom: ResMut<ZoomSettings>, mut viewpoint: ResMut<Viewpoint>) {
+    if zoom.level > PLAY_MAX_LEVEL {
+        zoom.level = PLAY_MAX_LEVEL;
+        viewpoint.set_camera_distance(zoom.distance(), ZOOM_SECONDS);
     }
 }
 
@@ -78,6 +98,7 @@ fn apply_zoom_settings(zoom: Res<ZoomSettings>, mut viewpoint: ResMut<Viewpoint>
 
 fn zoom_viewpoint(
     input: ContextActions<EditorCameraControl>,
+    mode: Res<State<GameMode>>,
     mut zoom: ResMut<ZoomSettings>,
     mut viewpoint: ResMut<Viewpoint>,
     mut commands: Commands,
@@ -89,9 +110,26 @@ fn zoom_viewpoint(
         (false, true) => ZOOM_STEP,
         _ => return,
     };
-    let level = (zoom.level + step).clamp(ZOOM_MIN_LEVEL, ZOOM_MAX_LEVEL);
+    let level = (zoom.level + step).clamp(ZOOM_MIN_LEVEL, max_level(*mode.get()));
     if zoom.set_if_neq(ZoomSettings { level }) {
         viewpoint.set_camera_distance(zoom.distance(), ZOOM_SECONDS);
         commands.queue(SaveSettingsDeferred(Duration::from_secs_f32(0.5)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use panoply_core::DETAIL_MAX_DISTANCE;
+
+    use super::*;
+
+    #[test]
+    fn only_editing_zooms_out_to_the_planning_view() {
+        let widest = |mode| {
+            let level = max_level(mode);
+            ZoomSettings { level }.distance()
+        };
+        assert_eq!(widest(GameMode::Play), DETAIL_MAX_DISTANCE);
+        assert_eq!(widest(GameMode::Edit), 352.);
     }
 }

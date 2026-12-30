@@ -1,6 +1,7 @@
-//! The far layer: what the zoomed-out view shows beyond the parcels loaded in detail. Each far
-//! parcel is one mesh of ground, flat water and cones for trees, with its color and light baked
-//! into its vertices. It is there to look at only: no colliders, shadows or picking.
+//! The far layer: what the zoomed-out view shows beyond the parcels loaded in detail, and all the
+//! ground the planning view shows. Each far parcel is one mesh of ground, flat water and cones for
+//! trees, with its color and light baked into its vertices. It is there to look at only: no
+//! colliders, shadows or picking.
 
 use std::sync::{Arc, Mutex, RwLock};
 
@@ -16,6 +17,7 @@ use bevy::{
 use futures_lite::future;
 use panoply_core::{
     sunlight::SUN_DIRECTION, viewpoint::cells_touching, PrimaryCamera, Realm, Sunlight, Viewpoint,
+    PLANNING_LAYER,
 };
 
 use crate::{
@@ -69,10 +71,17 @@ pub(crate) struct ComputeFarMeshTask(Task<Option<Mesh>>);
 
 /// The far parcels that exist, all in one realm.
 #[derive(Resource, Default)]
-pub(crate) struct FarParcels {
+pub struct FarParcels {
     realm: Option<Entity>,
     parcels: HashMap<IVec2, Entity>,
     material: Handle<StandardMaterial>,
+}
+
+impl FarParcels {
+    /// The material of every [`FarMesh`], which shows its vertices' colors as they are.
+    pub fn material(&self) -> &Handle<StandardMaterial> {
+        &self.material
+    }
 }
 
 pub(crate) fn create_far_material(
@@ -94,7 +103,7 @@ fn far_cells(viewpoint: &Viewpoint, lens: &PerspectiveProjection) -> Option<IRec
 }
 
 /// Keeps a far parcel wherever the view needs one, starts building those that are new or whose
-/// terrain changed, and hides those whose detailed parcel shows.
+/// terrain changed, and hides those whose detailed parcel shows, as none does in the planning view.
 pub(crate) fn place_far_parcels(
     mut commands: Commands,
     viewpoint: Res<Viewpoint>,
@@ -165,11 +174,12 @@ pub(crate) fn place_far_parcels(
             x: coords.x,
             z: coords.y,
         };
-        let covered = cache.peek(&key).is_some_and(|entity| {
-            detailed
-                .get(entity)
-                .is_ok_and(|parcel| parcel.visible && pending.ground_drawn(entity, parcel))
-        });
+        let covered = !viewpoint.is_planning()
+            && cache.peek(&key).is_some_and(|entity| {
+                detailed
+                    .get(entity)
+                    .is_ok_and(|parcel| parcel.visible && pending.ground_drawn(entity, parcel))
+            });
         if covered {
             Visibility::Hidden
         } else {
@@ -221,7 +231,7 @@ pub(crate) fn place_far_parcels(
                 compute(coords, contours, biomes),
                 Transform::from_xyz(origin.x, 0., origin.y),
                 shown(coords),
-                realm.layer.clone(),
+                realm.layer.clone().with(PLANNING_LAYER),
                 NotShadowCaster,
                 NotShadowReceiver,
                 Pickable::IGNORE,
@@ -274,14 +284,14 @@ fn from_viewpoint(viewpoint: &Viewpoint, coords: IVec2) -> f32 {
 
 /// The world's light, for baking: what the ground shader is given, times the camera's exposure.
 #[derive(Clone, Copy)]
-struct FarLight {
+pub struct FarLight {
     sun: Vec3,
     sky: Vec3,
     ground: Vec3,
 }
 
 impl FarLight {
-    fn new(sunlight: &Sunlight, hemisphere: &HemisphereLight) -> Self {
+    pub fn new(sunlight: &Sunlight, hemisphere: &HemisphereLight) -> Self {
         let exposure = Exposure::default().exposure();
         let [sky, ground] = hemisphere.uniform().map(|color| color.to_vec3() * exposure);
         // A matte surface sends back 1/π of the light on it.
@@ -294,15 +304,15 @@ impl FarLight {
     }
 
     /// `color` as it shows on a surface facing `normal`.
-    fn shade(&self, color: Vec3, normal: Vec3) -> Vec3 {
+    pub fn shade(&self, color: Vec3, normal: Vec3) -> Vec3 {
         let sun = normal.dot(-SUN_DIRECTION.normalize()).max(0.);
         color * (self.ground.lerp(self.sky, 0.5 + 0.5 * normal.y) + self.sun * sun)
     }
 }
 
-/// A far mesh being put together, in the parcel's coordinates.
+/// A mesh to be seen from far off being put together, its colors and light in its vertices.
 #[derive(Default)]
-struct FarMesh {
+pub struct FarMesh {
     positions: Vec<Vec3>,
     normals: Vec<Vec3>,
     colors: Vec<[f32; 4]>,
@@ -319,6 +329,57 @@ impl FarMesh {
         self.positions.push(position);
         self.normals.push(normal);
         self.colors.push(color.extend(1.).to_array());
+    }
+
+    /// Whether nothing has been added.
+    pub fn is_empty(&self) -> bool {
+        self.indices.is_empty()
+    }
+
+    /// A flat rectangle or other four-sided shape, all in `color`, its light already in it. The
+    /// corners go counterclockwise, seen from the side that shows.
+    pub fn quad(&mut self, corners: [Vec3; 4], normal: Vec3, color: Vec3) {
+        let first = self.next();
+        for corner in corners {
+            self.vertex(corner, normal, color);
+        }
+        self.indices
+            .extend([0, 1, 2, 0, 2, 3].map(|index| first + index));
+    }
+
+    /// A box from `min` to `max` in the coordinates of `place`, without its underside.
+    pub fn add_box(
+        &mut self,
+        place: Isometry3d,
+        min: Vec3,
+        max: Vec3,
+        color: Vec3,
+        light: &FarLight,
+    ) {
+        self.add_faces(place, min, max, |normal| light.shade(color, normal));
+    }
+
+    /// As [`FarMesh::add_box`], in `color` as it is, whatever the light.
+    pub fn add_glowing_box(&mut self, place: Isometry3d, min: Vec3, max: Vec3, color: Vec3) {
+        self.add_faces(place, min, max, |_| color);
+    }
+
+    fn add_faces(&mut self, place: Isometry3d, min: Vec3, max: Vec3, color: impl Fn(Vec3) -> Vec3) {
+        let (middle, half) = ((min + max) / 2., (max - min) / 2.);
+        let faces = [
+            (Vec3::Y, Vec3::NEG_Z),
+            (Vec3::X, Vec3::Y),
+            (Vec3::NEG_X, Vec3::Y),
+            (Vec3::Z, Vec3::Y),
+            (Vec3::NEG_Z, Vec3::Y),
+        ];
+        for (out, up) in faces {
+            let right = up.cross(out);
+            let corners = [-right - up, right - up, right + up, up - right]
+                .map(|corner| place * (middle + (out + corner) * half));
+            let normal = place.rotation * out;
+            self.quad(corners, normal, color(normal));
+        }
     }
 
     fn add_ground(
@@ -350,13 +411,9 @@ impl FarMesh {
     }
 
     fn add_water(&mut self) {
-        let first = self.next();
-        for (x, z) in [(0., 0.), (0., 1.), (1., 1.), (1., 0.)] {
-            let position = Vec3::new(x * PARCEL_SIZE_F, WATER_HEIGHT, z * PARCEL_SIZE_F);
-            self.vertex(position, Vec3::Y, WATER);
-        }
-        self.indices
-            .extend([0, 1, 2, 0, 2, 3].map(|index| first + index));
+        let corners = [(0., 0.), (0., 1.), (1., 1.), (1., 0.)]
+            .map(|(x, z)| Vec3::new(x * PARCEL_SIZE_F, WATER_HEIGHT, z * PARCEL_SIZE_F));
+        self.quad(corners, Vec3::Y, WATER);
     }
 
     fn add_tree(&mut self, base: Vec3, scale: f32, light: &FarLight) {
@@ -375,7 +432,7 @@ impl FarMesh {
         }
     }
 
-    fn build(self) -> Mesh {
+    pub fn build(self) -> Mesh {
         Mesh::new(
             PrimitiveTopology::TriangleList,
             RenderAssetUsages::default(),
@@ -387,9 +444,10 @@ impl FarMesh {
     }
 }
 
-/// The ground's vertices, one per meter, row by row, and their normals: the same as the detailed
-/// ground's at those places but for roads and other terrain effects, so that the two meet.
-pub(crate) fn far_ground(
+/// The ground's vertices, one per meter, row by row ([`COARSE_STRIDE`] to a row), and their
+/// normals: the same as the detailed ground's at those places but for roads and other terrain
+/// effects, so that the two meet.
+pub fn far_ground(
     shapes: [ShapeRef; ADJACENT_COUNT],
     table: &TerrainContoursTable,
 ) -> Vec<(Vec3, Vec3)> {
@@ -451,7 +509,7 @@ fn compute_far_mesh(
     for (base, radius) in placed.trunks {
         mesh.add_tree(base, radius / TRUNK_RADIUS, &light);
     }
-    (!mesh.indices.is_empty()).then(|| mesh.build())
+    (!mesh.is_empty()).then(|| mesh.build())
 }
 
 fn surface_color(surface: BiomeSurfaceType) -> Vec3 {
@@ -495,6 +553,24 @@ mod tests {
         let cells = far_cells(&wide, &lens).expect("far parcels at the widest zoom");
         let seen = cells_touching(wide.ground_in_view(&lens), PARCEL_SIZE_F);
         assert_eq!(cells, seen.inflate(FAR_MARGIN));
+    }
+
+    /// Every triangle of a box faces away from its middle, or it would not be drawn.
+    #[test]
+    fn a_box_faces_outward() {
+        let mut mesh = FarMesh::default();
+        let place = Isometry3d::new(Vec3::new(5., 1., 3.), Quat::from_rotation_y(0.7));
+        let light = FarLight::new(&default(), &default());
+        let (min, max) = (Vec3::new(-1., 0., -2.), Vec3::new(1., 3., 2.));
+        mesh.add_box(place, min, max, Vec3::ONE, &light);
+        assert_eq!(mesh.indices.len(), 5 * 6);
+        let middle = place * ((min + max) / 2.);
+        for triangle in mesh.indices.chunks(3) {
+            let [a, b, c] = [0, 1, 2].map(|i| mesh.positions[triangle[i] as usize]);
+            let facing = (b - a).cross(c - a);
+            assert!(facing.dot(a - middle) > 0.);
+            assert!(facing.normalize().dot(mesh.normals[triangle[0] as usize]) > 0.999);
+        }
     }
 
     /// A level parcel among others like it, as the far layer draws it.

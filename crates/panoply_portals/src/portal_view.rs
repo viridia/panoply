@@ -210,8 +210,10 @@ pub(crate) fn update_portal_views(
     mut images: ResMut<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
+    // None in the planning view, which draws no apertures.
     let source_realm = viewpoint
         .realm
+        .filter(|_| !viewpoint.is_planning())
         .and_then(|realm| q_realms.get(realm).ok())
         .map(|(_, realm)| realm.layer.clone());
     let primary = q_primary

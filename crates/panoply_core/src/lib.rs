@@ -29,7 +29,7 @@ use fonts::GameFonts;
 pub use fonts::{BOOK_HEADING_FONT, CARVED_FONT, GAME_UI_FONT, HANDWRITING_FONT, SMALL_TEXT_FONT};
 pub use game_mode::{no_screen, screen_open, GameMode, GameScreen, ScreenExempt};
 pub use hex_color::HexColor;
-pub use layers::{ReservedLayers, PORTAL_APERTURE_LAYER};
+pub use layers::{ReservedLayers, PLANNING_LAYER, PORTAL_APERTURE_LAYER};
 use nav_point::NavPointsLoader;
 pub use nav_point::{NavPoint, NavPointsAsset, NavPointsHandleResource};
 pub use quit::{QuitGate, QuitRequest};
@@ -43,7 +43,7 @@ pub use sunlight::Sunlight;
 use viewpoint::{fit_shadow_cascades, goto_location, viewpoint_transitions};
 pub use viewpoint::{
     EvictionSystems, GotoLocation, PortalViewRegion, PortalViewRegions, Viewpoint,
-    PORTAL_VIEW_HALF_SIZE, SIMULATION_HALF_SIZE,
+    DETAIL_MAX_DISTANCE, PORTAL_VIEW_HALF_SIZE, SIMULATION_HALF_SIZE,
 };
 pub use viewport::{
     GameViewNode, ScreenPrompt, StackSlot, ViewOverlay, ViewportInset, PROMPT_HEIGHT, SLOT_GAP,

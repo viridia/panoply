@@ -4,7 +4,7 @@
 use bevy::{app::Propagate, prelude::*};
 use panoply_exemplar::{CatalogServer, Exemplar, InstanceAspects};
 use panoply_precinct::{ActorInstanceData, InstanceLabel, PrecinctAsset, SceneryInstanceId};
-use panoply_scenery::precinct::Precinct;
+use panoply_scenery::precinct::{ChangedPrecincts, Precinct};
 
 use crate::{
     actor_aspect::WieldedItems, actor_wield::put_back_wielded_items, Actor, ActorIntent,
@@ -28,22 +28,9 @@ pub struct PrecinctActors(Vec<Entity>);
 #[component(storage = "SparseSet")]
 pub(crate) struct ReadPrecinctActors;
 
-pub(crate) fn mark_precinct_actors(
-    mut commands: Commands,
-    precincts: Query<(Entity, &Precinct)>,
-    mut events: MessageReader<AssetEvent<PrecinctAsset>>,
-) {
-    for event in events.read() {
-        // `Added` is an asset the editor made for a precinct that has no file yet.
-        let (AssetEvent::LoadedWithDependencies { id }
-        | AssetEvent::Modified { id }
-        | AssetEvent::Added { id }) = event
-        else {
-            continue;
-        };
-        if let Some((entity, _)) = precincts.iter().find(|(_, p)| p.has_asset(*id)) {
-            commands.entity(entity).insert(ReadPrecinctActors);
-        }
+pub(crate) fn mark_precinct_actors(mut commands: Commands, mut changed: ChangedPrecincts) {
+    for precinct in changed.read() {
+        commands.entity(precinct).insert(ReadPrecinctActors);
     }
 }
 
