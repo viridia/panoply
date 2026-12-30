@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN297.**
+**Next: PAN298.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -1343,6 +1343,21 @@ drawing; on `Aerdra` it is the GPU's ([notes.md](notes.md), the cost surveys and
 them). Lower settings for weaker machines are X54, what is Bevy's to fix X169, the executor choice
 X212.
 
+- **PAN297 Memory budget.** A detailed estimate of the memory each subsystem uses, and a budget to
+  judge it by; there is none now, nor any measurement. First, the target platform and the total the
+  game may take on it, the author's decision: `Aerdra` has 14 GB usable and the Steam Deck 16, each
+  shared with the GPU. The editor, which never ships, gets a total of its own.
+  - A row per subsystem: terrain, flora, precincts and scenery, physics, navigation, actors and
+    their animation, goals, SAGA, dialogue and quests, items, exemplars and catalogs, particles,
+    portals, audio, UI, and render targets; for the editor, its thumbnails and undo history too.
+  - Each row gives the size of one (a parcel, a precinct, an actor), how many are loaded at most,
+    from the caches' limits or a count at `perf.py`'s stops, and their product, CPU and GPU apart.
+    It says what has no limit and grows with the session, as the undo history does.
+  - The rows' sum is checked against the process's measured memory, at a town and after a long walk;
+    a large gap is a subsystem missed or misjudged.
+  - The table goes in [notes.md](notes.md), the budget in [decisions.md](decisions.md), and whatever
+    is over it becomes a chunk or an issue. Before PAN293, whose choice of what an undo entry copies
+    it informs.
 - **PAN112 Entity budget.** The playground's mine entrance holds about 37,500 entities, 15,600 of
   them meshes, and every camera checks each mesh's visibility, so a portal pays for them again
   ([notes.md](notes.md), a portal's cost), 2.9 ms a frame on `Aerdra`. Flora is most of them: a tree
