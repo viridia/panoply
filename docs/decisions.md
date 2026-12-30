@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D230.**
+**Next: D231.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -86,12 +86,13 @@ never reused.
   (`Visibility::Hidden` from `Parcel::visible`), and parcel children (ground, water, flora) use
   `Visibility::Inherited`, never `Visible`, which would ignore the parent.
 - **D20** Loaded is not shown. The load rectangle stays generous (prefetch for scrolling), but a
-  loaded parcel is shown only if its bounds intersect the frustum of an active camera whose
-  render layers include the parcel's realm, so portal cameras count without special cases.
-  Bounds: the parcel's 16 m square, its contour's height range plus 4 m for flora (tallest
-  model 4.45 m at scale 0.8), 2 m slack, swept along each shadow-casting directional light in
-  the realm (sun, moon) by the shadow length, clamped for a sun below about 15 degrees.
-  `parcel_cache::parcel_show_bounds`. Scenery taller than 4 m will need its own allowance.
+  loaded parcel is shown only if its bounds intersect the frustum of an active camera whose render
+  layers include the parcel's realm, so portal cameras count without special cases. The far plane is
+  left out, since zoomed out the top of the view lies past it (PAN153a). Bounds: the parcel's 16 m
+  square, its contour's height range plus 4 m for flora (tallest model 4.45 m at scale 0.8), 2 m
+  slack, swept along each shadow-casting directional light in the realm (sun, moon) by the shadow
+  length, clamped for a sun below about 15 degrees. `parcel_cache::parcel_show_bounds`. Scenery
+  taller than 4 m will need its own allowance.
 - **D21** Portals will be rewritten from scratch: Bevy has changed a lot since the old code, and
   third-party portal crates are unlikely to handle multiple realms on separate render layers.
   Survey them for technique anyway, and propose the design before writing code. Constraints:
@@ -1920,3 +1921,9 @@ never reused.
   nothing in the physics changes, and no query but the pointer's meets them. She collides, and is
   reached in a fight, by the capsule about her middle, as every actor is, so her head and tail pass
   through walls (X291). (PAN284)
+- **D230** Zoomed out, ground beyond the detailed parcels is a second layer (`far_parcels.rs`): a
+  mesh to a parcel, a vertex to a meter, its colors and light baked in, its water flat and its trees
+  cones, with no colliders. The author needs to see where hills, trees and water are, not how they
+  look. Rejected: loading detail out to the edges, since at the widest zoom the detail over a town
+  takes most of a 60 fps frame already; and a billboard for each tree, more work than a cone for a
+  tree a few pixels high. Play never needs the layer, and never builds it. (PAN153a)

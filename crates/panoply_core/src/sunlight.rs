@@ -32,6 +32,10 @@ impl Default for Sunlight {
 #[derive(Component, Default)]
 pub struct RealmSun;
 
+/// The way sunlight travels, not of unit length. Off the axes, so walls on the building grid are lit
+/// unequally and shadow edges do not run along it.
+pub const SUN_DIRECTION: Vec3 = Vec3::new(-3.0, -10.0, -5.0);
+
 /// The sun of the realm drawn on `layer`. `sync_sunlight` sets its color and illuminance.
 pub fn realm_sun(layer: RenderLayers, cascades: CascadeShadowConfig) -> impl Bundle {
     (
@@ -40,9 +44,7 @@ pub fn realm_sun(layer: RenderLayers, cascades: CascadeShadowConfig) -> impl Bun
             ..default()
         },
         RealmSun,
-        // Off the axes, so walls on the building grid are lit unequally and shadow edges do not run
-        // along it.
-        Transform::default().looking_to(Vec3::new(-3.0, -10.0, -5.0), Vec3::Y),
+        Transform::default().looking_to(SUN_DIRECTION, Vec3::Y),
         cascades,
         layer,
     )

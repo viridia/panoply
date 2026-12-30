@@ -1,11 +1,13 @@
 mod warmup;
 
+pub(crate) use warmup::ModelWarmup;
 pub use warmup::ModelsPending;
 
 use bevy::{
     gltf::GltfMaterialExtras, light::NotShadowCaster, mesh::skinning::SkinnedMesh,
     platform::collections::HashMap, prelude::*,
 };
+use panoply_core::EvictionSystems;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
@@ -20,7 +22,9 @@ impl Plugin for ModelsPlugin {
     fn build(&self, app: &mut bevy::app::App) {
         app.add_plugins(warmup::WarmupPlugin).add_systems(
             Update,
-            process_material_extras.in_set(MaterialExtrasSystems),
+            process_material_extras
+                .in_set(MaterialExtrasSystems)
+                .before(EvictionSystems),
         );
     }
 }

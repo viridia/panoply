@@ -25,6 +25,12 @@ pub struct Viewpoint {
     pub camera_distance_transition: Option<Transition<f32>>,
 }
 
+/// Where parcels and precincts load and are evicted, in `Update`. What gives their entities
+/// children runs before it, or an entity evicted that frame would leave its new children behind,
+/// with no parent and nothing to despawn them.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct EvictionSystems;
+
 /// How far the simulation box reaches either way about the viewpoint, on x and z: faery's
 /// `PRIMARY_SIMULATION_RADIUS`.
 pub const SIMULATION_HALF_SIZE: f32 = 32.;
@@ -58,6 +64,14 @@ impl PortalViewRegion {
     }
 }
 
+/// The cells of `cell` meters that `area`, in world x and z, touches, the max exclusive.
+pub fn cells_touching(area: Rect, cell: f32) -> IRect {
+    IRect::from_corners(
+        (area.min / cell).floor().as_ivec2(),
+        (area.max / cell).ceil().as_ivec2(),
+    )
+}
+
 impl Viewpoint {
     /// The precincts the simulation box overlaps, in precinct coordinates, the max exclusive (R8):
     /// usually the four nearest the viewpoint. Their scenery and every parcel under them stay
@@ -71,6 +85,31 @@ impl Viewpoint {
             ((center - reach) / PRECINCT_SIZE_F).floor().as_ivec2(),
             ((center + reach) / PRECINCT_SIZE_F).ceil().as_ivec2(),
         )
+    }
+
+    /// The cells of `cell` meters (parcels or precincts) loaded in detail about the viewpoint, the
+    /// max exclusive: enough to fill the view at the game's camera distance, but not zoomed out.
+    pub fn detailed_cells(&self, cell: f32) -> IRect {
+        let center = self.position.xz();
+        let reach = Vec2::splat(self.camera_distance * 0.75 + 20.);
+        cells_touching(Rect::from_corners(center - reach, center + reach), cell)
+    }
+
+    /// The ground the camera sees through `lens`, at the viewpoint's height, as the rectangle in
+    /// world x and z that bounds it.
+    pub fn ground_in_view(&self, lens: &PerspectiveProjection) -> Rect {
+        let mut camera = Transform::default();
+        self.get_camera_transform(&mut camera);
+        let up = (lens.fov * 0.5).tan();
+        let across = up * lens.aspect_ratio;
+        let mut seen = Rect::from_center_size(self.position.xz(), Vec2::ZERO);
+        for (x, y) in [(-1., -1.), (1., -1.), (-1., 1.), (1., 1.)] {
+            let ray = camera.rotation * Vec3::new(x * across, y * up, -1.);
+            // One that nears the horizon would reach forever.
+            let reach = (camera.translation.y - self.position.y) / (-ray.y).max(0.1);
+            seen = seen.union_point((camera.translation + ray * reach).xz());
+        }
+        seen
     }
 
     /// Follow `entity`, landing on it at once whatever the distance, as after a change of realm or
@@ -291,5 +330,41 @@ pub fn fit_shadow_cascades(
         if config.bounds != wanted.bounds || config.minimum_distance != wanted.minimum_distance {
             *config = wanted.clone();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Looking down at 45° through a 45° lens from 88 m, toward +z: the view's top edge is as far
+    /// ahead as the camera is away, and wider than its bottom edge.
+    #[test]
+    fn the_ground_in_view_reaches_the_views_corners() {
+        let viewpoint = Viewpoint {
+            position: Vec3::new(100., 0., 200.),
+            elevation: PI / 4.,
+            camera_distance: 88.,
+            ..default()
+        };
+        let lens = PerspectiveProjection {
+            fov: PI / 4.,
+            aspect_ratio: 16. / 9.,
+            ..default()
+        };
+        let seen = viewpoint.ground_in_view(&lens);
+        assert!((seen.max.y - 288.).abs() < 0.5, "{seen:?}");
+        assert!((seen.min.y - 163.5).abs() < 0.5, "{seen:?}");
+        assert!((seen.width() - 221.).abs() < 1., "{seen:?}");
+        assert!((seen.center().x - 100.).abs() < 0.1, "{seen:?}");
+
+        // In play, everything in view is loaded in detail.
+        let play = Viewpoint {
+            camera_distance: 11.,
+            ..viewpoint
+        };
+        let seen = cells_touching(play.ground_in_view(&lens), 16.);
+        let loaded = play.detailed_cells(16.);
+        assert_eq!(loaded.union(seen), loaded);
     }
 }

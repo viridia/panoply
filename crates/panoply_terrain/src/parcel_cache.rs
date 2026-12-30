@@ -9,7 +9,7 @@ use bevy::{
         primitives::{Aabb, Frustum},
         visibility::RenderLayers,
     },
-    math::IRect,
+    math::{Affine3A, IRect},
     prelude::*,
 };
 use rapier3d::prelude::{ColliderHandle, RigidBodyBuilder};
@@ -141,17 +141,8 @@ pub fn spawn_parcels(
     };
 
     let contours_table = contours_asset.0.read().unwrap();
-    let distance = viewpoint.camera_distance(); // Nominally 11
-
-    // Determine coordinates of view in parcel units.
-    let view_radius = distance * 0.75 + 20.;
     let realm_id = viewpoint.realm.expect("Realm id expected");
-    let query_rect = IRect::new(
-        ((viewpoint.position.x - view_radius) / PARCEL_SIZE_F).floor() as i32,
-        ((viewpoint.position.z - view_radius) / PARCEL_SIZE_F).floor() as i32,
-        ((viewpoint.position.x + view_radius) / PARCEL_SIZE_F).ceil() as i32,
-        ((viewpoint.position.z + view_radius) / PARCEL_SIZE_F).ceil() as i32,
-    );
+    let query_rect = viewpoint.detailed_cells(PARCEL_SIZE_F);
 
     // TODO: return here if query rects (including portals) was the same as last time.
     // ONLY if terrain maps haven't changed?
@@ -313,8 +304,10 @@ pub fn spawn_parcels(
                             .map(|(reach, _)| *reach);
                         let bounds = parcel_show_bounds(&parcel, &contours_table, reaches);
                         cameras.iter().any(|(frustum, layers)| {
+                            // Not the far plane, which nothing is clipped at: zoomed out, the top
+                            // of the view is past it.
                             layers.intersects(&realm.layer)
-                                && frustum.intersects_obb_identity(&bounds)
+                                && frustum.intersects_obb(&bounds, &Affine3A::IDENTITY, true, false)
                         })
                     }));
             visibility.set_if_neq(if shown {

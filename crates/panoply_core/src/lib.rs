@@ -42,8 +42,8 @@ pub use reset::ResetWorld;
 pub use sunlight::Sunlight;
 use viewpoint::{fit_shadow_cascades, goto_location, viewpoint_transitions};
 pub use viewpoint::{
-    GotoLocation, PortalViewRegion, PortalViewRegions, Viewpoint, PORTAL_VIEW_HALF_SIZE,
-    SIMULATION_HALF_SIZE,
+    EvictionSystems, GotoLocation, PortalViewRegion, PortalViewRegions, Viewpoint,
+    PORTAL_VIEW_HALF_SIZE, SIMULATION_HALF_SIZE,
 };
 pub use viewport::{
     GameViewNode, ScreenPrompt, StackSlot, ViewOverlay, ViewportInset, PROMPT_HEIGHT, SLOT_GAP,

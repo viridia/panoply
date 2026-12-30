@@ -72,6 +72,7 @@ mod world_sound;
 pub use ambient_sound::AmbientSound;
 pub use animation_aspect::AnimationsAtRest;
 pub use panoply_core::metrics::{PRECINCT_SIZE, PRECINCT_SIZE_F};
+use panoply_core::EvictionSystems;
 pub use pending::{PrecinctStatus, SceneryPending};
 pub use precinct_cache::PrecinctCache;
 pub use scenery_aspect::{mark_floor, SceneryColliders, SceneryMarks, SceneryModel, SAME_FLOOR};
@@ -147,7 +148,7 @@ impl Plugin for PanoplySceneryPlugin {
             .add_systems(
                 Update,
                 (
-                    spawn_precincts,
+                    spawn_precincts.in_set(EvictionSystems),
                     simulation::mark_simulated_precincts.after(spawn_precincts),
                     mark_precinct_data,
                     read_precinct_data.after(mark_precinct_data),

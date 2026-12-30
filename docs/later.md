@@ -54,7 +54,7 @@ these entries too.
   stop a half-written quest from running.
 - **X286** An overlay in the zoomed-out editor of how much scenery is where, a dot per fixture or a
   tint by density, drawn from the precincts' data, to find scenery deserts: terrain with nothing of
-  interest nearby. The fixtures themselves are too small to see there, and PAN153 leaves them out.
+  interest nearby. The fixtures themselves are too small to see there, and PAN153b leaves them out.
 - **X287** A main menu: a new game (X46), continue and load (PAN82), with startup's loading behind
   it (X22). The system menu then leads back to it, and loses New Game, which is there for testing.
 - **X288** An actor who talks from its seat, an exception to R57 for a character of that

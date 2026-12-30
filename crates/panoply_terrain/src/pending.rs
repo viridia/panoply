@@ -4,6 +4,7 @@ use bevy::{
 };
 
 use crate::{
+    far_parcels::ComputeFarMeshTask,
     flora::{ComputeFloraTask, FloraInstance},
     terrain_map::TerrainMap,
     water_mesh::ComputeWaterMeshTask,
@@ -58,6 +59,13 @@ impl ParcelsPending<'_, '_> {
             .map(ChildOf::parent)
     }
 
+    /// Whether a parcel's ground and water show, if only as they were before an edit.
+    pub(crate) fn ground_drawn(&self, entity: Entity, parcel: &Parcel) -> bool {
+        let drawn = |mesh: Option<Entity>, pending: bool| mesh.is_some() || !pending;
+        drawn(parcel.ground_entity, self.ground.contains(entity))
+            && drawn(parcel.water_entity, self.water.contains(entity))
+    }
+
     /// Whether `parcel` is fully built: its ground, water and flora, and every flora scene.
     pub fn built(&self, parcel: Entity) -> bool {
         !(self.fx.contains(parcel)
@@ -72,7 +80,7 @@ impl ParcelsPending<'_, '_> {
 }
 
 /// Terrain work still to do in the world: assets loading, parcels whose ground, water or flora is
-/// not yet built, and flora scenes waiting for their frame budget. Contour thumbnails' parcels,
+/// not yet built, flora scenes waiting for their frame budget, and far parcels. Contour thumbnails' parcels,
 /// which are not part of the world, are left out. For readiness checks, such as the editor's
 /// `ViewReady` and actors' footprints, and the readiness survey.
 #[derive(SystemParam)]
@@ -84,6 +92,7 @@ pub struct TerrainPending<'w, 's> {
     parcels:
         Query<'w, 's, (Entity, &'static Parcel, &'static Visibility), Without<ParcelThumbnail>>,
     pending: ParcelsPending<'w, 's>,
+    far: Query<'w, 's, (), With<ComputeFarMeshTask>>,
     cache: Res<'w, ParcelCache>,
 }
 
@@ -117,6 +126,8 @@ impl TerrainPending<'_, '_> {
             .any(|child_of| pending.scene_parcel(child_of).is_some_and(in_world))
         {
             Some("flora scenes")
+        } else if !self.far.is_empty() {
+            Some("far parcels")
         } else {
             None
         }

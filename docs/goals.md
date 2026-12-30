@@ -48,7 +48,9 @@ What Panoply is for. For how far the earlier engine got, see `faery.md`.
 
 The author's estimates for the finished world, for designs to size against:
 
-- holm-overland has room for 841 precincts.
+- holm-overland has room for 841 precincts. The measure for filling it is about one interesting
+  location to a precinct: a ruin, a bridge or a path, which wall tiles make easily, or a lair, which
+  needs a hillside and a portal. It is approached, not reached.
 - About 10% of them are dense, each with about a dozen actors, a dozen doors and a dozen containers.
 - Most instances are local: nothing outside their precinct names them.
 - Every actor has goals or dialogue. Actors point to dialogue as they point to meshes.

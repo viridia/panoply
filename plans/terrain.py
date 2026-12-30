@@ -10,17 +10,22 @@
   `realm.py`, as turning one is.
 - Flora: a drag over the selected parcel draws shrubs, which Save writes to the contours file, and
   one undo takes back whole; Escape takes back a drag without quitting (`flora_drawn.png`).
-- Widest zoom: with more parcels in view than the cache's size, each is loaded once.
+- Widest zoom: with more parcels in view than the cache's size, each is loaded once; far parcels
+  show around them and none in their place (`widest_zoom.png`), and none are left at game zoom.
 
 Settings start empty, so the panel starts hidden.
 """
 
+import math
+
 from _editor import (
     ASSETS,
+    NAME,
     SELECTION,
     SPOT,
     SPOT_PARCEL,
     TEXT,
+    VISIBILITY,
     WAIT,
     by_name,
     editor_mode,
@@ -83,17 +88,47 @@ def run(driver):
 
 
 def widest_zoom(driver):
-    """More parcels in view than the parcel cache's size are each loaded once."""
-    driver.goto([128.0, 0.0, 128.0], WIDEST)
-    parcels = [
-        (parcel["x"], parcel["z"])
-        for parcel in driver.readiness()["parcels"]
-        if parcel["realm"] == "playground"
+    """More parcels in view than the parcel cache's size are each loaded once, and far parcels fill
+    the rest of the view."""
+    middle = [128.0, 0.0, 128.0]
+    # Diagonally and without the panel, since the loaded square fills any narrower view.
+    driver.key("KeyT")
+    driver.frames(10)
+    driver.goto(middle, WIDEST, math.pi / 4)
+    survey = [
+        parcel for parcel in driver.readiness()["parcels"] if parcel["realm"] == "playground"
     ]
+    parcels = [(parcel["x"], parcel["z"]) for parcel in survey]
     assert len(parcels) > CACHE_SIZE, f"only {len(parcels)} parcels, too few to test the cache"
     assert len(parcels) == len(set(parcels)), (
         f"{len(parcels)} parcels loaded in {len(set(parcels))} places"
     )
+
+    far, covered = far_parcels(driver, hidden=False), far_parcels(driver, hidden=True)
+    assert far, "no far parcels at the widest zoom"
+    # A detailed parcel shows only within the square loaded about the viewpoint, so the simulated
+    # precincts' parcels are in it too.
+    assert covered <= set(parcels), f"far parcels hidden with nothing there: {covered - set(parcels)}"
+    assert not far & set(parcels), f"both layers show at {far & set(parcels)}"
+    # 65 m ahead, near the top of the view and past the camera's far plane.
+    ahead = (10, 10)
+    shown = {(parcel["x"], parcel["z"]) for parcel in survey if parcel["shown"]}
+    assert ahead in shown, f"the ground at the top of the view, {ahead}, is hidden"
+    driver.screenshot("widest_zoom")
+
+    driver.goto(middle, 11.0)
+    left = far_parcels(driver, hidden=False) | far_parcels(driver, hidden=True)
+    assert not left, f"{len(left)} far parcels at game zoom"
+
+
+def far_parcels(driver, hidden):
+    """The coordinates of the far parcels that are hidden, or of those that are not."""
+    rows = by_name(driver, "FarParcel:", [VISIBILITY])
+    return {
+        tuple(int(part) for part in row["components"][NAME].split(":")[-2:])
+        for row in rows
+        if (row["components"][VISIBILITY] == "Hidden") == hidden
+    }
 
 
 def contour_list(driver):

@@ -70,18 +70,9 @@ pub fn spawn_precincts(
         return;
     }
 
-    let distance = viewpoint.camera_distance(); // Nominally 11
-
-    // Determine coordinates of view in precinct units.
-    let view_radius = distance * 0.75 + 20.;
     let query_rect = QueryRect {
         realm: viewpoint.realm.expect("Realm id expected"),
-        bounds: IRect::new(
-            ((viewpoint.position.x - view_radius) / PRECINCT_SIZE_F).floor() as i32,
-            ((viewpoint.position.z - view_radius) / PRECINCT_SIZE_F).floor() as i32,
-            ((viewpoint.position.x + view_radius) / PRECINCT_SIZE_F).ceil() as i32,
-            ((viewpoint.position.z + view_radius) / PRECINCT_SIZE_F).ceil() as i32,
-        ),
+        bounds: viewpoint.detailed_cells(PRECINCT_SIZE_F),
     };
 
     // TODO: return here if query rects (including portals) was the same as last time.

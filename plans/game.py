@@ -68,8 +68,9 @@ FAR = [400.0, 0.0, 400.0]
 # The campfire in the village (`camping.exem.json#Campfire`).
 CAMPFIRE = [48.47, 0.0, 60.52]
 AABB = "bevy_camera::primitives::Aabb"
-# The arrows fly the view at 10 m/s.
-CAMERA_SPEED = 10.0
+# The arrows fly the view at 10 m/s from the game's camera distance, 11 m, and in proportion from
+# farther, as from this plan's 20 m.
+CAMERA_SPEED = 10.0 * 20.0 / 11.0
 # Each editor mode, and its panel where it has one.
 MODES = [
     ("Realm", "RealmPanel"),

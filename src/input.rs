@@ -6,6 +6,9 @@ use bevy_action_map::prelude::*;
 use panoply_actors::{PlayerControl, PlayerTurn};
 use panoply_core::{GameMode, GameViewNode, QuitGate, QuitRequest, Viewpoint};
 
+use crate::CAMERA_DISTANCE;
+
+/// Meters per second, at the game's camera distance or nearer.
 const CAMERA_SPEED: f32 = 10.;
 const CAMERA_ROTATION_SPEED: f32 = 1.5;
 /// How fast the turn speed approaches the keys', per second (exponential).
@@ -114,11 +117,15 @@ fn move_viewpoint(
     }
     if forward != 0. || strafe != 0. {
         viewpoint.follow = None;
-        viewpoint.move_local(
-            forward * CAMERA_SPEED * delta * fast,
-            -strafe * CAMERA_SPEED * delta,
-        );
+        let speed = camera_speed(viewpoint.camera_distance());
+        viewpoint.move_local(forward * speed * delta * fast, -strafe * speed * delta);
     }
+}
+
+/// How fast the free camera moves from `distance` away, so that zoomed out, the ground crosses the
+/// screen as fast as at the game's distance.
+fn camera_speed(distance: f32) -> f32 {
+    CAMERA_SPEED * (distance / CAMERA_DISTANCE).max(1.)
 }
 
 /// Horizontal trackpad scroll over the game's view rotates the viewpoint; a scroll over UI goes to
@@ -161,5 +168,17 @@ fn perform_quit(
     if requests.read().count() > 0 && !gate.held {
         commands.queue(SaveSettingsSync::IfChanged);
         commands.write_message(AppExit::Success);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_camera_is_faster_only_zoomed_out() {
+        assert_eq!(camera_speed(CAMERA_DISTANCE), CAMERA_SPEED);
+        assert_eq!(camera_speed(CAMERA_DISTANCE / 2.), CAMERA_SPEED);
+        assert_eq!(camera_speed(CAMERA_DISTANCE * 8.), CAMERA_SPEED * 8.);
     }
 }

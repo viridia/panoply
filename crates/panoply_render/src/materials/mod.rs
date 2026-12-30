@@ -56,6 +56,8 @@ impl Plugin for MaterialsPlugin {
         embedded_asset!(app, "portrait_mask.wesl");
         embedded_asset!(app, "wind_up_orbs.wesl");
         app.init_resource::<OutlineMaterialHandle>()
+            .init_resource::<outline::OutlineRange>()
+            .add_systems(Update, outline::hide_far_outlines)
             .init_resource::<BlackMaterialHandle>()
             .init_resource::<FlameMaterialHandle>()
             .init_resource::<PortalGlowMaterialHandle>()

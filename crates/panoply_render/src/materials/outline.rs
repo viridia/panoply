@@ -1,4 +1,5 @@
 use bevy::{
+    annotations::Step,
     mesh::MeshVertexBufferLayoutRef,
     pbr::{MaterialPipeline, MaterialPipelineKey},
     prelude::*,
@@ -7,6 +8,9 @@ use bevy::{
     },
     shader::ShaderRef,
 };
+use panoply_core::Viewpoint;
+
+use crate::models::ModelWarmup;
 
 /// An outline drawn by normal extrusion (an inverted hull): the mesh is redrawn slightly
 /// expanded along its normals, with front faces culled, so only the rim behind the original
@@ -32,6 +36,36 @@ impl Default for OutlineMaterial {
             color: LinearRgba::BLACK,
             width: 0.015,
         }
+    }
+}
+
+/// The camera distance past which no outlines are drawn, too thin to show from there. Reflected, so
+/// it can be tuned at runtime over BRP.
+#[derive(Resource, Reflect, Debug)]
+#[reflect(Resource)]
+pub struct OutlineRange(#[reflect(@Step(1.0))] pub f32);
+
+impl Default for OutlineRange {
+    fn default() -> Self {
+        Self(40.)
+    }
+}
+
+/// Hides every outline while the camera is past [`OutlineRange`], but not during a warm-up, which
+/// must draw them.
+pub(super) fn hide_far_outlines(
+    viewpoint: Res<Viewpoint>,
+    range: Res<OutlineRange>,
+    warmups: Query<(), With<ModelWarmup>>,
+    mut outlines: Query<&mut Visibility, With<MeshMaterial3d<OutlineMaterial>>>,
+) {
+    let wanted = if viewpoint.camera_distance() > range.0 && warmups.is_empty() {
+        Visibility::Hidden
+    } else {
+        Visibility::Inherited
+    };
+    for mut visibility in &mut outlines {
+        visibility.set_if_neq(wanted);
     }
 }
 

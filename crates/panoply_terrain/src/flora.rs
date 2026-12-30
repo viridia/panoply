@@ -31,13 +31,14 @@ pub struct ComputeFloraTask(Task<Option<FloraPlacementResult>>);
 #[derive(Component, Clone, Default)]
 pub struct ParcelFlora;
 
+#[derive(Default)]
 pub struct FloraPlacementResult {
     /// Map of model resource names to instances, used in building the instance components.
     /// Each terrain parcel or scenery precinct will have one of these, which specifies how many
     /// instances of each model are placed in the world, and where they are located.
     models: HashMap<String, Vec<(UVec2, Transform)>>,
     /// Base and collider radius of each tree trunk.
-    trunks: Vec<(Vec3, f32)>,
+    pub(crate) trunks: Vec<(Vec3, f32)>,
     shapes: Option<FloraShapes>,
 }
 
@@ -99,11 +100,7 @@ pub fn gen_flora(
         let flora_table = parcel.flora.clone();
 
         let task = pool.spawn(async move {
-            let mut result = FloraPlacementResult {
-                models: HashMap::new(),
-                trunks: Vec::new(),
-                shapes: None,
-            };
+            let mut result = FloraPlacementResult::default();
             if !compute_flora_placement(
                 coords,
                 shape_ref,
@@ -316,9 +313,9 @@ pub fn spawn_flora_model_instances(
 
 /// Radius of a tree's trunk collider at scale 1, scaled with each tree. Wider than the trunk itself,
 /// since the low branches around it keep actors back too.
-const TRUNK_RADIUS: f32 = 0.3;
+pub(crate) const TRUNK_RADIUS: f32 = 0.3;
 
-fn compute_flora_placement(
+pub(crate) fn compute_flora_placement(
     origin: IVec2,
     shape_ref: ShapeRef,
     contours: &Arc<RwLock<TerrainContoursTable>>,

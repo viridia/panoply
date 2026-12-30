@@ -322,7 +322,6 @@ fn compute_ground_mesh(
     }
 
     // Generate vertices
-    let mut n = Vec3::new(0., 1., 0.);
     for z in 0..PARCEL_MESH_STRIDE_U {
         for x in 0..PARCEL_MESH_STRIDE_U {
             position.push([
@@ -331,25 +330,7 @@ fn compute_ground_mesh(
                 z as f32 * PARCEL_MESH_SCALE,
             ]);
 
-            // Off the edge of the smoothing array, use unsmoothed
-            if x == 0 {
-                n.x = ihm.get(x, z + 1) - shm.get(x + 1, z);
-            } else if x == PARCEL_MESH_STRIDE_U - 1 {
-                n.x = shm.get(x - 1, z) - ihm.get(x + 2, z + 1);
-            } else {
-                n.x = shm.get(x - 1, z) - shm.get(x + 1, z);
-            }
-
-            if z == 0 {
-                n.z = ihm.get(x + 1, z) - shm.get(x, z + 1);
-            } else if z == PARCEL_MESH_STRIDE_U - 1 {
-                n.z = shm.get(x, z - 1) - ihm.get(x + 1, z + 2);
-            } else {
-                n.z = shm.get(x, z - 1) - shm.get(x, z + 1);
-            }
-
-            n.y = 1.;
-            normal.push(n.normalize().to_array());
+            normal.push(ground_normal(&shm, &ihm, x, z).to_array());
         }
     }
 
@@ -410,11 +391,43 @@ fn compute_ground_mesh(
     Some(GroundMeshResult { mesh, collider })
 }
 
+/// The normal of the mesh vertex at `(x, z)`, from the smoothed heights beside it, or off the
+/// parcel's edge, the unsmoothed ones.
+pub(crate) fn ground_normal(
+    shm: &SquareArray<f32>,
+    ihm: &SquareArray<f32>,
+    x: usize,
+    z: usize,
+) -> Vec3 {
+    let last = PARCEL_MESH_STRIDE_U - 1;
+    let low_x = if x == 0 {
+        ihm.get(x, z + 1)
+    } else {
+        shm.get(x - 1, z)
+    };
+    let high_x = if x == last {
+        ihm.get(x + 2, z + 1)
+    } else {
+        shm.get(x + 1, z)
+    };
+    let low_z = if z == 0 {
+        ihm.get(x + 1, z)
+    } else {
+        shm.get(x, z - 1)
+    };
+    let high_z = if z == last {
+        ihm.get(x + 1, z + 2)
+    } else {
+        shm.get(x, z + 1)
+    };
+    Vec3::new(low_x - high_x, 1., low_z - high_z).normalize()
+}
+
 /// Vertices along a side of a parcel's coarse ground: one per meter.
-const COARSE_STRIDE: usize = PARCEL_SIZE_U + 1;
+pub(crate) const COARSE_STRIDE: usize = PARCEL_SIZE_U + 1;
 
 /// Mesh vertices per meter along a side.
-const MESH_PER_CELL: usize = PARCEL_MESH_SIZE_U / PARCEL_SIZE_U;
+pub(crate) const MESH_PER_CELL: usize = PARCEL_MESH_SIZE_U / PARCEL_SIZE_U;
 
 /// A parcel's ground at one vertex per meter, from its collider's trimesh: every vertex on a
 /// meter's corner, which carries the smoothing and the terrain effects' elevation, and two
@@ -587,8 +600,10 @@ fn interpolate_square(square: &RotatingSquareArray<i8>, x: f32, z: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use bevy::mesh::VertexAttributeValues;
+
     use super::*;
-    use crate::{FloraType, TerrainContour};
+    use crate::{far_parcels::far_ground, FloraType, TerrainContour, PARCEL_TERRAIN_FX_AREA};
 
     /// A contour of `height(x, z)`, in height units, with terrain and no flora.
     fn contour(id: usize, height: impl Fn(usize, usize) -> i8) -> TerrainContour {
@@ -618,6 +633,37 @@ mod tests {
         let mut shm = SquareArray::<f32>::new(PARCEL_MESH_STRIDE_U, 0.);
         compute_smoothed_mesh(&mut shm, &ihm);
         shm
+    }
+
+    /// The far layer's ground meets the detailed ground: their vertices agree, at every meter.
+    #[test]
+    fn far_ground_agrees_with_the_detailed() {
+        let table =
+            TerrainContoursTable::new(vec![contour(0, |_, _| 0), contour(1, |x, z| (x + z) as i8)]);
+        let mut shapes = [ShapeRef::new(); ADJACENT_COUNT];
+        shapes[CENTER_SHAPE].shape = 1;
+        shapes[CENTER_SHAPE + 1] = ShapeRef {
+            shape: 1,
+            rotation: 1,
+        };
+        let far = far_ground(shapes, &table);
+
+        let no_fx = ParcelTerrainFx([default(); PARCEL_TERRAIN_FX_AREA]);
+        let contours = Arc::new(RwLock::new(table));
+        let detailed = compute_ground_mesh(shapes, &no_fx, &contours, false).unwrap();
+        let attribute = |id| match detailed.mesh.attribute(id) {
+            Some(VertexAttributeValues::Float32x3(values)) => values.clone(),
+            other => panic!("{other:?}"),
+        };
+        let positions = attribute(Mesh::ATTRIBUTE_POSITION);
+        let normals = attribute(Mesh::ATTRIBUTE_NORMAL);
+        assert_eq!(far.len(), COARSE_STRIDE * COARSE_STRIDE);
+        for (index, (position, normal)) in far.iter().enumerate() {
+            let (x, z) = (index % COARSE_STRIDE, index / COARSE_STRIDE);
+            let same = z * MESH_PER_CELL * PARCEL_MESH_STRIDE_U + x * MESH_PER_CELL;
+            assert_eq!(position.to_array(), positions[same]);
+            assert_eq!(normal.to_array(), normals[same]);
+        }
     }
 
     /// Flat neighbors pull a ramp's high edge down where they average with it; an isolated

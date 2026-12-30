@@ -57,7 +57,7 @@ pub struct WarmupQueue(Vec<Handle<WorldAsset>>);
 
 /// A scene instance drawn only to warm up its pipelines.
 #[derive(Component)]
-struct ModelWarmup {
+pub(crate) struct ModelWarmup {
     /// Frames left once the scene has spawned; `None` until then.
     frames_left: Option<u32>,
 }
