@@ -125,11 +125,14 @@ pub struct LandedBlow {
     pub at: f32,
 }
 
-/// The generator foes draw their moves from. Seeded alike, a fight given the same inputs goes the
-/// same way.
+/// The generators a fight draws from. Seeded alike, a fight given the same inputs goes the same
+/// way.
 #[derive(Resource, Debug)]
 pub struct CombatRng {
+    /// Draws foes' moves.
     rng: SmallRng,
+    /// Draws the clips skills play, apart, so that giving a skill another clip changes no fight.
+    clip_rng: SmallRng,
     /// The clips last drawn from among several, the latest last.
     clips_drawn: Vec<String>,
 }
@@ -142,6 +145,8 @@ impl CombatRng {
     pub fn seeded(seed: u64) -> Self {
         Self {
             rng: SmallRng::seed_from_u64(seed),
+            // Not the same seed, or a foe's move would foretell its clip.
+            clip_rng: SmallRng::seed_from_u64(!seed),
             clips_drawn: Vec::new(),
         }
     }
@@ -165,7 +170,7 @@ impl CombatRng {
         if open.is_empty() {
             open = (0..clips.len()).collect();
         }
-        let drawn = open[self.rng.random_range(0..open.len())];
+        let drawn = open[self.clip_rng.random_range(0..open.len())];
         if self.clips_drawn.len() == CLIPS_REMEMBERED {
             self.clips_drawn.remove(0);
         }
@@ -290,14 +295,20 @@ mod tests {
     }
 
     #[test]
-    fn a_seed_draws_the_same_moves() {
+    fn a_seed_draws_the_same_moves_whatever_clips_are_drawn() {
         let (moves, book) = moves(&[("a", 1.5, 1.0), ("b", 1.5, 1.0)]);
-        let names = || {
+        let names = |clips: &[&str]| {
             let mut rng = CombatRng::seeded(3);
             (0..20)
-                .map(|_| draw_move(&moves, &book, 1.0, &mut rng).unwrap().name)
+                .map(|_| {
+                    if !clips.is_empty() {
+                        rng.draw_unstreaky(clips);
+                    }
+                    draw_move(&moves, &book, 1.0, &mut rng).unwrap().name
+                })
                 .collect::<Vec<_>>()
         };
-        assert_eq!(names(), names());
+        assert_eq!(names(&[]), names(&[]));
+        assert_eq!(names(&[]), names(&["jump", "duck"]));
     }
 }

@@ -363,7 +363,7 @@ resource that changes once per game hour, not the clock. faery organized its pre
 - Native memos are formulas written in Rust; script formulas are cells too, compiled.
 - An actor's cells live on its goal nodes ([behavior.md](behavior.md), Formulas), indexed by call
   site. They go when the node goes, so they need no relation or reference count of their own. Two
-  call sites with the same arguments compute twice.
+  call sites with the same arguments compute twice, as does one inside a function called from two.
 - A tracking scope depends on components, resources and memo cells.
 
 ## When reactions run

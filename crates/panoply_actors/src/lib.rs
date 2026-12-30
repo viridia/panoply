@@ -244,7 +244,11 @@ impl Plugin for ActorsPlugin {
                     .before(health_meter::follow_health)
                     .before(combat_stance::take_combat_stance),
             )
-            .add_systems(OnExit(GameMode::Play), hit_reaction::forget_blows)
+            .add_systems(
+                OnExit(GameMode::Play),
+                // Once the trial's foes are gone, so that no command names one.
+                hit_reaction::forget_blows.after(trial::clear_trial),
+            )
             .init_resource::<FlinchStyle>()
             .add_systems(
                 Update,
@@ -332,7 +336,6 @@ impl Plugin for ActorsPlugin {
                     build_actor_graph,
                     attach_wielded_items,
                     start_actor_physics,
-                    drive_player,
                     probe_interaction.run_if(in_state(GameScreen::None)),
                     combat_stance::take_combat_stance,
                     animate_actor_state,
@@ -367,7 +370,9 @@ impl Plugin for ActorsPlugin {
             .add_systems(
                 RunFixedMainLoop,
                 (
-                    start_route_budget.in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
+                    // The player's keys move the actor in the frame they are pressed.
+                    (start_route_budget, drive_player)
+                        .in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
                     interpolate_actors.in_set(RunFixedMainLoopSystems::AfterFixedMainLoop),
                 ),
             )

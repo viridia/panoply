@@ -3,6 +3,7 @@ use bevy::{
     world_serialization::WorldAssetRoot,
 };
 
+use panoply_core::random::noise3;
 use panoply_exemplar::*;
 use panoply_precinct::SceneryInstanceId;
 use std::sync::Arc;
@@ -132,12 +133,13 @@ const SCENERY_SCENES_PER_FRAME: usize = 64;
 
 pub fn spawn_se_model_instances(
     mut commands: Commands,
-    mut query: Query<(Entity, &SceneryElementMesh), Without<WorldAssetRoot>>,
+    query: Query<(Entity, &SceneryElementMesh, &ChildOf), Without<WorldAssetRoot>>,
+    elements: Query<&SceneryElement>,
     assets_gltf: Res<Assets<Gltf>>,
     server: Res<AssetServer>,
 ) {
     let mut budget = SCENERY_SCENES_PER_FRAME;
-    for (entity, mesh) in query.iter_mut() {
+    for (entity, mesh, child_of) in &query {
         if budget == 0 {
             break;
         }
@@ -147,8 +149,10 @@ pub fn spawn_se_model_instances(
             if let Some(gltf) = asset {
                 if let Some(scene_handle) = gltf.named_scenes.get(mesh.label.as_str()) {
                     budget -= 1;
-                    let mut transform = Transform::from_translation(Vec3::new(0., 0., 0.));
-                    component_transform(&mut transform, &mesh.placement);
+                    let position = elements
+                        .get(child_of.parent())
+                        .map_or(Vec3::ZERO, |element| element.position);
+                    let transform = model_transform(&mesh.placement, position);
                     commands
                         .entity(entity)
                         .try_insert((WorldAssetRoot(scene_handle.clone()), transform));
@@ -163,43 +167,107 @@ pub fn spawn_se_model_instances(
     }
 }
 
-fn component_transform(transform: &mut Transform, placement: &ModelComponent) {
-    // const nx = Math.round(position.x * 16);
-    // const ny = Math.round(position.z * 16);
-    // if (xRotationVariance) {
-    //   xRotation = MathUtils.euclideanModulo(
-    //     xRotation + (noise3(nx, ny, 11) - 0.5) * xRotationVariance,
-    //     360
-    //   );
-    // }
-    // if (yRotationVariance) {
-    //   yRotation = MathUtils.euclideanModulo(
-    //     yRotation + (noise3(nx, ny, 13) - 0.5) * yRotationVariance,
-    //     360
-    //   );
-    // }
-    // if (zRotationVariance) {
-    //   zRotation = MathUtils.euclideanModulo(
-    //     zRotation + (noise3(nx, ny, 14) - 0.5) * zRotationVariance,
-    //     360
-    //   );
-    // }
-    if let Some(offset) = placement.offset {
-        transform.translation += offset;
+/// Places the models of an element that moved again, since how each varies depends on where the
+/// element stands.
+pub(crate) fn vary_moved_models(
+    elements: Query<(&SceneryElement, &Children), Changed<SceneryElement>>,
+    mut models: Query<(&SceneryElementMesh, &mut Transform), With<WorldAssetRoot>>,
+) {
+    for (element, children) in &elements {
+        for &child in children {
+            if let Ok((mesh, mut transform)) = models.get_mut(child) {
+                transform.set_if_neq(model_transform(&mesh.placement, element.position));
+            }
+        }
     }
-    if let Some(rot) = placement.x_rotation {
-        transform.rotate_x(rot * std::f32::consts::PI / 180.0);
+}
+
+/// Where a model stands relative to its element, which is at `position` in its precinct. Its
+/// variances turn and scale it by noise from that place, so it looks the same at each load.
+fn model_transform(placement: &ModelComponent, position: Vec3) -> Transform {
+    let x = (position.x * 16.).round() as i32;
+    let z = (position.z * 16.).round() as i32;
+    let vary = |value: Option<f32>, default: f32, variance: Option<f32>, seed: i32| {
+        value.unwrap_or(default) + (noise3(x, z, seed) - 0.5) * variance.unwrap_or(0.)
+    };
+    let turn_x = vary(placement.x_rotation, 0., placement.x_rotation_variance, 11);
+    let turn_y = vary(placement.y_rotation, 0., placement.y_rotation_variance, 13);
+    let turn_z = vary(placement.z_rotation, 0., placement.z_rotation_variance, 14);
+    let scale = vary(placement.scale, 1., placement.scale_variance, 17);
+    Transform {
+        translation: placement.offset.unwrap_or_default(),
+        rotation: Quat::from_euler(
+            EulerRot::XYZ,
+            turn_x.to_radians(),
+            turn_y.to_radians(),
+            turn_z.to_radians(),
+        ),
+        scale: Vec3::splat(scale),
     }
-    if let Some(rot) = placement.y_rotation {
-        transform.rotate_y(rot * std::f32::consts::PI / 180.0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn models_vary_by_place_within_their_variance() {
+        let crop = ModelComponent {
+            y_rotation_variance: Some(360.),
+            scale: Some(0.7),
+            scale_variance: Some(0.3),
+            ..default()
+        };
+        // To a precinct's far corner, the largest numbers the noise is given.
+        let places = (0..=64).map(|i| Vec3::new(i as f32, 0., 64.));
+        let stood: Vec<Transform> = places.map(|at| model_transform(&crop, at)).collect();
+        assert!(stood
+            .iter()
+            .all(|model| (0.55..=0.85).contains(&model.scale.x)));
+        assert!(stood.windows(2).all(|two| two[0] != two[1]));
+        assert_eq!(model_transform(&crop, Vec3::new(3., 0., 64.)), stood[3]);
     }
-    if let Some(rot) = placement.z_rotation {
-        transform.rotate_z(rot * std::f32::consts::PI / 180.0);
+
+    #[test]
+    fn a_model_with_no_variance_stands_as_authored() {
+        let model = ModelComponent {
+            y_rotation: Some(90.),
+            offset: Some(Vec3::X),
+            ..default()
+        };
+        let expected = Transform::from_translation(Vec3::X)
+            .with_rotation(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2));
+        let stood = model_transform(&model, Vec3::new(5., 0., 9.));
+        assert!(stood.rotation.angle_between(expected.rotation) < 1e-3);
+        assert_eq!(stood.translation, expected.translation);
+        assert_eq!(stood.scale, Vec3::ONE);
     }
-    // if (scaleVariance) {
-    //   scale += (noise3(nx, ny, 17) - 0.5) * scaleVariance;
-    // }
-    if let Some(scale) = placement.scale {
-        transform.scale = Vec3::new(scale, scale, scale);
+
+    #[test]
+    fn a_model_varies_anew_as_its_element_moves() {
+        let mut world = World::new();
+        let element = world.spawn(SceneryElement::default()).id();
+        let placement = ModelComponent {
+            y_rotation_variance: Some(360.),
+            ..default()
+        };
+        let model = world
+            .spawn((
+                SceneryElementMesh {
+                    placement: placement.clone(),
+                    ..default()
+                },
+                WorldAssetRoot::default(),
+                Transform::default(),
+                ChildOf(element),
+            ))
+            .id();
+        let position = Vec3::new(7., 0., 3.);
+        world.get_mut::<SceneryElement>(element).unwrap().position = position;
+        world.run_system_cached(vary_moved_models).unwrap();
+        assert_eq!(
+            *world.get::<Transform>(model).unwrap(),
+            model_transform(&placement, position)
+        );
     }
 }

@@ -42,6 +42,24 @@ impl TerrainMapAsset {
         rmps::encode::to_vec_named(self)
     }
 
+    /// The map in the contents of a `.terrain` file, which must give each parcel within its bounds a
+    /// shape and a biome.
+    fn from_bytes(bytes: &[u8]) -> Result<Self, BevyError> {
+        let map: Self = rmps::from_slice(bytes)?;
+        let IRect { min, max } = map.bounds;
+        // In `i64`, since a malformed file's bounds could overflow.
+        let side = |min: i32, max: i32| u64::try_from(i64::from(max) - i64::from(min)).ok();
+        let area = side(min.x, max.x)
+            .zip(side(min.y, max.y))
+            .and_then(|(width, height)| width.checked_mul(height));
+        for (what, len) in [("shapes", map.shapes.len()), ("biomes", map.biomes.len())] {
+            if area != Some(len as u64) {
+                return Err(format!("{len} {what} for a map from {min} to {max}").into());
+            }
+        }
+        Ok(map)
+    }
+
     /// Returns true if the terrain map includes the given coordinates. The bounds is
     /// considered a half-open interval: a point at `min` is considered inside, at `max` is
     /// considered outside.
@@ -147,19 +165,12 @@ pub struct TerrainMap {
 #[component(storage = "SparseSet")]
 pub struct TerrainMapChanged;
 
-#[non_exhaustive]
-#[derive(Debug, Error)]
-pub enum TerrainMapLoaderError {
-    #[error("Could not load terrain map: {0}")]
-    Io(#[from] std::io::Error),
-}
-
 #[derive(Default, TypePath)]
 pub struct TerrainMapLoader;
 
 impl AssetLoader for TerrainMapLoader {
     type Asset = TerrainMapAsset;
-    type Error = TerrainMapLoaderError;
+    type Error = BevyError;
     type Settings = ();
 
     async fn load(
@@ -170,12 +181,7 @@ impl AssetLoader for TerrainMapLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        let map: TerrainMapAsset =
-            rmps::from_slice(&bytes).expect("unable to decode terrain map data");
-        let area = (map.bounds.width() * map.bounds.height()) as usize;
-        assert!(map.shapes.len() == area);
-        assert!(map.biomes.len() == area);
-        Ok(map)
+        TerrainMapAsset::from_bytes(&bytes)
     }
 
     fn extensions(&self) -> &[&str] {
@@ -376,6 +382,26 @@ mod tests {
             default_shape: 9,
             default_biome: 7,
         }
+    }
+
+    #[test]
+    fn a_malformed_map_is_an_error() {
+        let read = |map: &TerrainMapAsset| TerrainMapAsset::from_bytes(&map.to_bytes().unwrap());
+        assert_eq!(read(&map()).unwrap().shapes, map().shapes);
+        let (whole, far) = (IRect::new(-1, -1, 1, 1), i32::MAX);
+        let inside_out = IRect {
+            min: whole.max,
+            max: whole.min,
+        };
+        for bounds in [
+            IRect::new(-1, -1, 1, 2),
+            inside_out,
+            IRect::new(-far, -far, far, far),
+        ] {
+            let malformed = TerrainMapAsset { bounds, ..map() };
+            assert!(read(&malformed).is_err(), "{bounds:?}");
+        }
+        assert!(TerrainMapAsset::from_bytes(b"not a map").is_err());
     }
 
     #[test]

@@ -8,7 +8,7 @@ use panoply_scenery::precinct::Precinct;
 
 use crate::{
     actor_aspect::WieldedItems, actor_wield::put_back_wielded_items, Actor, ActorIntent,
-    ActorMotion, ActorParking, ActorRebuildAspects, RouteTo, TravelTo,
+    ActorMotion, ActorParking, ActorRebuildAspects, HealthMax, HealthState, RouteTo, TravelTo,
 };
 
 /// The precinct that placed an actor, which owns it: the actor despawns with the precinct.
@@ -98,13 +98,22 @@ impl PlacedAs {
 /// Leaving play puts each precinct actor back where its precinct places it, as a play in the
 /// editor restarts the world, so an actor edited is where it was placed, not where play left it.
 /// It stops whatever it was doing and starts its physics again there, as when it spawned, holding
-/// what its `WieldedItems` give it.
+/// what its `WieldedItems` give it, in full health.
 pub(crate) fn put_back_precinct_actors(
     mut commands: Commands,
-    mut actors: Query<(Entity, &PlacedAs, &mut Transform, Option<&WieldedItems>)>,
+    mut actors: Query<(
+        Entity,
+        &PlacedAs,
+        &mut Transform,
+        Option<&WieldedItems>,
+        Option<(&mut HealthState, &HealthMax)>,
+    )>,
 ) {
-    for (entity, placed, mut transform, wielded) in &mut actors {
+    for (entity, placed, mut transform, wielded, health) in &mut actors {
         put_back_actor(&mut commands, entity, placed, &mut transform, wielded);
+        if let Some((mut health, max)) = health {
+            health.current = max.value;
+        }
     }
 }
 
@@ -222,6 +231,38 @@ pub(crate) fn spawn_precinct_actors(
             if let Some(label) = &data.label {
                 actor.insert(InstanceLabel(label.clone()));
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leaving_play_puts_an_actor_back_healed() {
+        let mut world = World::new();
+        let placed = PlacedAs {
+            iid: SceneryInstanceId::default(),
+            exemplar: "test.exem.json#Foe".into(),
+            position: Vec3::new(3., 0., 5.),
+            facing: 90.,
+            aspects: InstanceAspects::default(),
+        };
+        let slain = world
+            .spawn((
+                placed.clone(),
+                Transform::default(),
+                HealthState { current: 0. },
+                HealthMax { value: 40. },
+            ))
+            .id();
+        let unhurtable = world.spawn((placed, Transform::default())).id();
+        world.run_system_cached(put_back_precinct_actors).unwrap();
+        assert_eq!(world.get::<HealthState>(slain).unwrap().current, 40.);
+        for actor in [slain, unhurtable] {
+            let at = world.get::<Transform>(actor).unwrap().translation;
+            assert_eq!(at, Vec3::new(3., 0., 5.));
         }
     }
 }

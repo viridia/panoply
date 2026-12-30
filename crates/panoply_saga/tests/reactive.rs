@@ -1,14 +1,15 @@
 //! Cells and memos, brought up to date by polling the world.
 
-use std::cell::Cell;
+use std::{cell::Cell, sync::Arc};
 
 use bevy::{
     prelude::*,
     reflect::{GetTypeRegistration, TypeRegistry, serde::TypedReflectDeserializer},
 };
+use futures_lite::future::block_on;
 use panoply_saga::{
-    ExprType, Formula, FormulaQueue, HostState, InvocationContext, ReactionReads, Reactions,
-    VMError, natives::add_natives,
+    ExprType, Formula, FormulaQueue, HostState, InvocationContext, NoImports, ReactionReads,
+    Reactions, VMError, compile_module, natives::add_natives,
 };
 use serde::de::DeserializeSeed;
 
@@ -66,7 +67,7 @@ fn formula(source: &str, host: &HostState) -> Formula<bool> {
             .deserialize(&mut deserializer)
             .unwrap()
     };
-    futures_lite::future::block_on(formulas.compile("test.json", host, json.as_bytes(), &[]));
+    block_on(formulas.compile("test.json", host, json.as_bytes(), &[]));
     let when = Entry::from_reflect(&*value).unwrap().when;
     assert!(when.module().is_some(), "{:?}", when.error());
     when
@@ -159,6 +160,45 @@ fn proximity_holds_between_enter_and_leave_without_running_its_cell() {
     place(&mut world, 4.5);
     pass(&mut reactions, &mut world, &host);
     assert_eq!((reactions.value(cell), evaluations()), (Some(false), 3));
+}
+
+/// Sharing one memo, the calls would leave it on the second's arguments, and the first's entity
+/// would move unnoticed.
+#[test]
+fn two_calls_of_a_function_have_a_memo_each() {
+    let host = host();
+    let mut world = World::new();
+    let first = world.spawn(GlobalTransform::from_xyz(9., 0., 0.)).id();
+    let second = world
+        .spawn((
+            GlobalTransform::from_xyz(9., 0., 0.),
+            Target { entity: first },
+        ))
+        .id();
+    let subject = world
+        .spawn((GlobalTransform::IDENTITY, Target { entity: second }))
+        .id();
+    let module = block_on(compile_module(
+        "test.saga",
+        "fn near(a: Entity, b: Entity) -> bool { proximity(a, b, 3.0, 4.0) }
+        fn either() -> bool {
+            near(self, self.target.entity.target.entity) || near(self, self.target.entity)
+        }",
+        &host,
+        &mut NoImports,
+    ))
+    .unwrap();
+    let mut reactions = Reactions::default();
+    let either = Formula::in_module(Arc::new(module), 1, "either()");
+    let cell = reactions.add(subject, either);
+
+    pass(&mut reactions, &mut world, &host);
+    assert_eq!(reactions.value(cell), Some(false));
+    world
+        .entity_mut(first)
+        .insert(GlobalTransform::from_xyz(2., 0., 0.));
+    pass(&mut reactions, &mut world, &host);
+    assert_eq!(reactions.value(cell), Some(true));
 }
 
 #[test]

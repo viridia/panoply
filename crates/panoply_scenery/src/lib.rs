@@ -174,6 +174,7 @@ impl Plugin for PanoplySceneryPlugin {
                     build_floor_materials,
                     rebuild_floor_materials.after(build_floor_materials),
                     spawn_se_model_instances,
+                    scenery_element::vary_moved_models.after(read_precinct_data),
                 ),
             );
         add_read_command(

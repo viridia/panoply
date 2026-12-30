@@ -25,7 +25,7 @@
 //!   own tracking scope. `proximity(a, b, enter, leave)` reads two transforms that change every
 //!   frame, but returns a boolean that rarely does, so the formula calling it runs again only
 //!   when that boolean flips. A memo lives in its cell, one per call site: the same call in two
-//!   places computes twice. It outlives its cell's evaluations, since its state (`proximity`'s
+//!   places computes twice, as does one inside a function called from two. It outlives its cell's evaluations, since its state (`proximity`'s
 //!   last value) must, so a call compares its arguments with the last call's: the same, and the
 //!   memo's current value is returned; different, and it computes anew. Like a cell, a memo
 //!   compares only its own output; what reads it trusts that.

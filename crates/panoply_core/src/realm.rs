@@ -5,7 +5,6 @@ use bevy::light::CascadeShadowConfigBuilder;
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 
 use crate::layers::ReservedLayers;
 use crate::realm_physics::RealmPhysics;
@@ -62,19 +61,12 @@ impl Realm {
     }
 }
 
-#[non_exhaustive]
-#[derive(Debug, Error)]
-pub enum RealmsLoaderError {
-    #[error("Could not load realm: {0}")]
-    Io(#[from] std::io::Error),
-}
-
 #[derive(Default, TypePath)]
 pub struct RealmsLoader;
 
 impl AssetLoader for RealmsLoader {
     type Asset = RealmData;
-    type Error = RealmsLoaderError;
+    type Error = BevyError;
     type Settings = ();
 
     async fn load(
@@ -85,8 +77,7 @@ impl AssetLoader for RealmsLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        let map: RealmData = serde_json::from_slice(&bytes).expect("unable to decode RealmData");
-        Ok(map)
+        Ok(serde_json::from_slice(&bytes)?)
     }
 
     fn extensions(&self) -> &[&str] {

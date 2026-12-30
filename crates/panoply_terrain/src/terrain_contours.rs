@@ -13,7 +13,7 @@ use bevy::{
     prelude::*,
     reflect::TypePath,
 };
-use serde::{Deserialize, Serialize};
+use serde::{de::Error as _, Deserialize, Serialize};
 use thiserror::Error;
 
 const HEIGHT_STRIDE: usize = PARCEL_SIZE_U + 1;
@@ -30,13 +30,13 @@ pub enum FloraType {
 }
 
 impl FloraType {
-    fn from_u8(val: u8) -> FloraType {
+    fn from_u8(val: u8) -> Option<FloraType> {
         match val {
-            0 => FloraType::None,
-            1 => FloraType::RandomTree,
-            2 => FloraType::RandomShrub,
-            3 => FloraType::RandomHerb,
-            _ => panic!("Invalid flora type"),
+            0 => Some(FloraType::None),
+            1 => Some(FloraType::RandomTree),
+            2 => Some(FloraType::RandomShrub),
+            3 => Some(FloraType::RandomHerb),
+            _ => None,
         }
     }
 }
@@ -69,11 +69,10 @@ fn deserialize_height_array<'de, D>(deserializer: D) -> Result<SquareArray<i8>, 
 where
     D: serde::Deserializer<'de>,
 {
-    let data = serde_bytes::ByteBuf::deserialize(deserializer)?;
+    let data = deserialize_square(deserializer, HEIGHT_STRIDE)?;
     let mut res = SquareArray::<i8>::new(HEIGHT_STRIDE, 0);
-    assert_eq!(data.len(), HEIGHT_STRIDE * HEIGHT_STRIDE);
-    for i in 0..data.len() {
-        res.set(i % HEIGHT_STRIDE, i / HEIGHT_STRIDE, data[i] as i8);
+    for (i, &byte) in data.iter().enumerate() {
+        res.set(i % HEIGHT_STRIDE, i / HEIGHT_STRIDE, byte as i8);
     }
     Ok(res)
 }
@@ -93,17 +92,27 @@ fn deserialize_flora_array<'de, D>(deserializer: D) -> Result<SquareArray<FloraT
 where
     D: serde::Deserializer<'de>,
 {
-    let data = serde_bytes::ByteBuf::deserialize(deserializer)?;
+    let data = deserialize_square(deserializer, FLORA_STRIDE)?;
     let mut res = SquareArray::<FloraType>::new(FLORA_STRIDE, FloraType::None);
-    assert_eq!(data.len(), FLORA_STRIDE * FLORA_STRIDE);
-    for i in 0..data.len() {
-        res.set(
-            i % FLORA_STRIDE,
-            i / FLORA_STRIDE,
-            FloraType::from_u8(data[i]),
-        );
+    for (i, &byte) in data.iter().enumerate() {
+        let flora = FloraType::from_u8(byte)
+            .ok_or_else(|| D::Error::custom(format!("{byte} is no flora type")))?;
+        res.set(i % FLORA_STRIDE, i / FLORA_STRIDE, flora);
     }
     Ok(res)
+}
+
+/// The bytes of a square of `stride` by `stride`.
+fn deserialize_square<'de, D>(deserializer: D, stride: usize) -> Result<Vec<u8>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let data = serde_bytes::ByteBuf::deserialize(deserializer)?;
+    if data.len() != stride * stride {
+        let (len, whole) = (data.len(), stride * stride);
+        return Err(D::Error::custom(format!("{len} bytes, not {whole}")));
+    }
+    Ok(data.into_vec())
 }
 
 fn serialize_flora_array<S>(data: &SquareArray<FloraType>, serializer: S) -> Result<S::Ok, S::Error>
@@ -223,11 +232,17 @@ impl TerrainContoursTable {
 #[derive(TypePath, Asset, Default, Clone)]
 pub struct TerrainContoursTableAsset(pub Arc<RwLock<TerrainContoursTable>>);
 
-#[non_exhaustive]
-#[derive(Debug, Error)]
-pub enum TerrainContoursLoaderError {
-    #[error("Could not load terrain contours: {0}")]
-    Io(#[from] std::io::Error),
+/// The highest id a terrain map can name, in the 14 bits it gives one.
+const MAX_CONTOUR_ID: usize = (u16::MAX >> 2) as usize;
+
+/// The contours in the contents of a `.contours` file.
+fn contours_from_bytes(bytes: &[u8]) -> Result<Vec<TerrainContour>, BevyError> {
+    let shapes: Vec<TerrainContour> = rmps::from_slice(bytes)?;
+    // The table is as long as the highest id, so a malformed one could take all the memory.
+    if let Some(shape) = shapes.iter().find(|shape| shape.id > MAX_CONTOUR_ID) {
+        return Err(format!("contour id {} is over {MAX_CONTOUR_ID}", shape.id).into());
+    }
+    Ok(shapes)
 }
 
 #[derive(Default, TypePath)]
@@ -235,7 +250,7 @@ pub struct TerrainContoursTableLoader;
 
 impl AssetLoader for TerrainContoursTableLoader {
     type Asset = TerrainContoursTableAsset;
-    type Error = TerrainContoursLoaderError;
+    type Error = BevyError;
     type Settings = ();
 
     async fn load(
@@ -246,8 +261,7 @@ impl AssetLoader for TerrainContoursTableLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        let shapes: Vec<TerrainContour> =
-            rmps::from_slice(&bytes).expect("unable to decode terrain shape");
+        let shapes = contours_from_bytes(&bytes)?;
         Ok(TerrainContoursTableAsset(Arc::new(RwLock::new(
             TerrainContoursTable::new(shapes),
         ))))
@@ -330,6 +344,36 @@ mod tests {
             let shown = contour.into_flora_square(rotation);
             assert_eq!(shown.get(3, 1), FloraType::RandomTree, "turned {rotation}");
         }
+    }
+
+    #[test]
+    fn malformed_contours_are_an_error() {
+        #[derive(Serialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Raw {
+            id: usize,
+            height: serde_bytes::ByteBuf,
+            flora: serde_bytes::ByteBuf,
+            has_water: bool,
+            has_terrain: bool,
+        }
+        let read = |id, heights: usize, flora: &[u8]| {
+            let raw = Raw {
+                id,
+                height: serde_bytes::ByteBuf::from(vec![0; heights]),
+                flora: serde_bytes::ByteBuf::from(flora),
+                has_water: false,
+                has_terrain: true,
+            };
+            contours_from_bytes(&rmps::encode::to_vec_named(&[raw]).unwrap())
+        };
+        let (heights, flora) = (HEIGHT_STRIDE * HEIGHT_STRIDE, FLORA_STRIDE * FLORA_STRIDE);
+        assert!(read(1, heights, &vec![3; flora]).is_ok());
+        assert!(read(1, heights - 1, &vec![3; flora]).is_err());
+        assert!(read(1, heights, &vec![3; flora + 1]).is_err());
+        assert!(read(1, heights, &vec![4; flora]).is_err());
+        assert!(read(usize::MAX, heights, &vec![3; flora]).is_err());
+        assert!(contours_from_bytes(b"not contours").is_err());
     }
 
     #[test]

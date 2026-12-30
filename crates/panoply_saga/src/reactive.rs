@@ -43,7 +43,7 @@ pub trait NativeMemo: Default + Send + Sync + 'static {
     ) -> Result<Self::Value, VMError>;
 }
 
-/// A [`NativeMemo`] at one call site: its state, arguments, value and reads.
+/// A [`NativeMemo`] of one call: its state, arguments, value and reads.
 struct MemoCell<M: NativeMemo> {
     memo: M,
     args: Vec<StackValue>,
@@ -113,9 +113,10 @@ struct MemoEntry {
     used: bool,
 }
 
-/// A cell's memos, by call site.
+/// A cell's memos, each by its call's [`InvocationContext::call_path`], so that two calls of a
+/// function that calls a memo have one each.
 #[derive(Default)]
-pub(crate) struct MemoTable(HashMap<usize, MemoEntry>);
+pub(crate) struct MemoTable(HashMap<Box<[usize]>, MemoEntry>);
 
 impl MemoTable {
     /// Brings every memo up to date, saying whether any value changed. A memo whose computing
@@ -155,7 +156,7 @@ impl MemoTable {
     }
 }
 
-/// The host function a memo is registered as: the memo at this call site, if its arguments are
+/// The host function a memo is registered as: the memo of this call, if its arguments are
 /// the last call's, else computed anew. Outside a cell, as for an interaction's `when`, it is
 /// computed afresh and forgotten.
 pub(crate) fn call_memo<M: NativeMemo>(ctx: &mut InvocationContext) -> Result<(), VMError> {
@@ -176,14 +177,14 @@ pub(crate) fn call_memo<M: NativeMemo>(ctx: &mut InvocationContext) -> Result<()
     }
     let args = args.to_vec();
     let world = ctx.world();
-    let site = ctx.site;
+    let path = ctx.call_path();
     let Some(table) = ctx.memos.as_deref_mut() else {
         let value = MemoCell::<M>::new(args, world)?.value;
         return ctx.ret(value);
     };
     let current = table
         .0
-        .get_mut(&site)
+        .get_mut(&path)
         .and_then(|entry| {
             entry.used = true;
             entry.memo.as_any_mut().downcast_mut::<MemoCell<M>>()
@@ -196,7 +197,7 @@ pub(crate) fn call_memo<M: NativeMemo>(ctx: &mut InvocationContext) -> Result<()
             let memo = MemoCell::<M>::new(args, world)?;
             let value = memo.value.clone();
             table.0.insert(
-                site,
+                path,
                 MemoEntry {
                     memo: Box::new(memo),
                     used: true,

@@ -11,8 +11,8 @@ use crate::{
     precinct::{Precinct, PrecinctKey, ReadPrecinctData},
     precinct_cache::{PrecinctCache, PrecinctIndices},
     scenery_element::{
-        SceneryElementMesh, SceneryElementRebuildAspects, SceneryElementRebuildColliders,
-        SceneryElementRebuildModels,
+        SceneryElement, SceneryElementMesh, SceneryElementRebuildAspects,
+        SceneryElementRebuildColliders, SceneryElementRebuildModels,
     },
     terrain_fx_map::RebuildTerrainFxVertexAttrs,
     PRECINCT_SIZE_F,
@@ -28,7 +28,7 @@ pub struct SceneryPending<'w, 's> {
     precincts: Query<'w, 's, (Entity, &'static Precinct)>,
     read: Query<'w, 's, Entity, With<ReadPrecinctData>>,
     fx: Query<'w, 's, Entity, With<RebuildTerrainFxVertexAttrs>>,
-    aspects: Query<'w, 's, Entity, With<SceneryElementRebuildAspects>>,
+    aspects: Query<'w, 's, (Entity, &'static SceneryElement), With<SceneryElementRebuildAspects>>,
     models: Query<
         'w,
         's,
@@ -87,7 +87,7 @@ impl SceneryPending<'_, '_> {
             Some("precinct assets")
         } else if !self.read.is_empty() || !self.fx.is_empty() {
             Some("precincts")
-        } else if !self.aspects.is_empty() || !self.models.is_empty() {
+        } else if self.awaiting_aspects().next().is_some() || !self.models.is_empty() {
             Some("scenery elements")
         } else if !self.floors.is_empty() {
             Some("floors")
@@ -128,7 +128,10 @@ impl SceneryPending<'_, '_> {
                 precincts.push(entity);
             }
         }
-        let building = self.aspects.iter().chain(&self.models).chain(&self.floors);
+        let building = self
+            .awaiting_aspects()
+            .chain(&self.models)
+            .chain(&self.floors);
         for entity in building {
             if self
                 .precinct_of(entity)
@@ -146,7 +149,7 @@ impl SceneryPending<'_, '_> {
         // scenes children of elements.
         let mut counts = HashMap::<(Entity, &'static str), usize>::new();
         let stages: [(&'static str, Vec<Entity>); 4] = [
-            ("aspects", self.aspects.iter().collect()),
+            ("aspects", self.awaiting_aspects().collect()),
             ("models", self.models.iter().collect()),
             ("floors", self.floors.iter().collect()),
             ("scenes", self.scenes.iter().collect()),
@@ -187,6 +190,16 @@ impl SceneryPending<'_, '_> {
             .collect()
     }
 
+    /// Elements whose aspects are yet to be applied, but for one whose exemplar failed to load. That
+    /// one stays marked, to be built once its file is corrected, and would hold its precinct till
+    /// then.
+    fn awaiting_aspects(&self) -> impl Iterator<Item = Entity> + '_ {
+        self.aspects
+            .iter()
+            .filter(|(_, element)| !self.server.load_state(&element.exemplar).is_failed())
+            .map(|(entity, _)| entity)
+    }
+
     /// Whether the precinct's asset is still loading.
     fn loading(&self, precinct: &Precinct) -> bool {
         precinct
@@ -205,5 +218,51 @@ impl SceneryPending<'_, '_> {
             }
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+    use panoply_exemplar::Exemplar;
+
+    use super::*;
+
+    #[test]
+    fn an_element_whose_exemplar_failed_holds_nothing_and_stays_marked() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<Exemplar>()
+            .insert_resource(PrecinctCache::new())
+            .init_resource::<PrecinctIndices>();
+        let server = app.world().resource::<AssetServer>().clone();
+        let exemplar: Handle<Exemplar> = server.load("no-such-file.exem.json#Missing");
+        let element = SceneryElement {
+            exemplar: exemplar.clone(),
+            ..default()
+        };
+        let element = app
+            .world_mut()
+            .spawn((element, SceneryElementRebuildAspects))
+            .id();
+        let waiting_on = |app: &mut App| {
+            let wait = |pending: SceneryPending| pending.waiting_on();
+            app.world_mut().run_system_once(wait).unwrap()
+        };
+        assert_eq!(waiting_on(&mut app), Some("scenery elements"));
+
+        for _ in 0..1000 {
+            app.update();
+            if server.load_state(&exemplar).is_failed() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert!(server.load_state(&exemplar).is_failed());
+        assert_eq!(waiting_on(&mut app), None);
+        assert!(app
+            .world()
+            .get::<SceneryElementRebuildAspects>(element)
+            .is_some());
     }
 }

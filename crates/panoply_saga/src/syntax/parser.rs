@@ -189,7 +189,7 @@ peg::parser! {
 
         rule lit_bool() -> &'a ASTNode<'a> =
             start:position!()
-            value:( "true" { true } / "false" { false } )
+            value:( "true" { true } / "false" { false } ) kw_end()
             end:position!()
         {
             arena.alloc(ASTNode::new((start, end), NodeKind::LitBool(value)))
@@ -347,7 +347,7 @@ peg::parser! {
 
         pub rule var_decl() -> &'a ASTNode<'a> =
             start:position!()
-            is_const:("let" { false } / "const" { true })
+            is_const:("let" { false } / "const" { true }) kw_end()
             _ id:name()
             ty:(_ ":" _ ty:type_expr() { ty })?
             init: (_ "=" _ e:expr() { e })?
@@ -938,6 +938,22 @@ mod tests {
                 panic!("{src} is not a string literal");
             };
             assert_eq!(s, value);
+        }
+    }
+
+    #[test]
+    pub fn a_name_may_begin_with_a_keyword() {
+        let arena = Bump::new();
+        for src in ["letter = 5;", "constant = 5;"] {
+            let ast = formula_parser::formula(src, &arena).unwrap();
+            let NodeKind::Block([stmt], None) = ast.kind else {
+                panic!("{src} is not one statement");
+            };
+            assert!(matches!(stmt.kind, NodeKind::Assign { .. }), "{src}");
+        }
+        for src in ["trueish", "falsehood"] {
+            let ast = formula_parser::expr(src, &arena).unwrap();
+            assert!(matches!(ast.kind, NodeKind::Ident(name) if name == src));
         }
     }
 

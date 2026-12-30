@@ -1,5 +1,4 @@
 use std::sync::{Arc, RwLock};
-use thiserror::Error;
 
 use bevy::{
     asset::{io::Reader, AssetLoader, LoadContext},
@@ -27,17 +26,10 @@ pub struct TerrainGroupsAsset(pub Arc<RwLock<TerrainGroupsTable>>);
 #[derive(Default, TypePath)]
 pub struct TerrainGroupsLoader;
 
-#[non_exhaustive]
-#[derive(Debug, Error)]
-pub enum TerrainGroupsLoaderError {
-    #[error("Could not load terrain groups: {0}")]
-    Io(#[from] std::io::Error),
-}
-
 impl AssetLoader for TerrainGroupsLoader {
     type Asset = TerrainGroupsAsset;
     type Settings = ();
-    type Error = TerrainGroupsLoaderError;
+    type Error = BevyError;
 
     async fn load(
         &self,
@@ -47,8 +39,7 @@ impl AssetLoader for TerrainGroupsLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        let groups: TerrainGroupsTable =
-            serde_json::from_slice(&bytes).expect("unable to decode terrain groups");
+        let groups: TerrainGroupsTable = serde_json::from_slice(&bytes)?;
 
         Ok(TerrainGroupsAsset(Arc::new(RwLock::new(groups))))
     }

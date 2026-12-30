@@ -958,9 +958,7 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   need damage types too (X149), wraiths and rusalkas their model (I186), and the critters models of
   their own, the slime's from PAN270. *Gate:* PAN269 has tried the rhythms.
 - **X273** The `quests` namespace beyond dialogue: in goals, exemplars, modules and other quests
-  (D198, D217). Those formulas are reactive, and a memo that a quest's fact calls is keyed by its
-  call site, which one cell naming the fact twice would share, until PAN286. *Gate:* the first
-  formula outside dialogue that must read a quest.
+  (D198, D217). *Gate:* the first formula outside dialogue that must read a quest.
 - **X274** The editor lists the quests whose roles name the selected actor, as PAN79 lists the
   relays that name an instance (D216). *Gate:* inspecting the playground's guardsman, whom "A Free
   Lunch" gives lines, misleads.

@@ -82,36 +82,11 @@ reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes t
 
 ## Review
 
-What the engine review (PAN109) found: a chunk of bugs, then the refactors the author approved. All
-of it was read, not run, and line counts are estimates. The refactors are in order of what they save
-against their risk; one that eases planned work, or loses its point after it, says what it comes
-before. PAN30 is one of them too, and PAN15 comes after them all.
+The refactors the author approved from the engine review (PAN109). All of it was read, not run, and
+line counts are estimates. They are in order of what they save against their risk; one that eases
+planned work, or loses its point after it, says what it comes before. PAN30 is one of them too, and
+PAN15 comes after them all.
 
-- **PAN286 Game fixes from the review.**
-  - The `*_variance` fields on 14 wall tiles are read by nothing, so some 1,190 crops, 122
-    headstones, 111 bushes and 40 trees stand at one angle and size for each kind. faery's
-    `IModelComponent.ts` turned, moved and scaled each piece by noise from its place. Ported with
-    `noise3`, from the place within the precinct: `permute` overflows some 500 m out at faery's
-    scale. The commented code in `scenery_element.rs` goes.
-  - Leaving play heals each actor it puts back (D228), in `put_back_precinct_actors` and not in
-    `put_back_actor`, which a trial's restart uses. `forget_blows` and `end_combat` run after
-    `clear_trial`: each may queue a removal on a foe it has despawned, which logs a warning.
-  - W and S act a frame late: `drive_player` moves to `BeforeFixedMainLoop`, beside
-    `start_route_budget`.
-  - In SAGA, `letter = 5;` parses as `let ter = 5;`, with no error. `let`, `const`, `true` and
-    `false` need `kw_end` in the grammar.
-  - Two calls of one memo through a `fn` share an entry, so `near(a) || near(b)` may not run again
-    as `a` comes near. Key a memo by the calls that led to it as well as its own place, which also
-    lets a `derived` call one (PAN125a, X273).
-  - An element whose exemplar fails to load holds its precinct for good: no navigation, and actors
-    stand still. `SceneryPending` passes over it, so that it still mends as the file is corrected.
-    Seen first in a run, with an element naming a missing label.
-  - Five loaders panic on a malformed file, against D82: realms, biomes, contour groups, contours,
-    terrain maps, and the asserts inside the contours' deserializers. Bevy catches it, but the
-    message does not say where. `type Error = BevyError` and `?`, as `document.rs` has.
-  - The clip a skill plays is drawn from the generator that draws foes' moves, so giving a skill
-    another clip changes a seeded fight, which D211 and D224 rule out for hits and cries. A second
-    generator inside `CombatRng`, from the same seed, for `draw_unstreaky`.
 - **PAN287 Dead code.** About 700 lines of what nothing reaches, searched for in code, assets,
   scripts and plans: commented-out TypeScript and Rust already ported (`flora.rs`,
   `parcel_cache.rs`, `viewpoint.rs`, `ground.wesl`, `water.wesl` and its unused second wave), the
@@ -346,9 +321,7 @@ options.
   - It is a plain call, with no cell of its own: its reads are its caller's, which reruns as any of
     them changes. A cell, which would wake callers only as its value changes, waits until the reruns
     show as a cost.
-  - One that calls a memo is a compile error. A memo is the calling cell's, kept by its place in the
-    code, so two reads of one `derived`, as on two entities, would share it (X273). PAN286 mends
-    that, and the error can go.
+  - One may call a memo: each read of the `derived`, as on two entities, has a memo of its own.
   - Checked by `cargo test`: a formula reading one through its accessor reruns as what it reads
     changes, and as the aspect is edited.
   - First, `sema/build.rs` is tidied, about 140 lines fewer: a function's builder borrows the module
@@ -999,11 +972,10 @@ their design.
 
 - **PAN106b Lid follows the screen.** *Needs:* PAN125a. `Container`'s `open` becomes a `derived`
   field, `showing(self)`, a host function true while the screen shows this container, its read
-  tracked but no memo, which a `derived` may not call, so the lid stays open as long as the screen
-  does, the screen never writes a script's field, as faery's wrote the container's `open`
-  ([faery.md](faery.md), Aspects), and a game saved with the screen up never loads an open chest.
-  The screen opens once `SceneryAnimations` reports the lid's clip done, not after faery's fixed
-  `openDelay`, which needs that event.
+  tracked, so the lid stays open as long as the screen does, the screen never writes a script's
+  field, as faery's wrote the container's `open` ([faery.md](faery.md), Aspects), and a game saved
+  with the screen up never loads an open chest. The screen opens once `SceneryAnimations` reports
+  the lid's clip done, not after faery's fixed `openDelay`, which needs that event.
 - **PAN206 Read from a container.** A `Readable` entry's row on the container screen
   (`container_screen.rs`) shows a Read button, `assets/cursors/read.png`, as faery's `InventoryList`
   did (`packages/game-ui/src/modals/container/InventoryList.tsx`): the reader opens over the screen

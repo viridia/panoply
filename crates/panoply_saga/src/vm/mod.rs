@@ -139,12 +139,23 @@ pub struct InvocationContext<'vm, 'w> {
     pub(crate) memos: Option<&'vm mut MemoTable>,
     /// Where an effect's writes go; `None` outside an effect.
     effects: Option<&'vm mut EffectBuffer>,
-    /// Identifies the call: the address just past its instruction, the same on every evaluation
-    /// of a module.
-    pub(crate) site: usize,
+    /// The callers of the script function making the call, outermost first.
+    callers: &'vm [CallStackEntry<'w>],
+    /// The address just past the call's instruction.
+    site: *const u8,
 }
 
 impl<'w> InvocationContext<'_, 'w> {
+    /// Identifies the call: its place in the code after those of the calls that led to it, each the
+    /// address just past its instruction. It is the same on every evaluation of a module.
+    pub(crate) fn call_path(&self) -> Box<[usize]> {
+        self.callers
+            .iter()
+            .map(|caller| caller.iptr as usize)
+            .chain([self.site as usize])
+            .collect()
+    }
+
     pub(crate) fn world(&self) -> &'w World {
         self.world
     }
@@ -1157,7 +1168,8 @@ fn call_native(vm: &mut ScriptVm, f: crate::host::HostFunction) -> Result<(), VM
         tracking: vm.tracking,
         memos: vm.memos.as_deref_mut(),
         effects: vm.effects.as_deref_mut(),
-        site: vm.iptr as usize,
+        callers: &vm.call_stack,
+        site: vm.iptr,
     };
     f(&mut ctx)?;
     if vm.out.len() != results {

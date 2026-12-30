@@ -1,6 +1,5 @@
 use serde_repr::{Deserialize_repr, Serialize_repr};
 use std::sync::{Arc, Mutex};
-use thiserror::Error;
 
 use bevy::{
     asset::{io::Reader, AssetLoader, LoadContext},
@@ -89,17 +88,10 @@ pub struct BiomesAsset(pub Arc<Mutex<BiomesTable>>);
 #[derive(Default, TypePath)]
 pub struct BiomesLoader;
 
-#[non_exhaustive]
-#[derive(Debug, Error)]
-pub enum BiomesLoaderError {
-    #[error("Could not load biome: {0}")]
-    Io(#[from] std::io::Error),
-}
-
 impl AssetLoader for BiomesLoader {
     type Asset = BiomesAsset;
     type Settings = ();
-    type Error = BiomesLoaderError;
+    type Error = BevyError;
 
     async fn load(
         &self,
@@ -109,8 +101,7 @@ impl AssetLoader for BiomesLoader {
     ) -> Result<Self::Asset, Self::Error> {
         let mut bytes = Vec::new();
         reader.read_to_end(&mut bytes).await?;
-        let biomes: Vec<BiomeData> =
-            serde_json::from_slice(&bytes).expect("unable to decode biomes");
+        let biomes: Vec<BiomeData> = serde_json::from_slice(&bytes)?;
 
         Ok(BiomesAsset(Arc::new(Mutex::new(BiomesTable { biomes }))))
     }

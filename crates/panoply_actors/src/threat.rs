@@ -9,8 +9,8 @@ use panoply_core::GameMode;
 use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 
 use crate::{
-    Actor, ActorMotion, Ally, AppliedStatus, CircleStand, CombatClock, CombatMoves, Engaged,
-    HealthState, PlayerActor, PlayerSkills, WindUp,
+    trial::clear_trial, Actor, ActorMotion, Ally, AppliedStatus, CircleStand, CombatClock,
+    CombatMoves, Engaged, HealthState, PlayerActor, PlayerSkills, WindUp,
 };
 
 /// Within this, in meters, an actor with threat starts combat.
@@ -41,7 +41,8 @@ impl Plugin for ThreatPlugin {
                     .chain()
                     .run_if(in_state(GameMode::Play)),
             )
-            .add_systems(OnExit(GameMode::Play), end_combat);
+            // Once the trial's foes are gone, so that no command names one.
+            .add_systems(OnExit(GameMode::Play), end_combat.after(clear_trial));
     }
 }
 
