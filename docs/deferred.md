@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X290.**
+**Next: X292.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -953,10 +953,10 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   health whatever is chosen (X243). *Gate:* the author settles what eating does.
 - **X271** Beasts, undead and dungeon critters in combat: feral dogs and wolves, nighthounds, bears,
   war wasps, red jackets, skeletons, wraiths, rusalkas, rats, spiders, snakes and slimes, each with
-  the moves and trait [species.md](species.md) gives it, a chunk for each. Only the dogs and wolves
-  have a move yet, one bite with placeholder numbers. Skeletons and slimes need damage types too
-  (X149), wraiths and rusalkas their model (I186), and the critters models of their own, the slime's
-  from PAN270. *Gate:* PAN269 has tried the rhythms.
+  the moves and trait [species.md](species.md) gives it, a chunk for each. Only the dogs, wolves,
+  nighthounds and snake have a move yet, one bite with placeholder numbers. Skeletons and slimes
+  need damage types too (X149), wraiths and rusalkas their model (I186), and the critters models of
+  their own, the slime's from PAN270. *Gate:* PAN269 has tried the rhythms.
 - **X273** The `quests` namespace beyond dialogue: in goals, exemplars, modules and other quests
   (D198, D217). Those formulas are reactive, and a memo that a quest's fact calls is keyed by its
   call site, which one cell naming the fact twice would share, until PAN286. *Gate:* the first
@@ -1031,3 +1031,13 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   combat stance with the head held low on its long neck, raised as it attacks; and a leap backward.
   Made by script, as the leaping bites were (`beast_clips.py`). *Gate:* the nighthound's moves are
   being built (X271).
+- **X290** The serpent's chain of bones, further. Its body bends as it turns, following the path its
+  head took, where PAN284's clips turn it like a rod; done in the engine, over the clip, on the
+  springs' handling of chains (PAN283). A worm, a swelling that runs along the body from the bones'
+  scale, tried first on the snake's model by script (`serpent_clips.py`). Tentacles, and other
+  bodies. *Gate:* the snake's turns look stiff in play, or one of the others is wanted.
+- **X291** A long body and walls. An actor collides by one capsule about its center, so a snake,
+  whose nose is 1.3 m ahead of hers as she crawls, pokes her head through a wall she faces. A second
+  shape at the head would stop her as she moves, and as she turns, which no actor's collision does
+  today; her routes would have to keep clear by as much. Her tail may go on passing through what she
+  turns beside. *Gate:* a snake is to be placed indoors or among walls.

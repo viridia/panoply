@@ -132,26 +132,36 @@
         "clip": "DodgeJump",
         "fade": 0.1,
         "lead": 0.14,
-        "suits": "Across"
+        "suits": [
+          "Across"
+        ]
       },
       {
         "clip": "CrouchIdle",
         "fade": 0.1,
         "hold": 0.5,
         "lead": 0.06,
-        "suits": "Across"
+        "suits": [
+          "Across"
+        ]
       },
       {
         "clip": "SidestepLeft",
         "fade": 0.1,
         "lead": 0.22,
-        "suits": "Down"
+        "suits": [
+          "Down",
+          "Straight"
+        ]
       },
       {
         "clip": "SidestepRight",
         "fade": 0.1,
         "lead": 0.22,
-        "suits": "Down"
+        "suits": [
+          "Down",
+          "Straight"
+        ]
       }
     ],
     "price": {
@@ -289,7 +299,8 @@
     "clips": [
       {
         "clip": "BiteAttack",
-        "connects": 0.31
+        "connects": 0.31,
+        "line": "Straight"
       }
     ],
     "strike_sound": "sfx/pierce-flesh.ogg",
@@ -315,15 +326,46 @@
     "clips": [
       {
         "clip": "LeapBite",
-        "connects": 0.37
+        "connects": 0.37,
+        "line": "Straight"
       },
       {
         "clip": "LeapBiteLeft",
-        "connects": 0.37
+        "connects": 0.37,
+        "line": "Straight"
       },
       {
         "clip": "LeapBiteLow",
-        "connects": 0.37
+        "connects": 0.37,
+        "line": "Straight"
+      }
+    ],
+    "strike_sound": "sfx/pierce-flesh.ogg",
+    "price": {
+      "Beats": 3
+    },
+    "target": {
+      "Foe": {
+        "reach": 1.5
+      }
+    },
+    "effects": [
+      {
+        "Damage": {
+          "amount": 12
+        }
+      }
+    ]
+  },
+  "SnakeBite": {
+    "name": "Bite",
+    "icon": "icons/skills/swing.png",
+    "clips": [
+      {
+        "clip": "Strike",
+        "fade": 0.06,
+        "connects": 0.2,
+        "line": "Straight"
       }
     ],
     "strike_sound": "sfx/pierce-flesh.ogg",
@@ -349,15 +391,18 @@
     "clips": [
       {
         "clip": "LeapBite",
-        "connects": 0.37
+        "connects": 0.37,
+        "line": "Straight"
       },
       {
         "clip": "LeapBiteLeft",
-        "connects": 0.37
+        "connects": 0.37,
+        "line": "Straight"
       },
       {
         "clip": "LeapBiteLow",
-        "connects": 0.37
+        "connects": 0.37,
+        "line": "Straight"
       }
     ],
     "strike_sound": "sfx/pierce-flesh.ogg",

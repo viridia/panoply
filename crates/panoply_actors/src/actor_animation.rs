@@ -64,6 +64,10 @@ pub enum ActorAnimationState {
     Stumble,
     /// Stepping across the way it faces, to either side.
     Sidestep,
+    /// `Turn` and `Sidestep` for an actor whose idle is its combat stance, so that a species whose
+    /// stance is far from its steps, as a reared snake's is, can keep it up.
+    CombatTurn,
+    CombatSidestep,
     /// Unable to advance (R22).
     Blocked,
     /// Playing the clip its `PlayClip` names.
@@ -119,12 +123,14 @@ const fn looping(clips: &'static [&'static str], fade_ms: u64) -> StateClips {
 }
 
 impl ActorAnimationState {
-    const ALL: [Self; 13] = [
+    const ALL: [Self; 15] = [
         Self::Stand,
         Self::CombatStance,
         Self::Turn,
         Self::Stumble,
         Self::Sidestep,
+        Self::CombatTurn,
+        Self::CombatSidestep,
         Self::Blocked,
         Self::Walk,
         Self::WalkFast,
@@ -143,6 +149,12 @@ impl ActorAnimationState {
             Self::Stumble => looping(&["Stumble", "Turn", "Stand"], 100),
             // To the right, and played backward to the left. A stumble steps on the spot.
             Self::Sidestep => looping(&["WalkRight", "Stumble", "Turn", "Stand"], 200),
+            // Optional: without its own, a species in combat turns and sidesteps as out of it.
+            Self::CombatTurn => looping(&["CombatTurn", "Turn", "Stand"], 100),
+            Self::CombatSidestep => looping(
+                &["CombatSidestep", "WalkRight", "Stumble", "Turn", "Stand"],
+                200,
+            ),
             // As faery's: no clip of its own.
             Self::Blocked => looping(&["Stand"], 300),
             // Its clip and fade are its `PlayClip`'s, once or held, so it is not in `ALL`.
@@ -178,6 +190,15 @@ impl ActorAnimationState {
                 fade: Duration::from_millis(300),
                 once: true,
             },
+        }
+    }
+
+    /// The state in place of this one for an actor whose idle is its combat stance.
+    fn in_combat(self) -> Self {
+        match self {
+            Self::Turn => Self::CombatTurn,
+            Self::Sidestep => Self::CombatSidestep,
+            other => other,
         }
     }
 
@@ -563,7 +584,8 @@ pub(crate) fn animate_actor_state(
     frame_time: Res<Time>,
 ) {
     use ActorAnimationState::{
-        Blocked, Dead, Dying, Falling, Hit, Landing, Parked, Pose, Sidestep, Stand, Stumble, Turn,
+        Blocked, CombatSidestep, CombatTurn, Dead, Dying, Falling, Hit, Landing, Parked, Pose,
+        Sidestep, Stand, Stumble, Turn,
     };
     let dt = time.timestep().as_secs_f32();
     let duration = |clip: &StateClip| {
@@ -681,6 +703,11 @@ pub(crate) fn animate_actor_state(
         } else {
             idle.copied().unwrap_or_default().into()
         };
+        let next = if idle == Some(&ActorIdle::CombatStance) {
+            next.in_combat()
+        } else {
+            next
+        };
         // Struck again while the only clip it has still plays, an actor lets it play on, since to
         // start it over would snap.
         let mut new_hit = new_hit && next == Hit;
@@ -775,11 +802,11 @@ pub(crate) fn animate_actor_state(
         };
         if let Some(nominal) = next.nominal_speed() {
             active.set_speed(speed / nominal);
-        } else if next == Sidestep {
+        } else if matches!(next, Sidestep | CombatSidestep) {
             let rate = velocity.length() / SIDESTEP_NOMINAL;
             let rate = rate.clamp(*SIDESTEP_PLAY.start(), *SIDESTEP_PLAY.end());
             active.set_speed(rate.copysign(velocity.dot(right_of(motion.facing))));
-        } else if next == Turn {
+        } else if matches!(next, Turn | CombatTurn) {
             active.set_speed((turn.abs() / TURN_NOMINAL).sqrt().clamp(TURN_MIN_PLAY, 1.0));
         } else if next == Landing {
             // `elapsed` counts while the clip is paused.

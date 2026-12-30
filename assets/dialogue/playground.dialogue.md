@@ -172,6 +172,18 @@ note: a placeholder, for the author to rewrite
 
 Three of the Forgesworn! Step into the ring when you're ready.
 
+> Beasts.
+
+```
+repeat
+next: beasts
+note: a placeholder, for the author to rewrite
+```
+
+Beasts, is it? They don't bow first.
+
+## beasts
+
 > One feral dog.
 
 ```
@@ -191,3 +203,31 @@ note: a placeholder, for the author to rewrite
 ```
 
 The black one leads. Step into the ring when you're ready.
+
+> Three nighthounds.
+
+```
+effect: package::trials::playground::three_nighthounds()
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+Don't bother running. Step into the ring when you're ready.
+
+> One snake.
+
+```
+effect: package::trials::playground::one_snake()
+next: @end
+note: a placeholder, for the author to rewrite
+```
+
+Watch her head, not her tail. Step into the ring when you're ready.
+
+> Something else.
+
+```
+repeat
+next: @start
+note: a placeholder, for the author to rewrite
+```

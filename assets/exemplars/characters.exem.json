@@ -2344,6 +2344,18 @@
     "extends": "#Proto.Canine",
     "aspects": {
       "Skin": "characters/canine.glb#Nighthound",
+      "Ally": "nighthound",
+      "scripts::combatant::Combatant": {},
+      "CombatMoves": {
+        "aggro_radius": 4,
+        "moves": [
+          {
+            "skill": "catalog/skills.skill.json#WolfBite",
+            "weight": 1
+          }
+        ]
+      },
+      "behaviors::combat::Henchman": {},
       "CombatCries": {
         "notice": [
           {
@@ -2432,6 +2444,71 @@
         "Eye": "#CB4728",
         "Eye2": "#C35225",
         "Fur": "#474E65"
+      }
+    }
+  },
+  "Proto.Snake": {
+    "kind": "Actor",
+    "display_name": "Snake",
+    "abstract": true,
+    "extends": "#Proto.Monster",
+    "aspects": {
+      "Armature": {},
+      "Skin": "characters/serpent.glb#Serpent",
+      "Ally": "snake",
+      "CollisionSize": {
+        "height": 1,
+        "radius": 0.4
+      },
+      "PickBones": {
+        "radius": 0.15
+      },
+      "scripts::combatant::Combatant": {},
+      "CombatMoves": {
+        "aggro_radius": 4,
+        "moves": [
+          {
+            "skill": "catalog/skills.skill.json#SnakeBite",
+            "weight": 1
+          }
+        ]
+      },
+      "behaviors::combat::Henchman": {}
+    }
+  },
+  "SnakeGreen": {
+    "kind": "Actor",
+    "extends": "#Proto.Snake",
+    "aspects": {
+      "Colors": {
+        "Skin": "#6F9A4E"
+      }
+    }
+  },
+  "SnakeSand": {
+    "kind": "Actor",
+    "extends": "#Proto.Snake",
+    "aspects": {
+      "Colors": {
+        "Skin": "#E0C890"
+      }
+    }
+  },
+  "SnakeBlack": {
+    "kind": "Actor",
+    "extends": "#Proto.Snake",
+    "aspects": {
+      "Colors": {
+        "Skin": "#54483E"
+      }
+    }
+  },
+  "SnakeRed": {
+    "kind": "Actor",
+    "extends": "#Proto.Snake",
+    "aspects": {
+      "Colors": {
+        "Skin": "#B8553A"
       }
     }
   }

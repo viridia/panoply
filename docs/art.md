@@ -97,3 +97,7 @@ when done; numbers come from issues.md's counter.
 - **I193** A sound of its own for selecting a target, soft enough not to draw attention to itself.
   Every change of target plays `sfx/deselect.ogg` today, so a conversation plays it as it opens and
   as it ends. Once there is a file, `sound_target_change` (`target.rs`) picks between the two.
+- **I203** The snake has no sounds of her own, for `CombatCries` on `Proto.Snake`: noticing,
+  waiting, striking, struck and dying. Her head is one plain tone in
+  `artwork/characters/SerpentSkin.png`, to be painted in grays, the nose at the top and the back at
+  the right; `serpent_skin.py` will not paint over it.

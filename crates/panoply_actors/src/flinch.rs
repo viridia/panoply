@@ -88,13 +88,14 @@ impl Flinch {
 ///
 /// A blow down on the head bows it. One across pushes it back, and drags the near side of the body
 /// along with the blade, from the striker's right to their left; so it turns away from the blade,
-/// from whichever side it is struck.
+/// from whichever side it is struck. One straight at it only pushes it back.
 pub(crate) fn blow_push(line: BlowLine, toward: Vec3, facing: f32, share: f32) -> Vec3 {
     // Turning about `up × way` tips the head that way.
     let tip = |way: Vec3| Vec3::Y.cross(way.with_y(0.0).normalize_or_zero());
     let turn = match line {
         BlowLine::Down => tip(Quat::from_rotation_y(facing) * Vec3::Z),
         BlowLine::Across => (tip(toward) * 0.6 - Vec3::Y * 0.8).normalize(),
+        BlowLine::Straight => tip(toward),
     };
     turn * share
 }
@@ -205,6 +206,9 @@ mod tests {
         let down = struck(BlowLine::Down);
         assert!(moved(down, Vec3::Y).z > 0.0, "bowed");
         assert_eq!(moved(down, Vec3::Z).x, 0.0);
+        let straight = struck(BlowLine::Straight);
+        assert!(moved(straight, Vec3::Y).z < 0.0, "pushed back");
+        assert_eq!(moved(straight, Vec3::Z).x, 0.0);
         // From behind, across pushes them forward.
         let behind = blow_push(BlowLine::Across, Vec3::Z, 0.0, 0.2);
         assert!(moved(behind, Vec3::Y).z > 0.0);

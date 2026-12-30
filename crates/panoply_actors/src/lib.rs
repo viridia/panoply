@@ -38,6 +38,7 @@ mod actor_travel;
 mod actor_wield;
 mod applied_status;
 mod arrival;
+mod bone_pick;
 mod character_menu;
 mod clip_sounds;
 mod combat_circle;

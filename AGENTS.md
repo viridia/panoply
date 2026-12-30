@@ -59,6 +59,10 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
   session; where another species' would start (PAN161).
 - `beast_clips.py`: makes the canine's leaping bites (D223) and its `WalkRight`, headless or in a
   live Blender session; where the bear's attack would start (PAN160d).
+- `serpent_clips.py`: weights the serpent's body to its bones and makes its clips (PAN284), headless
+  or in a live Blender session.
+- `serpent_skin.py`: paints the serpent's scales in grays for its `Skin` color to tint, and wraps
+  them round its body (PAN284); where another scaled skin would start.
 - `local_sweep.py`: asks a local Ollama model the same questions about each of several files, one
   answer per file, citing lines, for bulk reading whose claims are then checked at the source.
 - The asset pipeline, `packages/build-assets/pipeline.ts`, reads `artwork/` and writes `assets/`:

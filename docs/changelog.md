@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN284** The arena offers a snake and three nighthounds, under "Beasts"; you sidestep bites.
 - **PAN285** The editor refuses to edit a precinct whose file is not loaded; six smaller fixes.
 - **PAN109** The engine and editor were reviewed; the roadmap has what to simplify, and bugs to fix.
 - **PAN282** Dogs, wolves and nighthounds arch their backs as they gallop and as they leap to bite.

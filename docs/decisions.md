@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D229.**
+**Next: D230.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1915,3 +1915,8 @@ never reused.
   each play starting from the same world, which New Game gives (D225). Rejected: a `ResetWorld` on
   leaving play, which would also spawn the scenery again, 0.6 to 1 s. Reversing it breaks the plans
   whose quest progress lasts across a switch. (PAN109)
+- **D229** A body longer than its capsule, a snake's, is picked along its bones too (`PickBones`),
+  by a ray tested against them where the animation has them, not by colliders that follow them:
+  nothing in the physics changes, and no query but the pointer's meets them. She collides, and is
+  reached in a fight, by the capsule about her middle, as every actor is, so her head and tail pass
+  through walls (X291). (PAN284)

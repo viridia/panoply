@@ -878,15 +878,6 @@ D111.
   than the humanoid's hair: a simulation run after the animation poses the rest, so that every clip
   gets the lag and the whip. Stiffness is set per exemplar, looser for the nighthound than for the
   dogs. PAN144's wag is a push on the same springs. Judged by the author, in motion.
-- **PAN284 Serpents.** *Needs:* PAN283. A long body moved by code, with no clips
-  ([species.md](species.md), Moved by code), on PAN283's handling of bone chains: a straight chain
-  of 16 to 20 even bones, proved on a plain snake, its model the author's. The body follows the path
-  its head took, a wave running along it, and lies on the ground. The coil and the strike are curves
-  the chain is laid along, eased between, not keyed poses. Settled in the chunk: how the engine,
-  which plays every actor's states and attacks from clips, takes an actor that has none; and how a
-  body longer than its actor's capsule is picked and struck. For a worm, a swelling that runs along
-  the body, from the bones' scale, tried on the same model. Other bodies on the chain, such as
-  tentacles, come later. Combat is X271's. Judged by the author, in motion.
 - **PAN24 Clip audit.** A script in `scripts/`, as `outlines.py`, lists clips whose bones' roll
   strays far from their mirror or from `Stand`, as the hand-keyed `Punch` had until a Quaternius
   punch replaced it, its right arm rolled about 140°. What it finds is repaired or replaced. The

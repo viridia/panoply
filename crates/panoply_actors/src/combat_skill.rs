@@ -83,9 +83,9 @@ pub struct SkillClip {
     /// The way its blow comes.
     #[reflect(@DisplayName("Line"))]
     pub line: BlowLine,
-    /// For an answer, the one line of blow it gets out of the way of. Without one, it suits any.
+    /// For an answer, the lines of blow it gets out of the way of. With none, it suits any.
     #[reflect(@DisplayName("Suits"))]
-    pub suits: Option<BlowLine>,
+    pub suits: Vec<BlowLine>,
 }
 
 /// The way a blow comes at its target. It decides only what the answer looks like: a duck under an
@@ -96,6 +96,8 @@ pub enum BlowLine {
     #[default]
     Across,
     Down,
+    /// Straight at the target, as a bite or a thrust, so that only stepping aside avoids it.
+    Straight,
 }
 
 /// What can be seen of a blow, for an answer to be chosen and timed by.
@@ -123,7 +125,7 @@ impl Default for SkillClip {
             connects: 0.0,
             lead: None,
             line: BlowLine::default(),
-            suits: None,
+            suits: Vec::new(),
         }
     }
 }
@@ -175,7 +177,7 @@ pub(crate) fn draw_answer(
 ) -> Option<SkillClip> {
     let suited: Vec<SkillClip> = answers
         .iter()
-        .filter(|answer| answer.suits.is_none_or(|suits| suits == line))
+        .filter(|answer| answer.suits.is_empty() || answer.suits.contains(&line))
         .cloned()
         .collect();
     draw_clip(world, if suited.is_empty() { answers } else { &suited })
@@ -628,14 +630,15 @@ pub(crate) mod tests {
             suits,
             ..default()
         };
-        let duck = answer("duck", Some(BlowLine::Across));
-        let sidestep = answer("sidestep", Some(BlowLine::Down));
-        let block = answer("block", None);
+        let duck = answer("duck", vec![BlowLine::Across]);
+        let sidestep = answer("sidestep", vec![BlowLine::Down, BlowLine::Straight]);
+        let block = answer("block", vec![]);
         let mut world = World::new();
         world.insert_resource(CombatRng::seeded(1));
         for (answers, line, fitting) in [
             (vec![&duck, &sidestep], BlowLine::Down, vec!["sidestep"]),
             (vec![&duck, &sidestep], BlowLine::Across, vec!["duck"]),
+            (vec![&duck, &sidestep], BlowLine::Straight, vec!["sidestep"]),
             (
                 vec![&duck, &sidestep, &block],
                 BlowLine::Down,

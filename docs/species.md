@@ -115,8 +115,8 @@ Animation is the scarcest art, so creatures whose motion follows rules are the c
 
 - **A slime** has no bones: it squashes and stretches (PAN270).
 - **A snake** is a chain of bones with a wave running along it, and two poses, the coil and the
-  strike (PAN284).
-- **A worm** is the same chain, with a swelling that runs along it in place of the wave.
+  strike: rules enough for a script to make its clips (PAN284).
+- **A worm** is the same chain, with a swelling that runs along it in place of the wave (X290).
 - **A spider's** legs each stay planted, and step when they fall too far behind.
 - **A rat** is a real animal, so the least certain, but small on screen: the dog's rig and clips,
   scaled down, may do.

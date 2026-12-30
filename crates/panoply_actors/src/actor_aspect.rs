@@ -65,6 +65,36 @@ impl NativeAspect for ClipNames {
     }
 }
 
+/// The pointer meets the actor along its bones too, as they move, not only by its capsule: for a
+/// body much longer than it, such as a snake's. Nothing else does: it collides, and is reached, by
+/// its capsule.
+#[derive(Component, Debug, Reflect, Clone, Serialize, Deserialize)]
+#[reflect(Aspect, Default, Serialize, Deserialize)]
+#[reflect(@AspectIcon("editor/icons/lucide/bone.png"))]
+pub struct PickBones {
+    /// How far from a bone the pointer meets it, in meters.
+    #[reflect(@Step(0.01), @DisplayName("Radius"))]
+    pub radius: f32,
+}
+
+impl Default for PickBones {
+    fn default() -> Self {
+        Self { radius: 0.15 }
+    }
+}
+
+impl NativeAspect for PickBones {
+    type Config = Self;
+
+    fn config(&self) -> Self {
+        self.clone()
+    }
+
+    fn can_attach(&self, kind: InstanceKind) -> bool {
+        kind == InstanceKind::Actor
+    }
+}
+
 /// The actor's collision capsule (R4), in meters: its whole height, and its radius.
 #[derive(Component, Debug, Reflect, Clone, Serialize, Deserialize)]
 #[reflect(Aspect, Default, Serialize, Deserialize)]

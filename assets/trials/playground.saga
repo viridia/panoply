@@ -45,3 +45,23 @@ pub action three_wolves() {
     spawn_foe(self, "exemplars/characters.exem.json#Wolf1", 0.7, 7.0);
     spawn_foe(self, "exemplars/characters.exem.json#Wolf2", 3.3, 7.0);
 }
+
+pub action three_nighthounds() {
+    begin_trial(self, 8);
+    spawn_foe(self, "exemplars/characters.exem.json#Nighthound", 2.0, 7.2);
+    spawn_foe(self, "exemplars/characters.exem.json#Nighthound2", 0.7, 7.0);
+    spawn_foe(self, "exemplars/characters.exem.json#Nighthound3", 3.3, 7.0);
+}
+
+pub action one_snake() {
+    begin_trial(self, 9);
+    spawn_foe(self, "exemplars/characters.exem.json#SnakeGreen", 2.0, 7.0);
+}
+
+// Not offered in conversation: the fight in `plans/species.py`.
+pub action three_snakes() {
+    begin_trial(self, 10);
+    spawn_foe(self, "exemplars/characters.exem.json#SnakeGreen", 2.0, 7.2);
+    spawn_foe(self, "exemplars/characters.exem.json#SnakeSand", 0.7, 7.0);
+    spawn_foe(self, "exemplars/characters.exem.json#SnakeRed", 3.3, 7.0);
+}

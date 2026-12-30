@@ -22,7 +22,10 @@ use panoply_exemplar::{hover_cursor, OwnedAspects, DEFAULT_INTERACTION_CURSOR};
 use panoply_saga::SagaHost;
 use panoply_scenery::{nearer, ModelPick};
 
-use crate::{actor_control::PlayerActor, actor_physics::WALKABLE_NORMAL_Y, Actor, Pace, RouteTo};
+use crate::{
+    actor_control::PlayerActor, actor_physics::WALKABLE_NORMAL_Y, bone_pick::BonePick, Actor, Pace,
+    RouteTo,
+};
 
 /// How far from the camera a pointer's ray can hit something, in meters.
 const PICK_RANGE: f32 = 500.;
@@ -229,15 +232,16 @@ fn ground_point(
 /// picked through a wall. Its cursor is set here, on that entity alone, so it follows the entries
 /// offered at the moment; an actor that offers none shows the default interaction cursor, so that
 /// the cursor changes over everything a click does not walk to. Actors stop the ray as walls do,
-/// by their capsules. The canopy is passed through (D39), and so are the editor's markers and
+/// by their capsules, and some by their bones too ([`BonePick`]). The canopy is passed through (D39), and so are the editor's markers and
 /// whatever is hidden, such as cutaways (R15). Every ray also reports the backstop, with the point
 /// the ray first hits, if any, which a click on the backstop routes to.
 pub(crate) fn pick_world(
     rays: Res<RayMap>,
     cameras: Query<&Camera, With<PrimaryCamera>>,
     viewpoint: Res<Viewpoint>,
-    realms: Query<(&RealmPhysics, &Realm)>,
+    realms: Query<(Entity, &RealmPhysics, &Realm)>,
     mut models: ModelPick,
+    bones: BonePick,
     pickable: Query<(
         Option<&OwnedAspects>,
         Option<&EntityCursor>,
@@ -262,13 +266,14 @@ pub(crate) fn pick_world(
         let Ok(camera) = cameras.get(id.camera) else {
             continue;
         };
-        let Some((physics, realm)) = viewed else {
+        let Some((realm_entity, physics, realm)) = viewed else {
             continue;
         };
         let picked = nearer(
             physics.pick_surface(ray, PICK_RANGE, groups, &shown),
             models.pick(ray, PICK_RANGE, &realm.layer),
         );
+        let picked = nearer(picked, bones.pick(ray, PICK_RANGE, realm_entity, &shown));
         let point = picked.map(|(_, distance, normal)| {
             ground_point(physics, ray.get_point(distance), normal, &shown)
         });
