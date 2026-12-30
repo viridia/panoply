@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN296** The old editor's code is gone, but for its sculpting tools; the editor is unchanged.
 - **PAN288** A native aspect takes 4 lines to declare, not 11; play and files are unchanged.
 - **PAN287** Code that nothing used is gone, most of it left from the port; play is unchanged.
 - **PAN286** Crops, trees and headstones no longer stand all alike; seven smaller fixes.

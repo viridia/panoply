@@ -10,10 +10,6 @@ use panoply_exemplar::ExemplarPlugin;
 use std::f32::consts::PI;
 use window_settings::WindowSettingsPlugin;
 
-// REFERENCE(PAN95b): uncompiled, deleted as the rewrites replace it.
-// #[cfg(feature = "editor")]
-// mod editor;
-
 mod diagnostics;
 mod input;
 mod remote_driver;
@@ -37,16 +33,6 @@ use panoply_quests::PanoplyQuestsPlugin;
 use panoply_render::PanoplyRenderPlugin;
 use panoply_scenery::PanoplySceneryPlugin;
 use panoply_terrain::PanoplyTerrainPlugin;
-
-// REFERENCE(PAN95b)
-// #[derive(Resource)]
-// struct EditorImages {
-//     world: Handle<Image>,
-//     terrain: Handle<Image>,
-//     building: Handle<Image>,
-//     quest: Handle<Image>,
-//     play: Handle<Image>,
-// }
 
 fn main() {
     let mut app = App::new();

@@ -1,17 +1,20 @@
+// REFERENCE(PAN38d): the Quill editor's sculpting tools, uncompiled. The rest of that editor is
+// deleted, so most of what this imports is gone; the types its drags need are copied in below.
+
 use crate::{
     editor::{
         events::{ChangeContourEvent, ModifyTerrainMapEvent, RotateSelection},
         terrain::{UndoTerrainContourEdit, UndoTerrainMapEdit},
         undo::UndoStack,
         unsaved::{ModifiedState, UnsavedAssets},
-        DragShape, EditorMode, SelectedParcel, TerrainDragState,
+        EditorMode, SelectedParcel,
     },
     terrain::{
         terrain_contours::{TerrainContoursHandle, TerrainContoursTableAsset},
         Parcel, ParcelFloraChanged, ParcelWaterChanged, RebuildParcelGroundMesh, ShapeRef,
         TerrainMap, TerrainMapAsset, PARCEL_SIZE, PARCEL_SIZE_U,
     },
-    view::picking::{PickAction, PickEvent, PickTarget},
+    view::picking::{PickEvent, PickTarget},
 };
 use bevy::prelude::*;
 use bevy_mod_picking::{focus::HoverMap, prelude::PointerId};
@@ -21,6 +24,41 @@ use super::{
     mode_terrain::TerrainTool,
     overlays::{MapBoundsOverlay, SelectedParcelOverlay, TerrainCursorOverlay},
 };
+
+#[derive(Resource, Default, Clone, Copy, PartialEq)]
+pub enum DragShape {
+    /// When no cursor is shown
+    #[default]
+    None,
+
+    /// When cursor is shown as a point.
+    Point,
+
+    /// When cursor is shown as a flat rectangle.
+    FlatRect,
+}
+
+#[derive(Resource, Default, Clone, PartialEq)]
+pub(crate) struct TerrainDragState {
+    pub(crate) dragging: bool,
+    pub(crate) drag_shape: DragShape,
+    pub(crate) parcel: Option<Entity>,
+    pub(crate) anchor_pos: IVec2,
+    pub(crate) cursor_pos: IVec2,
+    pub(crate) anchor_height: i32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum PickAction {
+    // Move(Vec3),
+    Leave,
+    Down(Vec3),
+    RightClick,
+    DblClick,
+    DragStart { realm: Entity, pos: Vec3 },
+    Drag,
+    DragEnd,
+}
 
 #[derive(Clone, Component)]
 pub struct ParcelOverlay;

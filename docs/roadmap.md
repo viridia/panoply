@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN296.**
+**Next: PAN297.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -24,15 +24,16 @@ to wait on one keeps its id and names a new deferral in its `*Needs:*`.
 ## Terrain
 
 PAN38, Terrain mode's panel, in lettered parts: its layout, then its tools. PAN142 and PAN40 fill
-the rest of it. Ported from the Quill editor (`src/editor`, `ui/mode_terrain.rs`,
-`ui/tool_terrain_edit.rs`) and faery's `PlotEditPanel.tsx` (`terrain.png`). Each edit marks its
-asset unsaved and goes on the undo stack.
+the rest of it. Ported from faery's `PlotEditPanel.tsx` (`terrain.png`). Each edit marks its asset
+unsaved and goes on the undo stack.
 
 - **PAN38d Terrain sculpting.** Raise, lower and flatten, each by brush or by rectangle, through the
   terrain cursor (`terrain_cursor.rs`). They edit the contour, through `ContourEdits`
   (`contour_edit.rs`), so every parcel that uses it changes, and its neighbors, whose ground blends
   with it. First, the contours', biomes' and groups' tables lose their locks, shared by `Arc` and
-  edited by `Arc::make_mut`: a brush would wait for every task reading them. After PAN295.
+  edited by `Arc::make_mut`: a brush would wait for every task reading them. Ported from faery's
+  `TerrainContouringTool.ts` and the Quill editor's `src/editor/ui/tool_terrain_edit.rs`, which this
+  deletes. After PAN295.
 - **PAN142 Contour catalog.** *Needs:* PAN38d. Create, delete, group and order contours in the
   contour list (`contour_chooser.rs`; faery's + − ▲ ▼, `terrain.png`), saved to
   `terrain.groups.json` and the contours table. After PAN293, whose undo it uses.
@@ -68,8 +69,7 @@ asset unsaved and goes on the undo stack.
 A chunk that adds a mode or a tool starts from faery's design for it ([faery.md](faery.md), Editor,
 its tool survey and screenshots), each chunk naming its faery source; then from what Blender does,
 scoped down. Scenery mode's overlays (faery's grid, floor cutaway, colliders, marks and portals) are
-`panoply_overlays` shapes in `mode_overlays.rs`. `src/editor`, written for the Quill editor, is
-reference (`REFERENCE(PAN95b)`): each chunk that replaces a part of it deletes that part.
+`panoply_overlays` shapes in `mode_overlays.rs`.
 
 - **PAN95b Floor vertices**, on PAN95a's floor tool. The floor tool's one mode that is not a boolean
   operation, faery's `EditFloorTool`: a floor's vertices dragged.
