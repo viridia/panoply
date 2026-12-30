@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN298.**
+**Next: PAN299.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -436,21 +436,21 @@ set an edit is one of (`EditKind`).
     thumbnail is now blank.
   - `plans/smoke.py`'s floor test raises a floor under actors, who stay embedded, since Rapier's
     controller depenetrates only when asked for no movement; the test raises one no actor stands on.
-- **PAN153 Zoomed-out editor.** *Needs:* PAN245. Zoomed out, the ground should reach the edges of
-  the screen, since distant parcels show the terrain work left. Today it stops short, and scenery
-  floats past it: parcels and precincts load within one radius (`camera_distance() * 0.75 + 20`, 86
-  m at the widest zoom, where the view reaches some 220 m), but each rounds it to its own size, so
-  precincts (64 m) reach a precinct further than parcels (16 m). Only the editor zooms out, to find
-  unfinished ground and make large changes, so detail can go, and may pop. Zoomed out, flora, actors
-  and fixtures below a fixed size, about a wagon's, are not spawned, by PAN112's switch if it was
-  built; walls always are. The size is taken from the colliders, or the model's bounds without any,
-  so no exemplar needs a setting, and what is not drawn cannot be picked. If the ground looks too
-  bare without trees, a billboard per tree model, as faery had, rendered as the contour thumbnails
-  are. The cache's 128 parcels are too few. A town zoomed out slows to a crawl today. Zoomed out,
-  the editor need only stay usable, measured there, over a town, rather than at `plans/perf.py`'s
-  stops. With it, the view's speed (`CAMERA_SPEED`, `src/input.rs`) scales by the camera's distance
-  over the game's, never below it, so the map is quick to cross zoomed out and play is unchanged.
-  `Viewpoint` comes to own the radius, which both caches compute.
+- **PAN153 Zoomed-out editor.** Zoomed out, the ground should reach the edges of the screen, since
+  distant parcels show the terrain work left. Today it stops short, and scenery floats past it:
+  parcels and precincts load within one radius (`camera_distance() * 0.75 + 20`, 86 m at the widest
+  zoom, where the view reaches some 220 m), but each rounds it to its own size, so precincts (64 m)
+  reach a precinct further than parcels (16 m). Only the editor zooms out, to find unfinished ground
+  and make large changes, so detail can go, and may pop. Zoomed out, flora, actors and fixtures
+  below a fixed size, about a wagon's, are not spawned, by PAN112's switch if it was built; walls
+  always are. The size is taken from the colliders, or the model's bounds without any, so no
+  exemplar needs a setting, and what is not drawn cannot be picked. If the ground looks too bare
+  without trees, a billboard per tree model, as faery had, rendered as the contour thumbnails are.
+  The cache's 128 parcels are too few. Tambry runs at 15.7 ms at the widest today (`Falryn`), 3.9 of
+  them flora. Zoomed out, the editor need only stay usable, measured there, over a town, rather than
+  at `plans/perf.py`'s stops. With it, the view's speed (`CAMERA_SPEED`, `src/input.rs`) scales by
+  the camera's distance over the game's, never below it, so the map is quick to cross zoomed out and
+  play is unchanged. `Viewpoint` comes to own the radius, which both caches compute.
 - **PAN188a Line overlays.** `panoply_overlays` in variants, each its own builder, its primitive
   topology an associated constant: today's `ShapeBuilder` is the triangles one, and lines the first
   new one. The lines builder draws Bevy's geometric primitives as wireframes from the gizmos'
@@ -1395,21 +1395,21 @@ X212.
   layers also limit which meshes it lights. A stand-in per tree adds back the entities it saves, so
   it pays merged per parcel, with the instancing above.
 
-- **PAN245 Precincts let go.** *Needs:* PAN112. Zooming all the way out and back in leaves the frame
-  rate low for the rest of the session, and the game slow to quit (seen by the author). The likely
-  cause, only by reading: `PrecinctCache` holds 128 precincts, which few sessions reach, so what a
-  wide view loads stays, a town's fixtures and actors with it, and nothing hides a precinct out of
-  view as D20 hides a parcel. Measured first: the frame time and the entities at game zoom, before
-  and after a visit to the widest, and the time to quit after each, which says whether quitting has
-  the same cause. Then a far smaller cache, and precincts still loaded but in no camera's view made
-  ghosts by PAN112's switch, or only hidden if PAN112 found despawning not worth it, with a height
-  allowance for scenery taller than D20's 4 m. As ghosts, their models spawn a margin ahead of the
-  camera, within a per-frame budget; lights need a wider margin, since one off screen still lights
-  what is on it; and floors' meshes come apart from their colliders, which `floor_mesh.rs` handles
-  together, its geometry first built by one loop over the outline and the holes, where each is now
-  written out, and compared with the old in a test, since nothing checks the drawn mesh. Actors come
-  last, if their profile justifies it: wielded items hang from the body's bones, and what combat
-  takes from the animation is checked first.
+- **PAN245 Precincts let go.** *Needs:* PAN112. `PrecinctCache` holds 128 precincts, which few
+  sessions reach, so what a wide view loads stays, a town's fixtures and actors with it, and nothing
+  hides a precinct out of view as D20 hides a parcel. It costs little over Tambry: since PAN298
+  fixed the leak that slowed the rest of a session, game zoom runs at 10.2 ms after a visit to the
+  widest against 9.9 before, on `Falryn`, with 13 precincts loaded against 8. Measured first: the
+  same after a long walk through towns, and dropped if that costs little too. Then a far smaller
+  cache, and precincts still loaded but in no camera's view made ghosts by PAN112's switch, or only
+  hidden if PAN112 found despawning not worth it, with a height allowance for scenery taller than
+  D20's 4 m. As ghosts, their models spawn a margin ahead of the camera, within a per-frame budget;
+  lights need a wider margin, since one off screen still lights what is on it; and floors' meshes
+  come apart from their colliders, which `floor_mesh.rs` handles together, its geometry first built
+  by one loop over the outline and the holes, where each is now written out, and compared with the
+  old in a test, since nothing checks the drawn mesh. Actors come last, if their profile justifies
+  it: wielded items hang from the body's bones, and what combat takes from the animation is checked
+  first.
 - **PAN151 Retained physics gizmos.** F3's cost grows with everything the session has loaded: each
   frame, rapier's `debug_render` turns every collider in the realm into immediate-mode lines, and
   scenery colliders are drawn for every loaded precinct, shown or not (`debug_views.rs`). In

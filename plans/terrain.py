@@ -10,6 +10,7 @@
   `realm.py`, as turning one is.
 - Flora: a drag over the selected parcel draws shrubs, which Save writes to the contours file, and
   one undo takes back whole; Escape takes back a drag without quitting (`flora_drawn.png`).
+- Widest zoom: with more parcels in view than the cache's size, each is loaded once.
 
 Settings start empty, so the panel starts hidden.
 """
@@ -42,6 +43,9 @@ TAGS = ["editor"]
 CONTOURS = ASSETS / "terrain/terrain.contours"
 ITEM = "panoply_editor::contour_chooser::ContourItem"
 THEME_BORDER = "bevy_feathers::theme::ThemeBorderColor"
+# The camera distance at the editor's widest zoom (`zoom.rs`), and `ParcelCache`'s size.
+WIDEST = 88.0
+CACHE_SIZE = 128
 TOOL_BUTTONS = [
     "RaiseDraw", "LowerDraw", "FlattenDraw", "RaiseRect", "LowerRect", "FlattenRect",
     "DrawTrees", "DrawShrubs", "DrawHerbs", "EraseFlora", "RotateCcw", "RotateCw",
@@ -74,7 +78,22 @@ def run(driver):
     wait_mode(driver, game_mode, "Edit")
     assert editor_mode(driver) == "Terrain", f"F2 returned to {editor_mode(driver)}"
     wait_mode(driver, terrain_tool, "DrawShrubs")
+    widest_zoom(driver)
     driver.exits("Escape")
+
+
+def widest_zoom(driver):
+    """More parcels in view than the parcel cache's size are each loaded once."""
+    driver.goto([128.0, 0.0, 128.0], WIDEST)
+    parcels = [
+        (parcel["x"], parcel["z"])
+        for parcel in driver.readiness()["parcels"]
+        if parcel["realm"] == "playground"
+    ]
+    assert len(parcels) > CACHE_SIZE, f"only {len(parcels)} parcels, too few to test the cache"
+    assert len(parcels) == len(set(parcels)), (
+        f"{len(parcels)} parcels loaded in {len(set(parcels))} places"
+    )
 
 
 def contour_list(driver):

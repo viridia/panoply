@@ -60,6 +60,20 @@ impl ParcelCache {
         self.parcels.peek(key).copied()
     }
 
+    /// Drops the least recently used parcels until the cache is down to its size or the next one is
+    /// `in_use`, and returns them for the caller to despawn.
+    fn evict(&mut self, in_use: impl Fn(Entity) -> bool) -> Vec<Entity> {
+        let mut evicted = Vec::new();
+        while self.parcels.len() > self.size {
+            match self.parcels.peek_lru() {
+                Some((_, entity)) if !in_use(*entity) => evicted.push(*entity),
+                _ => break,
+            }
+            self.parcels.pop_lru();
+        }
+        evicted
+    }
+
     /// Query all parcels within a given rectangle.
     pub fn query(&self, realm: Entity, rect: IRect) -> ParcelRectIterator<'_> {
         ParcelRectIterator {
@@ -148,6 +162,9 @@ pub fn spawn_parcels(
             parcel.visible = false;
         }
     });
+
+    // Parcels spawned below, which `q_parcels` cannot see until the commands are applied.
+    let mut spawned = Vec::<Entity>::new();
 
     // Function to add parcels to the cache based on a view rect.
     let mut fetch_parcels = |realm_id: Entity, bounds: IRect| {
@@ -246,6 +263,7 @@ pub fn spawn_parcels(
                                 ParcelFloraChanged,
                                 RebuildParcelTerrainFx,
                             ));
+                            spawned.push(entity.id());
                             parcel_cache.parcels.put(key, entity.id());
                         }
                     };
@@ -306,20 +324,18 @@ pub fn spawn_parcels(
             });
         });
 
-    let size = parcel_cache.size;
-    let cache = &mut parcel_cache.parcels;
-    while cache.len() > size {
-        let entry = cache.peek_lru();
-        if let Some((_, entity)) = entry {
-            if let Ok((parcel, thumbnail, _)) = q_parcels.get_mut(*entity) {
-                if parcel.visible || thumbnail.is_some() {
-                    break;
-                } else {
-                    commands.entity(*entity).despawn();
-                }
-            }
+    // One spawned this frame is in use: dropped here, it would be spawned again every frame, each
+    // copy left loaded with nothing to despawn it.
+    let evicted = parcel_cache.evict(|entity| {
+        spawned.contains(&entity)
+            || q_parcels
+                .get(entity)
+                .is_ok_and(|(parcel, thumbnail, _)| parcel.visible || thumbnail.is_some())
+    });
+    for entity in evicted {
+        if let Ok(mut entity) = commands.get_entity(entity) {
+            entity.despawn();
         }
-        cache.pop_lru();
     }
 }
 
@@ -373,4 +389,41 @@ pub(crate) fn cleanup_parcel_physics(world: &mut World) {
             };
             realm_physics.remove_body(rb_handle);
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A cache of size 2 holding `count` parcels, the first the least recently used.
+    fn cache_of(count: i32) -> (ParcelCache, Vec<Entity>) {
+        let mut world = World::new();
+        let realm = world.spawn_empty().id();
+        let mut cache = ParcelCache {
+            size: 2,
+            ..default()
+        };
+        let parcels = (0..count)
+            .map(|x| {
+                let entity = world.spawn_empty().id();
+                cache.parcels.put(ParcelKey { realm, x, z: 0 }, entity);
+                entity
+            })
+            .collect();
+        (cache, parcels)
+    }
+
+    #[test]
+    fn evicts_the_oldest_down_to_the_size() {
+        let (mut cache, parcels) = cache_of(4);
+        assert_eq!(cache.evict(|_| false), parcels[..2]);
+        assert_eq!(cache.size(), 2);
+    }
+
+    #[test]
+    fn keeps_parcels_in_use_past_the_size() {
+        let (mut cache, parcels) = cache_of(4);
+        assert_eq!(cache.evict(|entity| entity != parcels[0]), parcels[..1]);
+        assert_eq!(cache.size(), 3);
+    }
 }

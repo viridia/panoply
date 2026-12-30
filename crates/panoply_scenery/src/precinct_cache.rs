@@ -92,6 +92,9 @@ pub fn spawn_precincts(
         precinct.visible = false;
     });
 
+    // Precincts spawned below, which `query` cannot see until the commands are applied.
+    let mut spawned = Vec::<Entity>::new();
+
     // Function to add precincts to the cache based on a view rect.
     let mut fetch_precincts = |rect: &QueryRect| {
         let Ok((realm, mut realm_physics)) = realm_query.get_mut(rect.realm) else {
@@ -151,6 +154,7 @@ pub fn spawn_precincts(
                             Transform::from_translation(origin),
                             Visibility::Inherited,
                         ));
+                        spawned.push(entity.id());
                         precinct_cache.precincts.put(key, entity.id());
                     }
                 };
@@ -177,6 +181,10 @@ pub fn spawn_precincts(
     while cache.len() > size {
         let entry = cache.peek_lru();
         if let Some((_, entity)) = entry {
+            // Forgotten here, it would be spawned again every frame, each copy left loaded.
+            if spawned.contains(entity) {
+                break;
+            }
             if let Ok(precinct) = query.get_mut(*entity) {
                 if precinct.visible {
                     break;
