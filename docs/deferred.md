@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X294.**
+**Next: X297.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -827,11 +827,13 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   *Gate:* X231 becomes a chunk, for the bout alone; for the brawl, the first NPC the player can
   fight and must not kill.
 - **X231** "Have a Nice Trip", the quest with the first bout (X230), parallel to "Up in Arms"
-  (PAN6), neither waiting on the other. Fiona Cooper, in Tambry, challenges the player to spar, and
-  explains pride in her own words, since no gauge on screen is labeled. Accepted, she stands on open
-  grass, her combat stance alternating with a taunting dance, which is only for show, and fights as
-  the player does (tempo, PAN111b). She keeps trying to trip the player (Sprawling,
-  [combat.md](combat.md)), and calls one who strays a coward. Winning teaches Trip
+  (PAN6), neither waiting on the other. It has two parts, the first a delivery: Fiona Cooper, in
+  Tambry, has the player take a wagon wheel, a quest item, to a farmhouse, whose farmer is
+  PAN303c's; it needs an icon for the wheel, and none of what follows. Then she challenges the
+  player to spar, and explains pride in her own words, since no gauge on screen is labeled.
+  Accepted, she stands on open grass, her combat stance alternating with a taunting dance, which is
+  only for show, and fights as the player does (tempo, PAN111b). She keeps trying to trip the player
+  (Sprawling, [combat.md](combat.md)), and calls one who strays a coward. Winning teaches Trip
   ([learned-skills.md](learned-skills.md)), the first combat skill earned; until then, a player who
   lost or strayed can challenge her again, through dialogue. Needs the first status with the bar of
   icons that shows the player's statuses, and clips: a leg sweep, a fall into a sprawl, getting up.
@@ -1031,3 +1033,10 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   shape at the head would stop her as she moves, and as she turns, which no actor's collision does
   today; her routes would have to keep clear by as much. Her tail may go on passing through what she
   turns beside. *Gate:* a snake is to be placed indoors or among walls.
+- **X295** Whether to keep the virtues' deeds ([virtues.md](virtues.md), Deeds). They work only if
+  the content has enough virtue choices to make a pattern, which authoring it will tell. Until then
+  such choices are placeholders, dialogue options marked by their virtue's `icon:` and nothing more,
+  so that a search counts them; each follower's recruitment has at least one, PAN303b's the first.
+  If deeds stay: counting and saving them, telling the player one was earned, and a mark for
+  skill-gated options (X200) apart from theirs. *Gate:* the followers' recruitments are written, or
+  the first skill earned by deeds.

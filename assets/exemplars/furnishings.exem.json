@@ -1320,6 +1320,25 @@
       ]
     }
   },
+  "WagonWheelLeaning": {
+    "kind": "Fixture",
+    "aspects": {
+      "SceneryModels": [
+        {
+          "asset": "scenery/models/carpentry.glb#WheelSpoked",
+          "x_rotation": -15,
+          "y_rotation": 90,
+          "offset": [0, 0.388, 0]
+        }
+      ],
+      "SceneryColliders": [
+        {
+          "shape": "box",
+          "half_extents": [0.4, 0.39, 0.13]
+        }
+      ]
+    }
+  },
   "WheeledPlough": {
     "kind": "Fixture",
     "aspects": {
@@ -2374,6 +2393,38 @@
           "scale": null,
           "scale_variance": null,
           "pick_by_mesh": true
+        }
+      ]
+    }
+  },
+  "WagonWheelFlat": {
+    "kind": "Fixture",
+    "aspects": {
+      "SceneryModels": [
+        {
+          "asset": "scenery/models/carpentry.glb#WheelSpoked",
+          "x_rotation": 90,
+          "y_rotation": 90,
+          "z_rotation": null,
+          "x_rotation_variance": null,
+          "y_rotation_variance": null,
+          "z_rotation_variance": null,
+          "offset": [0, 0, 0],
+          "scale": null,
+          "scale_variance": null,
+          "pick_by_mesh": null
+        }
+      ],
+      "SceneryColliders": [
+        {
+          "shape": "cylinder",
+          "radius": 0.4,
+          "half_height": 0.05,
+          "offset": null,
+          "follow": null,
+          "origin": null,
+          "walkable": null,
+          "margin": null
         }
       ]
     }

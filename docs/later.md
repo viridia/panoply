@@ -65,3 +65,12 @@ these entries too.
 - **X293** Lights that go on and off: `LightSource::enabled`, unread, which in faery named an
   instance property, as for a hearth that is lit or a lamp on a switch. Its flame and its
   `AmbientSound` would follow the same property.
+- **X296** Carrying a load in both arms, as Fiona Cooper her wagon wheel (X231), a farmer a sack or
+  a porter a crate: the load held as an `Equip`ped item is, and a carrying gait, which could share
+  X142's. The clip is Quaternius's `Walk_Carry_Loop`, to retarget (D197). Worth it once several
+  characters would carry something.
+- **X294** Most of the story content in a private repository, with its own tests
+  ([modding.md](modding.md), Packages), once the engine is nearly complete: until then the split
+  would slow work on the engine, and content is here so that it can be tested. To settle: a game or
+  a mod; what small world stays for the engine's own tests and plans; and git's history, which keeps
+  what moved out unless it is rewritten or the public repository starts afresh.

@@ -1029,16 +1029,30 @@ player is PAN172's.
   chest nearby. `Captive` gets a Talk of its own, since `Conversant`'s turns him to the player and
   gestures. Freed, he stands, and talks as anyone does. His lines are drafted for the author to
   edit.
-  - Settled first: how the option reaches his goals. An effect writes only its own aspect's state,
-    so either an action beside `Captive` may write it, or the quest holds it and goals read quests
-    (X273).
-  - Finding the key first does no harm.
+  - The quest starts here, with two of its three steps, finding the key and using it; the outline of
+    the conversation is S15's, in the design repository. He is freed when the quest is `completed`,
+    which his goals' `when`s read, so goals learn to read quests (X273).
+  - Having the key is an option of its own, offered while the player has it: where he explains about
+    the key, and from the start once the quest is accepted. Choosing it accepts the quest too, for a
+    player who found the key first.
+  - He then asks why, and only a Justice or a Mercy answer uses the key up and frees him. Both do
+    the same, marked by their virtue's `icon:` alone, as placeholders (X295). A third answer is
+    `once` and returns to the question. Goodbye still leaves, the key kept and the option still
+    offered.
+  - The pose and the conversation get a band of their own, `Involuntary`, above `Ultimate`: what an
+    actor cannot help shuts out whatever it wants, follower goals included, with no condition on
+    each. The conversation comes first in it, or runs in the voice's lane, so that the pose is never
+    interrupted. Settled in the chunk: which, since the voice's quiet after a remark could delay his
+    answer. `Conversant`'s Talk, being no goal, still needs a condition while he is chained.
   - Proved by `cargo test`, for the option with and without the key, and by the author's play.
-- **PAN303c The quest.** *Needs:* PAN303b. Accepted from the prisoner, or from someone in town who
-  asks the player to look into a strange howling. Whichever comes first, and whatever the player has
-  done already, the other still makes sense: he may be freed before the town's giver is met. The
-  ruin gets a nav point for its setting, and the howl a source, `AmbientSound` being scenery's. The
-  giver, the farm's name and the lines are the author's. Proved by `cargo test`, for each order.
+- **PAN303c The howling.** *Needs:* PAN303b. The quest's other start and its first step: a farmer
+  asks the player to look into a strange howling, and offering the prisoner to look for the key, or
+  having it, moves on to PAN303b's steps. A player who accepted from him never has this step, and
+  the farmer then offers nothing, but has something to say, whether he is still chained or freed.
+  The ruin gets a nav point for its setting, and the howl a source, `AmbientSound` being scenery's.
+  The farmer raises it in conversation, whether the player came on their own or with Fiona's wheel
+  (X231), which this does not wait for. The farmer's name and the lines are the author's. Proved by
+  `cargo test`, for each order.
 - **PAN303d He follows.** *Needs:* PAN303b. A `Follow` goal and a party he can join, while the
   ground around him is loaded: he keeps near the player, out of the way, through doors. Going
   farther, being dismissed and waiting in town are X131's. Settled in the chunk: his pace and

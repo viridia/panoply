@@ -24,6 +24,7 @@ pub enum GoalPriority {
     Social,
     Mission,
     Safety,
+    /// What the actor would give its life for, so above its own safety.
     Ultimate,
 }
 
