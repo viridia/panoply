@@ -9,8 +9,8 @@ use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    applied_status::meet_blow, combat_log::log_combat, BlowSwing, CombatEvent, DamageTaken,
-    LoggedActor,
+    applied_status::meet_blow, combat_debug::debug_damage, combat_log::log_combat, BlowSwing,
+    CombatEvent, DamageTaken, LoggedActor,
 };
 
 /// An actor that can be hurt, and its base max health.
@@ -138,6 +138,7 @@ impl Command for Damage {
             }
             DamageCause::Script => (self.amount, Vec::new()),
         };
+        let amount = debug_damage(world, self.target, &self.cause, amount);
         let Some(mut health) = world
             .get_entity_mut(self.target)
             .ok()

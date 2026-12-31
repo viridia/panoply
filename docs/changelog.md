@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN305** `CombatDebug`, in the inspector: no harm to the player, no threat, one-blow kills.
 - **PAN303a** A prisoner hangs in manacles at a ruin in Holm; reshari are slimmer, to fit doorways.
 - **PAN75** Candles, hearths and ovens light what is near them, though they cast no shadows yet.
 - **PAN300** Placing a cave entrance or other portal shows an arrow pointing the way through it.

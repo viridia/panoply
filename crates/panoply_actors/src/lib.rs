@@ -44,6 +44,7 @@ mod clip_sounds;
 mod combat_circle;
 mod combat_clock;
 mod combat_cries;
+mod combat_debug;
 mod combat_log;
 mod combat_moves;
 mod combat_restart;
@@ -106,6 +107,7 @@ pub use clip_sounds::{ClipSound, ClipSounds};
 pub use combat_circle::{CircleStand, Engaged, VacantPlace};
 pub use combat_clock::{pass_beat, CombatClock};
 pub use combat_cries::{CombatCries, CrySound, CryStyle};
+pub use combat_debug::CombatDebug;
 pub use combat_log::{
     BlowSoftening, CombatEvent, CombatLog, CombatLogEntry, LoggedActor, SkillRefusal,
 };
@@ -217,6 +219,7 @@ impl Plugin for ActorsPlugin {
             .add_systems(Update, combat_restart::note_where_combat_begins)
             .init_resource::<ActiveCombatRules>()
             .init_resource::<CombatClock>()
+            .init_resource::<CombatDebug>()
             .init_resource::<PlayerSkills>()
             .init_resource::<CombatRng>()
             .add_systems(Startup, load_combat_rules)

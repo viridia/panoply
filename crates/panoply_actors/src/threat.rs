@@ -10,7 +10,7 @@ use panoply_saga::{ExprType, HostParam, HostState, InvocationContext, VMError};
 
 use crate::{
     trial::clear_trial, Actor, ActorMotion, Ally, AppliedStatus, CircleStand, CombatClock,
-    CombatMoves, Engaged, HealthState, PlayerActor, PlayerSkills, WindUp,
+    CombatDebug, CombatMoves, Engaged, HealthState, PlayerActor, PlayerSkills, WindUp,
 };
 
 /// Within this, in meters, an actor with threat starts combat.
@@ -37,7 +37,11 @@ impl Plugin for ThreatPlugin {
         app.init_resource::<CombatMode>()
             .add_systems(
                 Update,
-                (draw_aggro, follow_threat)
+                (
+                    draw_aggro,
+                    clear_threat.run_if(|debug: Res<CombatDebug>| debug.no_threat),
+                    follow_threat,
+                )
                     .chain()
                     .run_if(in_state(GameMode::Play)),
             )
@@ -83,7 +87,14 @@ fn provoke(ctx: &mut InvocationContext) -> Result<(), VMError> {
 /// Gives `foe` threat toward the player, and with it each living [`Ally`] near it that can fight.
 /// Their own allies do not follow, so one foe does not bring in a whole camp; but a foe who has
 /// threat already still brings in those near it, as when the player strikes an ally who joined.
+/// Does nothing while [`CombatDebug`] rules threat out.
 pub(crate) fn give_threat(world: &mut World, foe: Entity) {
+    if world
+        .get_resource::<CombatDebug>()
+        .is_some_and(|debug| debug.no_threat)
+    {
+        return;
+    }
     let Ok(mut provoked) = world.get_entity_mut(foe) else {
         return;
     };
@@ -203,26 +214,30 @@ fn follow_threat(
     combat.set_if_neq(CombatMode(fighting && !dead));
 }
 
+/// Takes threat from every foe, and what it gave each of a part in the fight.
+fn clear_threat(threats: Query<Entity, With<PlayerThreat>>, mut commands: Commands) {
+    for actor in &threats {
+        commands
+            .entity(actor)
+            .remove::<(PlayerThreat, WindUp, Engaged, CircleStand)>();
+    }
+}
+
 /// Leaving play ends combat, and forgets every threat, every status and every beat counted.
 fn end_combat(
     mut combat: ResMut<CombatMode>,
     mut clock: ResMut<CombatClock>,
     mut skills: ResMut<PlayerSkills>,
-    threats: Query<Entity, With<PlayerThreat>>,
     statuses: Query<Entity, With<AppliedStatus>>,
     mut commands: Commands,
 ) {
+    commands.run_system_cached(clear_threat);
     for status in &statuses {
         commands.entity(status).despawn();
     }
     combat.set_if_neq(CombatMode(false));
     clock.set_if_neq(CombatClock::default());
     skills.set_if_neq(PlayerSkills::default());
-    for actor in &threats {
-        commands
-            .entity(actor)
-            .remove::<(PlayerThreat, WindUp, Engaged, CircleStand)>();
-    }
 }
 
 #[cfg(test)]
@@ -291,6 +306,25 @@ mod tests {
         // The ally has threat already, and struck in turn brings in the one near it.
         give_threat(&mut world, near);
         assert!(threatens(&world, beyond));
+    }
+
+    #[test]
+    fn with_threat_switched_off_what_there_is_clears_and_none_is_given() {
+        let mut world = World::new();
+        let realm = world.spawn_empty().id();
+        let foe = spawn_foe(&mut world, realm, 0.0, None);
+        give_threat(&mut world, foe);
+        world.entity_mut(foe).insert(Engaged);
+
+        world.insert_resource(CombatDebug {
+            no_threat: true,
+            ..default()
+        });
+        world.run_system_cached(clear_threat).unwrap();
+        assert!(world.get::<PlayerThreat>(foe).is_none());
+        assert!(world.get::<Engaged>(foe).is_none());
+        give_threat(&mut world, foe);
+        assert!(world.get::<PlayerThreat>(foe).is_none());
     }
 
     #[test]

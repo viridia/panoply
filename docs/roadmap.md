@@ -1094,13 +1094,6 @@ of the first quest.
 
 ## Combat
 
-- **PAN305 Combat debug switches.** For testing what foes stand in the way of, since each return to
-  the editor brings the dead back: the player takes no harm; no foe gains threat, and any there is
-  clears; and one blow of the player's kills. A reflected resource, all off by default and never
-  saved, so plans can set it too. Settled in the chunk: where they are switched, the Show menu being
-  for views, and how play shows that one is on, so that a fight is never tuned with it. Proved by
-  `cargo test`, one for each.
-
 PAN236, The weapon's skills, in lettered parts: what each weapon's special is, then the building of
 it. The broadsword's Thrust came first, being the yardstick.
 
