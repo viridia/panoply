@@ -30,7 +30,9 @@ use panoply_terrain::{
 };
 
 use crate::{
-    mode_overlays::SelectedContour, mode_selector::EditorMode, shell::SAVE_DELAY,
+    mode_overlays::SelectedContour,
+    mode_selector::{EditorMode, TerrainTool},
+    shell::SAVE_DELAY,
     terrain_map_edit::TerrainMapEdits,
 };
 
@@ -144,16 +146,18 @@ fn water_distance(origin: Vec3, direction: Vec3) -> Option<f32> {
 }
 
 /// Observer while in terrain mode: a click on a parcel selects it, or clears the selection if the
-/// parcel is off the map, where there is nothing to edit.
+/// parcel is off the map, where there is nothing to edit. Not with the biome brush, whose clicks
+/// paint any parcel, selected or not.
 fn select_parcel(
     click: On<PointerClick>,
+    tool: Res<State<TerrainTool>>,
     parcels: Query<&Parcel>,
     realms: Query<(&Realm, &TerrainMap)>,
     maps: Res<Assets<TerrainMapAsset>>,
     mut selection: ResMut<ParcelSelection>,
     mut commands: Commands,
 ) {
-    if click.button != PointerButton::Primary {
+    if click.button != PointerButton::Primary || *tool.get() == TerrainTool::PaintBiomes {
         return;
     }
     let Ok(parcel) = parcels.get(click.event_target()) else {

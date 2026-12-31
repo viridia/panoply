@@ -42,7 +42,9 @@ pub enum EditorMode {
 #[derive(SubStates, Reflect, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[source(EditorMode = EditorMode::Terrain)]
 pub enum TerrainTool {
+    /// A click selects a parcel, and nothing is edited.
     #[default]
+    Select,
     RaiseDraw,
     LowerDraw,
     FlattenDraw,
@@ -53,6 +55,8 @@ pub enum TerrainTool {
     DrawShrubs,
     DrawHerbs,
     EraseFlora,
+    /// Chosen in the list of biomes (`biome_list.rs`), not the palette.
+    PaintBiomes,
 }
 
 /// Scenery mode's tool, chosen in its palette (`scenery_panel.rs`); a sub-state of scenery mode, so

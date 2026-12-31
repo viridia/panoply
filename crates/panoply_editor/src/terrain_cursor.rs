@@ -210,6 +210,8 @@ fn update_terrain_cursor(
             .iter()
             .any(|contour| contour.has_terrain)
             .then_some(CursorShape::Cell),
+        // The biome brush has a cursor of its own (`biome_tool`), not held to the selected parcel.
+        TerrainTool::Select | TerrainTool::PaintBiomes => None,
     };
     let cursor = selected.zip(shape).and_then(|((parcel, height), shape)| {
         let origin = parcel * PARCEL_SIZE;

@@ -1,5 +1,5 @@
 //! Terrain mode's panel, laid out as faery's: on the left the tool palette, then the contour's Has
-//! water and Has terrain, Terrain Groups and Biomes; on the right the contour list
+//! water and Has terrain, Terrain Groups and Biomes (`biome_list`); on the right the contour list
 //! (`contour_chooser`). The palette is
 //! a segmented grid of buttons, as the mode selector is: each tool button chooses its
 //! [`TerrainTool`], and the rotate buttons act on the selected parcel.
@@ -23,6 +23,7 @@ use bevy_immediate::{
 };
 
 use crate::{
+    biome_list::biome_list,
     contour_chooser::ContourChooser,
     mode_selector::{EditorModeSettings, TerrainTool},
     parcel_selection::SelectedParcelEdits,
@@ -41,6 +42,8 @@ struct TerrainPalette;
 /// that their downscaling does not alias.
 const BUTTON_WIDTH: f32 = 44.0;
 const BUTTON_HEIGHT: f32 = 44.0;
+/// The height of the first button, which is as wide as the grid.
+const WIDE_BUTTON_HEIGHT: f32 = 32.0;
 const COLUMNS: usize = 3;
 
 /// What a palette button does: choose a tool, or turn the selected parcel's contour by a number of
@@ -51,14 +54,20 @@ enum PaletteAction {
     Rotate(u8),
 }
 
-/// The palette's buttons, in rows of three: a name, its icon and the icon's height, and what it
+/// The palette's buttons, the first as wide as the grid and the rest in rows of three: a name, its icon and the icon's height, and what it
 /// does. Each icon keeps its own aspect, at the height that fits it in 40 by 32. The PNGs are
 /// exported at twice these heights, 1:1 on a high-density display, with black in their transparent
 /// pixels: filtering blends that colour into an icon's edge, and Inkscape's default white shows as
 /// a light fringe.
-const BUTTONS: [(&str, &str, f32, PaletteAction); 12] = {
+const BUTTONS: [(&str, &str, f32, PaletteAction); 13] = {
     use PaletteAction::{Rotate, Tool};
     [
+        (
+            "SelectTool",
+            "editor/icons/pointer.png",
+            24.,
+            Tool(TerrainTool::Select),
+        ),
         (
             "RaiseDraw",
             "editor/icons/raise-draw.png",
@@ -133,8 +142,8 @@ impl Plugin for TerrainPanelPlugin {
     }
 }
 
-/// The panel, which `PanelBody` shows while in terrain mode. Has water and Has terrain, the groups
-/// and the biomes are empty places for now.
+/// The panel, which `PanelBody` shows while in terrain mode. Has water and Has terrain, and the
+/// groups, are empty places for now.
 pub(crate) fn terrain_panel() -> impl Scene {
     bsn! {
         #TerrainPanel
@@ -164,7 +173,7 @@ pub(crate) fn terrain_panel() -> impl Scene {
                 --
                 @label("Biomes")
                 --
-                @list_place()
+                @biome_list()
                 #Biomes
             ]
             --
@@ -220,9 +229,12 @@ impl ImmediateAttach<CapsUiFeathers> for TerrainPalette {
         let last = BUTTONS.len() - 1;
         for (index, &(name, image, height, action)) in BUTTONS.iter().enumerate() {
             let selected = action == PaletteAction::Tool(settings.terrain_tool);
+            let (columns, button_height) = match index {
+                0 => (COLUMNS, WIDE_BUTTON_HEIGHT),
+                _ => (1, BUTTON_HEIGHT),
+            };
             let corners = match index {
-                0 => RoundedCorners::TopLeft,
-                i if i == COLUMNS - 1 => RoundedCorners::TopRight,
+                0 => RoundedCorners::Top,
                 i if i == last + 1 - COLUMNS => RoundedCorners::BottomLeft,
                 i if i == last => RoundedCorners::BottomRight,
                 _ => RoundedCorners::None,
@@ -240,8 +252,8 @@ impl ImmediateAttach<CapsUiFeathers> for TerrainPalette {
                             @variant: ButtonVariant::selected(selected),
                         }
                         Node {
-                            width: px(BUTTON_WIDTH),
-                            height: px(BUTTON_HEIGHT),
+                            grid_column: {GridPlacement::span(columns as u16)},
+                            height: px(button_height),
                             padding: px(0),
                         }
                     }

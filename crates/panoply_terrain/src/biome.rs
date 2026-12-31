@@ -6,7 +6,7 @@ use bevy::{
     prelude::*,
     reflect::TypePath,
 };
-use serde::{Deserialize, Serialize};
+use serde::{de::Error, Deserialize, Deserializer, Serialize};
 
 use panoply_core::random::Choice;
 
@@ -51,13 +51,21 @@ impl Choice for FloraTableEntry {
     }
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct BiomeData {
     pub name: String,
     pub surface: BiomeSurfaceType,
+    /// Marks the biome in the editor, where the ground cannot: several biomes share a surface. In
+    /// the file, as `"#4fc43a"`.
+    #[serde(default, deserialize_with = "hex_color")]
+    pub map_color: Srgba,
     pub trees: Vec<FloraTableEntry>,
     pub shrubs: Vec<FloraTableEntry>,
     pub herbs: Vec<FloraTableEntry>,
+}
+
+fn hex_color<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Srgba, D::Error> {
+    Srgba::hex(String::deserialize(deserializer)?).map_err(D::Error::custom)
 }
 
 pub struct BiomesTable {

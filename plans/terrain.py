@@ -2,7 +2,7 @@
 
     bevy-remote-driver plans/terrain.py
 
-- Palette: terrain mode starts on Raise, and its buttons choose the tool, kept through play.
+- Palette: terrain mode starts on Select, and its buttons choose the tool, kept through play.
 - Rotation: the rotate buttons wait for a selected parcel. Turning a contour is in `realm.py`,
   in the realm it creates, since an edit to the playground's would have to be saved.
 - Contour list: the caption names the selected parcel's contour, its thumbnail is outlined, and
@@ -10,6 +10,9 @@
   `realm.py`, as turning one is.
 - Flora: a drag over the selected parcel draws shrubs, which Save writes to the contours file, and
   one undo takes back whole; Escape takes back a drag without quitting (`flora_drawn.png`).
+- Biomes: a click in the list chooses the biome brush, whose drag Save writes to the realm's map and
+  one undo takes back whole, without selecting a parcel (`biome_painted.png`); Alt and a click takes
+  the biome there.
 - Widest zoom: with more parcels in view than the cache's size, each is loaded once; far parcels
   show around them and none in their place (`widest_zoom.png`), and none are left at game zoom.
 - Planning view: farther out, no detailed parcel shows, precincts show as blocks
@@ -48,6 +51,8 @@ BIN = "panoply"
 DRIVER = PanoplyDriver
 TAGS = ["editor"]
 CONTOURS = ASSETS / "terrain/terrain.contours"
+MAP = ASSETS / "terrain/maps/playground.terrain"
+BRUSH = "panoply_editor::biome_tool::BiomeBrushSettings"
 ITEM = "panoply_editor::contour_chooser::ContourItem"
 THEME_BORDER = "bevy_feathers::theme::ThemeBorderColor"
 # The camera distances at the widest zoom that draws detail and at the planning view's widest
@@ -56,6 +61,7 @@ WIDEST = 88.0
 PLANNING = 352.0
 CACHE_SIZE = 128
 TOOL_BUTTONS = [
+    "SelectTool",
     "RaiseDraw", "LowerDraw", "FlattenDraw", "RaiseRect", "LowerRect", "FlattenRect",
     "DrawTrees", "DrawShrubs", "DrawHerbs", "EraseFlora", "RotateCcw", "RotateCw",
 ]
@@ -66,7 +72,7 @@ def run(driver):
     open_editor(driver, "Terrain")
     expect_highlight(driver, "TerrainMode")
     driver.present("TerrainPanel")
-    assert terrain_tool(driver) == "RaiseDraw", f"started with {terrain_tool(driver)}"
+    assert terrain_tool(driver) == "Select", f"started with {terrain_tool(driver)}"
     driver.click("DrawShrubs")
     wait_mode(driver, terrain_tool, "DrawShrubs")
     expect_highlight(driver, "DrawShrubs", TOOL_BUTTONS)
@@ -79,6 +85,9 @@ def run(driver):
     expect_disabled(driver, "RotateCw", False)
     contour_list(driver)
     draw_flora(driver)
+    paint_biome(driver)
+    driver.click("DrawShrubs")
+    wait_mode(driver, terrain_tool, "DrawShrubs")
 
     # Play and back keeps the mode and its tool.
     driver.click("PlayMode")
@@ -205,3 +214,41 @@ def draw_flora(driver):
         assert CONTOURS.read_bytes() == original, "one undo did not take back the drag"
     finally:
         restore(CONTOURS, original)
+
+
+def paint_biome(driver):
+    """A drag across the view with the biome brush. The realm's map goes back however the checks
+    end."""
+    window, scale, middle, _ = view_points(driver)
+    original = MAP.read_bytes()
+    selected = driver.get_resource(SELECTION)
+    driver.click("Biomes/arctic")
+    wait_mode(driver, terrain_tool, "PaintBiomes")
+    try:
+        move_pointer(driver, window, scale, middle)
+        assert overlay_drawn(driver, "BiomeBrushCursor"), "no cursor over the ground"
+        assert overlay_drawn(driver, "BiomeDots:meadow"), "no dots on the meadow"
+        button(driver, window, "Pressed")
+        for step in range(1, 5):
+            move_pointer(driver, window, scale, (middle[0] + 60 * step, middle[1]))
+        button(driver, window, "Released")
+        driver.frames(30)
+        driver.screenshot("biome_painted")
+        assert driver.get_resource(SELECTION) == selected, "painting selected a parcel"
+        save(driver)
+        assert MAP.read_bytes() != original, "Save did not write the map"
+        undo(driver)
+        driver.expect("Toast/ToastText", TEXT, "Undo: Paint biome")
+        save(driver)
+        assert MAP.read_bytes() == original, "one undo did not take back the drag"
+
+        move_pointer(driver, window, scale, middle)
+        driver.press("AltLeft")
+        driver.frames(3)
+        button(driver, window, "Pressed")
+        button(driver, window, "Released")
+        driver.release("AltLeft")
+        picked = driver.get_resource(BRUSH, at="biome")
+        assert picked == "meadow", f"Alt and a click took {picked}"
+    finally:
+        restore(MAP, original)

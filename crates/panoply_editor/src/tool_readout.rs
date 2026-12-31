@@ -36,6 +36,11 @@ impl ToolPoint {
     }
 }
 
+/// What is at the [`ToolPlace`], shown after it: the biome brush's biome there. A tool that sets it
+/// clears it on its exit.
+#[derive(Resource, Clone, PartialEq, Debug, Default)]
+pub(crate) struct ToolPlaceName(pub Option<String>);
+
 #[derive(Component)]
 struct ToolReadout;
 
@@ -44,12 +49,13 @@ pub struct ToolReadoutPlugin;
 impl Plugin for ToolReadoutPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ToolPlace>()
+            .init_resource::<ToolPlaceName>()
             .add_systems(Startup, spawn_readout)
             .add_systems(
                 Update,
-                show_readout
-                    .in_set(PlacementDisplaySystems)
-                    .run_if(resource_changed::<ToolPlace>),
+                show_readout.in_set(PlacementDisplaySystems).run_if(
+                    resource_changed::<ToolPlace>.or_else(resource_changed::<ToolPlaceName>),
+                ),
             );
     }
 }
@@ -80,9 +86,17 @@ fn spawn_readout(mut commands: Commands, asset_server: Res<AssetServer>) {
     ));
 }
 
-fn show_readout(place: Res<ToolPlace>, mut readouts: Query<&mut Text, With<ToolReadout>>) {
+fn show_readout(
+    place: Res<ToolPlace>,
+    name: Res<ToolPlaceName>,
+    mut readouts: Query<&mut Text, With<ToolReadout>>,
+) {
+    let place = place.0.map(ToolPoint::text).unwrap_or_default();
     for mut text in &mut readouts {
-        text.0 = place.0.map(ToolPoint::text).unwrap_or_default();
+        text.0 = match &name.0 {
+            Some(name) => format!("{place}  {name}"),
+            None => place.clone(),
+        };
     }
 }
 

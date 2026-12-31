@@ -22,6 +22,8 @@ use bevy::{
 pub mod actor_tool;
 pub mod adornment;
 pub mod aspect_chooser;
+pub mod biome_list;
+pub mod biome_tool;
 pub mod catalog_entries;
 pub mod catalogs_panel;
 pub mod chooser;
@@ -144,6 +146,8 @@ impl PluginGroup for EditorPlugins {
             .add(instance_marks::InstanceMarksPlugin)
             .add(terrain_cursor::TerrainCursorPlugin)
             .add(flora_tool::FloraToolPlugin)
+            .add(biome_tool::BiomeToolPlugin)
+            .add(biome_list::BiomeListPlugin)
             .add(saved_view::SavedViewPlugin)
             .add(text_commit::TextCommitPlugin)
             .add(text_entry::TextEntryPlugin)

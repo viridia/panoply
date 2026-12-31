@@ -4,7 +4,7 @@ Triage: findings awaiting the author's decision, whether to make each a chunk in
 [roadmap.md](roadmap.md), a deferral or a decision, or to drop it. Each says whether it was
 confirmed by running something or only by reading. Numbers are never reused.
 
-**Next: I205.**
+**Next: I206.**
 
 - **I4** A model and clip viewer, as faery's `catwalk` was (`../faery-catwalk`, Electron and
   three.js): load a glTF, pick a character in a multi-model file, play its clips from a menu.
@@ -72,7 +72,7 @@ confirmed by running something or only by reading. Numbers are never reused.
     lab's stages (roadmap, Goals), one actor per failure on a single Travel: a doorway one actor
     wide, a fenced pen with no way out (built: `lab.enclosed.actor` inside, bound for
     `lab.enclosed.exterior`), a door (the path stage's pen has one, since PAN16j), and a pond once
-    PAN40 lands.
+    PAN40a lands.
   - Mechanisms, from prior art: try/catch, the tree's own children as the body and another relation
     as the fallbacks, which assumes one response per failure; a higher-priority goal whose `when`
     reads the failure, which needs the failure as data. Behavior trees handle failure in the parent
@@ -255,9 +255,9 @@ confirmed by running something or only by reading. Numbers are never reused.
 - **I200** The editor's navigation view draws a route in the viewed realm, not its actor's
   (`nav_view.rs`), so one in a realm just left shows in the wrong one. Candidate: the layer of
   `Actor::realm`. By reading (PAN109).
-- **I201** Ctrl+Z during a flora drag, then Escape, undoes the edit before the drag too:
-  `cancel_stroke` (`flora_tool.rs`) takes the stroke for still there. Redo restores it. By reading
-  (PAN109).
+- **I201** Ctrl+Z during a flora or biome drag, then Escape, undoes the edit before the drag too:
+  `cancel_stroke` (`flora_tool.rs`, `biome_tool.rs`) takes the stroke for still there. Redo restores
+  it. By reading (PAN109).
 - **I202** `panoply_nav` tidied when next open, about 40 lines fewer: `RouteDoor` goes, its door
   read where it is used; `Route::turns`, which only tests read; `meshes` a map of `PrecinctMesh`;
   `cross` is glam's `perp_dot`; the counting allocator in `tests/build.rs`; and `panoply_actors`
@@ -270,3 +270,7 @@ confirmed by running something or only by reading. Numbers are never reused.
   that lacks ground, or an actor off it. What settles it: a failing run with
   `RUST_LOG=info,panoply_goals=debug,panoply_actors=debug`, which logs why each route was refused.
   If it logs none, the points were off the mesh.
+- **I205** The fixture tool's preview turns and scales a model that varies (`y_rotation_variance`)
+  otherwise than the fixture it places: `show_fixture_target` (`fixture_tool.rs`) gives the element
+  its position in the world, where `model_transform` varies by the one in its precinct. Candidate:
+  the precinct as the preview's parent, or root, as the wall tool's is. By reading (PAN40b).

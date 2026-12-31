@@ -37,9 +37,18 @@ unsaved and goes on the undo stack.
 - **PAN142 Contour catalog.** *Needs:* PAN38d. Create, delete, group and order contours in the
   contour list (`contour_chooser.rs`; faery's + − ▲ ▼, `terrain.png`), saved to
   `terrain.groups.json` and the contours table. After PAN293, whose rule for undo it follows.
-- **PAN40 Water and biome.** In terrain mode, buttons that toggle whether the selected plot is water
-  or terrain, and a selector for the current parcel's biome (faery's `PlotEditPanel.tsx`,
-  `terrain.png`).
+
+PAN40, Water and biome, in lettered parts. Water belongs to the contour, so it changes every parcel
+that uses it. A biome belongs to the terrain map, one for each corner of the parcel grid, the ground
+and plants mixing between a parcel's four. So biomes are painted on corners, where faery's
+`BiomeChooser.tsx` set the selected parcel's.
+
+- **PAN40a Water and terrain toggles.** In terrain mode, buttons that toggle whether the selected
+  parcel's contour has water and has terrain (`#ContourFlags` in `terrain_panel.rs`).
+- **PAN40c Biomes in the planning view.** The biome brush (`biome_tool.rs`) works zoomed out to 8
+  precincts, the scale of a region. The pointer meets nothing there today (`planning_view.rs`), and
+  still should for every other tool.
+
 - **PAN80 Biome blend tuning.** Biome blend properties as data: move `BiomeSurfaceAttrs` out of the
   constants in `ground_material.rs` into `terrain.biomes.json`, held in a reflected resource and
   tuned by eye in the entity inspector (PAN190), so no editor UI. The file lists biomes, several
@@ -137,9 +146,9 @@ planned work, or loses its point after it, says what it comes before. PAN15 come
   - One helper for the frame that six dialogs write out, one `set_enabled`, and one scroll to the
     choice. A body's scenes are built outside the `bsn!` (bevy#26446). The filter boxes stay apart.
     The step to cut if the diff is too much.
-- **PAN295 One Escape context and one overlay layer.** In the editor, before PAN38d. Nine tools
+- **PAN295 One Escape context and one overlay layer.** In the editor, before PAN38d. Ten tools
   declare the same context to cancel a drag, which becomes one whose condition names each tool's
-  drag; twelve systems copy the viewed realm's render layer to an overlay, which becomes a marker
+  drag; fourteen systems copy the viewed realm's render layer to an overlay, which becomes a marker
   component and one system. About 175 lines fewer.
   - The chosen point's condition also asks for its tool, or a point left chosen takes Escape in
     every tool; and `clear_part` runs before `drag_gizmo`, and not during a drag. `scenery.py` gains

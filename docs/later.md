@@ -60,3 +60,5 @@ these entries too.
 - **X288** An actor who talks from its seat, an exception to R57 for a character of that
   temperament; today everyone stands up first. To settle: how a package chooses, and what a seated
   speaker does for a gesture, since `Converse`'s `StandGesture` is a standing clip.
+- **X292** A fill for the biome brush (PAN40b): a click changes the connected region of one biome to
+  another, as a whole forest to taiga.

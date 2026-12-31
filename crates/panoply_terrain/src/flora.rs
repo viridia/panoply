@@ -130,7 +130,7 @@ pub fn gen_flora(
 pub fn insert_flora(
     mut commands: Commands,
     mut q_parcels: Query<(Entity, &mut Parcel, &mut ComputeFloraTask)>,
-    mut q_flora: Query<(&mut FloraInstance, &mut Transform)>,
+    mut q_flora: Query<(&FloraInstance, &mut Transform)>,
     q_children: Query<&Children>,
     mut q_realms: Query<(&Realm, &mut RealmPhysics)>,
     server: Res<AssetServer>,
@@ -218,24 +218,19 @@ pub fn insert_flora(
                         if let Some((fname, fragment)) = model.split_once('#') {
                             let handle: Handle<Gltf> = server.load(fname.to_owned());
                             for (ipos, transform) in value {
-                                if let Some(flora) = existing_flora.remove(&ipos) {
-                                    // Update old flora in place
-                                    if let Ok((mut flora_cmp, mut transform_cmp)) =
-                                        q_flora.get_mut(flora)
-                                    {
-                                        if flora_cmp.handle != handle || flora_cmp.label != fragment
-                                        {
-                                            // Replace flora model
-                                            flora_cmp.handle = handle.clone();
-                                            flora_cmp.label = fragment.to_string();
-                                            commands
-                                                .entity(flora)
-                                                .remove::<WorldAssetRoot>()
-                                                .insert(Name::new(fragment.to_string()));
-                                        }
-                                        if *transform_cmp != transform {
-                                            *transform_cmp = transform;
-                                        }
+                                // A plant that keeps its model is moved. One whose model changed is
+                                // left in `existing_flora`, to be despawned, and spawned anew:
+                                // removing its `WorldAssetRoot` would leave the old model standing,
+                                // since Bevy then forgets the instance without despawning it.
+                                let kept = existing_flora.get(&ipos).copied().filter(|&flora| {
+                                    q_flora.get(flora).is_ok_and(|(flora, _)| {
+                                        flora.handle == handle && flora.label == fragment
+                                    })
+                                });
+                                if let Some(flora) = kept {
+                                    existing_flora.remove(&ipos);
+                                    if let Ok((_, mut transform_cmp)) = q_flora.get_mut(flora) {
+                                        transform_cmp.set_if_neq(transform);
                                         children.push(flora);
                                     }
                                 } else {
@@ -406,4 +401,93 @@ pub(crate) fn compute_flora_placement(
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use rapier3d::prelude::{ColliderHandle, RigidBodyBuilder};
+
+    use super::*;
+    use crate::{TerrainFxVertexAttr, ADJACENT_COUNT, PARCEL_TERRAIN_FX_AREA};
+
+    /// A plant whose model changes is a new entity, since the old one's model would stay under it;
+    /// one that keeps its model is the same entity, moved.
+    #[test]
+    fn only_a_plant_with_a_new_model_is_replaced() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<Gltf>()
+            .add_systems(Update, insert_flora)
+            // As `spawn_flora_model_instances` does with a loaded model.
+            .add_observer(
+                |add: On<Add<FloraInstance>>,
+                 plants: Query<&FloraInstance>,
+                 mut commands: Commands| {
+                    let transform = plants.get(add.entity).unwrap().transform;
+                    commands.entity(add.entity).insert(transform);
+                },
+            );
+        let mut physics = RealmPhysics::default();
+        let body = physics.insert_body(RigidBodyBuilder::fixed().build());
+        let realm = app.world_mut().spawn((Realm::new("test", 1), physics)).id();
+        let parcel = app
+            .world_mut()
+            .spawn(Parcel {
+                realm,
+                coords: IVec2::ZERO,
+                visible: true,
+                contours: [ShapeRef::new(); ADJACENT_COUNT],
+                biomes: [0; 4],
+                ground_entity: None,
+                water_entity: None,
+                flora_entity: None,
+                terrain_fx: ParcelTerrainFx(
+                    [TerrainFxVertexAttr::default(); PARCEL_TERRAIN_FX_AREA],
+                ),
+                physics: body,
+                terrain_collider: ColliderHandle::default(),
+                has_terrain: true,
+                has_water: false,
+                flora: SquareArray::new(PARCEL_SIZE_U, FloraType::None),
+            })
+            .id();
+
+        // Places a plant of each model, in cells 0 and 1, and returns the plants by cell.
+        let mut place = |models: [&str; 2], height: f32| {
+            let mut result = FloraPlacementResult::default();
+            for (x, model) in models.into_iter().enumerate() {
+                result.models.entry(model.to_string()).or_default().push((
+                    UVec2::new(x as u32, 0),
+                    Transform::from_xyz(x as f32, height, 0.),
+                ));
+            }
+            let task = AsyncComputeTaskPool::get().spawn(async move { Some(result) });
+            app.world_mut()
+                .entity_mut(parcel)
+                .insert(ComputeFloraTask(task));
+            for _ in 0..1000 {
+                app.update();
+                if !app.world().entity(parcel).contains::<ComputeFloraTask>() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+            let mut plants: Vec<(u32, Entity, String, f32)> = app
+                .world_mut()
+                .query::<(Entity, &FloraInstance, &Transform)>()
+                .iter(app.world())
+                .map(|(e, f, at)| (f.coords.x, e, f.label.clone(), at.translation.y))
+                .collect();
+            plants.sort_by_key(|plant| plant.0);
+            plants
+        };
+
+        let before = place(["a.glb#oak", "a.glb#pine"], 0.);
+        let after = place(["a.glb#fir", "a.glb#pine"], 2.);
+        assert_eq!((before.len(), after.len()), (2, 2));
+        assert_ne!(after[0].1, before[0].1);
+        assert_eq!(after[0].2, "fir");
+        assert_eq!(after[1].1, before[1].1);
+        assert_eq!(after[1].3, 2.);
+    }
 }

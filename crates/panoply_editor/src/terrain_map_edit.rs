@@ -1,8 +1,8 @@
 //! Edits to the view realm's terrain map, from the realm panel's map size control and terrain
-//! mode's rotate buttons. Each changes the map in memory, where the grid and the ground show it at
-//! once, marks it unsaved for the save button, and can be undone.
+//! mode's contour list, rotate buttons and biome brush. Each changes the map in memory, where the
+//! grid and the ground show it at once, marks it unsaved for the save button, and can be undone.
 
-use std::borrow::Cow;
+use std::{any::Any, borrow::Cow};
 
 use bevy::{ecs::system::SystemParam, prelude::*};
 use panoply_core::Viewpoint;
@@ -43,8 +43,28 @@ impl TerrainMapEdits<'_, '_> {
         label: &'static str,
         edit: impl FnOnce(&mut TerrainMapAsset) -> bool,
     ) {
+        self.record(label, None, edit);
+    }
+
+    /// As [`Self::edit`], for a step of a drag: the edits of one `gesture` undo together. Returns
+    /// whether the map changed.
+    pub(crate) fn edit_in_gesture(
+        &mut self,
+        label: &'static str,
+        gesture: u32,
+        edit: impl FnOnce(&mut TerrainMapAsset) -> bool,
+    ) -> bool {
+        self.record(label, Some(gesture), edit)
+    }
+
+    fn record(
+        &mut self,
+        label: &'static str,
+        gesture: Option<u32>,
+        edit: impl FnOnce(&mut TerrainMapAsset) -> bool,
+    ) -> bool {
         let Some(mode) = self.mode.as_ref().map(|mode| *mode.get()) else {
-            return;
+            return false;
         };
         let Some(terrain) = self
             .viewpoint
@@ -52,15 +72,15 @@ impl TerrainMapEdits<'_, '_> {
             .and_then(|e| self.terrain_maps.get(e).ok())
         else {
             warn!("{label} did nothing: the view realm has no terrain map");
-            return;
+            return false;
         };
         let handle = terrain.handle.clone();
         let Some(before) = self.assets.get(&handle).cloned() else {
-            return;
+            return false;
         };
         let mut after = before.clone();
         if !edit(&mut after) {
-            return;
+            return false;
         }
         if let Some(mut map) = self.assets.get_mut(&handle) {
             *map = after;
@@ -70,42 +90,114 @@ impl TerrainMapEdits<'_, '_> {
             mode,
             TerrainMapUndo {
                 label,
+                gesture,
                 asset: handle.id(),
                 map: before,
             },
         );
+        true
     }
 }
 
 /// Puts back a terrain map as it was before an edit.
 struct TerrainMapUndo {
     label: &'static str,
+    /// The drag it was part of, if any.
+    gesture: Option<u32>,
     asset: AssetId<TerrainMapAsset>,
     map: TerrainMapAsset,
 }
 
 impl UndoAction for TerrainMapUndo {
     fn apply(self: Box<Self>, world: &mut World) -> Box<dyn UndoAction> {
-        let TerrainMapUndo { label, asset, map } = *self;
         let replaced = {
             let mut assets = world.resource_mut::<Assets<TerrainMapAsset>>();
             assets
-                .get_mut(asset)
-                .map(|mut current| std::mem::replace(&mut *current, map.clone()))
+                .get_mut(self.asset)
+                .map(|mut current| std::mem::replace(&mut *current, self.map.clone()))
         };
         let Some(replaced) = replaced else {
-            warn!("{label} did nothing: the terrain map is gone");
-            return Box::new(TerrainMapUndo { label, asset, map });
+            warn!("{} did nothing: the terrain map is gone", self.label);
+            return self;
         };
-        world.resource_mut::<UnsavedAssets>().mark(asset);
+        world.resource_mut::<UnsavedAssets>().mark(self.asset);
         Box::new(TerrainMapUndo {
-            label,
-            asset,
             map: replaced,
+            ..*self
         })
     }
 
     fn label(&self) -> Cow<'static, str> {
         self.label.into()
+    }
+
+    fn coalesces_into(&self, earlier: &dyn UndoAction) -> bool {
+        (earlier as &dyn Any)
+            .downcast_ref::<TerrainMapUndo>()
+            .is_some_and(|earlier| {
+                self.gesture.is_some()
+                    && earlier.gesture == self.gesture
+                    && earlier.asset == self.asset
+            })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::{ecs::system::RunSystemOnce, state::app::StatesPlugin};
+    use panoply_core::GameMode;
+
+    use super::*;
+    use crate::mode_selector::EditorModeSettings;
+
+    #[test]
+    fn a_gesture_undoes_whole_and_other_edits_alone() {
+        let mut app = App::new();
+        app.add_plugins(StatesPlugin)
+            .insert_state(GameMode::Edit)
+            .add_sub_state::<EditorMode>()
+            .init_resource::<Viewpoint>()
+            .init_resource::<Assets<TerrainMapAsset>>()
+            .init_resource::<UnsavedAssets>()
+            .init_resource::<UndoStack>()
+            .init_resource::<EditorModeSettings>();
+        app.update();
+        let world = app.world_mut();
+        let mut map = TerrainMapAsset::default();
+        map.resize(IRect::new(0, 0, 4, 1));
+        let handle = world.resource_mut::<Assets<TerrainMapAsset>>().add(map);
+        let realm = world
+            .spawn(TerrainMap {
+                handle: handle.clone(),
+            })
+            .id();
+        world.resource_mut::<Viewpoint>().realm = Some(realm);
+
+        let paint = |world: &mut World, gesture: Option<u32>, x: i32| {
+            world
+                .run_system_once(move |mut edits: TerrainMapEdits| {
+                    edits.record("Paint", gesture, |map| {
+                        map.set_biome_at(IVec2::new(x, 0), 5)
+                    })
+                })
+                .unwrap()
+        };
+        let biomes = |world: &World| {
+            let maps = world.resource::<Assets<TerrainMapAsset>>();
+            maps.get(&handle).unwrap().biomes.clone()
+        };
+        let undo = |world: &mut World| {
+            world.resource_scope(|world, mut stack: Mut<UndoStack>| stack.undo(world));
+        };
+        assert!(paint(world, None, 0));
+        assert!(paint(world, None, 1));
+        assert!(paint(world, Some(1), 2));
+        assert!(!paint(world, Some(1), 2));
+        assert!(paint(world, Some(1), 3));
+        assert_eq!(biomes(world), [5, 5, 5, 5]);
+        undo(world);
+        assert_eq!(biomes(world), [5, 5, 0, 0]);
+        undo(world);
+        assert_eq!(biomes(world), [5, 0, 0, 0]);
     }
 }

@@ -110,6 +110,17 @@ impl TerrainMapAsset {
         self.default_biome
     }
 
+    /// Sets the biome at the given parcel coords, which is that of the parcel's (0, 0) corner.
+    /// Returns whether that changed it; off the map there is nothing to change.
+    pub fn set_biome_at(&mut self, pt: IVec2, biome: u8) -> bool {
+        if !self.contains_pt(pt) || self.biome_at(pt) == biome {
+            return false;
+        }
+        let from_min = pt - self.bounds.min;
+        self.biomes[(from_min.y * self.bounds.width() + from_min.x) as usize] = biome;
+        true
+    }
+
     /// Moves the map's edges to `bounds`. Each parcel inside both the old and new bounds keeps its
     /// shape and biome; parcels new to the map take the off-map defaults, so the ground they show
     /// does not change.
@@ -309,6 +320,15 @@ mod tests {
         maps.get_mut(&handle).unwrap().resize(resized);
         app.update();
         assert_eq!(bounds(&app, late), (resized, IRect::new(-1, -1, 2, 1)));
+    }
+
+    #[test]
+    fn a_biome_is_set_at_one_corner_of_the_map() {
+        let mut map = map();
+        assert!(map.set_biome_at(IVec2::new(0, -1), 5));
+        assert!(!map.set_biome_at(IVec2::new(0, -1), 5));
+        assert!(!map.set_biome_at(IVec2::new(1, 0), 5));
+        assert_eq!(map.biomes, [1, 5, 3, 4]);
     }
 
     #[test]
