@@ -48,6 +48,7 @@
   ["8c276ddc-7828-410e-9310-2c81c980caf3","lab.pose.counter","playground",[0,3],"scenery"],
   ["8c81d09d-bb66-413c-8dcc-0cae395bdcdf","tambry.philo.sweep","holm-overland",[10,16],"scenery"],
   ["8e1aafad-4a66-4348-b9fd-d5905b9ebfa2","tambry.ivy.counter","holm-overland",[10,16],"scenery"],
+  ["8f1ab1b6-ac58-461c-83a3-d8f508c69325","shekku","holm-overland",[13,15],"actor"],
   ["96691094-02be-40ba-9b1c-2a3b49619c3e","tambry.inn.bench.4","holm-overland",[10,16],"scenery"],
   ["973f0de7-888f-4a2c-80e9-57a2570f1511","tambry.bsmith.gs.wheel","holm-overland",[10,16],"scenery"],
   ["9825a7d8-a6df-4dbc-8180-8572d689b42a","lab.wander.region","playground",[0,3],"scenery"],

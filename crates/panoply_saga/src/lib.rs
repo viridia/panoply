@@ -136,7 +136,7 @@ pub struct ScriptModule {
     /// The quests the module declares.
     pub(crate) quests: Vec<Arc<QuestDecl>>,
 
-    /// The quests' facts and actions a formula names, which `call quest` names by index.
+    /// The quests' facts and actions the module's code names, which `call quest` names by index.
     pub(crate) quest_calls: Vec<QuestCall>,
 
     /// The scripted aspects the module's code reads, which `load scripted` names by index.

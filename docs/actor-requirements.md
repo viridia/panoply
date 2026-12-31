@@ -206,7 +206,8 @@ The body's vocabulary, which behavior (goals or the player's input) chooses from
 Goals are designed in [behavior.md](behavior.md); these are the capabilities faery's goals provided.
 
 - **R47** Behavior packages contribute goals ([behavior.md](behavior.md)); an actor's goals run in
-  priority order. Bands: ultimate 25, safety 20, mission 15, social 10, health 5, idle 0.
+  priority order. Bands: ultimate 25, safety 20, mission 15, social 10, health 5, idle 0. New in
+  Panoply: involuntary, above them all (D232).
 - **R48** A goal reports satisfied, failed, or the action to take. An action can be
   concurrent, letting lower goals act too (speech while walking).
 - **R49** Goals are re-evaluated when what they depend on changes, when an action finishes,

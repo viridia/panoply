@@ -101,5 +101,4 @@ when done; numbers come from issues.md's counter.
   waiting, striking, struck and dying. Her head is one plain tone in
   `artwork/characters/SerpentSkin.png`, to be painted in grays, the nose at the top and the back at
   the right; `serpent_skin.py` will not paint over it.
-- **I206** Pilings for piers, in `carpentry.blend`, the file for whatever is mostly wood grain.
 - **I207** An icon for the wagon wheel as a quest item (X231), in `assets/icons/items/`.

@@ -350,9 +350,10 @@ aspect Grumbler for Actor {
   goal ends is its type's:
   - `Conversation` opens a conversation with the actor as speaker, and the dialogue screen; it is
     satisfied when the conversation ends, its child running meanwhile, and its exit ends the
-    conversation. It fails if the actor has no `Dialogues`, or another conversation is open. The
-    speaker is `ScreenExempt` while it lasts, so its goals run on behind the screen that holds
-    everyone else's (D156); its child should need no `Wait`, since the goal clock stays held.
+    conversation. One already open with the actor, from its other lane, it joins. It fails if the
+    actor has no `Dialogues`, or a conversation with someone else is open. The speaker is
+    `ScreenExempt` while it lasts, so its goals run on behind the screen that holds everyone else's
+    (D156); its child should need no `Wait`, since the goal clock stays held.
   - `Park` seats the actor or lays it down, and its exit starts the actor getting out, which
     outlasts the goal (D213). It gets out at the nearest `enter` mark with room to stand, or with
     none, at the nearest free place on the mesh. Until it stands, any goal that acts or speaks

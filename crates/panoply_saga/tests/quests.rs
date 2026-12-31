@@ -394,11 +394,11 @@ fn bad_quests_are_errors() {
         // Nor other quests, nor itself from outside.
         (
             with("derived x = quests.q.active;"),
-            "Not supported yet: quests named outside dialogue",
+            "Not supported yet: quests named here",
         ),
         (
-            format!("fn f() -> bool {{ quests.q.active }} {}", with("")),
-            "Not supported yet: quests named outside dialogue",
+            staged("A { hint: \"a\", next: A when quests.q.active }"),
+            "Not supported yet: quests named here",
         ),
     ];
     for (src, message) in cases {
@@ -657,9 +657,54 @@ fn bad_names_of_quests_are_errors() {
         &[],
     ))
     .unwrap_err();
-    assert_eq!(
-        err.to_string(),
-        "Not supported yet: quests named outside dialogue"
+    assert_eq!(err.to_string(), "Not supported yet: quests named here");
+}
+
+/// A module's functions name quests as a formula does, several sharing one list of the members
+/// they name.
+#[test]
+fn a_modules_functions_name_quests() {
+    let host = host();
+    let lunch = module(LUNCH, &host).unwrap();
+    let quest = &lunch.quests()[0];
+    let compile = |src: &str| {
+        let mut resolver = QuestsOf(lunch.clone());
+        future::block_on(compile_module("test.saga", src, &host, &mut resolver))
+    };
+    let src = r#"
+        fn started() -> bool { quests.free_lunch.active }
+        fn over() -> bool { quests.free_lunch.completed || quests.free_lunch.failed }
+        fn running() -> bool { quests.free_lunch.active && !over() }
+    "#;
+    let named = compile(src).unwrap().share();
+    let mut world = World::new();
+    world.init_resource::<RunningQuests>();
+    let entity = spawn(&mut world, quest, QuestStage::UNSTARTED);
+    let instance = QuestInstance::new(quest.clone()).unwrap();
+    world.entity_mut(entity).insert(instance);
+    // Each stage, and what `started`, `over` and `running` answer at it.
+    for (stage, expected) in [
+        (0, [false, false, false]),
+        (1, [true, false, true]),
+        (3, [false, true, false]),
+        (4, [false, true, false]),
+    ] {
+        let state = quest.state_at(QuestStage(stage)).unwrap();
+        scripted::insert(&mut world.entity_mut(entity), state);
+        let answers = [0, 1, 2].map(|index| {
+            named
+                .run_formula::<bool>(&world, &host, Entity::PLACEHOLDER, index)
+                .unwrap()
+        });
+        assert_eq!(answers, expected, "at {stage}");
+    }
+
+    let err = compile("fn f() -> bool { quests.supper.active }").unwrap_err();
+    assert_eq!(err.to_string(), "Unknown quest: supper");
+    let err = compile("fn f() -> bool { quests.free_lunch.accept(); true }").unwrap_err();
+    assert!(
+        err.to_string()
+            .starts_with("Only an effect may call accept")
     );
 }
 

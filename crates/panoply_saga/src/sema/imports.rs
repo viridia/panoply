@@ -13,7 +13,7 @@ use crate::{
     compiler::{CompilationError, ModuleResolver},
     quest::{NAMESPACE, QuestDecl},
     syntax::{
-        ast::{ASTNode, NodeKind},
+        ast::{ASTDecl, ASTNode, NodeKind},
         location::TokenLocation,
         visit::{Visit, walk},
     },
@@ -149,25 +149,38 @@ pub(crate) async fn resolve_full_names(
     Ok(())
 }
 
-/// The quests `ast`, a formula or effect embedded in an asset, names as `quests.name`, each once.
-/// They are declarations to check its uses against, and become no part of its module.
+/// The quests `ast`, a module, or a formula or effect embedded in an asset, names as `quests.name`,
+/// each once. They are declarations to check its uses against, and become no part of its module.
+///
+/// Those a module's own quests name are left out, since a quest may name none: the builder refuses
+/// them there.
 pub(crate) async fn resolve_quests(
     ast: &ASTNode<'_>,
     resolver: &mut impl ModuleResolver,
 ) -> Result<Vec<Arc<QuestDecl>>, CompilationError> {
     let mut names: Vec<(TokenLocation, &str)> = Vec::new();
-    walk(ast, |visit| {
-        if let Visit::Node(ASTNode {
-            kind: NodeKind::FieldName(base, name),
-            location,
-        }) = visit
-            && base.ident() == Some(NAMESPACE)
-            && !names.iter().any(|(_, seen)| seen == name)
-        {
-            names.push((location.last(name.len()), *name));
-        }
-        ControlFlow::<()>::Continue(())
-    });
+    let mut collect = |root| {
+        walk(root, |visit| {
+            if let Visit::Node(ASTNode {
+                kind: NodeKind::FieldName(base, name),
+                location,
+            }) = visit
+                && base.ident() == Some(NAMESPACE)
+                && !names.iter().any(|(_, seen)| seen == name)
+            {
+                names.push((location.last(name.len()), *name));
+            }
+            ControlFlow::<()>::Continue(())
+        });
+    };
+    if let NodeKind::Module(decls) = &ast.kind {
+        decls
+            .iter()
+            .filter(|decl| !matches!(decl.kind, NodeKind::Decl(ASTDecl::Quest { .. })))
+            .for_each(|decl| collect(decl));
+    } else {
+        collect(ast);
+    }
     let mut quests = Vec::with_capacity(names.len());
     for (location, name) in names {
         quests.push(resolver.quest(location, name).await?);

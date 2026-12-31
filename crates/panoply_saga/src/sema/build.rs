@@ -51,12 +51,21 @@ impl ModuleExprs<'_> {
     }
 }
 
+/// What a module can name besides its own declarations, its imports' and the host's.
+#[derive(Clone, Copy)]
+pub(crate) struct ModuleNames<'n, 'a> {
+    /// The tasks its goal trees use.
+    pub(crate) tasks: &'n TaskScopes<'a>,
+    /// The quests its functions and aspects name. Its own quests may name none.
+    pub(crate) quests: &'n [Arc<QuestDecl>],
+}
+
 pub(crate) fn build_module_exprs<'a, 'e>(
     host: &HostState,
     module: &mut ScriptModule,
     ast: &'a ASTNode<'a>,
     ast_arena: &'a Bump,
-    tasks: &TaskScopes<'a>,
+    names: ModuleNames<'_, 'a>,
     arena: &'e Bump,
 ) -> Result<ModuleExprs<'e>, CompilationError> {
     let NodeKind::Module(ast_decls) = &ast.kind else {
@@ -64,11 +73,11 @@ pub(crate) fn build_module_exprs<'a, 'e>(
     };
     let mut exprs = ModuleExprs::default();
     create_decls(module, &mut exprs, ast_decls)?;
-    let mut members = build_aspects(host, module, &mut exprs, ast_decls, tasks)?;
+    let mut members = build_aspects(host, module, &mut exprs, ast_decls, names.tasks)?;
     members.extend(build_quests(module, &mut exprs, ast_decls, ast_arena)?);
     resolve_decl_types(host, module, ast_decls)?;
-    build_function_bodies(host, module, ast_decls, &mut exprs, arena)?;
-    build_member_bodies(host, module, &members, &mut exprs, arena)?;
+    build_function_bodies(host, module, ast_decls, names.quests, &mut exprs, arena)?;
+    build_member_bodies(host, module, &members, names.quests, &mut exprs, arena)?;
     Ok(exprs)
 }
 
@@ -79,11 +88,17 @@ fn build_member_bodies<'e>(
     host: &HostState,
     module: &mut ScriptModule,
     members: &[MemberFn<'_>],
+    quests: &[Arc<QuestDecl>],
     exprs: &mut ModuleExprs<'e>,
     arena: &'e Bump,
 ) -> Result<(), CompilationError> {
     let aspects = in_scope(module);
     let imports = ImportedModules::of(module);
+    let names = MemberNames {
+        aspects: &aspects,
+        imports: &imports,
+        quests,
+    };
     for member in members {
         let disabled = !member.quest
             && !module
@@ -93,7 +108,7 @@ fn build_member_bodies<'e>(
         if disabled {
             continue;
         }
-        match build_member_body(host, module, &aspects, &imports, member, exprs, arena) {
+        match build_member_body(host, module, names, member, exprs, arena) {
             Ok(function) => exprs.functions[member.index] = function,
             Err(err) if member.goal => {
                 module
@@ -107,12 +122,20 @@ fn build_member_bodies<'e>(
     Ok(())
 }
 
+/// What the members of a module's aspects and quests can name, besides what is in their scopes.
+#[derive(Clone, Copy)]
+struct MemberNames<'n> {
+    aspects: &'n [Arc<AspectDecl>],
+    imports: &'n ImportedModules,
+    /// The quests an aspect's members can name.
+    quests: &'n [Arc<QuestDecl>],
+}
+
 /// One function [`build_member_bodies`] builds.
 fn build_member_body<'e>(
     host: &HostState,
     module: &mut ScriptModule,
-    aspects: &[Arc<AspectDecl>],
-    imports: &ImportedModules,
+    names: MemberNames,
     member: &MemberFn<'_>,
     exprs: &mut ModuleExprs<'e>,
     arena: &'e Bump,
@@ -132,16 +155,20 @@ fn build_member_body<'e>(
         decls: &member.scope,
         scope_type: ScopeType::Aspect,
     };
-    let mut builder = FunctionBuilder::new(host, aspects, arena, &mut exprs.types);
+    let mut builder = FunctionBuilder::new(host, names.aspects, arena, &mut exprs.types);
     builder.own_aspect = Some(member.aspect.clone());
     builder.own_index = Some(member.index);
     builder.quest = member.quest;
     builder.effect = member.effect;
-    builder.imports = Some(imports);
-    // One list of reads for the module, which every function's indices name.
+    builder.imports = Some(names.imports);
+    builder.quests = (!member.quest).then_some(names.quests);
+    // One list of reads, and one of quest calls, for the module, which every function's indices
+    // name.
     builder.scripted_reads = core::mem::take(&mut module.scripted_reads);
+    builder.quest_calls = core::mem::take(&mut module.quest_calls);
     let body = builder.build_expr(member.value, &aspect_scope);
     module.scripted_reads = core::mem::take(&mut builder.scripted_reads);
+    module.quest_calls = core::mem::take(&mut builder.quest_calls);
     let body = body?;
     // A quest's functions run only on its own entity, which has all they read.
     if !member.quest {
@@ -349,6 +376,7 @@ fn build_function_bodies<'e>(
     host: &HostState,
     module: &mut ScriptModule,
     ast_decls: &[&ASTNode],
+    quests: &[Arc<QuestDecl>],
     exprs: &mut ModuleExprs<'e>,
     arena: &'e Bump,
 ) -> Result<(), CompilationError> {
@@ -405,10 +433,13 @@ fn build_function_bodies<'e>(
         builder.imports = Some(&imports);
         builder.effect = effect_only;
         builder.pure_fn = (!effect_only).then_some(*name);
-        // One list of reads for the module, as `build_member_body` has it.
+        builder.quests = Some(quests);
+        // One list of each for the module, as `build_member_body` has them.
         builder.scripted_reads = core::mem::take(&mut module.scripted_reads);
+        builder.quest_calls = core::mem::take(&mut module.quest_calls);
         let body_expr = builder.build_expr(body, &param_scope)?;
         module.scripted_reads = core::mem::take(&mut builder.scripted_reads);
+        module.quest_calls = core::mem::take(&mut builder.quest_calls);
         builder.take_self_components(module);
         let params = ftype.params.iter().map(|p| p.typ.clone()).collect();
         exprs.functions[index] = builder.finish(body_expr, ftype.ret.clone(), params)?;
@@ -450,7 +481,8 @@ struct FunctionBuilder<'h, 'e, 't> {
     pure_fn: Option<&'h str>,
     /// The modules its module imports as namespaces, for names qualified through one.
     imports: Option<&'h ImportedModules>,
-    /// The quests it names, if it is embedded in an asset; only there is `quests` a namespace.
+    /// The quests its module or formula names, unless it is a quest's own; only with them is
+    /// `quests` a namespace.
     quests: Option<&'h [Arc<QuestDecl>]>,
     /// The members of them it names, which `ExprKind::QuestMemberRef` names by index.
     quest_calls: Vec<QuestCall>,

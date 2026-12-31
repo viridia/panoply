@@ -256,9 +256,13 @@ fn show_options(
                     // Named by place, for plans to click.
                     Name::new(format!("Option{index}")),
                     ChildOf(entity),
+                    // A row takes its caption's whole length unless it is limited, so a long one
+                    // would run off the screen rather than wrap. The limit leaves room to grow
+                    // under the pointer.
                     Node {
-                        align_items: AlignItems::Center,
+                        align_items: AlignItems::FlexStart,
                         column_gap: px(ICON_GAP),
+                        max_width: percent(100. / HOVER_SCALE),
                         ..default()
                     },
                     OptionButton {

@@ -1,8 +1,15 @@
 // Prisoners.
 
-// An actor hung by the wrists from a pair of `WallManacles`, where its instance is placed.
+// An actor hung by the wrists from a pair of `WallManacles`, where its instance is placed, until
+// the quest that frees it is completed. Its pose holds its body meanwhile, shutting out whatever
+// else it would do, so it talks with its voice alone: `Conversant` gives it its Talk, and its
+// `Converse` joins the conversation once the body is free.
+// TODO: name no quest here, once there is a second prisoner.
 aspect Captive for Actor {
     goals {
-        Repeat [ Pose { clip: "Manacled", hold: 60 } ],
+        Conversation { when: self.talk.asked, lane: Voice, priority: Involuntary },
+        Repeat { when: !quests.howling_in_the_hills.completed, priority: Involuntary } [
+            Pose { clip: "Manacled", hold: 60 },
+        ],
     }
 }

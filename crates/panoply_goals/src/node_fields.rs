@@ -26,6 +26,9 @@ pub enum GoalPriority {
     Safety,
     /// What the actor would give its life for, so above its own safety.
     Ultimate,
+    /// What the actor cannot help, as a prisoner his chains, so above whatever it wants. A tree
+    /// here that never ends shuts out every other.
+    Involuntary,
 }
 
 /// Skips its node while its formula, run on the actor, is false, and restarts the node when it

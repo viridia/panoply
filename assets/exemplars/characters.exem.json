@@ -840,7 +840,13 @@
         "Fur": "#4b4a4a",
         "Greaves": "#4d542b",
         "Tunic": "#303b13"
-      }
+      },
+      "Dialogues": {
+        "sets": [
+          "dialogue/shekku.dialogue.md#Shekku"
+        ]
+      },
+      "behaviors::standard::Conversant": {}
     },
     "extends": "#Proto.Reshari"
   },

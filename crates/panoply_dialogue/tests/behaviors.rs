@@ -32,20 +32,31 @@ fn has_threat(ctx: &mut InvocationContext) -> Result<(), VMError> {
     ctx.ret(false)
 }
 
-/// Resolves an import to a module the test has compiled already.
-struct Compiled(HashMap<String, Arc<ScriptModule>>);
+/// Resolves an import to a module the test has compiled already, and a quest from `assets/`.
+struct Compiled<'h> {
+    host: &'h HostState,
+    modules: HashMap<String, Arc<ScriptModule>>,
+}
 
-impl ModuleResolver for Compiled {
+impl ModuleResolver for Compiled<'_> {
     async fn resolve(
         &mut self,
         location: TokenLocation,
         _package: Option<&str>,
         path: &str,
     ) -> Result<Arc<ScriptModule>, CompilationError> {
-        self.0
+        self.modules
             .get(path)
             .cloned()
             .ok_or_else(|| CompilationError::UnresolvedImport(location, path.into(), String::new()))
+    }
+
+    async fn quest(
+        &mut self,
+        location: TokenLocation,
+        name: &str,
+    ) -> Result<Arc<QuestDecl>, CompilationError> {
+        FromAssets(self.host).quest(location, name).await
     }
 }
 
@@ -222,7 +233,10 @@ fn the_behavior_modules_compile() {
     let mut pending = files_in("behaviors", ".saga");
     // In passes, each compiling the modules whose imports have compiled. A pass that compiles
     // nothing reports its first failure.
-    let mut compiled = Compiled(HashMap::default());
+    let mut compiled = Compiled {
+        host: &host,
+        modules: HashMap::default(),
+    };
     while !pending.is_empty() {
         let before = pending.len();
         let mut failures = Vec::new();
@@ -239,7 +253,7 @@ fn the_behavior_modules_compile() {
                         .aspects()
                         .iter()
                         .all(|aspect| !aspect.goals.is_empty()));
-                    compiled.0.insert(name, module.share());
+                    compiled.modules.insert(name, module.share());
                 }
                 Err(err) => failures.push((name, src, err)),
             }

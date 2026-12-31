@@ -308,10 +308,10 @@ options.
   naming a clip from `ClipNames` that standing plays in place of D48's chain, which stays the
   fallback. The combat stance, native until then (`combat_stance.rs`), becomes one. Proved with an
   actor whose `Idle` switches clips on a scripted aspect's `derived` field, and one whose `Presence`
-  follows a global, since only dialogue can read a quest yet (X273); the latch is PAN6's. Checked in
-  `plans/actors.py`. First, a reaction cell's id removes its cell as the last copy drops, in place
-  of the hooks goals, scenery and quests each write, or these two would write a fourth and a fifth;
-  D119 says who removes a cell.
+  follows a global, since an exemplar's formula cannot read a quest yet (X273); the latch is PAN6's.
+  Checked in `plans/actors.py`. First, a reaction cell's id removes its cell as the last copy drops,
+  in place of the hooks goals, scenery and quests each write, or these two would write a fourth and
+  a fifth; D119 says who removes a cell.
 - **PAN79a Pressure plate.** *Needs:* PAN116. The first mechanism's sensor, from faery's
   `pressurePlate` (`game/src/aspects/mechanisms.ts`): a native sensor on the `PressurePlate`'s
   sensor collider, whose config names the collision layers it senses (actors only, as faery's
@@ -1024,37 +1024,16 @@ PAN303, The first follower, in lettered parts: Shekku, a prisoner at a ruin in
 whether he is freed and whether he is in the party, so no aspects are swapped. Fighting beside the
 player is PAN172's.
 
-- **PAN303b Freed.** The prisoner talks without leaving his pose, which `Captive`
-  (`behaviors/captive.saga`) holds, and an option frees him, using up a quest item from a small
-  chest nearby. `Captive` gets a Talk of its own, since `Conversant`'s turns him to the player and
-  gestures. Freed, he stands, and talks as anyone does. His lines are drafted for the author to
-  edit.
-  - The quest starts here, with two of its three steps, finding the key and using it; the outline of
-    the conversation is S15's, in the design repository. He is freed when the quest is `completed`,
-    which his goals' `when`s read, so goals learn to read quests (X273).
-  - Having the key is an option of its own, offered while the player has it: where he explains about
-    the key, and from the start once the quest is accepted. Choosing it accepts the quest too, for a
-    player who found the key first.
-  - He then asks why, and only a Justice or a Mercy answer uses the key up and frees him. Both do
-    the same, marked by their virtue's `icon:` alone, as placeholders (X295). A third answer is
-    `once` and returns to the question. Goodbye still leaves, the key kept and the option still
-    offered.
-  - The pose and the conversation get a band of their own, `Involuntary`, above `Ultimate`: what an
-    actor cannot help shuts out whatever it wants, follower goals included, with no condition on
-    each. The conversation comes first in it, or runs in the voice's lane, so that the pose is never
-    interrupted. Settled in the chunk: which, since the voice's quiet after a remark could delay his
-    answer. `Conversant`'s Talk, being no goal, still needs a condition while he is chained.
-  - Proved by `cargo test`, for the option with and without the key, and by the author's play.
-- **PAN303c The howling.** *Needs:* PAN303b. The quest's other start and its first step: a farmer
-  asks the player to look into a strange howling, and offering the prisoner to look for the key, or
-  having it, moves on to PAN303b's steps. A player who accepted from him never has this step, and
-  the farmer then offers nothing, but has something to say, whether he is still chained or freed.
-  The ruin gets a nav point for its setting, and the howl a source, `AmbientSound` being scenery's.
-  The farmer raises it in conversation, whether the player came on their own or with Fiona's wheel
-  (X231), which this does not wait for. The farmer's name and the lines are the author's. Proved by
-  `cargo test`, for each order.
-- **PAN303d He follows.** *Needs:* PAN303b. A `Follow` goal and a party he can join, while the
-  ground around him is loaded: he keeps near the player, out of the way, through doors. Going
+- **PAN303c The howling.** The quest's other start and its first step
+  (`quests/howling_in_the_hills.saga`): a farmer asks the player to look into a strange howling, and
+  offering the prisoner to look for the key, or having it, moves on to `Accepted`. A player who
+  accepted from him never has this step, and the farmer then offers nothing, but has something to
+  say, whether he is still chained or freed. The ruin gets a nav point for its setting, and the howl
+  a source, `AmbientSound` being scenery's. The farmer raises it in conversation, whether the player
+  came on their own or with Fiona's wheel (X231), which this does not wait for. The farmer's name
+  and the lines are the author's. Proved by `cargo test`, for each order.
+- **PAN303d He follows.** Freed, he offers to join: a `Follow` goal and a party he can join, while
+  the ground around him is loaded: he keeps near the player, out of the way, through doors. Going
   farther, being dismissed and waiting in town are X131's. Settled in the chunk: his pace and
   distance, and what he does in a fight until PAN172. Proved in `plans/actors.py`: he follows the
   player through a doorway and stops when the player does.

@@ -1,0 +1,32 @@
+// A prisoner hangs in manacles at a ruin in the hills, and the key is in a chest nearby.
+#[accessor(howling_in_the_hills)]
+quest HowlingInTheHills {
+    title: "Howling in the Hills",
+
+    role prisoner = actor("shekku") {
+        lines: ["dialogue/howling_in_the_hills.dialogue.md#Prisoner"]
+    }
+
+    // For a player who already has the key, too, whose quest moves on to `Found` by itself.
+    action accept { if unstarted { stage = Accepted } }
+    action free {
+        if has_item(player, "exemplars/quest-items.exem.json#ManacleKey") {
+            take_item(player, "exemplars/quest-items.exem.json#ManacleKey", 1);
+            stage = Freed
+        }
+    }
+
+    stages {
+        Accepted {
+            hint: "Find the key to the prisoner's manacles, somewhere near the ruin.",
+            next: Found when has_item(player, "exemplars/quest-items.exem.json#ManacleKey"),
+        }
+        Found {
+            hint: "Free the prisoner with the key.",
+        }
+        #[complete]
+        Freed {
+            hint: "You freed the prisoner from his chains.",
+        }
+    }
+}

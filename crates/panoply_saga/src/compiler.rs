@@ -14,7 +14,7 @@ use crate::{
     quest::QuestDecl,
     scripted::AspectDecl,
     sema::{
-        build::{FormulaNames, build_formula_exprs, build_module_exprs},
+        build::{FormulaNames, ModuleNames, build_formula_exprs, build_module_exprs},
         goals::TaskScopes,
         imports::{modules_with_tasks, resolve_full_names, resolve_imports, resolve_quests},
         types::ExprType,
@@ -246,8 +246,8 @@ pub trait ModuleResolver {
         path: &str,
     ) -> impl Future<Output = Result<Arc<ScriptModule>, CompilationError>> + Send;
 
-    /// The quest whose accessor is `name`, which a formula names as `quests.name`. By default, no
-    /// formula may name quests.
+    /// The quest whose accessor is `name`, which a formula or a module names as `quests.name`. By
+    /// default, neither may name quests.
     fn quest(
         &mut self,
         location: TokenLocation,
@@ -258,8 +258,8 @@ pub trait ModuleResolver {
 }
 
 /// What is unsupported about a quest named where the namespace does not reach.
-// TODO(X273): the other formulas.
-pub(crate) const QUESTS_ELSEWHERE: &str = "quests named outside dialogue";
+// TODO(X273): exemplars' formulas, and other quests.
+pub(crate) const QUESTS_ELSEWHERE: &str = "quests named here";
 
 /// A resolver for modules that import nothing: it refuses every import.
 pub struct NoImports;
@@ -394,11 +394,22 @@ pub async fn compile_module(
     let ast_arena = Bump::new();
     let ast = formula_parser::module(src, &ast_arena).map_err(transform_parse_error)?;
     resolve_imports(&mut module, ast, resolver).await?;
+    let quests = resolve_quests(ast, resolver).await?;
     // The modules whose tasks it may expand, held while their sources are parsed again.
     let task_modules = modules_with_tasks(&module);
     let tasks = TaskScopes::new(host, &module, ast, src, &task_modules, &ast_arena)?;
     let expr_arena = Bump::new();
-    let exprs = build_module_exprs(host, &mut module, ast, &ast_arena, &tasks, &expr_arena)?;
+    let exprs = build_module_exprs(
+        host,
+        &mut module,
+        ast,
+        &ast_arena,
+        ModuleNames {
+            tasks: &tasks,
+            quests: &quests,
+        },
+        &expr_arena,
+    )?;
     gen_code(&mut module, &exprs, host)?;
     module.required_decls = module
         .aspects

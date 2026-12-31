@@ -91,8 +91,8 @@ impl AssetLoader for ScriptModuleLoader {
     }
 }
 
-/// Resolves a module's imports, or the modules and quests an asset's formulas name, by loading each
-/// module named as a nested asset of the importer's own load.
+/// Resolves a module's imports and the quests it names, or the modules and quests an asset's
+/// formulas name, by loading each module named as a nested asset of the importer's own load.
 ///
 /// The load is immediate (`load_value`): the importer compiles against the imported module's
 /// declarations and code, so it needs the module itself, not a handle. Bevy records an immediate

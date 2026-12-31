@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D232.**
+**Next: D233.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1938,3 +1938,11 @@ never reused.
   what is added later included. Rejected: hiding each kind of thing, where one forgotten shows, or
   is picked. The pointer's rays are dropped there and the world is silent. An entrance is any
   exemplar with a `Portal`, so a new one needs no mark of its own. (PAN153b)
+- **D232** What an actor cannot help, as a prisoner his chains, is a band of goals, `Involuntary`,
+  above every other: a tree there that never ends shuts out whatever the actor wants, and the floor
+  it sets silences idle talk. Rejected: a `when` on every goal that captivity rules out, which each
+  goal written later must remember; a mark that some goals exclude others, which the bands already
+  do; and `Ultimate` for it, which is what an actor would die for, and a captive cannot act even on
+  that. The prisoner talks from his voice's lane, and his body's `Converse` joins the conversation
+  once he is freed, since a conversation that ended with his captivity would cut off his reply.
+  (PAN303b)

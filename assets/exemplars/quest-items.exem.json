@@ -10,6 +10,29 @@
       }
     }
   },
+  "Proto.Key": {
+    "kind": "Item",
+    "abstract": true,
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Quest",
+        "icon": "icons/items/iron-key.png"
+      },
+      "ItemSound": "sfx/coin-move.ogg"
+    }
+  },
+  "ManacleKey": {
+    "kind": "Item",
+    "display_name": "Manacle Key",
+    "aspects": {
+      "Item": {
+        "category": "catalog/items.item_category.json#Quest",
+        "icon": "icons/items/rusty-iron-key.png",
+        "description": "Too small for any door."
+      }
+    },
+    "extends": "#Proto.Key"
+  },
   "KillQuestNote": {
     "kind": "Item",
     "display_name": "Reward Offered",

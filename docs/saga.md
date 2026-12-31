@@ -303,7 +303,8 @@ quest FreeLunch {
   never loads, which a `cargo test` over `assets/` catches.
 - Outside the quest, `quests.free_lunch.can_deliver` reads a fact and `quests.free_lunch.accept()`
   asks for an action, with no import (D198). Both run on the live quest, by name (D217); a misspelt
-  one is a compile error. Only dialogue may name quests yet (X273).
+  one is a compile error. Dialogue may name quests, and so may a module's functions and aspects, a
+  goal's `when` among them, but not exemplars' formulas or other quests yet (X273).
 - A **`role`** names an actor by its label and what the quest gives it: `lines`, dialogue sets
   ([Exemplars.md](Exemplars.md), Dialogue and remarks). Goals and presence wait for X123.
 - `title` is required. A stage without a `hint` shows the quest's `description`, and having neither
