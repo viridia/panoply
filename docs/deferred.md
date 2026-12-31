@@ -375,8 +375,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X131** Global actors, as [instances.md](instances.md)'s Global actors section has them:
   `ActorRoster`, an actor becoming global as a travelling goal starts and released by `Release`, a
   kernel while far from the player, and going home with its state, which the home takes as it next
-  loads. Revises R7, R83 and [save-games.md](save-games.md)'s followers and moved homes. *Gate:* the
-  first follower or escort.
+  loads. Revises R7, R83 and [save-games.md](save-games.md)'s followers and moved homes. *Gate:*
+  PAN303d, the first follower, or the first escort.
 - **X132** Saved state across patches. Once a release has shipped saves, two edits lose an
   instance's saved state. A patch that moves a keyed instance to another precinct strands its
   entries in the old precinct's chunk, which the new precinct never reads. And an instance whose

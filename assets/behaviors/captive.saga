@@ -1,0 +1,8 @@
+// Prisoners.
+
+// An actor hung by the wrists from a pair of `WallManacles`, where its instance is placed.
+aspect Captive for Actor {
+    goals {
+        Repeat [ Pose { clip: "Manacled", hold: 60 } ],
+    }
+}

@@ -2357,5 +2357,25 @@
         }
       ]
     }
+  },
+  "WallManacles": {
+    "kind": "Fixture",
+    "aspects": {
+      "SceneryModels": [
+        {
+          "asset": "scenery/models/decorations.glb#WallManacles",
+          "x_rotation": null,
+          "y_rotation": null,
+          "z_rotation": null,
+          "x_rotation_variance": null,
+          "y_rotation_variance": null,
+          "z_rotation_variance": null,
+          "offset": [0, 1.2, -0.1],
+          "scale": null,
+          "scale_variance": null,
+          "pick_by_mesh": true
+        }
+      ]
+    }
   }
 }

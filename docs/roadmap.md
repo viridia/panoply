@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN303.**
+**Next: PAN306.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -505,6 +505,11 @@ components and every layer restartable from saved state (R104).
   they stand, so a band spreads out as it closes rather than once it has bunched up. It answers
   R86's question of where each aims; a limit on who may claim the inner places (R88) is PAN111's.
   Proved in the lab's arena: several henchmen approaching one target end apart from each other.
+- **PAN304 Doorways fit followers.** A `cargo test` over `assets/`: the capsule of each species a
+  follower can be (`CollisionSize`) passes through every doorway and arch's `SceneryColliders`, or
+  is listed as too big for it. The reshari's was 1 m wide, against a gap of 0.85 m in
+  `MossyBrickDoorwayHeavy`; two other archetypes are still that wide. Before PAN303d. Settled in the
+  chunk: how the test knows a doorway.
 - **PAN16l Crowd and follower scenarios.** *Needs:* PAN214. Crowd and follower behavior (R86, R87)
   staged in driver plans, in the goal lab's arena with a doorway added: eight skeletons rushing the
   player, two followers through a doorway. They judge whether the actors spread out, for room to
@@ -1014,6 +1019,32 @@ are the Dialogue thread's.
   known while its precinct is not loaded, so the instance index carries it. Settled in the chunk:
   whether a stage may mark an area rather than a point, where finding the place is the play.
 
+PAN303, The first follower, in lettered parts: Shekku, a prisoner at a ruin in
+`holm-overland/p013-p015`, is freed and joins the player. One instance throughout: its goals go by
+whether he is freed and whether he is in the party, so no aspects are swapped. Fighting beside the
+player is PAN172's.
+
+- **PAN303b Freed.** The prisoner talks without leaving his pose, which `Captive`
+  (`behaviors/captive.saga`) holds, and an option frees him, using up a quest item from a small
+  chest nearby. `Captive` gets a Talk of its own, since `Conversant`'s turns him to the player and
+  gestures. Freed, he stands, and talks as anyone does. His lines are drafted for the author to
+  edit.
+  - Settled first: how the option reaches his goals. An effect writes only its own aspect's state,
+    so either an action beside `Captive` may write it, or the quest holds it and goals read quests
+    (X273).
+  - Finding the key first does no harm.
+  - Proved by `cargo test`, for the option with and without the key, and by the author's play.
+- **PAN303c The quest.** *Needs:* PAN303b. Accepted from the prisoner, or from someone in town who
+  asks the player to look into a strange howling. Whichever comes first, and whatever the player has
+  done already, the other still makes sense: he may be freed before the town's giver is met. The
+  ruin gets a nav point for its setting, and the howl a source, `AmbientSound` being scenery's. The
+  giver, the farm's name and the lines are the author's. Proved by `cargo test`, for each order.
+- **PAN303d He follows.** *Needs:* PAN303b. A `Follow` goal and a party he can join, while the
+  ground around him is loaded: he keeps near the player, out of the way, through doors. Going
+  farther, being dismissed and waiting in town are X131's. Settled in the chunk: his pace and
+  distance, and what he does in a fight until PAN172. Proved in `plans/actors.py`: he follows the
+  player through a doorway and stops when the player does.
+
 ## Dialogue
 
 What dialogue still lacks, needed by no quest yet. The ids are PAN120's, from when these were parts
@@ -1048,6 +1079,13 @@ of the first quest.
   the action's full name. For modules only: quests keep their namespace (D198).
 
 ## Combat
+
+- **PAN305 Combat debug switches.** For testing what foes stand in the way of, since each return to
+  the editor brings the dead back: the player takes no harm; no foe gains threat, and any there is
+  clears; and one blow of the player's kills. A reflected resource, all off by default and never
+  saved, so plans can set it too. Settled in the chunk: where they are switched, the Show menu being
+  for views, and how play shows that one is on, so that a fight is never tuned with it. Proved by
+  `cargo test`, one for each.
 
 PAN236, The weapon's skills, in lettered parts: what each weapon's special is, then the building of
 it. The broadsword's Thrust came first, being the yardstick.

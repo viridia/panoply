@@ -63,6 +63,8 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
   or in a live Blender session.
 - `serpent_skin.py`: paints the serpent's scales in grays for its `Skin` color to tint, and wraps
   them round its body (PAN284); where another scaled skin would start.
+- `reshari_clips.py`: makes the reshari's `Manacled` clip, hung by the wrists from a pair of
+  `WallManacles` (PAN303a), headless or in a live Blender session.
 - `local_sweep.py`: asks a local Ollama model the same questions about each of several files, one
   answer per file, citing lines, for bulk reading whose claims are then checked at the source.
 - The asset pipeline, `packages/build-assets/pipeline.ts`, reads `artwork/` and writes `assets/`:

@@ -2412,6 +2412,10 @@ def check_groups(driver):
     for name, (position, azimuth) in GROUPS.items():
         driver.goto(position, 20.0, azimuth=azimuth)
         driver.screenshot(name)
+    # The view left the player behind, perhaps where the ground has unloaded, and the next reset
+    # puts a new one where it stands.
+    driver.goto(SPOT, 20.0)
+    place(driver, SPOT)
 
 
 def hidden(driver):

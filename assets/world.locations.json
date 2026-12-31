@@ -319,5 +319,10 @@
     "name": "playground.arena2",
     "realm": "playground",
     "pos": [85.31, 1.51, 206.06]
+  },
+  {
+    "name": "ruin.shekku",
+    "realm": "holm-overland",
+    "pos": [855.87, 0, 1016.66]
   }
 ]
