@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN306.**
+**Next: PAN307.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -505,11 +505,6 @@ components and every layer restartable from saved state (R104).
   they stand, so a band spreads out as it closes rather than once it has bunched up. It answers
   R86's question of where each aims; a limit on who may claim the inner places (R88) is PAN111's.
   Proved in the lab's arena: several henchmen approaching one target end apart from each other.
-- **PAN304 Doorways fit followers.** A `cargo test` over `assets/`: the capsule of each species a
-  follower can be (`CollisionSize`) passes through every doorway and arch's `SceneryColliders`, or
-  is listed as too big for it. The reshari's was 1 m wide, against a gap of 0.85 m in
-  `MossyBrickDoorwayHeavy`; two other archetypes are still that wide. Before PAN303d. Settled in the
-  chunk: how the test knows a doorway.
 - **PAN16l Crowd and follower scenarios.** *Needs:* PAN214. Crowd and follower behavior (R86, R87)
   staged in driver plans, in the goal lab's arena with a doorway added: eight skeletons rushing the
   player, two followers through a doorway. They judge whether the actors spread out, for room to
@@ -669,6 +664,16 @@ D111.
 
 ## Effects
 
+- **PAN306 Blonde hair has undertones.** Shaded, hair is its color times less light, which turns
+  blonde to goldenrod, where real blonde turns browner and grayer; and its shine is a blob, with no
+  room to go brighter than the hair around it. Shaded hair blends instead toward an undertone worked
+  out from its color, browner, grayer and darker, the more so the lighter the hair, so brunettes
+  barely change; and the hair to either side of the band of shine darkens toward it, so that the
+  band reads as a ring. In portraits first (`portrait.wesl`), its strength and shift in
+  `PortraitStyle`, then in the world (`hair.wesl`). Only if it still looks like a helmet: strands,
+  the undertone varied in soft streaks by the angle around the crown, which `combHair` in
+  `pipeline.ts` writes beside the tangents. Judged by the author on Abigail, Elspeth, Ivy and a
+  brunette side by side.
 - **PAN202 Hemisphere ambient everywhere.** Shiny materials that are not metal, as Proto.Wasp's
   carapace and the iron gates, show a bright rim on their silhouettes, brightest along their unlit
   lower edges, as though lit from below. Two causes: every material but the ground gets Bevy's
@@ -1032,14 +1037,13 @@ player is PAN172's.
   a source, `AmbientSound` being scenery's. The farmer raises it in conversation, whether the player
   came on their own or with Fiona's wheel (X231), which this does not wait for. The farmer's name
   and the lines are the author's. Proved by `cargo test`, for each order.
-- **PAN303d He follows.** *Needs:* PAN304. Asked what he will do now, he offers to join: the party's
-  state, `invite`, `join` and `dismiss`, and the invitation's dialog (D233). In the party, an
-  `Accompany` goal (X226) keeps him near the player, out of the way, through doors, while the ground
-  around him is loaded. Refused or dismissed, he stays where he stands, and can be asked again.
-  Going farther, and leaving to wait in town, are X131's. Settled in the chunk: his pace and
-  distance, and what he does in a fight until PAN172. Proved by `cargo test`, for the state's
-  changes, and in `plans/actors.py`: he accepts, follows the player through a doorway and stops when
-  the player does.
+- **PAN303d He follows.** Asked what he will do now, he offers to join: the party's state, `invite`,
+  `join` and `dismiss`, and the invitation's dialog (D233). In the party, an `Accompany` goal (X226)
+  keeps him near the player, out of the way, through doors, while the ground around him is loaded.
+  Refused or dismissed, he stays where he stands, and can be asked again. Going farther, and leaving
+  to wait in town, are X131's. Settled in the chunk: his pace and distance, and what he does in a
+  fight until PAN172. Proved by `cargo test`, for the state's changes, and in `plans/actors.py`: he
+  accepts, follows the player through a doorway and stops when the player does.
 
 ## Dialogue
 

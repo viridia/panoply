@@ -10,8 +10,9 @@ it plays falling, landing, then standing; and it turns on the spot toward a targ
 Precincts place their actors, facing as placed, and a precinct's actors despawn with it. Standing
 actors rest (`ActorResting`), and wake when sent travelling or when a precinct's colliders go.
 Fallen into a hole or off the map, the actor is put back where it last stood. Its character file
-reloaded, it is rebuilt with its hair and sword. An exemplar file edited on disk reaches the actors
-whose exemplars extend the one changed.
+reloaded, it is rebuilt with its hair and sword. The player's character is swapped for a reshari
+where it stands, and back (`PlayerAvatar`). An exemplar file edited on disk reaches the actors whose
+exemplars extend the one changed.
 The movement keys drive the actor only in play (`GameMode`); in editing W moves the camera. In
 play the arrows do as WASD, and Go To moves the actor. Facing a chest shows its prompt, and E
 opens it on the container screen, whose rows the player takes, and shuts it. A shut door blocks the actor; E opens it, its leaf pushing aside an actor in
@@ -44,9 +45,9 @@ its tests read; over unchanged content it writes the same bytes.
     bevy-remote-driver plans/actors.py
 
 Looks at it from camera distance 20, mid-clip, so the outlines can be seen to
-follow the pose. Checked by eye in `actor.png`: tan tunic, gold sleeves, brown hair and legs,
-not the file's default materials; the hair, outlined, sits on the head. Its hair's shine is in
-`lighting.py`. In `walked.png`, the actor stands
+follow the pose. Checked by eye in `actor.png`: dark green tunic, teal sleeves, fair hair, near-black
+legs, not the file's default materials; the hair, outlined, sits on the head. Its hair's shine is in
+`lighting.py`. In `reshari_player.png`, a reshari holds the player's sword. In `walked.png`, the actor stands
 in the view's center facing away from the camera; in `slope.png`, at the foot of the hill's
 face. In `creatures.png` (kreekin, feral dogs, bears, bandits; the alpha dog and the black bear
 larger than the rest), `townsfolk.png` and `avatars.png`, each group's actors face as placed.
@@ -104,6 +105,7 @@ PLANNED_ROUTE = "panoply_nav::route::PlannedRoute"
 NAV_MESH = "panoply_nav::mesh::PrecinctNavMesh"
 DEBUG_VIEWS = "panoply_editor::debug_views::DebugViews"
 PORTRAIT_FRAMING = "panoply_actors::portrait::PortraitFraming"
+PLAYER_AVATAR = "panoply_actors::player_avatar::PlayerAvatar"
 PLAYER_TARGET = "panoply_actors::target::PlayerTarget"
 BAR_SLOT = "panoply_actors::action_bar::BarSlot"
 COMBAT_MODE = "panoply_actors::threat::CombatMode"
@@ -315,7 +317,7 @@ def run(driver):
     driver.present("PrimaryCamera")
     # The body scene: its mesh is named for the skin.
     driver.present("Actor/ActorBody/WithTunic", timeout=WAIT)
-    driver.present("Actor/ActorFeature/HairMediumCut")
+    driver.present("Actor/ActorFeature/HairPonyTail")
     # Waits for warm-up too, whose instances of the character file have skeletons of their own.
     driver.goto(SPOT, 20.0)
     # The hair's copy of the armature is gone, its mesh bound to the body's bones.
@@ -2622,12 +2624,39 @@ def check_exemplar_edit(driver):
 def check_reload(driver):
     # A reloaded character file rebuilds the actors made from it, hair and sword included, rather
     # than Bevy respawning its scenes in place, which panicked on the sword's.
-    reload(driver, "characters/humanoid-male.glb")
-    driver.present("Actor/ActorFeature/HairMediumCut")
+    reload(driver, "characters/humanoid-female.glb")
+    driver.present("Actor/ActorFeature/HairPonyTail")
     driver.present("weapon.R/WieldedModel/Broadsword")
     driver.frames(10)
     skeletons = driver.select("Actor/hips")
     assert len(skeletons) == 1, f"{len(skeletons)} skeletons after the reload, not one"
+
+
+@stage("actors")
+def check_avatar(driver):
+    # The player's character changes in place, and keeps its wounds and its sword. A path that
+    # names no exemplar changes nothing.
+    driver.goto(SPOT, 20.0)
+    place(driver, SPOT)
+    driver.set("Actor", HEALTH_STATE, 30.0, at="current")
+    avatar = driver.get_resource(PLAYER_AVATAR, at="exemplar")
+    driver.set_resource(PLAYER_AVATAR, "exemplars/characters.exem.json#", at="exemplar")
+    driver.frames(10)
+    driver.present("Actor/ActorBody/WithTunic")
+    try:
+        driver.set_resource(
+            PLAYER_AVATAR, "exemplars/characters.exem.json#Proto.Reshari", at="exemplar"
+        )
+        driver.present("Actor/ActorBody/Reshari", timeout=WAIT)
+        driver.absent("Actor/ActorBody/WithTunic")
+        assert driver.get("Actor", HEALTH_STATE, at="current") == 30.0, "the wounds healed"
+        driver.present("weapon.R/WieldedModel/Broadsword")
+        driver.frames(10)
+        driver.screenshot("reshari_player")
+    finally:
+        driver.set_resource(PLAYER_AVATAR, avatar, at="exemplar")
+    driver.present("Actor/ActorBody/WithTunic", timeout=WAIT)
+    driver.set("Actor", HEALTH_STATE, 50.0, at="current")
 
 
 @stage("actors")

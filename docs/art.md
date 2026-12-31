@@ -5,8 +5,8 @@ from [issues.md](issues.md) with their ids, so sessions do not read them at orie
 when done; numbers come from issues.md's counter.
 
 - **I6** Two female gait clips in `humanoid-armature.glb` look broken in catwalk: `WalkFastFemale`
-  has stiff arms (perhaps a bad bone export), and `RunFemale` is broken. Female archetypes' `Run`
-  plays `RunMale` meanwhile; `WalkFast` still plays `WalkFastFemale`. After PAN48's re-export from
+  has stiff arms (perhaps a bad bone export), and `RunFemale` is broken. Female archetypes play
+  `RunMale` and `WalkFastMale` meanwhile, the player's among them. After PAN48's re-export from
   Blender 5.2, `RunFemale` looks odd but no longer broken, though its poses compare equal to the 3.5
   export's.
 - **I18** `humanoid-armature.blend`'s `Face` and `Eyes` materials read `face-texture.png` from the

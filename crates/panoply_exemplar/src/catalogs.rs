@@ -26,7 +26,14 @@ impl<T: CatalogEntry> CatalogMember for T {
 /// Every catalog file requested through [`CatalogServer`], held so that each file loads once and
 /// its labels stay loaded.
 #[derive(Resource, Default)]
-pub struct CatalogRoots(HashMap<AssetPath<'static>, UntypedHandle>);
+pub struct CatalogRoots(HashMap<AssetPath<'static>, CatalogRoot>);
+
+struct CatalogRoot {
+    handle: UntypedHandle,
+    /// It has loaded once, so its labels are there. Bevy's load state does not say so for good: a
+    /// plain load of a label the file lacks sets the file's state to `Loading`, and leaves it.
+    loaded: bool,
+}
 
 /// Loads exemplars and catalog entries by path (`file#Label`), one load per catalog file.
 ///
@@ -50,12 +57,18 @@ impl CatalogServer<'_> {
             .catalogs
             .0
             .entry(path.without_label().into_owned())
-            .or_insert_with_key(|root| server.load::<A::Catalog>(root.clone()).untyped());
-        let state = self.server.load_state(&*catalog);
-        if state.is_loading() {
-            return None;
+            .or_insert_with_key(|root| CatalogRoot {
+                handle: server.load::<A::Catalog>(root.clone()).untyped(),
+                loaded: false,
+            });
+        if !catalog.loaded {
+            let state = self.server.load_state(&catalog.handle);
+            if state.is_loading() {
+                return None;
+            }
+            catalog.loaded = state.is_loaded();
         }
-        if state.is_loaded() {
+        if catalog.loaded {
             if let Some(handle) = self.server.get_handle(&path) {
                 return Some(handle);
             }

@@ -66,13 +66,13 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   enabled. *Gate:* content with an object that has two interactions enabled at once.
 - **X46** The player's start: a new game offers four avatars (a limited customization), then an
   opening cut scene places the chosen one at the start and fills their inventory, as faery's story
-  and debug scenes did. Until then `spawn_player` drops a fixed avatar into the playground carrying
-  `PLAYER_CARRIES`. Not a precinct actor (D47). A new game is a reset (D225) that starts nowhere,
-  with no player and `Viewpoint::realm` `None`, until the scene's first command places them, so the
-  playground is not loaded for nothing. The app already starts so, before its realms load: by
-  reading, not by running, the view is black and what looks up the player allows for none. It also
-  evicts the precincts the last game left cached, rather than filling them again. *Gate:* PAN199 has
-  landed.
+  and debug scenes did. Until then `spawn_player` drops Abigail (`PlayerAvatar`, which the choice
+  will set) into the playground carrying `PLAYER_CARRIES`. Not a precinct actor (D47). A new game is
+  a reset (D225) that starts nowhere, with no player and `Viewpoint::realm` `None`, until the
+  scene's first command places them, so the playground is not loaded for nothing. The app already
+  starts so, before its realms load: by reading, not by running, the view is black and what looks up
+  the player allows for none. It also evicts the precincts the last game left cached, rather than
+  filling them again. *Gate:* PAN199 has landed.
 - **X48** One property editor for Panoply and arbor_day, in a crate both use. PAN28 forks
   arbor_day's instead, so each grows without satisfying the other. *Gate:* both have settled, or the
   same fix has to be made in both.

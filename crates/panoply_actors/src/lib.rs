@@ -61,6 +61,7 @@ mod health_meter;
 mod hit_reaction;
 mod interaction_approach;
 mod nameplate;
+mod player_avatar;
 mod player_skills;
 mod portrait;
 mod portrait_frame;
@@ -127,6 +128,7 @@ pub use health_gauge::{GaugeWave, HealthGaugeStyle};
 pub use health_meter::{HealthBarStyle, HealthMeter};
 pub use hit_reaction::{BodySide, DamageTaken, HitReaction, UnseenBlow, UnseenBlows};
 pub use nameplate::NameplateStyle;
+pub use player_avatar::PlayerAvatar;
 pub use player_skills::{PlayerSkills, QueuedSkill, SkillCooldown, SkillWindUp};
 pub use portrait::{
     ActorPortrait, PortraitCopy, PortraitFraming, PortraitImage, PortraitLight, PortraitReady,
@@ -220,6 +222,7 @@ impl Plugin for ActorsPlugin {
             .init_resource::<ActiveCombatRules>()
             .init_resource::<CombatClock>()
             .init_resource::<CombatDebug>()
+            .init_resource::<PlayerAvatar>()
             .init_resource::<PlayerSkills>()
             .init_resource::<CombatRng>()
             .add_systems(Startup, load_combat_rules)
@@ -328,7 +331,7 @@ impl Plugin for ActorsPlugin {
             .add_systems(
                 Update,
                 (
-                    spawn_player,
+                    (spawn_player, player_avatar::swap_player_avatar).chain(),
                     mark_precinct_actors,
                     spawn_precinct_actors,
                     rebuild_changed_actor_aspects,
@@ -424,7 +427,6 @@ impl Plugin for ActorsPlugin {
 /// TODO(X46): a new game places the player and fills their inventory. Until then, the player's
 /// actor drops from 2 m over the playground's ground level, near a table on a floor at 0, carrying
 /// `PLAYER_CARRIES`, and the camera follows it.
-const PLAYER_EXEMPLAR: &str = "exemplars/characters.exem.json#Farmer1";
 const PLAYER_REALM: &str = "playground";
 const PLAYER_POSITION: Vec3 = Vec3::new(37.0, 2.0, 47.0);
 const PLAYER_WIELDS: &str = "exemplars/weapons.exem.json#Broadsword";
@@ -439,6 +441,7 @@ const PLAYER_CARRIES: &[(&str, u32)] = &[
 
 fn spawn_player(
     mut commands: Commands,
+    avatar: Res<PlayerAvatar>,
     mut exemplars: CatalogServer,
     mut viewpoint: ResMut<Viewpoint>,
     realms: Query<(Entity, &Realm)>,
@@ -451,7 +454,7 @@ fn spawn_player(
     else {
         return;
     };
-    let Some(exemplar) = exemplars.get::<Exemplar>(PLAYER_EXEMPLAR) else {
+    let Some(exemplar) = avatar.load(&mut exemplars) else {
         return;
     };
     let actor = commands.spawn(player_actor(

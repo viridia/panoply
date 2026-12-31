@@ -42,7 +42,7 @@
       "ClipNames": {
         "Run": "RunMale",
         "Walk": "WalkFemale",
-        "WalkFast": "WalkFastFemale"
+        "WalkFast": "WalkFastMale"
       }
     },
     "extends": "#Proto.NPC"
@@ -657,13 +657,16 @@
         "Boots": "#163838",
         "Face": "#c89167",
         "Gauntlets": "#1f2b2b",
-        "Hair": "#c09935",
+        "Hair": "#DDB636",
         "Legs": "#16201f",
         "Tunic": "#0b2c20",
         "TunicTrim": "#1c544a"
       },
       "Features": {
         "HairPonyTail": true
+      },
+      "Health": {
+        "max": 50
       }
     },
     "extends": "#Proto.HumanFemaleTunic"
