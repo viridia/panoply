@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use super::{
     model_pick::MeshPicked,
-    scenery_aspect::{ModelComponent, SceneryModels},
+    scenery_aspect::{LightSource, ModelComponent, SceneryModels},
 };
 
 #[derive(Debug, Component, Clone, Default)]
@@ -77,18 +77,27 @@ pub fn update_se_aspects(
     }
 }
 
-/// Spawns an element's models. An element without `SceneryModels` (a marker, a region) has
-/// none, but is still marked, and loses any models its exemplar had before.
+/// Spawns an element's models and its light. An element without `SceneryModels` (a marker, a
+/// region) has no models, but is still marked, and loses any its exemplar had before.
 pub fn spawn_se_models(
     mut commands: Commands,
     mut query: Query<
-        (Entity, Option<&SceneryModels>, &RenderLayers),
+        (
+            Entity,
+            Option<&SceneryModels>,
+            Option<&LightSource>,
+            &RenderLayers,
+        ),
         With<SceneryElementRebuildModels>,
     >,
     server: Res<AssetServer>,
 ) {
-    for (entity, models, layers) in query.iter_mut() {
+    for (entity, models, light, layers) in query.iter_mut() {
         commands.entity(entity).despawn_related::<Children>();
+        if let Some(light) = light {
+            // Its realm's layer, so that it lights no other realm's scenery at the same place.
+            commands.spawn((light.point_light(), layers.clone(), ChildOf(entity)));
+        }
         for model in models.into_iter().flat_map(|models| models.0.iter()) {
             if let Some((fname, fragment)) = model.asset.0.split_once('#') {
                 let handle: Handle<Gltf> = server.load(fname.to_owned());
@@ -225,6 +234,31 @@ mod tests {
         assert!(stood.rotation.angle_between(expected.rotation) < 1e-3);
         assert_eq!(stood.translation, expected.translation);
         assert_eq!(stood.scale, Vec3::ONE);
+    }
+
+    #[test]
+    fn an_element_has_one_light_while_it_has_the_aspect() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default()));
+        let world = app.world_mut();
+        let layer = RenderLayers::layer(3);
+        let element = world.spawn((LightSource::default(), layer.clone())).id();
+        let mut lights = world.query_filtered::<(&ChildOf, &RenderLayers), With<PointLight>>();
+        // Built twice, as when its exemplar is edited.
+        for _ in 0..2 {
+            world
+                .entity_mut(element)
+                .insert(SceneryElementRebuildModels);
+            world.run_system_cached(spawn_se_models).unwrap();
+            let (parent, light_layer) = lights.single(world).unwrap();
+            assert_eq!((parent.parent(), light_layer), (element, &layer));
+        }
+        world
+            .entity_mut(element)
+            .remove::<LightSource>()
+            .insert(SceneryElementRebuildModels);
+        world.run_system_cached(spawn_se_models).unwrap();
+        assert_eq!(lights.iter(world).count(), 0);
     }
 
     #[test]

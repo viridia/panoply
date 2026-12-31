@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X293.**
+**Next: X294.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -934,15 +934,6 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   standing ready, and the circle perhaps takes the nearest if nobody else will come; and what times
   a rest between foes, which is the fight's pacing and no one foe's. *Gate:* the first fight more
   complex than a few like foes, as one with a brute, or PAN171 starts.
-- **X261** Eyes adapting between realms. Seen through a portal from outside, an `Interior` realm is
-  as bright as day, with a sunlit floor past the arch wall's shadow, since the cutaway view has no
-  ceiling. From outside, that realm's sun is off and its portal camera's `Exposure` low; stepping
-  in, the primary camera starts at that exposure, and it and the sun ease up over a second or two,
-  to somewhat less than daylight. Stepping out does the reverse; Go To does not fade. Both are
-  needed: exposure alone only dims the lit floor and the shadow alike, and the sun alone leaves the
-  ambient light, which outweighs it and is one value for all realms. Water's body color ignores
-  exposure and must be scaled too. The look underground: a little more gothic, still painterly.
-  *Gate:* PAN75 starts, which lights the same interiors.
 - **X264** Cries for the other species, in their exemplars' `CombatCries` (D224), several takes for
   each occasion so that three henchmen do not die alike; `screech1`, 2 s, may suit a kreekin. And
   the thud of a fall, which can be the clip's (D185). *Gate:* the sounds are chosen.

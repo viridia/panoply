@@ -357,7 +357,8 @@ Ivy: Up you get. The sun's been up an hour.
   the camera keeps its angle, and whatever its host commands changed stays changed. So a scene,
   however brief, is also a way to change the world in response to a trigger, and every new game
   opens with one (X46). An NPC stays where it was left only until its goals move it, or its precinct
-  loads again (D80), so a lasting move is a change of state that its goals or presence read.
+  loads again (D80), so a lasting move is a change of state that its goals or presence read. The
+  exception is the hour a flashback is lit for (PAN121), which ends with the scene, skipped or not.
 - **Why in a dialogue file.** Its lines are the dialogue format's, keyed and extracted for
   translation like any other, and a script reads in order only if its directions stand between its
   lines. A direction instantiates a goal SAGA defines, as `when:` and `effect:` already hold SAGA

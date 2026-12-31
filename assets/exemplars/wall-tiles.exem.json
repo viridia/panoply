@@ -1312,9 +1312,10 @@
         }
       ],
       "LightSource": {
-        "offset": [0, 0.3, 0.55],
-        "radius": 3,
-        "color": "#f6952d"
+        "offset": [0, 0.3, 0.3],
+        "radius": 3.5,
+        "color": "#f6952d",
+        "intensity": 4000
       },
       "AmbientSound": {
         "asset": "sfx/loop-fireplace-light.ogg",
@@ -2975,7 +2976,8 @@
       "LightSource": {
         "offset": [0, 0.2, 0.25],
         "radius": 2.7,
-        "color": "#f46f15"
+        "color": "#f46f15",
+        "intensity": 4000
       },
       "AmbientSound": {
         "asset": "sfx/loop-fireplace-light.ogg",

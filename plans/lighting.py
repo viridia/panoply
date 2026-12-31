@@ -10,7 +10,8 @@ shore spot at camera distance 40: texture shimmer and mipmaps), lighting_snow.pn
 amid snow), lighting_biomes.png (holm-overland 992, 891 at distance 80: many parcels' biomes
 blending), lighting_marheim.png (holm-overland 499, 701: the palace's relief on faces turned
 from the sun) and lighting_armory.png (holm-overland 797, 1101: Heron Creek Armory's shadowed
-side, where ambient occlusion shows most) and lighting_hair.png (the player's actor up close:
+side, where ambient occlusion shows most) and lighting_candles.png (demorun 342, 215: candle stands
+lighting dungeon walls) and lighting_hair.png (the player's actor up close:
 the hair's shine, a band across the strands, D29) and lighting_glass.png (a glass alembic up
 close: its outline should show as a rim, not the hull's far side through the glass). Environment
 variables try
@@ -66,6 +67,7 @@ SPOTS = {
     "biomes": ("holm-overland", [992.0, 0.0, 891.1], None, 80.0),
     "marheim": ("holm-overland", [499.29, 0.2, 700.93], None, 20.0),
     "armory": ("holm-overland", [797.0, 0.0, 1101.0], None, 20.0),
+    "candles": ("demorun", [342.0, 1.0, 215.0], None, 16.0),
 }
 
 

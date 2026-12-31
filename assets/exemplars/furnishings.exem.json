@@ -350,7 +350,8 @@
       "LightSource": {
         "offset": [0, 0.6, 0],
         "radius": 2,
-        "color": "#fff4bd"
+        "color": "#fff4bd",
+        "intensity": 4000
       }
     }
   },
@@ -371,7 +372,8 @@
       "LightSource": {
         "offset": [0, 1.5, 0],
         "radius": 2,
-        "color": "#fff4bd"
+        "color": "#fff4bd",
+        "intensity": 4000
       }
     }
   },
@@ -713,7 +715,8 @@
       "LightSource": {
         "offset": [0, 1, 0.3],
         "radius": 2,
-        "color": "#fff4bd"
+        "color": "#fff4bd",
+        "intensity": 4000
       }
     }
   },

@@ -163,7 +163,7 @@
           "type": "number",
           "minimum": 0
         },
-        "distance": {
+        "intensity": {
           "type": "number",
           "minimum": 0
         }

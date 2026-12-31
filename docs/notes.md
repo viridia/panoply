@@ -105,6 +105,10 @@ calls for work becomes an issue in [issues.md](issues.md).
   same plan measures 7.8 ms, 6.1 ms despawned: of the actors' remaining 1.7 ms, drawing them is
   about 0.9 and animating them 0.4. `docs/perf.csv` has `plans/perf.py`'s before and after; the
   stops at (80, 80) and (112, 112) gained too, from actors within their loaded precincts.
+- Point lights without shadows cost nothing measurable (PAN75, 2026-12-30, Falryn): at
+  `plans/lighting.py`'s `candles` spot, 17 loaded and about 7 in view, 8.90 ms a frame with them and
+  9.00 with them hidden, medians of four turns each in one launch; with every range raised from 2 m
+  to 6, so that they overlap, 8.94 and 8.91.
 - Measure frame time by counting frames over wall time without polling: the driver's
   diagnostics return the latest single frame, and polling every 5 ms disturbs the app.
 - Music streaming in a browser tab (Vivaldi) during `plans/perf.py` added about 0.25 ms to every

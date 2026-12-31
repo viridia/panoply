@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN301.**
+**Next: PAN303.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -685,17 +685,22 @@ D111.
   whatever the cubemap's size; Bevy's answer to hemisphere lights (bevy#17468) is a simple
   environment map, and no one there has weighed its cost. The figures go in [notes.md](notes.md),
   and, as an outline of facts, to the author for that issue.
-- **PAN75 Point lights.** A `LightSource` (walls and fixtures; three lit fixtures so far, each 2 m)
-  spawns a Bevy `PointLight` as a child of its instance, so it streams in and out with the precinct:
-  `range` from `radius`, `color`, `intensity` (none set yet, so a default chosen by eye), at
-  `offset`, shadows off. faery capped a scene at about six point lights, since three.js lit every
-  fragment with every light; Bevy's clustered forward renderer bins lights into cells of the view
-  and lights a fragment only with its cell's, so the cost follows the lights reaching a fragment,
-  here 0 or 1, and `range` is what keeps a light's cells few. Measure it in `plans/perf.py`: a spot
-  with many lit fixtures, against the same spot without them. Shadows are left for later: each
-  shadowed point light renders the depth around it six times a frame, a cube map, which is the cost
-  that stays. Later: `enabled`, which needs instance properties, and missiles, which `can_attach`
-  does not yet allow.
+- **PAN301 Eyes adapting between realms.** Seen through a portal from outside, an `Interior` realm
+  is as bright as day, with a sunlit floor past the arch wall's shadow, since the cutaway view has
+  no ceiling. From outside, that realm's sun is off and its portal camera's `Exposure` low; stepping
+  in, the primary camera starts at that exposure, and it and the sun ease up over a second or two,
+  to somewhat less than daylight. Stepping out does the reverse; Go To does not fade. Both are
+  needed: exposure alone only dims the lit floor and the shadow alike, and the sun alone leaves the
+  ambient light, which outweighs it and is one value for all realms. Water's body color ignores
+  exposure and must be scaled too, and exposure dims a `LightSource` as it does the rest. The look
+  underground: a little more gothic, still painterly.
+- **PAN302 Point light shadows.** A `LightSource` shines through walls and floors within its radius,
+  and nothing near it casts a shadow. Shadow maps are the whole answer: `shadow_maps_enabled`, each
+  such light rendering the depth around it six times a frame, a cube map. Measure one, then as many
+  as a room holds, at `plans/lighting.py`'s `candles` spot; if they cost too much, only the few
+  nearest the view have them, and smaller maps (`PointLightShadowMap`). Bevy's `ContactShadows`,
+  which marches the depth prepass SSAO already needs, is cheaper but reaches a fraction of a meter
+  and sees only what is on screen, so it would ground small objects and not stop light at a wall.
 - **PAN87 Missiles.** Entities without automatic instancing that collide, light, sound and emit
   particles, as faery's particles did and GPU particles cannot ([particles.md](particles.md), Two
   layers). The first are the fireball traps: `FireballEmitter` and `FireballEmitterRapid`
@@ -730,13 +735,30 @@ D111.
   lens at a fixed distance: scaling by pixels per meter at the model's origin, which takes in the
   lens and the viewport, rather than by depth alone, would cover them too, and they could drop their
   own width; scaling by depth thins them, and their width is retuned once.
-- **PAN121 Game clock and day/night.** A game clock and the hour scripts read, a `GameHour` resource
-  changing once per game hour, with saga.md's hour predicate (`isHourBetween(a, b)`, Memos) as a
-  native memo over it, coupled with day/night lighting: the sun moving with the hour, its shadows
-  fading out in the evening before they grow long, and the night's cinematic blue filter, red and
-  green reduced and blue brighter, artistic rather than realistic. The first slice is the clock
-  driving the sun and the predicate; later, the moon, which casts shadows only at night. The clock,
-  and any calendar, start over on `ResetWorld` (D225). Tuning by eye is I173.
+- **PAN121 Game clock and day/night.** `TimeOfDay`, a reflected resource set in the entity
+  inspector: the day's number, the time in it, and whether the clock is running. The settings are a
+  resource of their own, since the time is saved and reset and they are not: hours in a day (24), a
+  day's length in real time (1 hour), and the hours of sunrise and sunset. `GameHour`, derived from
+  the clock, changes once per game hour, and saga.md's hour predicate (`isHourBetween(a, b)`, Memos)
+  is a native memo over it.
+
+  The clock's rate is even, and the day is longer than the night because the sun rises early and
+  sets late, with twilight between: light from about 5 to 21 leaves a night of 20 real minutes. In
+  Edit the clock stands at a fixed hour, so that the light holds still for the author and for plans'
+  screenshots. It stands still during a cutscene too, without writing the running flag, which may be
+  off already. The clock, and any calendar, start over on `ResetWorld` (D225).
+
+  The lighting goes by the clock, or by an hour that overrides it: a flashback sets the override, so
+  that `GameHour`, and the schedules that read it, do not change. A scene in which time passes moves
+  the clock itself. Both are host commands for PAN199's scenes, and the override ends with its scene
+  ([dialogue.md](dialogue.md), Cutscenes).
+
+  The sun moves with the hour, its shadows fading out in the evening before they grow long. Night is
+  a cinematic blue, artistic rather than realistic, made by tinting and dimming the sun and
+  `HemisphereLight`, not by a filter over the picture, which would turn candles blue. The first
+  slice is the clock driving the sun and the predicate; later, the moon, which casts shadows only at
+  night. Twilight is mostly ambient light, which only the ground takes from the hemisphere until
+  PAN202, so that lands before twilight is tuned. Tuning by eye is I173.
 
 ## Outlines and clips
 

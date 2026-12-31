@@ -62,3 +62,6 @@ these entries too.
   speaker does for a gesture, since `Converse`'s `StandGesture` is a standing clip.
 - **X292** A fill for the biome brush (PAN40b): a click changes the connected region of one biome to
   another, as a whole forest to taiga.
+- **X293** Lights that go on and off: `LightSource::enabled`, unread, which in faery named an
+  instance property, as for a hearth that is lit or a lamp on a switch. Its flame and its
+  `AmbientSound` would follow the same property.

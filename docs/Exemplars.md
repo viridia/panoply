@@ -312,7 +312,7 @@ is implemented.
   - `Lock` supplies play state (`LockState`), which D74 already keeps apart from the aspect.
   - `ItemModel` and `EquipSlot` are read from the exemplar, since an item in an inventory is not an
     entity. They are definitions already, and the components they insert go unread.
-  - `WallSize`, `SceneryMarks` and `LightSource` are not read yet.
+  - `WallSize` and `SceneryMarks` are not read yet.
 
   So reading a native aspect from its definition by Rust type, along the chain, has to keep working.
   The registries already tell a component from the aspect that supplies it (`ScriptComponents` maps

@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use bevy::{
-    annotations::{DisplayName, Precision, Step},
+    annotations::{DisplayName, Precision, Step, Unit},
     prelude::*,
 };
 use panoply_core::{HexColor, ToBevy};
@@ -157,30 +157,53 @@ impl NativeAspect for SceneryMarks {
     const KINDS: &'static [InstanceKind] = &[InstanceKind::Wall, InstanceKind::Fixture];
 }
 
-/// Location markers for a given scenery element, used to drive NPC behavior
+/// A light the element gives off in every direction, as a candle or a hearth does. It casts no
+/// shadows, so it shines through walls and floors within its radius.
 #[derive(Component, Debug, Reflect, Clone, Default)]
 #[reflect(Aspect, Default)]
 #[reflect(@AspectIcon("editor/icons/lucide/lightbulb.png"))]
 pub struct LightSource {
-    /// Position of the effect relative to the fixture or wall.
+    /// Position of the light relative to the fixture or wall.
     #[reflect(@Step(0.05), @DisplayName("Offset"))]
     offset: Option<Vec3>,
 
-    /// Radius of point light (max distance).
-    #[reflect(@Step(0.05), @DisplayName("Radius"))]
+    /// How far the light reaches, 1 m by default.
+    #[reflect(@Step(0.05), @Unit("m"), @DisplayName("Radius"))]
     radius: Option<f32>,
 
-    /// Color of the light.
+    /// Color of the light, white by default.
     #[reflect(@DisplayName("Color"))]
     color: Option<HexColor>,
 
-    /// Intensity of the light.
-    #[reflect(@DisplayName("Intensity"))]
+    /// Intensity of the light in lumens, 8000 by default. Far more than a candle's 12, since the
+    /// camera's exposure is set for daylight.
+    #[reflect(@Step(250.0), @Unit("lm"), @DisplayName("Intensity"))]
     intensity: Option<f32>,
 
     /// If present, effect is only enabled when this instance property is true.
     #[reflect(@DisplayName("Enabled"))]
     enabled: Option<bool>,
+}
+
+/// The intensity of a [`LightSource`] that sets none, in lumens.
+const DEFAULT_LIGHT_INTENSITY: f32 = 8000.;
+
+impl LightSource {
+    /// The light, and where it stands relative to its element.
+    pub(crate) fn point_light(&self) -> (PointLight, Transform) {
+        (
+            PointLight {
+                color: self
+                    .color
+                    .as_ref()
+                    .map_or(Color::WHITE, |color| Color::Srgba(color.0)),
+                intensity: self.intensity.unwrap_or(DEFAULT_LIGHT_INTENSITY),
+                range: self.radius.unwrap_or(1.),
+                ..default()
+            },
+            Transform::from_translation(self.offset.unwrap_or_default()),
+        )
+    }
 }
 
 impl NativeAspect for LightSource {
