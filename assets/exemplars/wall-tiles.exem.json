@@ -4911,5 +4911,36 @@
         }
       ]
     }
+  },
+  "Piling": {
+    "kind": "Wall",
+    "aspects": {
+      "SceneryModels": [
+        {
+          "asset": "scenery/models/carpentry.glb#Piling",
+          "x_rotation": null,
+          "y_rotation": null,
+          "z_rotation": null,
+          "x_rotation_variance": null,
+          "y_rotation_variance": null,
+          "z_rotation_variance": null,
+          "offset": null,
+          "scale": null,
+          "scale_variance": null,
+          "pick_by_mesh": null
+        }
+      ],
+      "SceneryColliders": [
+        {
+          "shape": "box",
+          "half_extents": [0.1, 0.45, 0.1],
+          "offset": null,
+          "follow": null,
+          "origin": null,
+          "walkable": null,
+          "margin": null
+        }
+      ]
+    }
   }
 }
