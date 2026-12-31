@@ -4,7 +4,7 @@ Why Panoply is the way it is, for choices expensive to reverse. A decision names
 made it, where there is one. A superseded decision stays, pointing at its successor; numbers are
 never reused.
 
-**Next: D233.**
+**Next: D234.**
 
 - **D1** Superseded by D34. Build against crates.io Bevy releases, not git main.
 - **D2** Settings use `bevy_settings` (`SettingsGroup` resources, `settings.toml`).
@@ -1946,3 +1946,12 @@ never reused.
   that. The prisoner talks from his voice's lane, and his body's `Converse` joins the conversation
   once he is freed, since a conversation that ended with his captivity would cut off his reply.
   (PAN303b)
+- **D233** A follower's place in the party is one saved state, not recruited, in the party or
+  waiting, which goals, dialogue and quests read in their `when`s, so joining and leaving run no
+  script. Three host commands change it: `invite(actor)`, a dialog with Accept and Refuse once the
+  conversation closes, for a follower who asks; `join(actor)`, with no question, for one the player
+  asks; and `dismiss(actor)`, from an option in the follower's dialogue. Refusing leaves them
+  waiting, as dismissing does, so no follower is lost by it. The invitation is a whole sentence for
+  each follower, in the exemplar's `Follower` aspect, since a line has no variables (X77). Rejected:
+  a small cut scene to open the dialog, as cut scenes are not built (PAN199) and any effect can call
+  a command, a scene's included; and a script for each button. (PAN303d)

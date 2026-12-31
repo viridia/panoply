@@ -158,14 +158,13 @@ inactive: a follower told to wait somewhere is still a follower. It stops being 
   screen, and then it is gone. An `Exit` goal can send it to the nearest place out of the player's
   view, if there is one, rather than leaving it standing until the player leaves (X127).
 
-A dismissed follower is the simple case. Removing them from the party makes their `Release` active;
-they stay where they stand until the player is out of sight, and the next time their town loads they
-are at their authored place there, with their state, ready to rejoin. Rejoining makes `Follow`
-active, and they are global again.
-
-*Open:* a follower recruited away from town, whose authored place is no place to wait, as a
-prisoner's is his cell. Proposed: a dismissed follower stays global, and is moved, once out of
-sight, to a waiting place in town, a fixture named by its label.
+A dismissed follower does not go home, since the place they were recruited may be no place to wait,
+as a prisoner's is his cell. They stay global, walk out of sight, and are then moved to a waiting
+place that suits them: a `LocationMarker`, for its position and its facing, which their `Follower`
+aspect (D233) names by its label. What they do there is their own goals, under a `when` that they
+are waiting, played while the player is near: one small activity close to the marker, so that they
+are easily found, or with none written, standing at it. Each time its precinct loads, they start at
+the marker, as a precinct's actors start at their places (D80).
 
 An actor never moves to another home. A character who stays where they were taken is a second
 instance placed there, present from that stage on (R85). The two share no state, which the designer

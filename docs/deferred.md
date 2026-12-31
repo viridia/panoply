@@ -4,7 +4,7 @@ Work decided against for now, each with its gate: the event that reopens it. Whe
 entry becomes a chunk in [roadmap.md](roadmap.md) and leaves here. An entry with no event is
 dropped, or goes to [later.md](later.md). Numbers are never reused.
 
-**Next: X297.**
+**Next: X298.**
 
 - **X7** Scripting and modding in SAGA, designed in [saga.md](saga.md) and [modding.md](modding.md),
   beyond the steps the roadmap holds (PAN104, PAN210). *Gate:* PAN104d, when the next step of
@@ -375,8 +375,9 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X131** Global actors, as [instances.md](instances.md)'s Global actors section has them:
   `ActorRoster`, an actor becoming global as a travelling goal starts and released by `Release`, a
   kernel while far from the player, and going home with its state, which the home takes as it next
-  loads. Revises R7, R83 and [save-games.md](save-games.md)'s followers and moved homes. *Gate:*
-  PAN303d, the first follower, or the first escort.
+  loads. A dismissed follower walks out of sight and waits at a place of their own. Revises R7, R83
+  and [save-games.md](save-games.md)'s followers and moved homes. *Gate:* PAN303d, the first
+  follower, or the first escort.
 - **X132** Saved state across patches. Once a release has shipped saves, two edits lose an
   instance's saved state. A patch that moves a keyed instance to another precinct strands its
   entries in the old precinct's chunk, which the new precinct never reads. And an instance whose
@@ -1040,3 +1041,7 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   If deeds stay: counting and saving them, telling the player one was earned, and a mark for
   skill-gated options (X200) apart from theirs. *Gate:* the followers' recruitments are written, or
   the first skill earned by deeds.
+- **X297** Choosing who stays behind. With the party full (R87), `invite` and `join` (D233) open a
+  dialog of its own in place of the invitation: the two followers and the one who would join, one of
+  whom is left out, or none if the player cancels. A follower dropped there, with no conversation to
+  say it in, says a parting line as a remark. *Gate:* a third follower can be recruited.

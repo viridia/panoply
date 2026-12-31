@@ -1032,11 +1032,14 @@ player is PAN172's.
   a source, `AmbientSound` being scenery's. The farmer raises it in conversation, whether the player
   came on their own or with Fiona's wheel (X231), which this does not wait for. The farmer's name
   and the lines are the author's. Proved by `cargo test`, for each order.
-- **PAN303d He follows.** Freed, he offers to join: a `Follow` goal and a party he can join, while
-  the ground around him is loaded: he keeps near the player, out of the way, through doors. Going
-  farther, being dismissed and waiting in town are X131's. Settled in the chunk: his pace and
-  distance, and what he does in a fight until PAN172. Proved in `plans/actors.py`: he follows the
-  player through a doorway and stops when the player does.
+- **PAN303d He follows.** *Needs:* PAN304. Asked what he will do now, he offers to join: the party's
+  state, `invite`, `join` and `dismiss`, and the invitation's dialog (D233). In the party, an
+  `Accompany` goal (X226) keeps him near the player, out of the way, through doors, while the ground
+  around him is loaded. Refused or dismissed, he stays where he stands, and can be asked again.
+  Going farther, and leaving to wait in town, are X131's. Settled in the chunk: his pace and
+  distance, and what he does in a fight until PAN172. Proved by `cargo test`, for the state's
+  changes, and in `plans/actors.py`: he accepts, follows the player through a doorway and stops when
+  the player does.
 
 ## Dialogue
 
