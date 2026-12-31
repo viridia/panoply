@@ -35,6 +35,7 @@ use panoply_scenery::{
 use crate::{
     exemplar_list::{chosen_placeable, SceneryChoices},
     mode_selector::SceneryTool,
+    portal_gizmos::PreviewPortal,
     precinct_edit::PrecinctEdits,
     scenery_pointer::{
         RotateLeft, RotateRight, SceneryKeys, SceneryPointer, SceneryPointerSystems, SceneryTier,
@@ -521,6 +522,7 @@ fn show_wall_target(
         };
         commands.spawn((
             Name::new("WallPreviewElement"),
+            PreviewPortal,
             SceneryElement {
                 exemplar: handle,
                 facing: wanted.facing,

@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN300** Placing a cave entrance or other portal shows an arrow pointing the way through it.
 - **PAN40b** Terrain mode paints biomes with a brush, over colored dots, and has a Select tool.
 - **PAN153b** The editor zooms out to 8 precincts across, showing buildings, roads and entrances.
 - **PAN299** Plan stages have tags: a change runs a short smoke test and the areas it touched.

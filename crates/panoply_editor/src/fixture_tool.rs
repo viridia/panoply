@@ -25,6 +25,7 @@ use crate::{
     exemplar_list::{chosen_placeable, SceneryChoices},
     mode_selector::SceneryTool,
     placement::{turn_facing, PlacementDisplaySystems, PlacementGesture},
+    portal_gizmos::PreviewPortal,
     precinct_edit::PrecinctEdits,
     scenery_pointer::{RotateLeft, RotateRight, SceneryKeys, SceneryPointerSystems},
     shell::SAVE_DELAY,
@@ -206,6 +207,7 @@ fn show_fixture_target(
             commands.spawn((
                 Name::new("FixturePreviewElement"),
                 FixturePreviewElement,
+                PreviewPortal,
                 SceneryElement {
                     exemplar: handle,
                     facing,
