@@ -1144,8 +1144,9 @@ of the first quest.
   string form. An intro's `once:` names a topic (D196), and a bare `once` on an intro is an error.
 - **PAN120i Exchanges.** [dialogue.md](dialogue.md)'s Exchanges: the format and its checks, the
   `Exchange` goal, the speech floor held by an exchange for its cast rather than by one actor, the
-  cast's Voice lanes taken and their bodies left alone, earshot, and the early end. Proved on two
-  guards at Tambry's gate; the party's scheduler is X193.
+  cast's Voice lanes taken and their bodies left alone, earshot, and the early end. Proved on Clyde
+  Hardy and his daughter in Tambry, whom this chunk places if X299 has not; the party's scheduler is
+  X193.
 - **PAN228 Dialogue linter.** A dialogue file's errors as it is edited, in VS Code. A command-line
   checker runs `panoply_dialogue`'s own parser and checks on one file and prints its problems as
   JSON, each at its line and column; `tools/vscode-saga` runs it on save and as typing pauses, and

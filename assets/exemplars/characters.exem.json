@@ -222,6 +222,24 @@
     },
     "extends": "#Proto.HumanoidFemale"
   },
+  "Proto.HumanGirlDress": {
+    "kind": "Actor",
+    "abstract": true,
+    "aspects": {
+      "Skin": "characters/humanoid-child.glb#WithDress",
+      "ActorScale": 0.84
+    },
+    "extends": "#Proto.HumanoidFemale"
+  },
+  "Proto.HumanBoyTunic": {
+    "kind": "Actor",
+    "abstract": true,
+    "aspects": {
+      "Skin": "characters/humanoid-child.glb#WithTunic",
+      "ActorScale": 0.84
+    },
+    "extends": "#Proto.HumanoidMale"
+  },
   "Spooksy": {
     "kind": "Actor",
     "display_name": "Spooksy",
@@ -2209,6 +2227,137 @@
         "max": 50
       }
     }
+  },
+  "FarmGirl1": {
+    "kind": "Actor",
+    "display_name": "Farm Girl",
+    "aspects": {
+      "Colors": {
+        "Belt": "#4a3a2a",
+        "Boots": "#4b3826",
+        "Face": "#dfa679",
+        "Gloves": "#dfa679",
+        "Hair": "#a8743a",
+        "Skirt": "#7d4a35",
+        "SkirtTrim": "#63392a",
+        "Sleeves": "#d8cfb8",
+        "Tunic": "#5f6b4a",
+        "TunicTrim": "#4a5439"
+      },
+      "Features": {
+        "HairLong": true
+      }
+    },
+    "extends": "#Proto.HumanGirlDress"
+  },
+  "FarmGirl2": {
+    "kind": "Actor",
+    "display_name": "Farm Girl",
+    "aspects": {
+      "Colors": {
+        "Belt": "#5b4630",
+        "Boots": "#3d2f24",
+        "Face": "#a46e44",
+        "Gloves": "#a46e44",
+        "Hair": "#33231a",
+        "Skirt": "#56687c",
+        "SkirtTrim": "#435263",
+        "Sleeves": "#cfc4a8",
+        "Tunic": "#8a6f45",
+        "TunicTrim": "#6d5735"
+      },
+      "Features": {
+        "HairPonyTail": true
+      }
+    },
+    "extends": "#Proto.HumanGirlDress"
+  },
+  "FarmGirl3": {
+    "kind": "Actor",
+    "display_name": "Farm Girl",
+    "aspects": {
+      "Colors": {
+        "Belt": "#57493a",
+        "Boots": "#54422f",
+        "Face": "#e4b38d",
+        "Gloves": "#e4b38d",
+        "Hair": "#a04a1c",
+        "HatPrimary": "#ddd5c0",
+        "Skirt": "#8b7d62",
+        "SkirtTrim": "#70644d",
+        "Sleeves": "#ddd5c0",
+        "Tunic": "#7a3b38",
+        "TunicTrim": "#5f2d2b"
+      },
+      "Features": {
+        "HairShortLocks": true,
+        "HatKercheif": true
+      }
+    },
+    "extends": "#Proto.HumanGirlDress"
+  },
+  "FarmBoy1": {
+    "kind": "Actor",
+    "display_name": "Farm Boy",
+    "aspects": {
+      "Colors": {
+        "Arms": "#d8cfb8",
+        "Belt": "#4a3a2a",
+        "Boots": "#4b3826",
+        "Face": "#dfa679",
+        "Gauntlets": "#dfa679",
+        "Hair": "#7b572f",
+        "Legs": "#6b5a45",
+        "Tunic": "#7a4a30",
+        "TunicTrim": "#5f3925"
+      },
+      "Features": {
+        "HairMediumCut": true
+      }
+    },
+    "extends": "#Proto.HumanBoyTunic"
+  },
+  "FarmBoy2": {
+    "kind": "Actor",
+    "display_name": "Farm Boy",
+    "aspects": {
+      "Colors": {
+        "Arms": "#cfc4a8",
+        "Belt": "#5b4630",
+        "Boots": "#3d2f24",
+        "Face": "#a46e44",
+        "Gauntlets": "#a46e44",
+        "Hair": "#2a1d16",
+        "Legs": "#4e4a42",
+        "Tunic": "#566a7a",
+        "TunicTrim": "#43535f"
+      },
+      "Features": {
+        "HairMediumCutLock": true
+      }
+    },
+    "extends": "#Proto.HumanBoyTunic"
+  },
+  "FarmBoy3": {
+    "kind": "Actor",
+    "display_name": "Farm Boy",
+    "aspects": {
+      "Colors": {
+        "Arms": "#ddd5c0",
+        "Belt": "#57493a",
+        "Boots": "#54422f",
+        "Face": "#e4b38d",
+        "Gauntlets": "#e4b38d",
+        "Hair": "#c99a4e",
+        "Legs": "#7d6a5a",
+        "Tunic": "#6f7449",
+        "TunicTrim": "#585c39"
+      },
+      "Features": {
+        "HairCrewCut": true
+      }
+    },
+    "extends": "#Proto.HumanBoyTunic"
   },
   "DaboriForgesworn": {
     "kind": "Actor",

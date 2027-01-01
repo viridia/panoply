@@ -57,6 +57,11 @@ reads or diagnoses gets one, and so does a vetted mechanical rewrite (a formatte
   Blender session; its docstring has the calls.
 - `walk_right.py`: makes the humanoid's sidestep clip, `WalkRight` (D221), in a live Blender
   session; where another species' would start (PAN161).
+- `copy_heads.py`: copies one outfit's head onto others in the same humanoid `.blend` (I134); a
+  report unless `--apply`, which saves the `.blend` file, so it has no allow rule.
+- `child_meshes.py`: reshapes the adult humanoid's outfits and hair into a child's, a rough pass to
+  finish by hand; `--renders DIR` pictures them beside the adult. `--apply` saves a `.blend` file,
+  so it has no allow rule.
 - `beast_clips.py`: makes the canine's leaping bites (D223) and its `WalkRight`, headless or in a
   live Blender session; where the bear's attack would start (PAN160d).
 - `serpent_clips.py`: weights the serpent's body to its bones and makes its clips (PAN284), headless

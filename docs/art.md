@@ -49,8 +49,10 @@ when done; numbers come from issues.md's counter.
 - **I134** The humanoid faces are too low-poly for portraits, where they are seen close: more
   geometry about the eyes, nose and mouth, so the banded light (D165) has shapes to fall on. Judge
   in scenery mode, the Show menu's Portraits on. The heads have 100 to 200 polygons, and some may
-  need only their normals adjusted. The face is cloned once per outfit, so each fix is repeated; a
-  chance to make the faces differ.
+  need only their normals adjusted. Edit the head of the female `WithDress` or the male `WithTunic`,
+  and `copy_heads.py` copies it to the other outfits. `CityGuard` keeps a face of his own, and
+  `WithJerkinHooded`, whose head is mostly hood, is done by hand. `HumanMaleFace.png`, which all
+  share, is 128 px, too coarse for a portrait's eyes: the UVs allow a larger one.
 - **I191** The character menu's frame, in Inkscape ([character-menu.md](character-menu.md), Look):
   the shared parchment panel, selected row's plate, button and tab cartouche, and for each of the
   four tabs a color and a plant for the corners. PAN272 can land as a wireframe without it.
@@ -105,3 +107,9 @@ when done; numbers come from issues.md's counter.
 - **I208** For Tambry's farms: withered, brown versions of Sadler's crops, a scarecrow, and the
   whirligig on it, a separate model with runes that glow (PAN314); icons for the whirligig and for
   the collar (PAN313) as quest items.
+- **I209** Children of 10 to 13, boys and girls, in `artwork/characters/humanoid-child.blend`, on
+  the adult skeleton and drawn smaller with `ActorScale`; Renna Harhap is the first (PAN274).
+  `child_meshes.py` made the rough pass: a girl in `WithDress`, a boy in `WithTunic`. Finish one
+  head before copying it to other outfits, then dress them unlike the adults: a shorter dress, short
+  pants. `WithDress` has no legs above its boots, at 0.21 m. Long hair waits for a longer chain of
+  hair bones (X263).

@@ -49,6 +49,15 @@ these entries too.
   since an arching back is most of what looks like a cat, and about four bones in the tail. The
   bear's clips would look like a dog's on it, so its own are made by script (PAN160). The model is
   the author's.
+- **X298** Sheep, as decoration: they stand, graze and walk, and Thorne's flock is back in its pen
+  once "Beware of Dog" (PAN313) is done, which until then shows an empty pen and bones. A rig like
+  the canine's, its clips made by script. The model is the author's, or a CC0 one that suits.
+- **X299** More people in Tambry: a son for the Adokkas, and Clyde Hardy, with a daughter, in the
+  empty house. Clyde is no guard, which the town is too small for, but now and then walks its edge:
+  a `Patrol` among his other goals, as Ivy's chores are. Outside the walls it strays into the next
+  precincts, where a leg fails while that precinct is not loaded, so his tree must do something else
+  then. Children at the farms come with each farm's quest (PAN274, PAN313 to PAN315). The children's
+  models are I209's, and the dialogue the author's.
 - **X272** The SAGA compiler warns, where today it has only errors: first of a quest's stage that no
   `next` or action leads to (D199), and of a `next` that repeats another. Not an error, which would
   stop a half-written quest from running.
