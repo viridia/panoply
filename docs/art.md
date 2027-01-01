@@ -113,3 +113,7 @@ when done; numbers come from issues.md's counter.
   head before copying it to other outfits, then dress them unlike the adults: a shorter dress, short
   pants. `WithDress` has no legs above its boots, at 0.21 m. Long hair waits for a longer chain of
   hair bones (X263).
+- **I210** A youth of 16 to 18, in `artwork/characters/humanoid-youth.blend`, on the adult skeleton:
+  narrow shoulders, lanky limbs, a head slightly larger for his body. Darvi is the first;
+  apprentices and young guards could follow. `child_meshes.py` made the rough pass, in `WithTunic`.
+  Finish the face, which is still an adult's up close, before copying it to other outfits.

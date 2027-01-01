@@ -227,7 +227,12 @@
     "abstract": true,
     "aspects": {
       "Skin": "characters/humanoid-child.glb#WithDress",
-      "ActorScale": 0.84
+      "ActorScale": 0.84,
+      "PortraitFraming": {
+        "aim": [0.05, 0, 0],
+        "distance": 2.93,
+        "rise": 0.24
+      }
     },
     "extends": "#Proto.HumanoidFemale"
   },
@@ -236,7 +241,26 @@
     "abstract": true,
     "aspects": {
       "Skin": "characters/humanoid-child.glb#WithTunic",
-      "ActorScale": 0.84
+      "ActorScale": 0.84,
+      "PortraitFraming": {
+        "aim": [0.05, 0, 0],
+        "distance": 2.93,
+        "rise": 0.24
+      }
+    },
+    "extends": "#Proto.HumanoidMale"
+  },
+  "Proto.HumanYouthTunic": {
+    "kind": "Actor",
+    "abstract": true,
+    "aspects": {
+      "Skin": "characters/humanoid-youth.glb#WithTunic",
+      "ActorScale": 0.94,
+      "PortraitFraming": {
+        "aim": [0.04, 0, 0],
+        "distance": 2.54,
+        "rise": 0.21
+      }
     },
     "extends": "#Proto.HumanoidMale"
   },
@@ -1873,17 +1897,15 @@
         "Face": "#BA9E89",
         "Gauntlets": "#674A35",
         "Hair": "#8E793B",
-        "HatFurTrim": "#FFFFFF",
         "Legs": "#674A35",
         "Tunic": "#696150",
         "TunicTrim": "#8E793B"
       },
       "Features": {
         "HairMediumCut": true
-      },
-      "ActorScale": 0.89
+      }
     },
-    "extends": "#Proto.HumanMaleTunic"
+    "extends": "#Proto.HumanYouthTunic"
   },
   "MilesGrayson": {
     "kind": "Actor",
@@ -2239,7 +2261,6 @@
         "Gloves": "#dfa679",
         "Hair": "#a8743a",
         "Skirt": "#7d4a35",
-        "SkirtTrim": "#63392a",
         "Sleeves": "#d8cfb8",
         "Tunic": "#5f6b4a",
         "TunicTrim": "#4a5439"
@@ -2261,7 +2282,6 @@
         "Gloves": "#a46e44",
         "Hair": "#33231a",
         "Skirt": "#56687c",
-        "SkirtTrim": "#435263",
         "Sleeves": "#cfc4a8",
         "Tunic": "#8a6f45",
         "TunicTrim": "#6d5735"
@@ -2284,7 +2304,6 @@
         "Hair": "#a04a1c",
         "HatPrimary": "#ddd5c0",
         "Skirt": "#8b7d62",
-        "SkirtTrim": "#70644d",
         "Sleeves": "#ddd5c0",
         "Tunic": "#7a3b38",
         "TunicTrim": "#5f2d2b"
@@ -2668,6 +2687,63 @@
     "aspects": {
       "Colors": {
         "Skin": "#B8553A"
+      }
+    }
+  },
+  "ConstanceHardy": {
+    "kind": "Actor",
+    "display_name": "Constance Hardy",
+    "extends": "#Proto.HumanGirlDress",
+    "aspects": {
+      "Colors": {
+        "Belt": "#4A3A2A",
+        "Boots": "#4B3826",
+        "Face": "#DFA679",
+        "Gloves": "#DFA679",
+        "Hair": "#604629",
+        "Skirt": "#5E7D9A",
+        "Sleeves": "#B8CAD8",
+        "Tunic": "#3E5C99",
+        "TunicTrim": "#4A5439"
+      },
+      "Features": {
+        "HairLong": true
+      }
+    }
+  },
+  "Proto.HumanGirlApron": {
+    "kind": "Actor",
+    "abstract": true,
+    "extends": "#Proto.HumanoidFemale",
+    "aspects": {
+      "Skin": "characters/humanoid-child.glb#WithApron",
+      "ActorScale": 0.84,
+      "PortraitFraming": {
+        "aim": [0.05, 0, 0],
+        "distance": 2.93,
+        "rise": 0.24
+      }
+    }
+  },
+  "FarmGirl4": {
+    "kind": "Actor",
+    "display_name": "Farm Girl",
+    "extends": "#Proto.HumanGirlApron",
+    "aspects": {
+      "Colors": {
+        "Belt": "#57493A",
+        "Boots": "#54422F",
+        "Face": "#E4B38D",
+        "Gloves": "#E4B38D",
+        "Hair": "#A04A1C",
+        "HatPrimary": "#DDD5C0",
+        "Skirt": "#8B7D62",
+        "Sleeves": "#DDD5C0",
+        "Tunic": "#7A3B38"
+      },
+      "Features": {
+        "HairShortLocks": true,
+        "HatKercheif": true
       }
     }
   }

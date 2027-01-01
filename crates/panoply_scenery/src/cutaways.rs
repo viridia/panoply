@@ -12,8 +12,9 @@ use crate::{
 };
 
 /// How far a rect's volume reaches past it: a meter each way, so that the walls on its edges are
-/// inside, and a little below the tier, so that its own floor is.
-const VOLUME_MARGIN: Vec3 = Vec3::new(1.0, 0.2, 1.0);
+/// inside, and a little below the tier, so that its own floor is, but not what stands on tall
+/// furniture on the floor 2 m below, up to 1.85 m.
+const VOLUME_MARGIN: Vec3 = Vec3::new(1.0, 0.1, 1.0);
 
 /// The first tier whose rects the player can choose is `floor(y - TIER_OFFSET + HEAD_HEIGHT)` for
 /// feet at `y`, as in the three.js version: the lowest whose floor is 0.7 m to 1.7 m above them.
@@ -275,7 +276,25 @@ mod tests {
             Vec3::new(5.0, 10.0, 5.0),
         );
         assert_eq!(volumes.len(), 1);
-        assert_eq!(volumes[0].min.y, 2.02 - 0.2);
+        assert_eq!(volumes[0].min.y, 2.02 - VOLUME_MARGIN.y);
+    }
+
+    #[test]
+    fn what_stands_on_a_tall_shelf_stays_under_an_open_ceiling() {
+        let upper = [rect(0.0, 0.0, 10.0, 10.0)];
+        let tiers = [TierRects {
+            level: 2,
+            rects: &upper,
+        }];
+        let position = Vec3::new(5.0, 0.02, 5.0);
+        let cutaways = Cutaways {
+            chosen: choose_cutaways(Vec3::ZERO, &tiers, position, position + Vec3::Y * 10.0),
+            editor: Vec::new(),
+        };
+        let fixture = Some(InstanceKind::Fixture);
+        // The top of `WoodenShelvesTall` on the ground floor, then the upper floor.
+        assert!(!cutaways.hides_point(Vec3::new(5.0, 1.85, 5.0), fixture));
+        assert!(cutaways.hides_point(Vec3::new(5.0, 2.0, 5.0), fixture));
     }
 
     #[test]

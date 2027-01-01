@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Reshape adult humanoid meshes into those of a child of 10 to 13: a rough pass to finish by hand.
+"""Reshape adult humanoid meshes into those of a child of 10 to 13, or a youth of 16 to 18 (I210): a
+rough pass to finish by hand.
 
-    child_meshes.py --renders DIR    picture each child beside the adult
-    child_meshes.py --apply          add to artwork/characters/humanoid-child.blend what it lacks
+    child_meshes.py --renders DIR    picture each beside the adult
+    child_meshes.py --apply          add to humanoid-child.blend and humanoid-youth.blend, in
+                                     artwork/characters/, what they lack
+    child_meshes.py --only youth ... just the one named: girl, boy or youth
 
 The bones stay where an adult's are, since every humanoid clip keys each bone's place and scale; the
-game draws the child smaller with `ActorScale`, `ACTOR_SCALE` here. So a mesh is reshaped at an
+game draws the child smaller with `ActorScale`, `Build.actor_scale` here. So a mesh is reshaped at an
 adult's size: a bigger head, a slighter body and a younger face. Each bone moves the vertices
 weighted to it, as `bone_shape` says, and a vertex on several bones moves by their blend.
 
@@ -27,14 +30,81 @@ blendtools.relaunch(__file__)
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-TARGET = blendtools.CHARACTERS / "humanoid-child.blend"
-ACTOR_SCALE = 0.84
+
+@dataclass
+class Build:
+    """An age's proportions, as multiples of an adult's size unless they say otherwise."""
+
+    target: Path
+    actor_scale: float
+    head: float
+    neck: float
+    upper_arm: float
+    forearm: float
+    hand: float
+    leg: float
+    foot: float
+    # What of the chest stands out past `CHEST_FRONT` is cut to this share.
+    chest_share: float
+    # The face, before the head grows. Width and height:
+    eye_size: tuple
+    # The brow, a ridge over the eyes that slants down to the nose, is drawn back to `BROW_Y` by
+    # this share, and its inner end comes up this many metres.
+    brow_share: float
+    brow_up: float
+    # The height from chin to eyes, which sets the eyes lower in the head.
+    lower_face: float
+    jaw: float
+    # In metres.
+    cheek_out: float
+
+
+CHILD = Build(
+    target=blendtools.CHARACTERS / "humanoid-child.blend",
+    actor_scale=0.84,
+    head=1.22,
+    neck=0.84,
+    upper_arm=0.80,
+    forearm=0.84,
+    hand=0.92,
+    leg=0.86,
+    foot=0.90,
+    chest_share=0.15,
+    eye_size=(1.10, 1.20),
+    brow_share=0.4,
+    brow_up=0.005,
+    lower_face=0.90,
+    jaw=0.92,
+    cheek_out=0.003,
+)
+
+# Lanky: slim limbs, with the hands and feet already grown.
+YOUTH = Build(
+    target=blendtools.CHARACTERS / "humanoid-youth.blend",
+    actor_scale=0.94,
+    # As large as an adult's, once `actor_scale` has shrunk it.
+    head=1.06,
+    neck=0.82,
+    upper_arm=0.74,
+    forearm=0.80,
+    hand=1.0,
+    leg=0.78,
+    foot=0.96,
+    chest_share=0.3,
+    eye_size=(1.06, 1.12),
+    brow_share=0.3,
+    brow_up=0.003,
+    lower_face=0.94,
+    jaw=0.91,
+    cheek_out=0.0,
+)
 
 
 @dataclass
 class Child:
-    """What one child is made from. Objects of both share a file, so no two may share a name."""
+    """What one child is made from. Objects of a build share a file, so no two may share a name."""
 
+    build: Build
     source: Path
     outfits: list
     # Worn on the head, so they grow with it. The first is pictured.
@@ -49,6 +119,7 @@ class Child:
 
 CHILDREN = {
     "girl": Child(
+        build=CHILD,
         source=blendtools.CHARACTERS / "humanoid-female.blend",
         outfits=["WithDress"],
         headwear=["HairLong", "HairPonyTail", "HairShortLocks", "HatKercheif"],
@@ -64,6 +135,7 @@ CHILDREN = {
         shoulders_in=0.014,
     ),
     "boy": Child(
+        build=CHILD,
         source=blendtools.CHARACTERS / "humanoid-male.blend",
         outfits=["WithTunic"],
         headwear=["HairMediumCut", "HairMediumCutLock", "HairCrewCut", "HatCap"],
@@ -77,37 +149,34 @@ CHILDREN = {
         ],
         shoulders_in=0.020,
     ),
+    "youth": Child(
+        build=YOUTH,
+        source=blendtools.CHARACTERS / "humanoid-male.blend",
+        outfits=["WithTunic"],
+        headwear=["HairMediumCut", "HairMediumCutLock", "HairCrewCut", "HatCap"],
+        poses=["Stand", "WalkMale", "Run", "Wave"],
+        trunk=[
+            (0.00, 0.81, 0.82),
+            (0.75, 0.80, 0.82),
+            (1.00, 0.79, 0.82),
+            (1.20, 0.78, 0.82),
+            (1.40, 0.83, 0.87),
+        ],
+        shoulders_in=0.024,
+    ),
 }
 
-# Multiples of an adult's size. Lengths are in metres, and the actor faces +Y.
-HEAD = 1.22
-NECK = 0.84
-UPPER_ARM = 0.80
-FOREARM = 0.84
-HAND = 0.92
-LEG = 0.86
-FOOT = 0.90
+# Lengths are in metres, and the actor faces +Y.
 TRUNK_Y = -0.01
-# The chest is flat: between these heights, what stands out past `CHEST_FRONT` is cut to this share.
+# The heights the chest lies between, and how far forward it may stand at each.
 CHEST = (1.08, 1.32)
 CHEST_FRONT = (0.078, 0.066)
-CHEST_SHARE = 0.15
 
-# The face, before the head grows.
+# The adult's face.
 CHIN_Z = 1.434
 EYE = Vector((-0.028, 0.076, 1.540))
-# Width and height.
-EYE_SIZE = (1.10, 1.20)
-# The brow, a ridge over the eyes that slants down to the nose, is drawn back to `BROW_Y` by this
-# share, and its inner end comes up this far.
 BROW_Y = 0.074
-BROW_SHARE = 0.4
-BROW_UP = 0.005
 EYE_REACH = 0.030
-# The height from chin to eyes, which sets the eyes lower in the head.
-LOWER_FACE = 0.90
-JAW = 0.92
-CHEEK_OUT = 0.003
 
 HEAD_PIVOT = Vector((0, -0.02, 1.436))
 # Cloth that hangs about the body: all of it, or only the part that the legs move.
@@ -132,54 +201,54 @@ def trunk(child, p):
         front = CHEST_FRONT[0] + (CHEST_FRONT[1] - CHEST_FRONT[0]) * up
         if q.y > front:
             edge = smooth(min(up, 1 - up) / 0.15)
-            q.y = front + (q.y - front) * (1 + (CHEST_SHARE - 1) * edge)
+            q.y = front + (q.y - front) * (1 + (child.build.chest_share - 1) * edge)
     q.x *= w0 + (w1 - w0) * t
     q.y = TRUNK_Y + (q.y - TRUNK_Y) * (d0 + (d1 - d0) * t)
     return q
 
 
-def face(p):
+def face(build, p):
     q = p.copy()
     ahead = smooth((p.y - 0.0) / 0.05)
     # The eyes, each grown about its middle.
     eye = EYE.copy()
     near = 1 - smooth(((p - eye).length - 0.012) / (EYE_REACH - 0.012))
     if p.x < 0 and ahead:
-        q.x += (p.x - eye.x) * (EYE_SIZE[0] - 1) * near
-        q.z += (p.z - eye.z) * (EYE_SIZE[1] - 1) * near
+        q.x += (p.x - eye.x) * (build.eye_size[0] - 1) * near
+        q.z += (p.z - eye.z) * (build.eye_size[1] - 1) * near
     brow = 1 - smooth((abs(p.z - 1.557) - 0.008) / 0.012)
     if p.y > BROW_Y and brow:
-        q.y = p.y + (BROW_Y - p.y) * BROW_SHARE * brow
-        q.z += BROW_UP * brow * (1 - smooth((-p.x - 0.012) / 0.02))
+        q.y = p.y + (BROW_Y - p.y) * build.brow_share * brow
+        q.z += build.brow_up * brow * (1 - smooth((-p.x - 0.012) / 0.02))
     # The jaw narrows toward the chin, and the cheeks fill out above it.
     low = 1 - smooth((p.z - CHIN_Z) / 0.055)
-    q.x *= 1 + (JAW - 1) * low * ahead
+    q.x *= 1 + (build.jaw - 1) * low * ahead
     cheek = 1 - smooth((p - Vector((-0.045, 0.062, 1.500))).length / 0.028)
-    q.x -= CHEEK_OUT * cheek
-    return lower(q)
+    q.x -= build.cheek_out * cheek
+    return lower(build, q)
 
 
-def lower(p):
+def lower(build, p):
     """Everything above the chin comes down, by all of it at the eyes."""
     q = p.copy()
     rise = max(0.0, min(p.z, EYE.z) - CHIN_Z)
-    q.z -= rise * (1 - LOWER_FACE)
+    q.z -= rise * (1 - build.lower_face)
     return q
 
 
-def head(p):
-    return HEAD_PIVOT + (face(p) - HEAD_PIVOT) * HEAD
+def head(build, p):
+    return HEAD_PIVOT + (face(build, p) - HEAD_PIVOT) * build.head
 
 
-def headwear(p):
+def headwear(build, p):
     """Hair keeps to the head, and what hangs below the chin narrows to the body again."""
-    grow = 1 + (HEAD - 1) * (0.35 + 0.65 * smooth((p.z - 1.34) / 0.10))
-    q = lower(p)
+    grow = 1 + (build.head - 1) * (0.35 + 0.65 * smooth((p.z - 1.34) / 0.10))
+    q = lower(build, p)
     return Vector(
         (
             q.x * grow,
             HEAD_PIVOT.y + (q.y - HEAD_PIVOT.y) * grow,
-            HEAD_PIVOT.z + (q.z - HEAD_PIVOT.z) * (HEAD if q.z > HEAD_PIVOT.z else 1),
+            HEAD_PIVOT.z + (q.z - HEAD_PIVOT.z) * (build.head if q.z > HEAD_PIVOT.z else 1),
         )
     )
 
@@ -193,27 +262,28 @@ def slim(p, bone, share):
 
 
 def bone_shape(child, name, bones, p):
+    build = child.build
     base = name.removesuffix(".L").removesuffix(".R")
     if base == "head":
-        return head(p)
+        return head(build, p)
     if base == "neck":
-        return slim(p, bones[name], NECK)
+        return slim(p, bones[name], build.neck)
     if base == "upper_arm":
         bone = bones[name]
         along = (p - bone.head_local).dot((bone.tail_local - bone.head_local).normalized())
-        q = slim(p, bone, UPPER_ARM)
+        q = slim(p, bone, build.upper_arm)
         q.x += child.shoulders_in * (1 - smooth(along / bone.length)) * (1 if p.x < 0 else -1)
         return q
     if base == "forearm":
-        return slim(p, bones[name], FOREARM)
+        return slim(p, bones[name], build.forearm)
     if base == "hand" or base.startswith(("finger", "thumb")):
         pivot = bones["hand" + name[-2:]].head_local
-        return pivot + (p - pivot) * HAND
+        return pivot + (p - pivot) * build.hand
     if base in ("thigh", "shin"):
-        return slim(p, bones[name], LEG)
+        return slim(p, bones[name], build.leg)
     if base == "foot":
         pivot = bones[name].head_local
-        q = pivot + (p - pivot) * FOOT
+        q = pivot + (p - pivot) * build.foot
         q.z = p.z
         return q
     return trunk(child, p)
@@ -235,7 +305,7 @@ def reshape(child, obj, bones):
     for v in mesh.vertices:
         p = v.co.copy()
         if obj.name in child.headwear:
-            q = headwear(p)
+            q = headwear(child.build, p)
         elif v.index in on_skirt:
             q = trunk(child, p)
         else:
@@ -351,21 +421,24 @@ def add_missing(child):
     return missing
 
 
-def write():
-    """Add to the child file, made first if need be from the girl's, with its meshes taken out."""
-    if TARGET.exists():
-        bpy.ops.wm.open_mainfile(filepath=str(TARGET))
+def write(target, children):
+    """Add to a build's file, made first if need be from its first child's source, with the meshes
+    taken out."""
+    if target.exists():
+        bpy.ops.wm.open_mainfile(filepath=str(target))
     else:
-        bpy.ops.wm.open_mainfile(filepath=str(CHILDREN["girl"].source))
+        bpy.ops.wm.open_mainfile(filepath=str(children[0].source))
         for obj in [o for o in bpy.data.objects if o.type == "MESH" and o.library is None]:
             bpy.data.objects.remove(obj)
-    added = [name for child in CHILDREN.values() for name in add_missing(child)]
+        # Blender won't append from the file it has open, so stop being the source. Beside the
+        # sources, so that the link to the armature's file still resolves.
+        bpy.ops.wm.save_as_mainfile(filepath=str(target), relative_remap=True)
+    added =[name for child in children for name in add_missing(child)]
     if not added:
-        print(f"{TARGET} has everything already")
+        print(f"{target} has everything already")
         return
-    # Beside the sources, so that its link to the armature's file still resolves.
-    bpy.ops.wm.save_as_mainfile(filepath=str(TARGET), relative_remap=True)
-    print(f"added {', '.join(added)} to {TARGET}")
+    bpy.ops.wm.save_mainfile()
+    print(f"added {', '.join(added)} to {target}")
 
 
 def picture(label, child, out):
@@ -402,7 +475,7 @@ def picture(label, child, out):
     for name in worn:
         reshape(child, bpy.data.objects[name], armature.data.bones)
     children = snapshots("child")
-    small = ACTOR_SCALE
+    small = child.build.actor_scale
 
     def row(clip, adult_at, short_at, child_at):
         placed = [(o, adult_at, 1) for o in adults[clip]]
@@ -426,12 +499,15 @@ def main():
     parser = argparse.ArgumentParser(prog="child_meshes.py")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--renders", type=Path)
+    parser.add_argument("--only", choices=CHILDREN)
     args = parser.parse_args(blendtools.script_args())
+    chosen = {k: c for k, c in CHILDREN.items() if args.only in (None, k)}
     if args.renders:
-        for label, child in CHILDREN.items():
+        for label, child in chosen.items():
             picture(label, child, args.renders)
     if args.apply:
-        write()
+        for target in dict.fromkeys(c.build.target for c in chosen.values()):
+            write(target, [c for c in chosen.values() if c.build.target == target])
 
 
 main()

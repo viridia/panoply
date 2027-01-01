@@ -62,9 +62,10 @@ pub struct SceneryCut {
     pub on: bool,
 }
 
-/// How far above the current tier [`SceneryCut`] cuts, in meters: the next tier's walls stay, as
-/// they stand at 1 m, and its floor, as floors are tested just below their tier.
-const CUT_ABOVE: f32 = 1.4;
+/// How far above the current tier [`SceneryCut`] cuts, in meters: just below the floor two tiers up,
+/// which is tested 0.05 m under its surface, so that what stands on tall furniture, up to 1.85 m,
+/// stays.
+const CUT_ABOVE: f32 = 1.9;
 
 /// Where the pointer meets the current tier's level plane in the view realm, and the precinct
 /// there, if it is loaded.
