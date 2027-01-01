@@ -8,13 +8,18 @@
 //! The camera looks from a parcel's −x−z corner, as terrain is edited, zoomed out, though less
 //! steeply, so a thumbnail is shorter and more rows show; orthographic, so a parcel is a diamond.
 //! Every thumbnail has one size and one scale, fitting the tallest contour, so their heights
-//! compare at a glance; each contour is centered in it.
+//! compare at a glance; each contour is centered in it. Since that alone would show flat ground the
+//! same at any elevation, ground above 0 has sides down to 0 along its two near edges, like a slice
+//! of cake. A contour with neither ground nor water is a black diamond, so that it does not look
+//! like one still to render.
 
 use std::f32::consts::{FRAC_1_SQRT_2, SQRT_2};
 
 use bevy::{
+    asset::RenderAssetUsages,
     camera::{visibility::RenderLayers, RenderTarget, ScalingMode},
-    light::{CascadeShadowConfigBuilder, ShadowFilteringMethod},
+    light::{CascadeShadowConfigBuilder, NotShadowCaster, ShadowFilteringMethod},
+    mesh::{Indices, PrimitiveTopology},
     platform::collections::HashMap,
     prelude::*,
     render::{
@@ -31,10 +36,11 @@ use rapier3d::prelude::{RigidBodyBuilder, RigidBodyHandle};
 
 use crate::mode_selector::EditorMode;
 use panoply_terrain::{
-    FloraType, Parcel, ParcelTerrainFx, ParcelThumbnail, ParcelsPending, ShapeRef, TerrainContour,
-    TerrainContoursHandle, TerrainContoursTable, TerrainContoursTableAsset, TerrainFxVertexAttr,
-    TerrainMap, ADJACENT_COUNT, CENTER_SHAPE, PARCEL_CONTENT_HEIGHT, PARCEL_HEIGHT_SCALE,
-    PARCEL_SIZE_F, PARCEL_SIZE_U, PARCEL_TERRAIN_FX_AREA,
+    compute_interpolated_mesh, compute_smoothed_mesh, FloraType, Parcel, ParcelTerrainFx,
+    ParcelThumbnail, ParcelsPending, ShapeRef, SquareArray, TerrainContour, TerrainContoursHandle,
+    TerrainContoursTable, TerrainContoursTableAsset, TerrainFxVertexAttr, TerrainMap,
+    ADJACENT_COUNT, CENTER_SHAPE, PARCEL_CONTENT_HEIGHT, PARCEL_HEIGHT_SCALE, PARCEL_MESH_SCALE,
+    PARCEL_MESH_STRIDE_U, PARCEL_SIZE_F, PARCEL_SIZE_U, PARCEL_TERRAIN_FX_AREA,
 };
 
 /// The narrowest a thumbnail gets in the list, in logical pixels, before a group's grid drops a
@@ -61,6 +67,12 @@ const CAMERA_DISTANCE: f32 = 100.;
 /// How far down the camera looks, in degrees: less than the editor's 45°, which made thumbnails
 /// tall for what they show.
 const ELEVATION_DEGREES: f32 = 35.;
+
+/// The colors of the sides at x = 0 and at z = 0: earth, one darker, so that the corner shows.
+const SIDE_COLORS: [LinearRgba; 2] = [
+    LinearRgba::rgb(0.20, 0.13, 0.07),
+    LinearRgba::rgb(0.11, 0.07, 0.04),
+];
 
 /// The camera's direction: down at [`ELEVATION_DEGREES`], toward +x+z.
 fn forward() -> Vec3 {
@@ -156,7 +168,8 @@ impl ThumbnailFrame {
 }
 
 /// How far up the image a contour at rotation 0 reaches, lowest and highest, measured from its
-/// parcel's corner: its ground, and above each cell with flora, what stands there.
+/// parcel's corner: its ground, its sides ([`sides_mesh`]), and above each cell with flora, what
+/// stands there.
 fn image_extent(contour: &TerrainContour) -> (f32, f32) {
     let up = screen_up();
     let height = |x: usize, z: usize| contour.height.get(x, z) as f32 * PARCEL_HEIGHT_SCALE;
@@ -167,6 +180,9 @@ fn image_extent(contour: &TerrainContour) -> (f32, f32) {
             let v = up.dot(Vec3::new(x as f32, height(x, z), z as f32));
             low = low.min(v);
             high = high.max(v);
+            if (x == 0 || z == 0) && height(x, z) > 0. {
+                low = low.min(up.dot(Vec3::new(x as f32, 0., z as f32)));
+            }
         }
     }
     for z in 0..PARCEL_SIZE_U {
@@ -187,6 +203,111 @@ fn image_extent(contour: &TerrainContour) -> (f32, f32) {
         }
     }
     (low, high)
+}
+
+/// The ground's height along a thumbnail parcel's two near edges, x = 0 and then z = 0, as its
+/// mesh is drawn, smoothed.
+fn near_edges(contour: usize, table: &TerrainContoursTable) -> [Vec<f32>; 2] {
+    let mut interpolated = SquareArray::new(PARCEL_MESH_STRIDE_U + 2, 0.);
+    compute_interpolated_mesh(
+        &mut interpolated,
+        preview_shapes(contour),
+        table,
+        // As a `ParcelThumbnail`'s is.
+        true,
+    );
+    let mut smoothed = SquareArray::new(PARCEL_MESH_STRIDE_U, 0.);
+    compute_smoothed_mesh(&mut smoothed, &interpolated);
+    let edge = 0..PARCEL_MESH_STRIDE_U;
+    [
+        edge.clone().map(|z| smoothed.get(0, z)).collect(),
+        edge.map(|x| smoothed.get(x, 0)).collect(),
+    ]
+}
+
+/// The sides below the ground's near edges ([`near_edges`]), down to elevation 0, each in its own
+/// shade; `None` if neither edge is above 0.
+fn sides_mesh(edges: &[Vec<f32>; 2]) -> Option<Mesh> {
+    let mut quads = QuadMesh::default();
+    for (edge, heights) in edges.iter().enumerate() {
+        let point = |index: usize, y: f32| {
+            let along = index as f32 * PARCEL_MESH_SCALE;
+            if edge == 0 {
+                Vec3::new(0., y, along)
+            } else {
+                Vec3::new(along, y, 0.)
+            }
+        };
+        for (index, pair) in heights.windows(2).enumerate() {
+            let (from, to) = (pair[0].max(0.), pair[1].max(0.));
+            if from > 0. || to > 0. {
+                let corners = [
+                    point(index, 0.),
+                    point(index + 1, 0.),
+                    point(index + 1, to),
+                    point(index, from),
+                ];
+                quads.add(corners, SIDE_COLORS[edge]);
+            }
+        }
+    }
+    quads.build()
+}
+
+/// The black diamond of a contour with neither ground nor water, at the height the camera centers
+/// on.
+fn empty_mesh(contour: &TerrainContour) -> Option<Mesh> {
+    let corner = |x: usize, z: usize| {
+        let y = contour.height.get(x, z) as f32 * PARCEL_HEIGHT_SCALE;
+        Vec3::new(x as f32, y, z as f32)
+    };
+    let far = PARCEL_SIZE_U;
+    let corners = [
+        corner(0, 0),
+        corner(far, 0),
+        corner(far, far),
+        corner(0, far),
+    ];
+    let mut quads = QuadMesh::default();
+    quads.add(corners, LinearRgba::BLACK);
+    quads.build()
+}
+
+/// A mesh of four-cornered faces, each of one color.
+#[derive(Default)]
+struct QuadMesh {
+    positions: Vec<Vec3>,
+    colors: Vec<[f32; 4]>,
+    indices: Vec<u32>,
+}
+
+impl QuadMesh {
+    /// Adds a face, its corners in order around it.
+    fn add(&mut self, corners: [Vec3; 4], color: LinearRgba) {
+        let first = self.positions.len() as u32;
+        self.positions.extend(corners);
+        self.colors.extend([color.to_f32_array(); 4]);
+        self.indices
+            .extend([0, 1, 2, 0, 2, 3].map(|corner| first + corner));
+    }
+
+    /// The mesh; `None` if it has no faces.
+    fn build(self) -> Option<Mesh> {
+        if self.positions.is_empty() {
+            return None;
+        }
+        let normals = vec![Vec3::Y; self.positions.len()];
+        Some(
+            Mesh::new(
+                PrimitiveTopology::TriangleList,
+                RenderAssetUsages::RENDER_WORLD,
+            )
+            .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.positions)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
+            .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.colors)
+            .with_inserted_indices(Indices::U32(self.indices)),
+        )
+    }
 }
 
 impl ContourThumbnails {
@@ -295,6 +416,8 @@ fn render_thumbnails(
     windows: Query<&Window, With<PrimaryWindow>>,
     mut layers: ResMut<ReservedLayers>,
     mut images: ResMut<Assets<Image>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
     mut commands: Commands,
 ) {
     let Some(table) = contours.get(&contours_handle.0) else {
@@ -368,6 +491,27 @@ fn render_thumbnails(
                 .build(),
         );
         let parcel = spawn_preview_parcel(realm, contour, shape, origin, body, &mut commands);
+        let added = if shape.has_terrain {
+            sides_mesh(&near_edges(contour, &table))
+        } else if !shape.has_water {
+            empty_mesh(shape)
+        } else {
+            None
+        };
+        if let Some(mesh) = added {
+            commands.spawn((
+                Name::new(format!("ContourThumbnailSides:{contour}")),
+                Mesh3d(meshes.add(mesh)),
+                MeshMaterial3d(materials.add(StandardMaterial {
+                    unlit: true,
+                    cull_mode: None,
+                    ..default()
+                })),
+                NotShadowCaster,
+                layer.clone(),
+                ChildOf(parcel),
+            ));
+        }
         let extent = image_extent(shape);
         let camera = commands
             .spawn((
@@ -438,6 +582,13 @@ fn spawn_realm(layers: &mut ReservedLayers, commands: &mut Commands) -> (Entity,
     (realm, layer)
 }
 
+/// A preview parcel's contours: `contour` at rotation 0, and neighbors that are not read.
+fn preview_shapes(contour: usize) -> [ShapeRef; ADJACENT_COUNT] {
+    let mut shapes = [ShapeRef::new(); ADJACENT_COUNT];
+    shapes[CENTER_SHAPE].shape = contour as u16;
+    shapes
+}
+
 /// A parcel of `contour` alone, at rotation 0, its corner at `origin`.
 fn spawn_preview_parcel(
     realm: Entity,
@@ -447,8 +598,6 @@ fn spawn_preview_parcel(
     body: RigidBodyHandle,
     commands: &mut Commands,
 ) -> Entity {
-    let mut contours = [ShapeRef::new(); ADJACENT_COUNT];
-    contours[CENTER_SHAPE].shape = contour as u16;
     commands
         .spawn((
             Name::new(format!("Parcel:ContourThumbnail:{contour}")),
@@ -456,7 +605,7 @@ fn spawn_preview_parcel(
                 realm,
                 coords: IVec2::ZERO,
                 visible: true,
-                contours,
+                contours: preview_shapes(contour),
                 // Grass, which shows a contour's shape best.
                 biomes: [0; 4],
                 ground_entity: None,
@@ -484,8 +633,6 @@ fn spawn_preview_parcel(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    use panoply_terrain::SquareArray;
 
     /// A contour of `height(x, z)` meters, with flora in the cell `(0, 0)` if `flora`.
     fn contour(height: impl Fn(usize, usize) -> f32, flora: bool) -> TerrainContour {
@@ -523,6 +670,26 @@ mod tests {
         assert!((rising - depth - 4. * up.y).abs() < 1e-4, "{rising}");
         let (_, treed) = image_extent(&contour(|_, _| 0., true));
         assert!((treed - depth).abs() < 1e-4, "{treed}");
+    }
+
+    /// Flat ground above 0 reaches down to 0, where its sides end, and up by its elevation.
+    #[test]
+    fn a_raised_contour_reaches_down_its_sides() {
+        let up = screen_up();
+        let depth = up.dot(Vec3::new(PARCEL_SIZE_F, 0., PARCEL_SIZE_F));
+        let (low, high) = image_extent(&contour(|_, _| 2., false));
+        assert!(
+            low.abs() < 1e-4 && (high - depth - 2. * up.y).abs() < 1e-4,
+            "{low} {high}"
+        );
+    }
+
+    /// Only ground above 0 has sides, a face for each step of an edge that is above it.
+    #[test]
+    fn only_raised_edges_have_sides() {
+        assert!(sides_mesh(&[vec![0.; 3], vec![-5.; 3]]).is_none());
+        let sides = sides_mesh(&[vec![2.; 3], vec![0., 0., 1.]]).unwrap();
+        assert_eq!(sides.count_vertices(), 3 * 4);
     }
 
     /// The contour's middle, up the image, is the frame's middle, and the parcel's middle is

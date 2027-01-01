@@ -483,6 +483,8 @@ pub(crate) fn player_actor(
             realm: realm_entity,
         },
         PlayerActor,
+        // A click on the avatar is meant for what it stands in front of.
+        Pickable::IGNORE,
         // Without a heading, the actor would turn to 0.
         ActorIntent {
             heading: transform.rotation.to_euler(EulerRot::YXZ).0,

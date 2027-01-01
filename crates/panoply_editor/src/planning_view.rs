@@ -52,7 +52,7 @@ const SLAB_THICKNESS: f32 = 0.5;
 
 /// An entrance's marker, in meters: wide enough to see from the widest zoom, and taller than a
 /// house.
-const ENTRANCE_WIDTH: f32 = 6.;
+const ENTRANCE_WIDTH: f32 = 3.;
 const ENTRANCE_HEIGHT: f32 = 12.;
 
 /// How far above the ground roads are drawn, so that their depths do not tie.

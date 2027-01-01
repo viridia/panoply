@@ -1,8 +1,9 @@
 //! Realm mode's panel: stats about the map; below them, the map size control over Create Realm and
-//! Change Realm, beside the nav points with Go, + and −. Go, a double-click or Enter travels to the
-//! selected point; + names the current view as a new point, through the text-entry dialog; −
-//! removes the selected point. + and − change the nav points in memory, where the list shows them
-//! at once, mark them unsaved for the save button, and can be undone.
+//! Change Realm, beside the nav points with Go, Rename, + and −. Go, a double-click or Enter travels
+//! to the selected point; Rename asks for its new name; + names the current view as a new point,
+//! through the text-entry dialog; − removes the selected point. Rename, + and − change the nav
+//! points in memory, where the list shows them at once, mark them unsaved for the save button, and
+//! can be undone.
 
 use std::borrow::Cow;
 
@@ -28,6 +29,7 @@ use panoply_core::{
     realm::HiddenRealm, GotoLocation, NavPoint, NavPointsAsset, NavPointsHandleResource, Realm,
     Viewpoint,
 };
+use panoply_saga::ScriptModuleAsset;
 use panoply_terrain::PARCEL_SIZE;
 
 use crate::{
@@ -36,7 +38,9 @@ use crate::{
     mode_selector::EditorMode,
     nav_point_list::{nav_point_chooser, Travel},
     new_realm::{realm_name_rule, CreateRealm},
-    text_entry::{text_entry_dialog, text_entry_dialog_with_rule, TextEntered},
+    text_entry::{
+        text_entry_dialog, text_entry_dialog_with_list, text_entry_dialog_with_rule, TextEntered,
+    },
     undo::{UndoAction, UndoStack},
     unsaved::UnsavedAssets,
 };
@@ -49,7 +53,7 @@ pub struct RealmPanel;
 #[derive(Component, Default, Clone)]
 struct RealmStats;
 
-/// A button disabled while no nav point is selected: Go and −.
+/// A button disabled while no nav point is selected: Go, Rename and −.
 #[derive(Component, Default, Clone)]
 struct NeedsSelection;
 
@@ -116,6 +120,12 @@ pub(crate) fn realm_panel() -> impl Scene {
                         NeedsSelection
                         InteractionDisabled
                         on(go)
+                        --
+                        @FeathersButton { @caption: bsn! { Text("Rename…") ThemedText } }
+                        #RenameNavPoint
+                        NeedsSelection
+                        InteractionDisabled
+                        on(open_rename_dialog)
                         --
                         @FeathersButton { @caption: bsn! { Text("+") ThemedText } }
                         #AddNavPoint
@@ -216,7 +226,7 @@ impl PanelList<'_, '_> {
     }
 }
 
-/// Enables Go and − while a point is selected.
+/// Enables Go, Rename and − while a point is selected.
 fn enable_buttons(
     list: PanelList,
     panels: Query<Entity, With<RealmPanel>>,
@@ -346,6 +356,69 @@ fn add_point(
     list.select(Some(entered.text.clone()));
 }
 
+/// Observer on Rename: asks for the selected point's new name, which must not be another's, and
+/// says which quests name the point, since their scripts do not follow.
+fn open_rename_dialog(
+    _activate: On<Activate>,
+    list: PanelList,
+    handle: Res<NavPointsHandleResource>,
+    assets: Res<Assets<NavPointsAsset>>,
+    modules: Res<Assets<ScriptModuleAsset>>,
+    mut commands: Commands,
+) {
+    let (Some(name), Some(points)) = (list.selected(), assets.get(&handle.0)) else {
+        return;
+    };
+    let taken = points
+        .0
+        .iter()
+        .map(|point| point.name.clone())
+        .filter(|taken| *taken != name)
+        .collect();
+    let quests = modules
+        .iter()
+        .flat_map(|(_, asset)| asset.module.quests())
+        .filter(|quest| quest.settings.iter().any(|place| place.location == name))
+        .map(|quest| quest.title.as_str())
+        .collect();
+    let label = rename_label(quests);
+    commands
+        .spawn_scene(text_entry_dialog_with_list(
+            "Rename Nav Point",
+            &label,
+            taken,
+            None,
+            name.clone(),
+            None,
+        ))
+        .observe(
+            move |entered: On<TextEntered>, mut edits: NavPointEdits, mut list: PanelList| {
+                if entered.text == name {
+                    return;
+                }
+                edits.make(NavPointChange::Rename {
+                    name: name.clone(),
+                    to: entered.text.clone(),
+                });
+                list.select(Some(entered.text.clone()));
+            },
+        );
+}
+
+/// The rename box's label, warning of the quests, by title, that name the point.
+fn rename_label(mut quests: Vec<&str>) -> String {
+    quests.sort_unstable();
+    quests.dedup();
+    if quests.is_empty() {
+        "Name".into()
+    } else {
+        format!(
+            "Name (also change it in the script of: {})",
+            quests.join(", ")
+        )
+    }
+}
+
 /// Observer on −: removes the selected point.
 fn remove_selected(_activate: On<Activate>, mut edits: NavPointEdits, mut list: PanelList) {
     let Some(name) = list.selected() else {
@@ -355,7 +428,7 @@ fn remove_selected(_activate: On<Activate>, mut edits: NavPointEdits, mut list: 
     list.select(None);
 }
 
-/// What +, − and the gizmo need to change the nav points.
+/// What Rename, +, − and the gizmo need to change the nav points.
 #[derive(SystemParam)]
 pub(crate) struct NavPointEdits<'w> {
     handle: Res<'w, NavPointsHandleResource>,
@@ -398,6 +471,8 @@ pub(crate) enum NavPointChange {
     Remove { name: String },
     /// Puts the point called `name` at `pos`.
     Move { name: String, pos: Vec3 },
+    /// Gives the point called `name` the name `to`.
+    Rename { name: String, to: String },
 }
 
 impl NavPointChange {
@@ -423,6 +498,14 @@ impl NavPointChange {
                 Some(NavPointChange::Move {
                     name: name.clone(),
                     pos: std::mem::replace(&mut point.pos, *pos),
+                })
+            }
+            NavPointChange::Rename { name, to } => {
+                let point = points.iter_mut().find(|p| &p.name == name)?;
+                point.name = to.clone();
+                Some(NavPointChange::Rename {
+                    name: to.clone(),
+                    to: name.clone(),
                 })
             }
         }
@@ -457,6 +540,7 @@ impl UndoAction for NavPointUndo {
             NavPointChange::Insert { point, .. } => format!("Add nav point {}", point.name),
             NavPointChange::Remove { name } => format!("Remove nav point {name}"),
             NavPointChange::Move { name, .. } => format!("Move nav point {name}"),
+            NavPointChange::Rename { name, to } => format!("Rename nav point {name} to {to}"),
         }
         .into()
     }
@@ -513,6 +597,28 @@ mod tests {
         assert_eq!((points[0].pos, points[1].pos), (Vec3::ZERO, to));
         back.make(&mut points).unwrap();
         assert_eq!(points[1].pos, Vec3::ZERO);
+    }
+
+    #[test]
+    fn undoing_a_rename_gives_the_old_name_back() {
+        let mut points = vec![point("a"), point("b")];
+        let rename = NavPointChange::Rename {
+            name: "a".into(),
+            to: "c".into(),
+        };
+        let back = rename.make(&mut points).unwrap();
+        assert_eq!(names(&points), ["c", "b"]);
+        back.make(&mut points).unwrap();
+        assert_eq!(names(&points), ["a", "b"]);
+    }
+
+    #[test]
+    fn renaming_names_the_quests_to_change() {
+        assert_eq!(rename_label(vec![]), "Name");
+        assert_eq!(
+            rename_label(vec!["Up in Arms", "Bread", "Bread"]),
+            "Name (also change it in the script of: Bread, Up in Arms)"
+        );
     }
 
     #[test]

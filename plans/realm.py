@@ -5,8 +5,8 @@
 - Realm panel: its filter box does not take the keys; Go travels to the point selected; + asks
   for a name, refusing one in use, and adds the point, which enables Save; Escape with it unsaved
   asks first. Ctrl+Z and Ctrl+Shift+Z undo and redo that, returning to Realm mode from another,
-  and do nothing while a text field has the keys; Save writes `world.locations.json` (restored
-  afterwards); − removes the point.
+  and do nothing while a text field has the keys; Rename gives the point another name, undoably;
+  Save writes `world.locations.json` (restored afterwards); − removes the point.
 - Nav point markers: the Show menu's Nav points marks and names the viewed realm's points, in the
   planning view too, and takes them away. Checked by eye in `nav_points.png` and
   `nav_points_planning.png`: a line up from each point to a dot, its name just right of it. In the
@@ -133,7 +133,22 @@ def realm_panel(driver):
     driver.absent("TextEntryDialog")
     driver.present("RealmPanel/warehouse-plan")
 
-    # Undo cleared the selection, which − needs.
+    # Undo cleared the selection, which Rename needs. The name starts selected, so typing replaces it.
+    driver.click("RealmPanel/warehouse-plan")
+    driver.click("RenameNavPoint")
+    driver.present("TextEntryDialog/Entry")
+    driver.screenshot("rename_nav_point")
+    driver.type("plan-renamed")
+    driver.click("TextEntryDialog/Ok")
+    driver.present("RealmPanel/plan-renamed")
+    driver.absent("RealmPanel/warehouse-plan")
+    undo(driver)
+    driver.absent("RealmPanel/plan-renamed")
+    driver.expect(
+        "Toast/ToastText", TEXT, "Undo: Rename nav point plan-renamed to warehouse-plan"
+    )
+
+    # − needs the selection too.
     driver.click("RealmPanel/warehouse-plan")
 
     # Save writes the file. The original goes back however the checks end; the file watcher then

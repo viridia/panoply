@@ -3,7 +3,7 @@
     "name": "default",
     "visible": true,
     "color": "#333333",
-    "contours": [0, 3, 7]
+    "contours": [0, 3, 73, 7]
   },
   {
     "name": "woods",

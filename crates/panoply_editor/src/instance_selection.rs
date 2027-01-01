@@ -5,7 +5,7 @@
 //! the meshes of models picked by them, and reports the instance it first meets, so nothing is picked through a wall, and a click on a
 //! widget or dialog in front of the view is theirs; markers stop the ray too, the handles of things
 //! the player never sees (D93). A click on the ground arrives on the parcel `parcel_selection`'s
-//! backend reports. The player's actor stops the ray but is no precinct's, so it is not picked.
+//! backend reports. The ray passes through the player's actor, which is no precinct's.
 //!
 //! The instance under the pointer is outlined, and the selected one more brightly: the footprint of
 //! each collider it is picked by, on its base, or for an actor its capsule's.
@@ -32,7 +32,7 @@ use bevy::{
 use bevy_action_map::prelude::*;
 use panoply_actors::{capsule, ActorScale, CollisionSize, HomePrecinct, PlacedAs, PrecinctActors};
 use panoply_core::{
-    realm_physics::{collision_groups, owner_shown},
+    realm_physics::{collision_groups, owner_pickable},
     PrimaryCamera, Realm, RealmPhysics, ResetWorld, Viewpoint,
 };
 use panoply_overlays::{
@@ -396,9 +396,10 @@ fn pick_scenery(
     mut models: ModelPick,
     instances: Query<(), Instance>,
     visibility: Query<&InheritedVisibility>,
+    pickable: Query<&Pickable>,
     mut hits: MessageWriter<PointerHits>,
 ) {
-    let shown = owner_shown(&visibility);
+    let shown = owner_pickable(&visibility, &pickable);
     let Some((physics, realm)) = viewpoint.realm.and_then(|realm| realms.get(realm).ok()) else {
         return;
     };

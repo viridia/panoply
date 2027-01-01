@@ -81,6 +81,23 @@ pub fn owner_shown<'a, 'w, 's, 'v>(
     |entity| visibility.get(entity).ok().is_none_or(|shown| shown.get())
 }
 
+/// Whether the pointer can meet `entity`: it is drawn ([`owner_shown`]), and has no
+/// [`Pickable::IGNORE`]. Bevy reads that only after a backend has reported its hits, and ours
+/// report only the first, so what is ignored must let the ray through here.
+pub fn owner_pickable<'a, 'w, 's, 'v, 'p>(
+    visibility: &'a Query<'w, 's, &'v InheritedVisibility>,
+    pickable: &'a Query<'w, 's, &'p Pickable>,
+) -> impl Fn(Entity) -> bool + use<'a, 'w, 's, 'v, 'p> {
+    let shown = owner_shown(visibility);
+    move |entity| {
+        shown(entity)
+            && pickable
+                .get(entity)
+                .ok()
+                .is_none_or(|pickable| *pickable != Pickable::IGNORE)
+    }
+}
+
 /// Colliders an entity owns in its realm's physics world, removed from it when this component
 /// is replaced or removed, or the entity despawns. Immutable, so every change goes through
 /// insertion and the hook.
@@ -272,5 +289,44 @@ pub fn realm_physics_system(
 
     if let Ok((_realm, mut realm_physics)) = realm_query.get_mut(realm_entity) {
         realm_physics.step(time.timestep().as_secs_f32());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::{ecs::system::RunSystemOnce, math::Vec3};
+
+    use super::*;
+
+    /// A ray passes through what the pointer ignores, to what stands behind it.
+    #[test]
+    fn the_pointer_meets_what_is_behind_an_ignored_entity() {
+        let mut world = World::new();
+        let ignored = world.spawn(Pickable::IGNORE).id();
+        let behind = world.spawn_empty().id();
+        let mut physics = RealmPhysics::default();
+        for (entity, z) in [(ignored, 2.), (behind, 5.)] {
+            let ball = ColliderBuilder::ball(0.5)
+                .translation(Vec3::new(0., 0., z).to_rapier())
+                .user_data(entity.to_bits() as u128);
+            physics.insert_standalone_collider(ball.build());
+        }
+        physics.step(1. / 64.);
+
+        let ray = Ray3d::new(Vec3::ZERO, Dir3::Z);
+        let met = world
+            .run_system_once(
+                move |visibility: Query<&InheritedVisibility>, pickable: Query<&Pickable>| {
+                    let pick = |met: &dyn Fn(Entity) -> bool| {
+                        physics.pick(ray, 10., Group::ALL, met).map(|(met, _)| met)
+                    };
+                    (
+                        pick(&owner_shown(&visibility)),
+                        pick(&owner_pickable(&visibility, &pickable)),
+                    )
+                },
+            )
+            .unwrap();
+        assert_eq!(met, (Some(ignored), Some(behind)));
     }
 }

@@ -15,7 +15,7 @@ use bevy::{
 };
 use panoply_core::{
     no_screen,
-    realm_physics::{collision_groups, owner_shown},
+    realm_physics::{collision_groups, owner_pickable},
     GameMode, GameScreen, PrimaryCamera, Realm, RealmPhysics, Viewpoint,
 };
 use panoply_exemplar::{hover_cursor, OwnedAspects, DEFAULT_INTERACTION_CURSOR};
@@ -228,12 +228,12 @@ fn ground_point(
 
 /// A picking backend. Casts each pointer's ray into the viewed realm's colliders and the meshes of
 /// models picked by them ([`ModelPick`]), and reports the first thing it hits if that offers an
-/// interaction or is an actor other than the player's, which a click targets, so that nothing is
-/// picked through a wall. Its cursor is set here, on that entity alone, so it follows the entries
+/// interaction or is an actor, which a click targets, so that nothing is picked through a wall. Its cursor is set here, on that entity alone, so it follows the entries
 /// offered at the moment; an actor that offers none shows the default interaction cursor, so that
 /// the cursor changes over everything a click does not walk to. Actors stop the ray as walls do,
-/// by their capsules, and some by their bones too ([`BonePick`]). The canopy is passed through (D39), and so are the editor's markers and
-/// whatever is hidden, such as cutaways (R15). Every ray also reports the backstop, with the point
+/// by their capsules, and some by their bones too ([`BonePick`]). The canopy is passed through
+/// (D39), and so are the editor's markers, whatever is hidden, such as cutaways (R15), and what
+/// has [`Pickable::IGNORE`], as the player's actor does. Every ray also reports the backstop, with the point
 /// the ray first hits, if any, which a click on the backstop routes to.
 pub(crate) fn pick_world(
     rays: Res<RayMap>,
@@ -242,12 +242,8 @@ pub(crate) fn pick_world(
     realms: Query<(Entity, &RealmPhysics, &Realm)>,
     mut models: ModelPick,
     bones: BonePick,
-    pickable: Query<(
-        Option<&OwnedAspects>,
-        Option<&EntityCursor>,
-        Has<Actor>,
-        Has<PlayerActor>,
-    )>,
+    targets: Query<(Option<&OwnedAspects>, Option<&EntityCursor>, Has<Actor>)>,
+    pickable: Query<&Pickable>,
     cursors: Res<WorldCursors>,
     backstop: Single<Entity, With<WorldBackstop>>,
     visibility: Query<&InheritedVisibility>,
@@ -257,7 +253,7 @@ pub(crate) fn pick_world(
     mut commands: Commands,
 ) {
     let host = host.get();
-    let shown = owner_shown(&visibility);
+    let shown = owner_pickable(&visibility, &pickable);
     let viewed = viewpoint.realm.and_then(|realm| realms.get(realm).ok());
     let groups = collision_groups::BLOCKING
         .union(collision_groups::ACTOR)
@@ -285,13 +281,13 @@ pub(crate) fn pick_world(
         let Some((target, distance, _)) = picked else {
             continue;
         };
-        let Ok((aspects, current, actor, player)) = pickable.get(target) else {
+        let Ok((aspects, current, actor)) = targets.get(target) else {
             continue;
         };
         let offered = aspects.and_then(|aspects| hover_cursor(aspects, ecs, host, target));
         let name = match offered {
             Some(name) => name,
-            None if actor && !player => DEFAULT_INTERACTION_CURSOR.to_owned(),
+            None if actor => DEFAULT_INTERACTION_CURSOR.to_owned(),
             None => continue,
         };
         let cursor = cursors.get(&name);

@@ -178,9 +178,6 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   `terrain/maps/<name>.terrain`) are removed by hand, which also undoes a realm made by mistake
   (D65). It will need to despawn the realm and its sun and free its render layer, which no code
   does. *Gate:* realms deleted often enough to miss it.
-- **X80** Other realms' nav points among the editor's markers (`nav_point_markers.rs`), dimmed, so
-  an underground level can be laid out against its overland counterpart without showing two realms
-  at once. *Gate:* building a level that needs it.
 - **X81** A switch for the selected parcel's overlay between the contour as edited, which it shows
   now, and the smoothed ground the game draws, as faery had. *Gate:* sculpting (PAN38d) that needs
   to see where the smoothed ground lies.
