@@ -347,7 +347,7 @@ resident with it.
 dialogue, remarks and presence would have given a quest one name to travel and page by; a quest's
 goals and its lines are now edited in two places.
 
-**Quest-side composition.** Chosen for lines (D216); open for goals and presence (X123). The other
+**Quest-side composition.** Chosen for lines (D216); open for goals and presence (PAN311). The other
 alternatives put a piece of behavior on the actor that has it. This one lets a quest name the actors
 it involves and carry what it gives each, as the Creation Kit's quest aliases do: a role, bound to
 an actor by name, holding goals, lines and presence. A role names its actor by key, which needs no
@@ -363,9 +363,9 @@ do to it, so the editor lists the quests that name an actor, as PAN79 lists rela
 target may be missing (D47).
 
 A quest changes scenery too, and the choice is the same there: realm layers that appear at a stage
-(X109), and stateful walls and fixtures, such as a castle's portcullis open only once a stage is
+(PAN310), and stateful walls and fixtures, such as a castle's portcullis open only once a stage is
 reached. Each is a reactive formula testing the quest. World-side, it is written on the thing, a
-layer's `when` as X109 has it or a formula on the portcullis's open state, naming the quest, which
+layer's `when` as PAN310 has it or a formula on the portcullis's open state, naming the quest, which
 is global; the logic is spread across the world's data. Quest-side, the quest names the thing and
 gives its condition, as a role does an actor: a layer by realm and name, a wall or fixture by key,
 which the thing pulls as it spawns, as an actor does ([instances.md](instances.md)). A sketch, in a

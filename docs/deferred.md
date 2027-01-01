@@ -253,24 +253,6 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   the data. The editor (`panoply_editor`) is exempt, as its performance matters little. Read only: a
   list for the author, ranked by how often each runs. *Gate:* game-side performance work begins, or
   a frame-time regression in `docs/perf.csv` that a profile does not explain.
-- **X109** Scenery phasing, by layers: scenery that appears with a quest stage, such as the harvest
-  festival's booths. A realm has named layers, each with a reactive `when` formula (SAGA's cells,
-  X7). A layer's content is a patch of walls, fixtures and floors, kept with the precinct or apart
-  from it, and only ever adds: a layer never removes what the base or another layer placed. Actors
-  phase by their own aspect (R10). A layer that switches applies only while its precinct is off
-  screen or behind a cut, as R10 has actors do, so nothing appears or vanishes in view. In the
-  editor, layers are shown or hidden for authoring, and a control picks the current layer, to which
-  every wall, fixture and floor placed then belongs; the scenery palette's Layers button
-  (`SceneryTool::Layers`) is its place. faery had layers too (`engine/src/world/structures/`), not
-  ported, and never finished their editor: the editor is designed anew. A switch rebuilds the
-  navigation mesh of each precinct holding scenery on that layer, and only those, by queueing
-  `MarkNavMeshStale` for it, since a removal despawns elements without the markers that rebuild a
-  mesh otherwise (D100). No phased terrain or terrain effects: possible, with no customer. A mod's
-  scenery is the same additive patch: it adds walls, fixtures and actors to the game's precincts,
-  and precincts where the game has none, so a mod ships its own precinct index (PAN100), joined with
-  the game's, and its own instance index. Loading reports a key that two mods, or a mod and the
-  game, both hold, naming both owners ([instances.md](instances.md), Ids). *Gate:* the first quest
-  stage that changes scenery, or the first mod that adds scenery.
 - **X107** Ladders. The `Ladder` wall tile (`wall-tiles.exem.json`) has a `ladder` collider and
   `top` and `bottom` marks, the climb's ends; nothing reads either. *Gate:* actors climb.
 - **X111** Reordering list items in the property editor. No list edited so far has an order that
@@ -327,22 +309,6 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
 - **X121** The editor flags door volumes that touch, which merge into one door polygon. A double
   door is one double-wide element today (`IronFenceGate`), whose two leaves are named as one door.
   *Gate:* the first door made of two door elements opened in tandem.
-- **X123** How what a quest changes reaches the things it changes: actors' goals and presence (their
-  lines come by role, D216), realm layers (X109), and stateful walls and fixtures, such as a
-  portcullis open once a stage is reached. World-side, each thing carries its own condition, naming
-  the quest, which is global, and the logic is spread across the world's data. Quest-side, the
-  quest's file holds a binding for each thing, by key, which the thing takes as it spawns
-  ([instances.md](instances.md), Instances take their bindings from quests): a quest stays in one
-  place, and two mods can each give one character a quest, both surviving, but inspecting a thing
-  does not show what quests do to it. Exported, the facts a quest offers (D198) are D122's signals
-  too, and each thing binds to one, picked rather than typed: the world reads them with the
-  machinery mechanisms use, and the reverse index shows what binds to each, so inspecting a thing
-  shows what quests do to it. A binding's source is then an instance or a global, a quest or later
-  the game clock. With keys, no way needs global actors or names a precinct. Or split by kind
-  ([Exemplars.md](Exemplars.md), Quest-side composition, Worked example: three quests, Leaning).
-  Settled by reading one quest written each of the three ways, as example code side by side. *Gate:*
-  PAN6, whose quest gives actors goals and presence. For presence the author leans quest-side: the
-  quest supplies the bound actor's `Presence` (D123).
 - **X125** Seams beside obstacles: each precinct's mesh is built from its own geometry alone, so an
   obstacle just across a seam does not narrow this side's mesh, and a route along the seam may pass
   within the agent's radius of it. *Gate:* a route seen clipping an obstacle across a seam.
@@ -822,8 +788,8 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   mode set by distance; the bar's swap to bare hands; interceptors (X149) that stop a brawl's damage
   at its line and turn a bout's on pride, a pool (PAN170i); and a yielded state. Open: whether a
   player may turn a brawl into a battle, which the virtues might judge; at first they cannot.
-  *Gate:* X231 becomes a chunk, for the bout alone; for the brawl, the first NPC the player can
-  fight and must not kill.
+  *Gate:* X231 becomes a chunk, for the bout alone; for the brawl, PAN315 has landed, whose thieves,
+  told they are under arrest, are the first NPCs the player can fight and must not kill.
 - **X231** "Have a Nice Trip", the quest with the first bout (X230), parallel to "Up in Arms"
   (PAN6), neither waiting on the other. It has two parts, the first a delivery: Fiona Cooper, in
   Tambry, has the player take a wagon wheel, a quest item, to a farmhouse, whose farmer is
@@ -969,27 +935,11 @@ dropped, or goes to [later.md](later.md). Numbers are never reused.
   out of view; some weeks after, the lair has a new tenant. Both count days since the new game. The
   `Bandit` exemplars have no `Ally` and cannot fight yet. *Gate:* PAN249 has landed, by which a
   bandit gives up the chase.
-- **X278** "Plough Share", the Dreeses' quest, one of Tambry's farms': a plough stolen from their
-  barn. A clue near the farm leads to a furrow, where the thieves tired of carrying it and dragged
-  it, and the furrow to their hideout, apart from the bandits' camp (X277). The furrow is a terrain
-  effect, a new catalog entry told apart from trails, and is there for good (X109). Plough and
-  thieves are there from the start, so a player who comes on them first moves the quest straight to
-  its found stage by talking to them; no step needs the one before. The player reports where the
-  plough is, or has the thieves drag it back: by talk at first, and by a brawl once X230 is built,
-  until when they cannot be attacked. At the end the thieves leave (X123), and the plough moves to
-  the farm (X109). *Gate:* PAN6 has landed, with presence by quest.
-- **X279** Quests that notice a defeat, a death or a yield (X230), whoever in the player's party
-  dealt it: of one actor, by label, or of a few of a kind, by exemplar, those that extend it
-  included. The defeat is an event that moves the quest to another stage, and the stage is the only
-  record. So that one beaten before the quest began counts, it can move an unstarted quest too,
-  which no `next` does now. A few are a stage for each defeat, with no counter, since a quest has no
-  state but its stage ([instances.md](instances.md), Quest state). *Gate:* the first quest won by a
-  defeat that no item on the body can show.
 - **X280** Stuck rescue, the backstop for traps the canopy (D39) does not cover (trees against
   walls, canopy bowls too steep to climb, clearings enclosed beyond its margin): an actor that is
   not grounded, or makes no progress against its intent, for some seconds moves to the nearest free
   spot. One that spawns inside solid scenery is rescued the same way at once: in an authored place
-  that a phased layer (X109) or a mod covered, or a doorway whose door loads shut
+  that a phased layer (PAN310) or a mod covered, or a doorway whose door loads shut
   ([save-games.md](save-games.md)). Each rescue goes in PAN34's log with what trapped the actor, so
   the content can be fixed. *Gate:* an actor is seen stuck, or something can load over one: saves,
   phased scenery or mods.

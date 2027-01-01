@@ -306,7 +306,7 @@ quest FreeLunch {
   one is a compile error. Dialogue may name quests, and so may a module's functions and aspects, a
   goal's `when` among them, but not exemplars' formulas or other quests yet (X273).
 - A **`role`** names an actor by its label and what the quest gives it: `lines`, dialogue sets
-  ([Exemplars.md](Exemplars.md), Dialogue and remarks). Goals and presence wait for X123.
+  ([Exemplars.md](Exemplars.md), Dialogue and remarks). Goals and presence wait for PAN311.
 - `title` is required. A stage without a `hint` shows the quest's `description`, and having neither
   is an error.
 - `#[complete]` and `#[fail]` mark final stages, which lead nowhere.

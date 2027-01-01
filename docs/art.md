@@ -102,3 +102,6 @@ when done; numbers come from issues.md's counter.
   `artwork/characters/SerpentSkin.png`, to be painted in grays, the nose at the top and the back at
   the right; `serpent_skin.py` will not paint over it.
 - **I207** An icon for the wagon wheel as a quest item (X231), in `assets/icons/items/`.
+- **I208** For Tambry's farms: withered, brown versions of Sadler's crops, a scarecrow, and the
+  whirligig on it, a separate model with runes that glow (PAN314); icons for the whirligig and for
+  the collar (PAN313) as quest items.

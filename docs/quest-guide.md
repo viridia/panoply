@@ -28,12 +28,12 @@ still waits for.
 | Hands something over | An option offered `when:` they have the item; `take_item`        |           |
 | Finds something      | An item in a container; the stage's `next` watches `has_item`    |           |
 | Uses something       | An object with an interaction of its own, which gives an item    |           |
-| Defeats someone      | A named foe, killed or made to yield, at any time                | X279      |
-| Defeats a few        | Foes of one kind, with a stage for each defeat                   | X279      |
+| Defeats someone      | A named foe, killed or made to yield, at any time                | PAN312    |
+| Defeats a few        | Foes of one kind, with a stage for each defeat                   | PAN312    |
 | Loots a body         | An item the foe carries, watched by `has_item`                   | PAN198    |
 | Reaches a place      | A stage that advances as the player comes near a named location  |           |
 | Waits in a place     | A stage that advances when the player is there at a given hour   | PAN121    |
-| Escorts someone      | A character who follows until a stage releases them   | X131, X123 |
+| Escorts someone      | A character who follows until a stage releases them   | X131, PAN311 |
 | Solves a mechanism   | Switches and plates wired to doors and traps                     | PAN79     |
 
 Waiting is dull unless something comes of it, so give the player a reason to be there and something
@@ -56,9 +56,9 @@ What the quest can change in return:
 | Gives a character new things to say      | A role's `lines`                       |                |
 | Tells the player what to do next         | A stage's `hint`                       |                |
 | Points to a place on the map             | A stage's `marker`                     | PAN120r        |
-| Makes a character appear or leave        | A role's presence                      | PAN125b, X123  |
-| Changes what a character does            | A role's goals                         | X123           |
-| Makes scenery appear or go               | A layer with a condition               | X109           |
+| Makes a character appear or leave        | A role's presence                      | PAN311         |
+| Changes what a character does            | A role's goals                         | PAN311         |
+| Makes scenery appear or go               | A layer with a condition               | PAN310         |
 | Plays a scene                            | A cutscene, as one of dialogue's forms | PAN199         |
 | Changes the ground, as a road or furrow  | Not possible: the ground is fixed      |                |
 

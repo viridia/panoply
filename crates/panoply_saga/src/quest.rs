@@ -76,7 +76,7 @@ pub struct QuestDecl {
 }
 
 /// A part an actor plays in a quest (`role guard = actor("lunch-guard") { ... }`).
-// TODO(PAN6): its presence and goals.
+// TODO(PAN311): its presence and goals.
 #[derive(Debug)]
 pub struct RoleDecl {
     pub name: SmolStr,

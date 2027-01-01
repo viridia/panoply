@@ -612,7 +612,7 @@ never reused.
   people go about their day rather than wait, frozen, where the player left them; arriving at night
   may find someone already in bed. A load is a hard cut (D64), so actors moving back across it does
   not read as vanishing in view, and a saved place can never come back stale, inside scenery a later
-  phase added (X109). What play changed that goals cannot redo (a death, an inventory, an actor's
+  phase added (PAN310). What play changed that goals cannot redo (a death, an inventory, an actor's
   home) is still saved ([save-games.md](save-games.md)). Followers travel with the player and keep
   their places in the player's chunk. Reversing it means saving every moved actor's place, and a
   world that waits for the player.
@@ -672,7 +672,7 @@ never reused.
   package needs keyed or external aspects, still open for goals; one ordinary aspect needs neither,
   can be built now, and keeps a guard's quest lines an override, not an added aspect. Given up: a
   quest's goals and lines travelling as one bundle, and two mods adding lines to one character both
-  surviving (X123). Reversing it means dialogue in behavior packages. (PAN99)
+  surviving (PAN311). Reversing it means dialogue in behavior packages. (PAN99)
 - **D87** A precinct instance's `SceneryInstanceId` is `Keyed`, a key saved with it, or `Internal`,
   a number assigned as the precinct loads, neither saved nor stable across edits. Its label, the
   name text uses, is kept beside the id, so a rename changes no identity. Scripting and saved state
@@ -1055,7 +1055,7 @@ never reused.
   latch that keeps it on screen until it leaves, and the editor showing every actor, stay native.
   Without an `Idle`, or with a clip the model lacks (warned of once), standing falls back to D48's
   chain, and a `Pose` goal plays over either; faery's combatant stance is an `Idle` reading combat.
-  How a quest reaches an actor's presence is X123's; if quest-side, the quest supplies the bound
+  How a quest reaches an actor's presence is PAN311's; if quest-side, the quest supplies the bound
   actor's `Presence`, overriding its own. Reversing it means conditions combined from several
   aspects, or an idle hook choosing clips. (PAN125)
 - **D124** A SAGA slot holds only a primitive, an entity or a string. A value scripts cannot see

@@ -2,8 +2,8 @@
 
 How an instance (an actor, wall, fixture or relay) is named, how a reference finds it anywhere in
 the world, and what of it stays in memory while its precinct is not loaded. The Ids section is
-built, but for references, which PAN79 adds; PAN6 builds the latches, and X131 global actors, while
-X123 decides whether bindings are needed beyond lines. Parts marked *Settled* are decided, those
+built, but for references, which PAN79 adds; PAN311 builds the latches and decides whether bindings
+are needed beyond lines, and X131 builds global actors. Parts marked *Settled* are decided, those
 marked *Provisional* hang on a choice not yet made, the rest is the current leaning, and the last
 section lists what is still open.
 
@@ -36,7 +36,7 @@ instance list shows the label, or, for an instance without one, its exemplar and
 - **Format.** A random UUID (version 4). The author's two machines and any number of mods create
   keys without coordinating, and a collision is too unlikely to plan for. A duplicate comes from
   copying, not chance, and is found: `verify.sh` fails on one in the game's files, and loading mods
-  reports one between mods, naming both (X109). A precinct file holds a key as 16 bytes, and JSON
+  reports one between mods, naming both (PAN310). A precinct file holds a key as 16 bytes, and JSON
   and the screen in its hyphenated form. A key is never typed.
 - **Which instances get one.** An instance has a key while it has a reason for one: it is an actor,
   one of its aspects, its own or its chain's, has state ([Exemplars.md](Exemplars.md), Config and
@@ -66,9 +66,9 @@ instance list shows the label, or, for an instance without one, its exemplar and
   To and find references. The game itself needs only a map from key to live entity
   (`KeyedInstances`), kept as instances spawn and despawn.
 - **Mods.** A mod ships its own index, joined with the game's, as it ships its own precinct index
-  (X109). It lists the keys the mod adds, in its own precincts and in what its patches add to the
+  (PAN310). It lists the keys the mod adds, in its own precincts and in what its patches add to the
   game's, each line naming the realm and precinct. A mod's reference to the game's instance stores
-  the game's key, and since mods only add scenery (X109), a mod never rekeys what the game owns. A
+  the game's key, and since mods only add scenery (PAN310), a mod never rekeys what the game owns. A
   mod's labels carry its prefix, as its aspects' names do ([modding.md](modding.md)), so two mods
   can each label a guard `stone`.
 
@@ -88,8 +88,8 @@ How each edit treats a key:
 
 ## Instances take their bindings from quests
 
-*Provisional,* but for lines: this section applies only if quests compose quest-side, which X123 has
-not decided for the rest. World-side, each thing's own formulas name the quest, and need no
+*Provisional,* but for lines: this section applies only if quests compose quest-side, which PAN311
+has not decided for the rest. World-side, each thing's own formulas name the quest, and need no
 bindings. Lines are built (D216), and simpler than below: a role names its actor by label, and its
 sets are found as a conversation with that actor opens, not attached as it spawns.
 
@@ -103,7 +103,7 @@ examples:
 - *Up in Arms* holds lines for Sergeant Stone, and a presence condition that keeps him in the inn
   until the quest's next chapter is accepted ([Exemplars.md](Exemplars.md), Quest-side composition).
 - A quest holds a castle portcullis's open state: open from a given stage on.
-- A quest holds a realm layer's `when`: shown during its middle stages (X109).
+- A quest holds a realm layer's `when`: shown during its middle stages (PAN310).
 
 Quests are always in memory, but the instances they name usually are not, so an instance collects
 its bindings itself:
@@ -249,15 +249,15 @@ second time through.
 There is no blackboard of ownerless flags. Every value that outlives its precinct belongs to an
 owner that is itself global.
 
-| State                           | Owner                                        |
-| ------------------------------- | -------------------------------------------- |
-| Quest stages                    | the quest                                    |
-| Travelling actors               | `ActorRoster`                                |
-| Party membership                | the player                                   |
-| Inventory, stats, map knowledge | the player chunk                             |
-| Time of day, weather            | the world                                    |
-| Realm layers                    | none: their `when` reads quest stages (X109) |
-| Reputation, crime               | a faction, in a later game; none in this one |
+| State                           | Owner                                          |
+| ------------------------------- | ---------------------------------------------- |
+| Quest stages                    | the quest                                      |
+| Travelling actors               | `ActorRoster`                                  |
+| Party membership                | the player                                     |
+| Inventory, stats, map knowledge | the player chunk                               |
+| Time of day, weather            | the world                                      |
+| Realm layers                    | none: their `when` reads quest stages (PAN310) |
+| Reputation, crime               | a faction, in a later game; none in this one   |
 
 ## Actors far from home
 
@@ -269,7 +269,7 @@ precinct leaves the cache.
 - *Settled:* **the despawn latch.** When a precinct is evicted, its actors on screen stay until they
   leave the view, and then despawn, as R10's presence latch keeps an actor until it is off screen.
 - *Settled:* **the appearing latch.** An actor whose presence becomes true appears only once its
-  place is out of view, or as its precinct loads, as realm layers switch only out of view (X109).
+  place is out of view, or as its precinct loads, as realm layers switch only out of view (PAN310).
   R10 latches only disappearing, so this is its other half.
 - **The authoring check.** The editor and `verify.sh` warn when an actor's goals name a target
   beyond its home precinct and that precinct's neighbours: a patrol path, a fixture it uses, a

@@ -99,10 +99,10 @@ old one held, and leaving play puts back the `WieldedItems` aspect's items alone
 
 A package is a scripted aspect (D107) declaring goal trees, with a say in presence through a field
 `Presence` reads (D123). Whether a quest's behavior reaches an actor through a package on it or a
-role in the quest is X123. Dialogue sets are listed apart, by the `Dialogues` aspect (D86), and each
-actor has one conversation, drawing on the union of its sets in order, then those of its roles in
-quests (D216). faery's rules carry over (`engine/src/dialogue/DialogueController.ts`): the greeting
-is the first intro whose conditions hold, a later set's before an earlier's
+role in the quest is PAN311's. Dialogue sets are listed apart, by the `Dialogues` aspect (D86), and
+each actor has one conversation, drawing on the union of its sets in order, then those of its roles
+in quests (D216). faery's rules carry over (`engine/src/dialogue/DialogueController.ts`): the
+greeting is the first intro whose conditions hold, a later set's before an earlier's
 ([dialogue.md](dialogue.md), Model); each state's options are pooled by state name across sets,
 sorted stably by `order`, and the first option with a given `id` hides the rest. Remarks are voice
 trees in packages, each package's competing with the others' (Trees).

@@ -12,7 +12,7 @@ When a chunk lands, its entry here is deleted and a line added to the changelog.
 keeps its id, its parts lettered (PAN38a, PAN38b) under a lead paragraph, so citations of the id
 still cover the series.
 
-**Next: PAN310.**
+**Next: PAN317.**
 
 Chunks are grouped by thread, a day's area of concern. Within a thread they are in order, foundation
 first, but the order is preference: what a chunk cannot start without is its `*Needs:*`, after its
@@ -88,6 +88,26 @@ scoped down. Scenery mode's overlays (faery's grid, floor cutaway, colliders, ma
   `DoorCmpDoubleLeftAction`/`...RightAction` (0.833 s each), as the cottage door has them. faery may
   never have made them work, so the leaves' sizes, hinges and node names come from the model.
   Checked by eye, then in `plans/actors.py` if the palace is in reach of its checks.
+- **PAN310 Scenery layers.** *Needs:* PAN311. Scenery that appears with a quest stage, such as
+  Sadler's crops (PAN314) and the harvest festival's booths (PAN316). A realm has named layers, each
+  with a reactive `when` formula. A layer's content is a patch of walls, fixtures and floors, kept
+  with the precinct or apart from it, and only ever adds: a layer never removes what the base or
+  another layer placed, so what goes away is on a layer too. Actors phase by their own aspect (R10).
+  - A layer that switches applies only while its precinct is off screen or behind a cut, as R10 has
+    actors do, so nothing appears or vanishes in view.
+  - In the editor, layers are shown or hidden for authoring, and a control picks the current layer,
+    to which every wall, fixture and floor placed then belongs; the scenery palette's Layers button
+    (`SceneryTool::Layers`) is its place. faery had layers too (`engine/src/world/structures/`), not
+    ported, and never finished their editor: the editor is designed anew.
+  - A switch rebuilds the navigation mesh of each precinct holding scenery on that layer, and only
+    those, by queueing `MarkNavMeshStale` for it, since a removal despawns elements without the
+    markers that rebuild a mesh otherwise (D100).
+  - No phased terrain or terrain effects: possible, with no customer.
+  - Not here, but the same additive patch: a mod's scenery, which adds walls, fixtures and actors to
+    the game's precincts, and precincts where the game has none, so a mod ships its own precinct
+    index (PAN100), joined with the game's, and its own instance index. Loading reports a key that
+    two mods, or a mod and the game, both hold, naming both owners ([instances.md](instances.md),
+    Ids).
 
 ## Review
 
@@ -308,10 +328,10 @@ options.
   naming a clip from `ClipNames` that standing plays in place of D48's chain, which stays the
   fallback. The combat stance, native until then (`combat_stance.rs`), becomes one. Proved with an
   actor whose `Idle` switches clips on a scripted aspect's `derived` field, and one whose `Presence`
-  follows a global, since an exemplar's formula cannot read a quest yet (X273); the latch is PAN6's.
-  Checked in `plans/actors.py`. First, a reaction cell's id removes its cell as the last copy drops,
-  in place of the hooks goals, scenery and quests each write, or these two would write a fourth and
-  a fifth; D119 says who removes a cell.
+  follows a global, since an exemplar's formula cannot read a quest yet (X273); the latch is
+  PAN311's. Checked in `plans/actors.py`. First, a reaction cell's id removes its cell as the last
+  copy drops, in place of the hooks goals, scenery and quests each write, or these two would write a
+  fourth and a fifth; D119 says who removes a cell.
 - **PAN79a Pressure plate.** *Needs:* PAN116. The first mechanism's sensor, from faery's
   `pressurePlate` (`game/src/aspects/mechanisms.ts`): a native sensor on the `PressurePlate`'s
   sensor collider, whose config names the collision layers it senses (actors only, as faery's
@@ -999,11 +1019,68 @@ whose steps are in [goals.md](goals.md). It needs no combat, so the quest path (
 stages, inventory) is proved before "Up in Arms". The parts that grew from it but belong to no quest
 are the Dialogue thread's.
 
-- **PAN274 Once Bitten.** *Needs:* PAN198. The second quest, and the first of Tambry's farms', the
-  Harhaps': Renna Harhap has been bitten by a kreekin, and the player takes a venom sac from one's
-  body to Philo, the healer, who makes the anti-venom. Its steps and lines are the author's, settled
-  as the chunk starts, as is where the farm and the kreekin are; Holm has a kreekin cave at
-  `cave.kreekin.entrance`. Proved by `cargo test`, for the quest's stages.
+- **PAN311 What quests change.** *Needs:* PAN125b. How what a quest changes reaches the things it
+  changes: actors' goals and presence (their lines come by role, D216), realm layers (PAN310), and
+  stateful walls and fixtures, such as a portcullis open once a stage is reached.
+  - World-side, each thing carries its own condition, naming the quest, which is global, and the
+    logic is spread across the world's data. An exemplar's formula must then read a quest (X273).
+  - Quest-side, the quest's file holds a binding for each thing, by key, which the thing takes as it
+    spawns ([instances.md](instances.md), Instances take their bindings from quests): a quest stays
+    in one place, and two mods can each give one character a quest, both surviving, but inspecting a
+    thing does not show what quests do to it. For presence the author leans this way: the quest
+    supplies the bound actor's `Presence` (D123).
+  - Exported, the facts a quest offers (D198) are D122's signals too, and each thing binds to one,
+    picked rather than typed: the world reads them with the machinery mechanisms use, and the
+    reverse index shows what binds to each, so inspecting a thing shows what quests do to it. A
+    binding's source is then an instance or a global, a quest or later the game clock.
+  - With keys, no way needs global actors or names a precinct. Or split by kind
+    ([Exemplars.md](Exemplars.md), Quest-side composition, Worked example: three quests, Leaning).
+    Settled first, by reading one quest written each of the three ways, as example code side by
+    side.
+  - Then built for actors' presence and goals, with both latches: an actor appears and disappears
+    only out of view, whether its presence changes or its precinct is evicted
+    ([instances.md](instances.md), Actors far from home). Revises R10, which latches only
+    disappearing.
+- **PAN312 Defeats in quests.** Quests that notice a death, whoever in the player's party dealt it:
+  of one actor, by label, or of a few of a kind, by exemplar, those that extend it included; and a
+  yield, once there are any (X230). The defeat is an event that moves the quest to another stage,
+  and the stage is the only record. So that one beaten before the quest began counts, it can move an
+  unstarted quest too, which no `next` does now. A few are a stage for each defeat, with no counter,
+  since a quest has no state but its stage ([instances.md](instances.md), Quest state). First used
+  by PAN315, whose vipers have nothing to loot. Proved by `cargo test`, for each order.
+
+Tambry's four farms and the festival they save. The story of each, step by step, is the author's, in
+the design repository (`../legacy-of-storms-design/story/bumbee-festival.md`); an entry here says
+only what the engine needs. Each farm's quest can begin in the middle, by finding the thing before
+its owner, and no farm waits for another. The farmhouses have nav points, `farm.harhap` and so on.
+
+- **PAN274 Once Bitten.** *Needs:* PAN198. The Harhaps' quest, and the first to be built: a venom
+  sac from a kreekin's body, from the cave at `cave.kreekin.entrance`, goes to Philo, the healer,
+  who makes the anti-venom. Whether Renna is seen to get up, which needs PAN311, or only speaks
+  differently, is settled in the chunk. Proved by `cargo test`, for the quest's stages.
+- **PAN313 Beware of Dog.** *Needs:* PAN198. Thorne's quest: feral dogs, a couple at the farmhouse,
+  and the rest in the cave at `cave.greymane`, with their leader, whose collar, a quest item on his
+  body, is brought to Thorne. The dogs never howl, so as not to be taken for PAN303c's howling.
+  Proved by `cargo test`, for the quest's stages.
+- **PAN314 A Pestilence on Him.** *Needs:* PAN310. Sadler's quest, the one with no fight: a
+  whirligig taken from the scarecrow in a withered field, a quest item given by the fixture's
+  interaction, is shown to Sadler. The crops are two layers, withered until the quest is complete
+  and healthy after. Needs art (I208). Proved by `cargo test`, for the quest's stages.
+- **PAN315 Plough Share.** *Needs:* PAN310, PAN311, PAN312. The Dreeses' quest: a furrow, which is
+  there for good, leads to a cave (`cave.plough`) where two thieves quarrel at the mouth and vipers
+  nest within. Only the vipers' deaths are required, whether before or after the thieves are dealt
+  with. The thieves are sent off by talk, and cannot be attacked until there are brawls (X230). At
+  the end they are gone (PAN311), and the plough is at the farm (PAN310). Dreese is also PAN303c's
+  farmer: his greeting names whichever troubles are left, and neither quest starts or waits for the
+  other. Proved by `cargo test`, for each order.
+- **PAN316 The Bumbee Festival.** *Needs:* PAN274, PAN313, PAN314, PAN311, PAN233. The Alcaldesa's
+  quest: any three of the four farms helped, counted from their quests' facts. The needs name the
+  three that wait for least; PAN315 joins whenever it lands. Telling her so begins the festival, and
+  saying goodbye to her ends it, each behind a cut, by PAN233's fade, which moves the clock to the
+  next morning once there is one (PAN121). The booths are a layer. The farmers who were helped are
+  there by presence, a second instance of each (R85), and absent from their farms meanwhile. Proved
+  by `cargo test`, for each three of the four, and in `plans/game.py`: the booths stand after the
+  first cut, and are gone after the second.
 - **PAN120o Notices.** A quiet line telling the player a quest was accepted, advanced, completed or
   failed: an icon, the quest's title and a soft sound, in a place of its own away from the bottom
   stack, with no panel and nothing to dismiss, fading after a few seconds.
@@ -1030,13 +1107,15 @@ whether he is freed and whether he is in the party, so no aspects are swapped. F
 player is PAN172's.
 
 - **PAN303c The howling.** The quest's other start and its first step
-  (`quests/howling_in_the_hills.saga`): a farmer asks the player to look into a strange howling, and
-  offering the prisoner to look for the key, or having it, moves on to `Accepted`. A player who
-  accepted from him never has this step, and the farmer then offers nothing, but has something to
-  say, whether he is still chained or freed. The ruin gets a nav point for its setting, and the howl
-  a source, `AmbientSound` being scenery's. The farmer raises it in conversation, whether the player
-  came on their own or with Fiona's wheel (X231), which this does not wait for. The farmer's name
-  and the lines are the author's. Proved by `cargo test`, for each order.
+  (`quests/howling_in_the_hills.saga`): a farmer, Dreese, at `farm.dreese`, asks the player to look
+  into a strange howling, and says which way it comes from, since `cave.greymane`'s dogs are as near
+  him as the ruin; offering the prisoner to look for the key, or having it, moves on to `Accepted`.
+  A player who accepted from him never has this step, and the farmer then offers nothing, but has
+  something to say, whether he is still chained or freed. The ruin's nav point, `ruin.shekku`, is
+  its setting, and the howl gets a source, `AmbientSound` being scenery's. The farmer raises it in
+  conversation, whether the player came on their own or with Fiona's wheel (X231), which this does
+  not wait for, nor for his own quest, PAN315. The lines are the author's. Proved by `cargo test`,
+  for each order.
 - **PAN303d He follows.** Asked what he will do now, he offers to join: the party's state, `invite`,
   `join` and `dismiss`, and the invitation's dialog (D233). In the party, an `Accompany` goal (X226)
   keeps him near the player, out of the way, through doors, while the ground around him is loaded.
@@ -1375,13 +1454,10 @@ mechanism, not taken with the mechanic the brainstorm gave it.
     the map.
   - `armory-orders.doc.md`, on `ArmoryOrders`, a folded note, enough by itself for Stone to act on,
     since the ledger stays behind.
-- **PAN6 Up in Arms.** *Needs:* PAN6b, PAN120p, PAN120r, PAN125b, PAN233. The first playable: what
-  the "Up in Arms" quest still lacks once it can be finished. The Crimson Watch are in the armory
-  only while it is active. Its steps and what each needs are in [goals.md](goals.md). Its quest
-  phases Sergeant Stone and the Crimson Watch, so it builds on presence (D123), with both latches:
-  an actor appears and disappears only out of view, whether its presence changes or its precinct is
-  evicted ([instances.md](instances.md), Actors far from home). Revises R10, which latches only
-  disappearing.
+- **PAN6 Up in Arms.** *Needs:* PAN6b, PAN120p, PAN120r, PAN311, PAN233. The first playable: what
+  the "Up in Arms" quest still lacks once it can be finished. Its steps and what each needs are in
+  [goals.md](goals.md). Its quest phases Sergeant Stone and the Crimson Watch, who are in the armory
+  only while it is active.
 
 ## Performance
 
