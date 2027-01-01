@@ -5,7 +5,7 @@ use panoply_precinct::{precinct_index_path, precinct_path, PrecinctAsset, Precin
 use rapier3d::prelude::RigidBodyBuilder;
 
 use super::{
-    precinct::{origin as precinct_origin, Precinct, PrecinctKey},
+    precinct::{precinct_origin, Precinct, PrecinctKey},
     PRECINCT_SIZE_F,
 };
 

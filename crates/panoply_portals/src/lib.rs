@@ -14,7 +14,7 @@ mod portal_view;
 
 use aperture_material::ApertureMaterial;
 pub use portal_aspect::{Portal, PortalSide, PortalTarget};
-pub use portal_crossing::{PortalCrossing, PortalCrossings};
+pub use portal_crossing::{portal_ground, portals_face_alike, PortalCrossing, PortalCrossings};
 pub use portal_projection::PortalProjection;
 pub use portal_view::{aperture_transform, PortalAperture, PortalCamera, PortalView};
 

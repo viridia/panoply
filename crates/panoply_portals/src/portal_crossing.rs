@@ -25,6 +25,10 @@ const FAR_END_DISTANCE: f32 = 1.0;
 /// How nearly parallel two apertures are to be a pair: the cosine of the angle between them.
 const FAR_END_PARALLEL: f32 = 0.9;
 
+/// How nearly parallel two apertures are to look right as a pair, about 2.5°: stricter than
+/// `FAR_END_PARALLEL`, which only finds the far end of a pair placed badly.
+const PAIR_PARALLEL: f32 = 0.999;
+
 /// Where crossing a portal leads.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PortalCrossing {
@@ -40,6 +44,31 @@ pub struct PortalCrossing {
 /// aperture's center.
 pub(crate) fn portal_offset(portal: &Portal, target: &PortalTarget, aperture: &Transform) -> Vec3 {
     target.pos + Vec3::Y * portal.size.y * 0.5 - aperture.translation
+}
+
+/// The ground under the center of a portal's aperture: what the portal at its other end has for a
+/// target.
+pub fn portal_ground(portal: &Portal, aperture: &Transform) -> Vec3 {
+    aperture.translation - Vec3::Y * portal.size.y * 0.5
+}
+
+/// Whether two apertures, each a portal with where it is, can be a pair: parallel, since a crossing
+/// does not turn the one who crosses, and open so that one who comes through either can go back
+/// through the other.
+pub fn portals_face_alike(a: (&Portal, &Transform), b: (&Portal, &Transform)) -> bool {
+    // The ways each can be crossed, as `passes_through` has them.
+    let ways = |(portal, aperture): (&Portal, &Transform)| {
+        let normal = aperture.rotation * Vec3::Z;
+        [
+            (portal.side != PortalSide::Back).then_some(normal),
+            (portal.side != PortalSide::Front).then_some(-normal),
+        ]
+    };
+    let back = ways(b);
+    ways(a)
+        .into_iter()
+        .flatten()
+        .any(|way| back.iter().flatten().any(|b| way.dot(-*b) >= PAIR_PARALLEL))
 }
 
 /// The way a step from `from` to `to` passes through the aperture, as a unit vector square to it,
@@ -244,6 +273,44 @@ mod tests {
             step(Vec3::new(-0.1, 0.9, 0.2), Vec3::new(-0.1, 0.9, 0.8)),
             None
         );
+    }
+
+    /// A pair is open back the way it was crossed: a one-sided portal's pair is turned half about,
+    /// or open from its other side, as a cave's entrance and exit are.
+    #[test]
+    fn a_pair_faces_alike_if_it_can_be_crossed_back() {
+        use PortalSide::{Back, Both, Front};
+        let alike = |a: PortalSide, b: PortalSide, degrees: f32| {
+            let turned = Transform::from_rotation(Quat::from_rotation_y(degrees.to_radians()));
+            let (a, b) = (portal(a), portal(b));
+            portals_face_alike((&a, &aperture(&a)), (&b, &(turned * aperture(&b))))
+        };
+        assert!(alike(Front, Front, 180.));
+        assert!(!alike(Front, Front, 0.));
+        assert!(alike(Front, Back, 0.));
+        assert!(!alike(Front, Back, 180.));
+        assert!(alike(Both, Both, 0.) && alike(Both, Both, 180.));
+        assert!(!alike(Both, Both, 90.) && !alike(Front, Front, 170.));
+    }
+
+    /// A portal whose target is the ground under another's aperture leads to that aperture, whether
+    /// or not they are the same height.
+    #[test]
+    fn a_target_on_the_ground_leads_to_the_far_aperture() {
+        let near = portal(PortalSide::Both);
+        let far = Portal {
+            size: Vec2::new(1.8, 2.),
+            offset: Vec3::new(0., 1., 0.5),
+            ..near.clone()
+        };
+        let far_aperture = Transform::from_xyz(100., 3., 0.) * aperture(&far);
+        let target = PortalTarget {
+            realm: "far".into(),
+            pos: portal_ground(&far, &far_aperture),
+        };
+        let landed = aperture(&near).translation + portal_offset(&near, &target, &aperture(&near));
+        let lower = Vec3::Y * (far.size.y - near.size.y) * 0.5;
+        assert!(landed.distance(far_aperture.translation - lower) < 1e-4);
     }
 
     /// Two realms and a pair of portals between them, each passed through eastward from the first

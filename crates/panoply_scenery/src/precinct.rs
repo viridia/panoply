@@ -49,7 +49,7 @@ pub struct Precinct {
 }
 
 /// The corner in the world of the precinct at `coords`.
-pub(crate) fn origin(coords: IVec2) -> Vec3 {
+pub fn precinct_origin(coords: IVec2) -> Vec3 {
     Vec3::new(
         coords.x as f32 * PRECINCT_SIZE_F,
         0.,
@@ -89,7 +89,7 @@ impl Precinct {
 
     /// The precinct's corner in the world, its translation, which its scenery's positions are from.
     pub fn origin(&self) -> Vec3 {
-        origin(self.coords)
+        precinct_origin(self.coords)
     }
 
     pub fn contains_pt(&self, v: Vec3) -> bool {

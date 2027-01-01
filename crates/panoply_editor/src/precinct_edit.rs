@@ -64,6 +64,11 @@ impl PrecinctEdits<'_, '_> {
         precinct.asset_in(&self.assets)
     }
 
+    /// The asset `handle`, if it is loaded, whether or not its precinct is.
+    pub(crate) fn asset(&self, handle: &Handle<PrecinctAsset>) -> Option<&PrecinctAsset> {
+        self.assets.get(handle)
+    }
+
     /// Whether the precinct may be edited: its asset is loaded, or it has no file. One whose file
     /// is still loading, or failed to load, would be taken for empty and saved over the file, so
     /// it may not, and a toast says why. Its realm's index says whether it has a file; while the

@@ -658,17 +658,6 @@ well, and which need the author's hand.
 PAN4, Portals, in lettered parts: a rewrite, not a restoration (D21). What an aperture shows is
 D111.
 
-- **PAN4d Connecting portals.** With a portal selected, Connect… holds it as the pending end, across
-  a change of realm; with another selected, Connect to… sets both ends' `PortalTarget` from where
-  the two stand, as one undoable edit. An underground realm is laid out to match its overland
-  counterpart within a few meters, and Change Realm keeps the view's coordinates. So in any other
-  realm the pending end shows as a ghost at its own coordinates, its opening, its facing and the
-  line of its ground, to build the far side around.
-  - The pending end's precinct may have unloaded by the time the two are connected, and both
-    precincts are edited, in one undo.
-  - A portal shifts who crosses it and does not turn them (`portal_offset`), so Connect warns when
-    the two openings do not face alike or differ in size.
-  - Moving a connected portal leaves its partner's target as it was; connecting again sets it.
 - **PAN4e Other realms' nav points.** Nav points of the realms the view is not in, among the
   editor's markers (`nav_point_markers.rs`), dimmed, so that an underground level can be laid out
   against its overland counterpart without showing two realms at once.

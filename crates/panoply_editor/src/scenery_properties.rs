@@ -49,6 +49,7 @@ use crate::{
     exemplar_list::{chosen_exemplar, named_exemplars, placed_entry, SceneryChoices},
     instance_selection::ScenerySelection,
     mode_selector::{EditorMode, EditorModeSettings, SceneryTool},
+    portal_connect::{portal_link, PortalLink},
     precinct_edit::EditedPrecincts,
     properties::{
         disable_inherited_rows,
@@ -243,6 +244,15 @@ struct InstanceFields {
     label: InstanceLabel,
 }
 
+/// The same of an instance that is a portal, with what connects it to another.
+#[derive(Reflect, Clone, Debug)]
+struct PortalInstanceFields {
+    #[reflect(@DisplayName("Label"))]
+    label: InstanceLabel,
+    #[reflect(@DisplayName("Portal"))]
+    link: PortalLink,
+}
+
 /// An instance placed by a precinct, the panel's first pane in selection mode, captioned with its
 /// kind and its exemplar's name. It is named by its precinct's asset path and its place in one of
 /// the precinct's lists, not by its id: a save renumbers internal ids as the precinct reloads
@@ -320,18 +330,25 @@ impl PropertyRoot for InstanceRoot {
         let id = self.asset_id(world.resource::<AssetServer>()).ok()?;
         let asset = world.resource::<Assets<PrecinctAsset>>().get(id)?;
         let (_, label) = self.find(asset)?;
-        Some(Box::new(InstanceFields {
-            label: InstanceLabel(label.map(str::to_string)),
-        }))
+        let label = InstanceLabel(label.map(str::to_string));
+        let link = match self.list {
+            InstanceList::Scenery => portal_link(world, id, asset, asset.scenery.get(self.index)?),
+            InstanceList::Actor => None,
+        };
+        Some(match link {
+            Some(link) => Box::new(PortalInstanceFields { label, link }),
+            None => Box::new(InstanceFields { label }),
+        })
     }
 
-    /// Refused: the label, its one field, is set by its dialog, an edit of its precinct.
+    /// Refused: the label is set by its dialog, and a portal connected by its row's button, each
+    /// an edit of its precinct.
     fn modify(
         &self,
         _world: &mut World,
         _change: &mut dyn FnMut(&mut dyn PartialReflect) -> Result<(), BevyError>,
     ) -> Result<(), BevyError> {
-        Err("an instance's label is set by Rename…".into())
+        Err("an instance's own fields are set by their rows' buttons".into())
     }
 }
 

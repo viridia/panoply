@@ -65,6 +65,7 @@ pub mod parcel_selection;
 pub mod path_edit;
 pub mod placement;
 pub mod planning_view;
+pub mod portal_connect;
 pub mod portal_gizmos;
 pub mod precinct_edit;
 pub mod precinct_index;
@@ -138,6 +139,7 @@ impl PluginGroup for EditorPlugins {
             .add(placement::PlacementPlugin)
             .add(tool_readout::ToolReadoutPlugin)
             .add(portal_gizmos::PortalGizmosPlugin)
+            .add(portal_connect::PortalConnectPlugin)
             .add(fixture_tool::FixtureToolPlugin)
             .add(actor_tool::ActorToolPlugin)
             .add(instance_selection::InstanceSelectionPlugin)

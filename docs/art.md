@@ -26,8 +26,8 @@ when done; numbers come from issues.md's counter.
   Panoply's.
 - **I72** Five portals have no target: in the playground, `sp1`, `mbep1` and `mbep2` (`p000-p000`)
   and `kwbp0` (`p002-p000`) name no realm; in `holm-underground/p016-p013`, a portal with no
-  instance id targets `holm-overland` at `[0, 0, 0]`. Set them by hand once PAN4d's Connect lands,
-  or delete the test portals no one needs.
+  instance id targets `holm-overland` at `[0, 0, 0]`. Connect each to its other end (Connect… in the
+  instance's pane), or delete the test portals no one needs.
 - **I110** The guardsman's `Dance1` puts his arm through the lair's wall at his path's north-east
   corner: the clip, AI-generated, wanders from the origin. A clip that stays in place, or a pose
   corner further from the wall; the fix may not be art alone.

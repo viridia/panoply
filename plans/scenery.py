@@ -44,11 +44,13 @@
   `instance_labels.png`: the label sits just above the path's pin.
 - Marks: the lab's worktable, selected, shows its marks, each named to its right, checked by eye
   in `instance_marks.png`.
+- Portals: Connect… on one mine entrance, then Connect to on the other, connects the two, undoably.
 
 Settings start empty, so the panel starts hidden.
 """
 
 import json
+from math import pi
 
 from _editor import (
     ASSETS,
@@ -122,6 +124,8 @@ PATH_TEST = [6.25, 0.0, 4.3]
 PATH_PRECINCT = "scenery/precincts/playground/p000-p000.msgpack"
 # The lab's worktable, `lab.fixture.worktable`, with four `use` marks, in precinct (0, 3).
 WORKTABLE = [35.52, 0.0, 225.94]
+# The mine entrance `playground.mine.1`, in the precinct under `SPOT`, seen facing -x.
+MINE = [67.5, 0.0, 163.0]
 
 
 def run(driver):
@@ -153,6 +157,8 @@ def run(driver):
     paths(driver)
     driver.caption("marks")
     marks(driver)
+    driver.caption("portals")
+    connect_portals(driver)
     # Returning to a tool keeps its choice, highlighted (seen in the screenshot: `Selected` is not
     # reflected, so the plan cannot read it).
     driver.click("PlaceWall")
@@ -1024,6 +1030,39 @@ def paths(driver):
         # Focus elsewhere closes the menu.
         driver.click("Exemplars/Filter")
         driver.expect("Instance labels", INHERITED, False)
+        save(driver)
+    finally:
+        restore(precinct, original)
+
+
+def connect_portals(driver):
+    """Selection mode, at the playground's mine entrances, a pair in one precinct: the first's
+    Connect… makes it wait, and the second's then connects the two, which undo takes back. Saved,
+    and the precinct restored afterwards."""
+    driver.goto(MINE, 11.0, azimuth=3 * pi / 2)
+    window, scale, middle, _ = view_points(driver)
+    precinct = ASSETS / SPOT_PRECINCT
+    original = precinct.read_bytes()
+    first, second = "playground.mine.1", "playground.mine.2"
+    try:
+        # A click in the view selects its precinct, whose instances the list shows.
+        move_pointer(driver, window, scale, middle)
+        button(driver, window, "Pressed")
+        button(driver, window, "Released")
+        driver.present(f"Exemplars/{first}", timeout=WAIT)
+        driver.click(f"Exemplars/{first}")
+        driver.expect("InstanceLabel", TEXT, first)
+        driver.expect("ConnectPortal/name", TEXT, "Connect…")
+        driver.click("ConnectPortal")
+        driver.present("PendingPortal")
+        driver.click(f"Exemplars/{second}")
+        driver.expect("ConnectPortal/name", TEXT, f"Connect to {first}")
+        driver.screenshot("connect_portal")
+        driver.click("ConnectPortal")
+        driver.expect("Toast/ToastText", TEXT, f"Connected {first} to {second}")
+        driver.expect("ConnectPortal/name", TEXT, "Connect…")
+        undo(driver)
+        driver.expect("Toast/ToastText", TEXT, f"Undo: Connect {first} to {second}")
         save(driver)
     finally:
         restore(precinct, original)

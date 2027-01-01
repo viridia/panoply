@@ -35,7 +35,8 @@
 //! starts collapsed, its rows are disabled, and a pencil overrides it. A missing one, required by
 //! another and not resolved, is a header alone, bordered and unfilled, with a + that adds it, and
 //! a warning where it cannot attach at its defaults. An instance's label is a row of its own: the
-//! label, and Rename…, which opens the dialog that sets it.
+//! label, and Rename…, which opens the dialog that sets it; below it, a portal's has the button
+//! that connects it to another (`portal_connect`).
 //!
 //! A row is named after its field, never its caption, and a list item "#1", "#2", so plans' paths
 //! keep working when captions change.
@@ -120,6 +121,7 @@ use crate::{
         model_field, open_dialogue_set_picker, open_file_picker, open_model_picker, ChosenModel,
         ModelKind,
     },
+    portal_connect::{cancel_pending, connect_portal, PortalLink},
     scenery_properties::{open_extends_chooser, ExemplarRef, InstanceLabel},
     text_commit::TextEdited,
     unsaved::asset_file,
@@ -1092,6 +1094,11 @@ impl Rows<'_> {
         // An instance's label, set through Rename…'s dialog.
         if let Some(label) = value.try_downcast_ref::<InstanceLabel>() {
             instance_label_row(ui.ch_id(path.clone()), head, label);
+            return;
+        }
+        // A portal's connection to another.
+        if let Some(link) = value.try_downcast_ref::<PortalLink>() {
+            portal_link_row(ui.ch_id(path.clone()), head, link);
             return;
         }
         // A newtype is its field's row, annotated as its field is, if it is.
@@ -2648,6 +2655,62 @@ fn instance_label_row(row: ImmEntity<CapsPanel>, head: RowHead, value: &Instance
             rename.commands().run_system_cached(open_label_dialog);
         }
         remove_button(ui, None);
+    });
+}
+
+/// A caption with the button, named `ConnectPortal`, that makes the selected portal the pending one
+/// or connects it to that (`connect_portal`), its text, named `name`, saying which; or, on the
+/// pending portal itself, a dim note in its place. While a portal is pending, a × lets go of it.
+fn portal_link_row(row: ImmEntity<CapsPanel>, head: RowHead, value: &PortalLink) {
+    let shown = match value {
+        PortalLink::Start => Some("Connect…".to_string()),
+        PortalLink::Pending => None,
+        PortalLink::To(name) => Some(format!("Connect to {name}")),
+    };
+    row.on_spawn_insert(move || head.node()).add(|ui| {
+        head.caption_cell(ui);
+        match &shown {
+            Some(shown) => {
+                let mut button = ui.ch_id("connect").on_spawn_apply_scene(|| {
+                    bsn! {
+                        @FeathersButton
+                        Name("ConnectPortal")
+                        Node {
+                            flex_grow: 1.0,
+                            min_width: px(0),
+                            justify_content: JustifyContent::Start,
+                            overflow: Overflow::clip_x(),
+                        }
+                    }
+                });
+                if button.activated() {
+                    button.commands().run_system_cached(connect_portal);
+                }
+                button.add(|ui| {
+                    ui.ch()
+                        .on_spawn_apply_scene(|| button_text("name"))
+                        .on_hash_change_text_fn(shown, || shown.clone());
+                });
+            }
+            None => {
+                ui.ch_id("pending").on_spawn_apply_scene(|| {
+                    bsn! {
+                        @value_text("waiting for its other end")
+                        TextFont { style: FontStyle::Italic }
+                        ThemeTextColor(tokens::TEXT_DIM)
+                        Node { min_width: px(0), overflow: Overflow::clip_x() }
+                        Name("PendingPortal")
+                    }
+                });
+                ui.ch_id("spacer").on_spawn_insert(spacer);
+            }
+        }
+        let mut cancel = false;
+        let pending = *value != PortalLink::Start;
+        remove_button(ui, pending.then_some(&mut cancel));
+        if cancel {
+            ui.commands_mut().run_system_cached(cancel_pending);
+        }
     });
 }
 

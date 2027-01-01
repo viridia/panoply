@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN4d** The editor connects two portals, even across realms, the first shown there as a ghost.
 - **PAN309** Clicks pass through your character; nav points rename; raised contours show sides.
 - **PAN308** In realm mode, a click on a nav point's dot selects it, and arrows move it, undoably.
 - **PAN307** The editor's Show menu marks and names a realm's nav points, however far zoomed out.
