@@ -4,12 +4,7 @@
 //! shows an exemplar, those of each loaded instance of it, or of one that extends it, in the
 //! viewpoint's realm, so an exemplar's marks are seen as they are edited.
 
-use bevy::{
-    camera::visibility::RenderLayers,
-    color::palettes::css,
-    prelude::*,
-    ui_widgets::popover::{Popover, PopoverAlign, PopoverPlacement, PopoverSide},
-};
+use bevy::{camera::visibility::RenderLayers, color::palettes::css, prelude::*};
 use panoply_core::{Viewpoint, WorldAnchor, PORTAL_APERTURE_LAYER};
 use panoply_exemplar::Exemplar;
 use panoply_scenery::{precinct::Precinct, scenery_element::SceneryElement, SceneryMarks};
@@ -165,15 +160,9 @@ fn show_instance_marks(
                 index,
             },
             WorldAnchor { target, offset },
-            Popover {
-                positions: vec![PopoverPlacement {
-                    side: PopoverSide::Right,
-                    align: PopoverAlign::Center,
-                    gap: NAME_GAP,
-                }],
-                window_margin: 0.,
-            },
+            WorldAnchor::right_of_point(NAME_GAP),
             view_label(name, MARK_COLOR.into(), &server),
+            DespawnOnExit(EditorMode::Scenery),
         ));
     }
 }

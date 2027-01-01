@@ -57,6 +57,7 @@ pub mod mode_selector;
 pub mod model_picker;
 pub mod nav_build;
 pub mod nav_point_list;
+pub mod nav_point_markers;
 pub mod nav_view;
 pub mod new_realm;
 pub mod parcel_selection;
@@ -108,6 +109,7 @@ impl PluginGroup for EditorPlugins {
             .add(chooser::ChooserPlugin)
             .add(model_picker::ModelPickerPlugin)
             .add(nav_point_list::NavPointListPlugin)
+            .add(nav_point_markers::NavPointMarkersPlugin)
             .add(new_realm::NewRealmPlugin)
             .add(map_size::MapSizePlugin)
             .add(parcel_selection::ParcelSelectionPlugin)

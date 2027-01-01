@@ -67,7 +67,7 @@ use crate::{
 
 /// The gizmo's size, in meters per meter from the camera, so it keeps its size on screen. Its
 /// shapes are drawn in units of it.
-const GIZMO_SCALE: f32 = 0.1;
+pub(crate) const GIZMO_SCALE: f32 = 0.1;
 
 /// Where the arrows start and end, from the instance's origin. The arrowhead ends at the end.
 const ARROW_START: f32 = 0.2;
@@ -430,7 +430,7 @@ pub(crate) fn segment_distance(point: Vec2, a: Vec2, b: Vec2) -> f32 {
 
 /// The turn of an arrow's entity that takes its y to `axis`, and its xy plane to face along
 /// `toward_camera` as nearly as a plane through the axis can.
-fn arrow_rotation(axis: Vec3, toward_camera: Vec3) -> Quat {
+pub(crate) fn arrow_rotation(axis: Vec3, toward_camera: Vec3) -> Quat {
     let normal = (toward_camera - axis * toward_camera.dot(axis))
         .try_normalize()
         .unwrap_or_else(|| axis.any_orthonormal_vector());

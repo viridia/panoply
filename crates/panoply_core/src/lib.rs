@@ -48,7 +48,7 @@ pub use viewpoint::{
 pub use viewport::{
     GameViewNode, ScreenPrompt, StackSlot, ViewOverlay, ViewportInset, PROMPT_HEIGHT, SLOT_GAP,
 };
-pub use world_anchor::{AnchoredNodes, WorldAnchor, WorldAnchorSystems};
+pub use world_anchor::{AnchoredNodes, ShownWhilePlanning, WorldAnchor, WorldAnchorSystems};
 
 /// Marker which identifies the primary camera.
 #[derive(Component)]

@@ -21,8 +21,8 @@ use crate::{PrimaryCamera, Viewpoint};
 /// it: `offset` from the target's origin, in world space, so a point above the target stays above
 /// it however it turns. Where the node sits around the point is its [`Popover`]'s placements,
 /// centered above the point unless given. Hidden while the point is behind the camera or outside
-/// its viewport, and in the planning view, which does not draw the target. Despawned with its
-/// target.
+/// its viewport, and in the planning view, which does not draw the target, unless it is
+/// [`ShownWhilePlanning`]. Despawned with its target.
 #[derive(Component, Clone, Debug)]
 #[relationship(relationship_target = AnchoredNodes)]
 #[require(Node, PopoverAnchor, Popover = WorldAnchor::above_point(), Pickable = Pickable::IGNORE)]
@@ -43,16 +43,29 @@ impl WorldAnchor {
 
     /// The default placement: centered above the point, touching it.
     pub fn above_point() -> Popover {
+        Self::beside_point(PopoverSide::Top, 0.)
+    }
+
+    /// A placement to the right of the point, `gap` logical pixels from it.
+    pub fn right_of_point(gap: f32) -> Popover {
+        Self::beside_point(PopoverSide::Right, gap)
+    }
+
+    fn beside_point(side: PopoverSide, gap: f32) -> Popover {
         Popover {
             positions: vec![PopoverPlacement {
-                side: PopoverSide::Top,
+                side,
                 align: PopoverAlign::Center,
-                gap: 0.,
+                gap,
             }],
             window_margin: 0.,
         }
     }
 }
+
+/// Keeps a [`WorldAnchor`]'s node shown in the planning view, for a target that is drawn there.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct ShownWhilePlanning;
 
 /// The UI nodes anchored to this entity.
 #[derive(Component, Debug)]
@@ -83,16 +96,21 @@ fn anchor_to_world(
     targets: Query<&GlobalTransform>,
     viewpoint: Res<Viewpoint>,
     ui_scale: Res<UiScale>,
-    mut nodes: Query<(&WorldAnchor, &mut PopoverAnchor, &mut Visibility)>,
+    mut nodes: Query<(
+        &WorldAnchor,
+        Has<ShownWhilePlanning>,
+        &mut PopoverAnchor,
+        &mut Visibility,
+    )>,
 ) {
     let (camera, camera_transform) = *camera;
     let viewport = camera.logical_viewport_rect();
-    for (anchor, mut popover_anchor, mut visibility) in &mut nodes {
+    for (anchor, while_planning, mut popover_anchor, mut visibility) in &mut nodes {
         // In logical pixels from the window's top left; a popover's point is after `UiScale`.
         let point = targets
             .get(anchor.target)
             .ok()
-            .filter(|_| !viewpoint.is_planning())
+            .filter(|_| while_planning || !viewpoint.is_planning())
             .and_then(|target| {
                 let point = target.translation() + anchor.offset;
                 camera.world_to_viewport(camera_transform, point).ok()

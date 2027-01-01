@@ -324,5 +324,45 @@
     "name": "ruin.shekku",
     "realm": "holm-overland",
     "pos": [855.87, 0, 1016.66]
+  },
+  {
+    "name": "farm.harhap",
+    "realm": "holm-overland",
+    "pos": [608.52, 0, 1015]
+  },
+  {
+    "name": "farm.sadler",
+    "realm": "holm-overland",
+    "pos": [743.53, 0, 1076.83]
+  },
+  {
+    "name": "camp.tambry.corath.road",
+    "realm": "holm-overland",
+    "pos": [819.5, 0, 894.49]
+  },
+  {
+    "name": "town.walkers-peace",
+    "realm": "holm-overland",
+    "pos": [1057.44, 0, 1120.31]
+  },
+  {
+    "name": "farm.thorne",
+    "realm": "holm-overland",
+    "pos": [744.44, 0, 970.47]
+  },
+  {
+    "name": "farm.dreese",
+    "realm": "holm-overland",
+    "pos": [810.49, 0, 983.55]
+  },
+  {
+    "name": "cave.greymane",
+    "realm": "holm-overland",
+    "pos": [781.67, 0, 935.39]
+  },
+  {
+    "name": "cave.plough",
+    "realm": "holm-overland",
+    "pos": [870.26, 0, 975.12]
   }
 ]

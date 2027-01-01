@@ -76,7 +76,11 @@ mod tests {
             PlayerAvatar { exemplar }.path()
         };
         assert!(PlayerAvatar::default().path().is_some());
-        for typed in ["", "exemplars/characters", "exemplars/characters.exem.json#"] {
+        for typed in [
+            "",
+            "exemplars/characters",
+            "exemplars/characters.exem.json#",
+        ] {
             assert_eq!(path(typed), None, "{typed:?}");
         }
     }

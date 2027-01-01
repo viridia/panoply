@@ -15,6 +15,7 @@ A `##` heading marks a real milestone only, such as PAN6, the first playable. Do
 month or a batch.
 -->
 
+- **PAN307** The editor's Show menu marks and names a realm's nav points, however far zoomed out.
 - **PAN304** You play Abigail, or, set as `PlayerAvatar` in the inspector, anyone of any species.
 - **PAN303e** Freed, Shekku answers questions about himself, his people and the Tools who took him.
 - **PAN303b** The prisoner talks from his chains, and the key to them, in a chest nearby, frees him.

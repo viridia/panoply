@@ -7,6 +7,9 @@
   asks first. Ctrl+Z and Ctrl+Shift+Z undo and redo that, returning to Realm mode from another,
   and do nothing while a text field has the keys; Save writes `world.locations.json` (restored
   afterwards); − removes the point.
+- Nav point markers: the Show menu's Nav points marks and names the viewed realm's points, in the
+  planning view too, and takes them away. Checked by eye in `nav_points.png` and
+  `nav_points_planning.png`: a line up from each point to a dot, its name just right of it.
 - Realms: Create Realm refuses a name in use, writes a new realm (deleted afterwards) and cuts to
   it. There the map size control, turned with the view, grows the map, undoably, and Save writes
   it; the playground's selected parcel does not count there, and a parcel selected there turns,
@@ -29,9 +32,11 @@ from _editor import (
     TEXT,
     TRANSFORM,
     UI_GLOBAL,
+    VISIBILITY,
     WAREHOUSE,
     arrived,
     editor_mode,
+    expect_checked,
     expect_disabled,
     hold,
     open_editor,
@@ -50,6 +55,8 @@ LOCATIONS = ASSETS / "world.locations.json"
 # The nav point "test-inn", from `world.locations.json`.
 TEST_INN = [56.65786741155058, 0.0, 37.0414409317615]
 REALM = "plan-realm"
+# The planning view's widest camera distance (`zoom.rs`).
+PLANNING = 352.0
 
 
 def run(driver):
@@ -58,6 +65,8 @@ def run(driver):
     driver.present("RealmPanel")
     driver.caption("realm panel")
     realm_panel(driver)
+    driver.caption("nav point markers")
+    nav_point_markers(driver)
     driver.caption("realms")
     create_and_change_realm(driver)
     driver.caption("go to dialog")
@@ -136,6 +145,25 @@ def realm_panel(driver):
         save(driver)
     finally:
         restore(LOCATIONS, original)
+
+
+def nav_point_markers(driver):
+    name = "NavPointName:warehouse"
+    driver.click("Show")
+    driver.click("Nav points")
+    expect_checked(driver, "Nav points", True)
+    driver.expect(name, VISIBILITY, "Inherited")
+    driver.absent("NavPointMarker:town.tambry")
+    driver.screenshot("nav_points")
+    driver.goto(WAREHOUSE, PLANNING)
+    driver.expect(name, VISIBILITY, "Inherited")
+    driver.screenshot("nav_points_planning")
+    driver.goto(WAREHOUSE, 20.0)
+    driver.click("Nav points")
+    driver.absent("NavPointMarker:warehouse")
+    driver.absent(name)
+    # Focus elsewhere closes the menu.
+    driver.click("RealmPanel/warehouse")
 
 
 def create_and_change_realm(driver):

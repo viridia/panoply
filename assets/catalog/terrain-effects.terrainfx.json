@@ -227,5 +227,16 @@
       "continuous_y": true
     }
   },
+  "Furrow": {
+    "Surface": {
+      "effect": [
+        "soil"
+      ],
+      "effect_strength": 0.9,
+      "elevation": -0.3,
+      "continuous_x": true,
+      "continuous_y": true
+    }
+  },
   "Hole": "Hole"
 }

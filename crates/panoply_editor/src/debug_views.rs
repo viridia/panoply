@@ -39,6 +39,8 @@ pub struct DebugViews {
     pub cutaways: bool,
     /// Draw each precinct's navigation mesh (`nav_view`).
     pub navigation: bool,
+    /// While editing, mark and name the viewed realm's nav points (`nav_point_markers`).
+    pub nav_points: bool,
     /// Draw portals' apertures (`portal_gizmos`).
     pub portals: bool,
     /// In scenery mode, show the selected actor's portrait in the top right corner.
@@ -62,6 +64,7 @@ impl Default for DebugViews {
             tile_grid: true,
             cutaways: false,
             navigation: false,
+            nav_points: false,
             portals: false,
             portraits: false,
             instance_labels: false,
