@@ -18,6 +18,9 @@
 //! The gizmo keeps its size on screen, and is drawn as overlays, which show through the scene,
 //! fainter, where it hides them. A picking backend of its own reports its handles ahead of the
 //! scenery under them, so a press on one selects nothing.
+//!
+//! Realm mode puts the same gizmo on a nav point (`nav_point_gizmo`): the handles, their picking
+//! and display, and a drag's arithmetic ([`HandleDrag`]) know nothing of instances.
 
 use std::borrow::Cow;
 
@@ -27,7 +30,7 @@ use bevy::{
     color::palettes::css,
     ecs::system::SystemParam,
     picking::{
-        backend::{ray::RayMap, HitData, PointerHits},
+        backend::{HitData, PointerHits},
         events::PointerState,
         hover::HoverMap,
         pointer::{PointerButton, PointerId},
@@ -58,6 +61,7 @@ use crate::{
     mode_selector::SceneryTool,
     path_edit::{set_path_points, surface_point, without_point},
     placement::{landing, quantize_facing, TurnReadout},
+    planning_view::ViewRays,
     precinct_edit::PrecinctEdits,
     scenery_pointer::{precinct_at, SceneryPointer, SceneryPointerSystems},
     terrain_cursor::level_point,
@@ -131,7 +135,7 @@ impl Plugin for InstanceGizmoPlugin {
                 context.bind::<ExtendPath>(KeyCode::ControlRight);
             })
             .add_context::<GizmoDragKeys>(|context| {
-                context.active_if(|drag: Res<GizmoDragState>| drag.0.is_some());
+                context.active_if(|gizmo: Res<GizmoActive>| gizmo.held.is_some());
                 context.bind::<CancelGizmoDrag>(KeyCode::Escape).consume();
             })
             .add_context::<ChosenPartKeys>(|context| {
@@ -151,17 +155,17 @@ impl Plugin for InstanceGizmoPlugin {
                 commands.spawn((Name::new("GizmoDragKeys"), GizmoDragKeys));
                 commands.spawn((Name::new("ChosenPartKeys"), ChosenPartKeys));
             })
-            .add_systems(OnEnter(SceneryTool::SelectInstance), spawn_gizmo)
+            .add_systems(
+                OnEnter(SceneryTool::SelectInstance),
+                |mut commands: Commands| {
+                    spawn_handles(&mut commands, DespawnOnExit(SceneryTool::SelectInstance));
+                },
+            )
             .add_systems(
                 OnExit(SceneryTool::SelectInstance),
-                (end_drag, clear_tool_place),
+                (end_drag, clear_gizmo, clear_tool_place),
             )
-            .add_systems(
-                PreUpdate,
-                pick_gizmo
-                    .in_set(PickingSystems::Backend)
-                    .run_if(in_state(SceneryTool::SelectInstance)),
-            )
+            .add_systems(PreUpdate, pick_gizmo.in_set(PickingSystems::Backend))
             .add_systems(
                 Update,
                 (
@@ -340,7 +344,13 @@ fn toward(degrees: f32, radius: f32) -> Vec2 {
 
 /// Where the gizmo is, as last shown, for the picking backend: hidden while `None`.
 #[derive(Resource, Default)]
-struct GizmoPlace(Option<GizmoFrame>);
+pub(crate) struct GizmoPlace(Option<GizmoFrame>);
+
+/// Takes the gizmo away; for the `OnExit` of a mode that shows it.
+pub(crate) fn clear_gizmo(mut place: ResMut<GizmoPlace>, mut active: ResMut<GizmoActive>) {
+    place.0 = None;
+    *active = GizmoActive::default();
+}
 
 /// The gizmo's place and size.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -437,29 +447,28 @@ pub(crate) fn arrow_rotation(axis: Vec3, toward_camera: Vec3) -> Quat {
     Quat::from_mat3(&Mat3::from_cols(axis.cross(normal), axis, normal))
 }
 
-/// A picking backend in selection mode: reports the gizmo's handle under each pointer, or the
-/// handle a drag holds, ahead of what is under it.
+/// A picking backend: reports the gizmo's handle under each pointer, or the handle a drag holds,
+/// ahead of what is under it.
 fn pick_gizmo(
-    rays: Res<RayMap>,
+    rays: ViewRays,
     cameras: Query<(&Camera, &GlobalTransform), With<PrimaryCamera>>,
     place: Res<GizmoPlace>,
-    drag: Res<GizmoDragState>,
+    active: Res<GizmoActive>,
     handles: Query<(Entity, &GizmoHandle)>,
     mut hits: MessageWriter<PointerHits>,
 ) {
     let Some(frame) = place.0 else {
         return;
     };
-    for (&id, &ray) in rays.iter() {
+    for (id, ray) in rays.iter() {
         let Ok((camera, camera_transform)) = cameras.get(id.camera) else {
             continue;
         };
         let project = |point: Vec3| camera.world_to_viewport(camera_transform, point).ok();
-        let part = match &drag.0 {
-            Some(drag) => Some(drag.part),
-            // Any point along the ray is where the pointer is on the screen.
-            None => project(ray.get_point(1.)).and_then(|cursor| part_at(frame, cursor, project)),
-        };
+        // Any point along the ray is where the pointer is on the screen.
+        let part = active.held.or_else(|| {
+            project(ray.get_point(1.)).and_then(|cursor| part_at(frame, cursor, project))
+        });
         let Some(entity) = part.and_then(|part| {
             handles
                 .iter()
@@ -476,8 +485,8 @@ fn pick_gizmo(
     }
 }
 
-/// The gizmo's handles, hidden until an instance is selected.
-fn spawn_gizmo(mut commands: Commands) {
+/// Spawns the gizmo's handles, hidden until [`GizmoDisplay`] shows them, each with `lifetime`.
+pub(crate) fn spawn_handles(commands: &mut Commands, lifetime: impl Bundle + Clone) {
     for part in PARTS {
         commands.spawn((
             Name::new(format!("GizmoHandle:{part:?}")),
@@ -489,7 +498,7 @@ fn spawn_gizmo(mut commands: Commands) {
             Propagate(RenderLayers::none()),
             Transform::default(),
             Visibility::default(),
-            DespawnOnExit(SceneryTool::SelectInstance),
+            lifetime.clone(),
         ));
     }
 }
@@ -565,14 +574,34 @@ fn selected(
     Some(selected)
 }
 
+/// A handle as a drag took hold of it, for working out where the drag puts what it moves.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct HandleDrag {
+    pub part: GizmoPart,
+    hold: Hold,
+    /// Where what it moves was at the press, in the world, and its facing, in degrees.
+    start: Vec3,
+    facing: f32,
+}
+
+impl HandleDrag {
+    /// A drag of `part` taken hold of along `ray`, of something at `start` facing `facing`.
+    pub(crate) fn new(part: GizmoPart, ray: Ray3d, start: Vec3, facing: f32) -> Option<Self> {
+        Some(Self {
+            part,
+            hold: hold(part, ray, start)?,
+            start,
+            facing,
+        })
+    }
+}
+
 /// A drag of one of the gizmo's handles, from the press to the release.
 #[derive(Clone, Debug)]
 struct GizmoDrag {
-    part: GizmoPart,
+    handle: HandleDrag,
     /// The instance, where it was at the press.
     of: Selected,
-    /// Where the pointer took hold.
-    hold: Hold,
     /// Where the drag puts the instance, and its facing.
     position: Vec3,
     facing: f32,
@@ -635,7 +664,7 @@ fn turned(facing: f32, from: f32, to: f32, free: bool) -> f32 {
     }
 }
 
-/// Where the pointer takes hold of `part` along `ray`, for an instance at `start`.
+/// Where the pointer takes hold of `part` along `ray`, for a gizmo at `start`.
 fn hold(part: GizmoPart, ray: Ray3d, start: Vec3) -> Option<Hold> {
     match part.axis() {
         Some(axis) => Some(Hold::Along(along_axis(ray, start, axis)?)),
@@ -643,11 +672,11 @@ fn hold(part: GizmoPart, ray: Ray3d, start: Vec3) -> Option<Hold> {
     }
 }
 
-/// Where `drag` puts its instance while the pointer is along `ray`, and its facing. A move in x or
+/// Where `drag` puts what it moves while the pointer is along `ray`, and its facing. A move in x or
 /// z puts the coordinate on the lattice, so a move puts an instance placed off it back on it; a
 /// move in y keeps the height's offset from the lattice, such as a floor's.
-fn dragged(drag: &GizmoDrag, ray: Ray3d, free: bool) -> Option<(Vec3, f32)> {
-    let (start, facing) = (drag.of.position, drag.of.facing);
+pub(crate) fn dragged(drag: &HandleDrag, ray: Ray3d, free: bool) -> Option<(Vec3, f32)> {
+    let (start, facing) = (drag.start, drag.facing);
     match drag.hold {
         Hold::Along(from) => {
             let axis = drag.part.axis()?;
@@ -848,15 +877,41 @@ impl EditWorld<'_, '_> {
     }
 }
 
+/// The handle the primary button holds down.
+#[derive(SystemParam)]
+pub(crate) struct HandlePress<'w, 's> {
+    pointers: Res<'w, PointerState>,
+    handles: Query<'w, 's, &'static GizmoHandle>,
+    was_pressed: Local<'s, bool>,
+}
+
+impl HandlePress<'_, '_> {
+    /// The handle held down, and whether the press is new since this was last asked, which is once
+    /// a frame.
+    pub(crate) fn read(&mut self) -> (Option<GizmoPart>, bool) {
+        let pressed = self
+            .pointers
+            .get(PointerId::Mouse, PointerButton::Primary)
+            .and_then(|state| {
+                state
+                    .pressing
+                    .keys()
+                    .find_map(|entity| self.handles.get(*entity).ok())
+            })
+            .map(|handle| handle.part);
+        let new = pressed.is_some() && !*self.was_pressed;
+        *self.was_pressed = pressed.is_some();
+        (pressed, new)
+    }
+}
+
 /// The pointer and keys, for the drag.
 #[derive(SystemParam)]
 struct GizmoInput<'w, 's> {
-    pointers: Res<'w, PointerState>,
+    press: HandlePress<'w, 's>,
     pointer: Res<'w, SceneryPointer>,
     keys: ContextActions<'w, 's, InstanceGizmoKeys>,
     drag_keys: ContextActions<'w, 's, GizmoDragKeys>,
-    handles: Query<'w, 's, &'static GizmoHandle>,
-    was_pressed: Local<'s, bool>,
 }
 
 /// The edit a release or a drop commits, and the selection it keeps.
@@ -952,18 +1007,7 @@ fn drag_gizmo(
     mut readout: ResMut<TurnReadout>,
     mut place: ResMut<ToolPlace>,
 ) {
-    let pressed = input
-        .pointers
-        .get(PointerId::Mouse, PointerButton::Primary)
-        .and_then(|state| {
-            state
-                .pressing
-                .keys()
-                .find_map(|entity| input.handles.get(*entity).ok())
-        })
-        .map(|handle| handle.part);
-    let just_pressed = pressed.is_some() && !*input.was_pressed;
-    *input.was_pressed = pressed.is_some();
+    let (pressed, just_pressed) = input.press.read();
     let free = input.keys.value::<FreeMove>();
     let ray = input.pointer.ray;
 
@@ -983,10 +1027,8 @@ fn drag_gizmo(
             &instances.paths,
         );
         let started = of.and_then(|of| {
-            let hold = hold(part, ray?, of.position)?;
             Some(GizmoDrag {
-                part,
-                hold,
+                handle: HandleDrag::new(part, ray?, of.position, of.facing)?,
                 position: of.position,
                 facing: of.facing,
                 of,
@@ -1010,7 +1052,7 @@ fn drag_gizmo(
     }
 
     if let Some(current) = drag.0.as_mut() {
-        if let Some((position, facing)) = ray.and_then(|ray| dragged(current, ray, free)) {
+        if let Some((position, facing)) = ray.and_then(|ray| dragged(&current.handle, ray, free)) {
             current.position = position;
             current.facing = facing;
             instances.show(&current.of, position, facing);
@@ -1023,7 +1065,7 @@ fn drag_gizmo(
             // ground under it, it would never start its physics, nor have the collider it is
             // picked by, so it goes back.
             let mut grounded = true;
-            if done.of.actor && done.part != GizmoPart::Ring {
+            if done.of.actor && done.handle.part != GizmoPart::Ring {
                 match world.actor_landing(done.of.instance, done.position) {
                     Some(landed) => done.position = landed,
                     None => {
@@ -1036,7 +1078,7 @@ fn drag_gizmo(
             }
             let moved =
                 grounded && (done.position != done.of.position || done.facing != done.of.facing);
-            let verb = if done.part == GizmoPart::Ring {
+            let verb = if done.handle.part == GizmoPart::Ring {
                 "Turn"
             } else {
                 "Move"
@@ -1057,7 +1099,7 @@ fn drag_gizmo(
     let turning = drag
         .0
         .as_ref()
-        .filter(|drag| drag.part == GizmoPart::Ring)
+        .filter(|drag| drag.handle.part == GizmoPart::Ring)
         .map(|drag| drag.facing);
     if readout.0 != turning {
         readout.0 = turning;
@@ -1169,32 +1211,114 @@ fn clear_part(keys: ContextActions<ChosenPartKeys>, mut selection: ResMut<Scener
     }
 }
 
-/// Puts the gizmo on the selected instance, or its chosen point, or where a drag shows it, at its
-/// size for the camera's distance, in the viewed realm; lights the handle under the pointer, or
-/// the one a drag holds. A point's gizmo has no ring.
-/// Shown only while the pointer is over the view, not over UI such as the property panel, so it
-/// is out of the way while the panel edits the selection; a drag keeps it wherever the pointer
-/// goes.
+/// Where the gizmo is to be shown.
+pub(crate) struct GizmoPose {
+    /// In the world.
+    pub origin: Vec3,
+    /// The ring's mark, in degrees; `None` leaves out the ring, for what does not turn.
+    pub facing: Option<f32>,
+}
+
+/// Shows the gizmo's handles.
+#[derive(SystemParam)]
+pub(crate) struct GizmoDisplay<'w, 's> {
+    rays: ViewRays<'w, 's>,
+    hover: Res<'w, HoverMap>,
+    nodes: Query<'w, 's, (), With<ComputedNode>>,
+    cameras: Query<'w, 's, &'static GlobalTransform, With<PrimaryCamera>>,
+    place: ResMut<'w, GizmoPlace>,
+    active: ResMut<'w, GizmoActive>,
+    handles: Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static mut GizmoHandle,
+            &'static mut Transform,
+            &'static mut OverlayColor,
+            &'static mut Propagate<RenderLayers>,
+        ),
+    >,
+}
+
+impl GizmoDisplay<'_, '_> {
+    /// Puts the gizmo at `pose`, at its size for the camera's distance, on `layers`; lights the
+    /// handle under the pointer, or `held`, the one a drag holds.
+    /// Shown only while the pointer is over the view, not over UI such as the property panel, so
+    /// it is out of the way while the panel edits the selection; a drag keeps it wherever the
+    /// pointer goes.
+    pub(crate) fn show(
+        &mut self,
+        pose: Option<GizmoPose>,
+        held: Option<GizmoPart>,
+        layers: RenderLayers,
+    ) {
+        // The pointer has a ray only inside the view's viewport, and a hit on UI there (a popup, a
+        // dialog) is in front of the view.
+        let hits = self.hover.get(&PointerId::Mouse);
+        let over_ui = hits.is_some_and(|hits| hits.keys().any(|&e| self.nodes.contains(e)));
+        let over_view = self.rays.mouse().is_some() && !over_ui;
+        let hovered = hits.and_then(|hits| {
+            self.handles
+                .iter()
+                .find(|(entity, ..)| hits.contains_key(entity))
+                .map(|(_, handle, ..)| handle.part)
+        });
+        let camera = self.cameras.single().ok().map(GlobalTransform::translation);
+        let pose = pose.filter(|_| over_view || held.is_some());
+        let facing = pose.as_ref().and_then(|pose| pose.facing);
+        let frame = pose
+            .zip(camera)
+            .map(|(pose, camera)| GizmoFrame::new(pose.origin, camera, pose.facing.is_some()));
+        if self.place.0 != frame {
+            self.place.0 = frame;
+        }
+        self.active.set_if_neq(GizmoActive { hovered, held });
+        let active = held.or(hovered);
+        for (_, mut handle, mut transform, mut color, mut propagate) in &mut self.handles {
+            let part = handle.part;
+            handle.set_if_neq(GizmoHandle {
+                part,
+                shown: frame.is_some_and(|frame| frame.turns || part != GizmoPart::Ring),
+                facing: facing.unwrap_or(0.),
+            });
+            if let (Some(frame), Some(camera)) = (frame, camera) {
+                let rotation = part.axis().map_or(Quat::IDENTITY, |axis| {
+                    arrow_rotation(axis, camera - frame.origin)
+                });
+                transform.set_if_neq(Transform {
+                    translation: frame.origin,
+                    rotation,
+                    scale: Vec3::splat(frame.scale),
+                });
+            }
+            let base = part.color();
+            let base = if active == Some(part) {
+                base.mix(&css::WHITE.with_alpha(base.alpha), 0.5)
+            } else if held.is_some() {
+                base.with_alpha(base.alpha * IDLE_ALPHA)
+            } else {
+                base
+            };
+            let base = Color::from(base);
+            if color.base != base {
+                color.base = base;
+            }
+            propagate.set_if_neq(Propagate(layers.clone()));
+        }
+    }
+}
+
+/// Puts the gizmo on the selected instance, or its chosen point, or where a drag shows it, in the
+/// viewed realm. A point's gizmo has no ring.
 fn show_gizmo(
     selection: Res<ScenerySelection>,
     drag: Res<GizmoDragState>,
-    hover: Res<HoverMap>,
-    pointer: Res<SceneryPointer>,
-    nodes: Query<(), With<ComputedNode>>,
-    cameras: Query<&GlobalTransform, With<PrimaryCamera>>,
     instances: Query<&GlobalTransform, Or<(With<SceneryElement>, With<PlacedAs>)>>,
     paths: Query<&MarkerPath>,
     viewpoint: Res<Viewpoint>,
     realms: Query<&Realm>,
-    mut place: ResMut<GizmoPlace>,
-    mut shown: ResMut<GizmoActive>,
-    mut handles: Query<(
-        Entity,
-        &mut GizmoHandle,
-        &mut Transform,
-        &mut OverlayColor,
-        &mut Propagate<RenderLayers>,
-    )>,
+    mut display: GizmoDisplay,
 ) {
     let chosen = selection.path_point();
     let pose = match &drag.0 {
@@ -1213,66 +1337,15 @@ fn show_gizmo(
         Some(drag) => drag.of.point.is_none(),
         None => chosen.is_none(),
     };
-    // The pointer has a ray only inside the view's viewport, and a hit on UI there (a popup, a
-    // dialog) is in front of the view.
-    let over_ui = hover
-        .get(&PointerId::Mouse)
-        .is_some_and(|hits| hits.keys().any(|&entity| nodes.contains(entity)));
-    let over_view = pointer.ray.is_some() && !over_ui;
-    let camera = cameras.single().ok().map(GlobalTransform::translation);
-    let frame = pose
-        .filter(|_| over_view || drag.0.is_some())
-        .zip(camera)
-        .map(|((origin, _), camera)| GizmoFrame::new(origin, camera, turns));
-    if place.0 != frame {
-        place.0 = frame;
-    }
-    let layer = viewpoint
+    let layers = viewpoint
         .realm
         .and_then(|e| realms.get(e).ok())
         .map_or(RenderLayers::none(), |r| r.layer.clone());
-    let hovered = hover.get(&PointerId::Mouse).and_then(|hits| {
-        handles
-            .iter()
-            .find(|(entity, ..)| hits.contains_key(entity))
-            .map(|(_, handle, ..)| handle.part)
+    let pose = pose.map(|(origin, facing)| GizmoPose {
+        origin,
+        facing: turns.then_some(facing),
     });
-    let held = drag.0.as_ref().map(|drag| drag.part);
-    shown.set_if_neq(GizmoActive { hovered, held });
-    let active = held.or(hovered);
-    let dragging = held.is_some();
-    for (_, mut handle, mut transform, mut color, mut propagate) in &mut handles {
-        let part = handle.part;
-        let next = GizmoHandle {
-            part,
-            shown: frame.is_some_and(|frame| frame.turns || part != GizmoPart::Ring),
-            facing: pose.map_or(0., |(_, facing)| facing),
-        };
-        handle.set_if_neq(next);
-        if let (Some(frame), Some(camera)) = (frame, camera) {
-            let rotation = part.axis().map_or(Quat::IDENTITY, |axis| {
-                arrow_rotation(axis, camera - frame.origin)
-            });
-            transform.set_if_neq(Transform {
-                translation: frame.origin,
-                rotation,
-                scale: Vec3::splat(frame.scale),
-            });
-        }
-        let base = part.color();
-        let base = if active == Some(part) {
-            base.mix(&css::WHITE.with_alpha(base.alpha), 0.5)
-        } else if dragging {
-            base.with_alpha(base.alpha * IDLE_ALPHA)
-        } else {
-            base
-        };
-        let base = Color::from(base);
-        if color.base != base {
-            color.base = base;
-        }
-        propagate.set_if_neq(Propagate(layer.clone()));
-    }
+    display.show(pose, drag.0.as_ref().map(|drag| drag.handle.part), layers);
 }
 
 /// Ends a drag when the tool changes, putting its instance back.
@@ -1291,20 +1364,11 @@ mod tests {
         Ray3d::new(origin, Dir3::new(point - origin).unwrap())
     }
 
-    fn drag_of(part: GizmoPart, hold: Hold, start: Vec3) -> GizmoDrag {
-        GizmoDrag {
+    fn drag_of(part: GizmoPart, hold: Hold, start: Vec3) -> HandleDrag {
+        HandleDrag {
             part,
-            of: Selected {
-                instance: Entity::PLACEHOLDER,
-                precinct: Entity::PLACEHOLDER,
-                iid: SceneryInstanceId::None,
-                actor: false,
-                position: start,
-                facing: 0.,
-                point: None,
-            },
             hold,
-            position: start,
+            start,
             facing: 0.,
         }
     }

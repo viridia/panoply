@@ -52,6 +52,7 @@ import json
 
 from _editor import (
     ASSETS,
+    GIZMO,
     INHERITED,
     MOTION,
     NAME,
@@ -65,6 +66,7 @@ from _editor import (
     expect_choice,
     expect_disabled,
     expect_highlight,
+    gizmo_handle,
     hidden,
     open_editor,
     overlay_drawn,
@@ -87,7 +89,6 @@ TIER = "panoply_editor::scenery_pointer::SceneryTier"
 SCENERY_SELECTION = "panoply_editor::instance_selection::ScenerySelection"
 OUTLINE = "panoply_editor::instance_selection::InstanceOutline"
 RECT_OUTLINE = "panoply_editor::rect_tool::RectOutline"
-GIZMO = "panoply_editor::instance_gizmo::GizmoActive"
 GIZMO_HANDLE = "panoply_editor::instance_gizmo::GizmoHandle"
 NAV_MESH = "panoply_nav::mesh::PrecinctNavMesh"
 SCENERY_BUTTONS = [
@@ -719,19 +720,6 @@ def actor_tool(driver):
         index.write_text(listed)
     driver.goto(SPOT, 20.0)
     driver.click("Exemplars/ClearFilter")
-
-
-def gizmo_handle(driver, window, scale, start, step):
-    """Moves the pointer from `start` by `step`, in logical pixels, until it is over a handle of
-    the selection's gizmo; returns the point and the handle."""
-    x, y = start
-    for _ in range(40):
-        x, y = x + step[0], y + step[1]
-        move_pointer(driver, window, scale, (x, y))
-        hovered = driver.get_resource(GIZMO)["hovered"]
-        if hovered is not None:
-            return (x, y), hovered
-    raise AssertionError(f"no gizmo handle from {start} by {step}")
 
 
 def select_instance(driver):

@@ -46,8 +46,8 @@ and plants mixing between a parcel's four. So biomes are painted on corners, whe
 - **PAN40a Water and terrain toggles.** In terrain mode, buttons that toggle whether the selected
   parcel's contour has water and has terrain (`#ContourFlags` in `terrain_panel.rs`).
 - **PAN40c Biomes in the planning view.** The biome brush (`biome_tool.rs`) works zoomed out to 8
-  precincts, the scale of a region. The pointer meets nothing there today (`planning_view.rs`), and
-  still should for every other tool.
+  precincts, the scale of a region. The pointer meets nothing there but what reads `ViewRays`
+  (`planning_view.rs`), as the nav points' gizmo does, and still should for every other tool.
 
 - **PAN80 Biome blend tuning.** Biome blend properties as data: move `BiomeSurfaceAttrs` out of the
   constants in `ground_material.rs` into `terrain.biomes.json`, held in a reflected resource and
@@ -416,16 +416,6 @@ set an edit is one of (`EditKind`).
   property editor picks the widget by type (D45). Neither faery nor arbor_day has one.
 - **PAN28q Nav points.** A root for the realm panel's selected nav point (faery's `NavPointEditor`),
   saved as the realm's `NavPointsAsset` is now.
-- **PAN308 Move nav points.** In realm mode, while the Show menu's Nav points is on, a click on a
-  marker's dot selects its point, in the panel's list too, and the selected point's marker is
-  highlighted and has the fixture gizmo, its arrows alone, for short moves. A drag is one undoable
-  edit, "Move nav point town.tambry", and Escape cancels it.
-  - The gizmo's drag and display (`instance_gizmo.rs`) come apart from the scenery selection and
-    precinct edits, so that both use its handles, hit test and drag arithmetic.
-  - It works in the planning view, which takes the pointer's rays from every tool
-    (`ignore_pointer`): the gizmo and the dots are let through, by a way PAN40c's brush can use.
-  - A level move keeps the point's height, since a traveler arrives on the ground below it.
-  - Proved by `cargo test`, for the edit and its undo, and one drag in `plans/realm.py`.
 - **PAN28o Make Exemplar.** On a selected instance: a new exemplar (`ExemplarCatalog::add`, as New…
   makes one) whose `extends` is the instance's exemplar and whose aspects are its overrides, after
   which the instance names the new exemplar and its overrides are cleared, as one undoable edit

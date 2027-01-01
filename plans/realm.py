@@ -9,7 +9,9 @@
   afterwards); − removes the point.
 - Nav point markers: the Show menu's Nav points marks and names the viewed realm's points, in the
   planning view too, and takes them away. Checked by eye in `nav_points.png` and
-  `nav_points_planning.png`: a line up from each point to a dot, its name just right of it.
+  `nav_points_planning.png`: a line up from each point to a dot, its name just right of it. In the
+  planning view, a click on a dot selects its point, and a drag of its gizmo moves it, undoably
+  (`world.locations.json` is restored afterwards).
 - Realms: Create Realm refuses a name in use, writes a new realm (deleted afterwards) and cuts to
   it. There the map size control, turned with the view, grows the map, undoably, and Save writes
   it; the playground's selected parcel does not count there, and a parcel selected there turns,
@@ -26,6 +28,7 @@ The map size's arithmetic and a realm name's rules are checked by `cargo test` (
 from _editor import (
     ASSETS,
     COMPUTED,
+    GIZMO,
     SELECTION,
     SPOT,
     SPOT_PARCEL,
@@ -38,6 +41,7 @@ from _editor import (
     editor_mode,
     expect_checked,
     expect_disabled,
+    gizmo_handle,
     hold,
     open_editor,
     restore,
@@ -45,7 +49,7 @@ from _editor import (
     undo,
     wait_mode,
 )
-from _panoply_driver import PanoplyDriver
+from _panoply_driver import PanoplyDriver, button, move_pointer, view_points
 
 BIN = "panoply"
 DRIVER = PanoplyDriver
@@ -158,12 +162,39 @@ def nav_point_markers(driver):
     driver.goto(WAREHOUSE, PLANNING)
     driver.expect(name, VISIBILITY, "Inherited")
     driver.screenshot("nav_points_planning")
+    move_nav_point(driver)
     driver.goto(WAREHOUSE, 20.0)
+    driver.click("Show")
     driver.click("Nav points")
     driver.absent("NavPointMarker:warehouse")
     driver.absent(name)
     # Focus elsewhere closes the menu.
     driver.click("RealmPanel/warehouse")
+
+
+def move_nav_point(driver):
+    """With the warehouse's point in the middle of the planning view."""
+    window, scale, middle, _ = view_points(driver)
+    # Focus elsewhere closes the menu. Another point is selected, so the dot's click must change it.
+    driver.click("RealmPanel/warehouse2")
+    # The dot is about 100 logical pixels above its point, whatever the zoom.
+    move_pointer(driver, window, scale, (middle[0], middle[1] - 101))
+    button(driver, window, "Pressed")
+    button(driver, window, "Released")
+    original = LOCATIONS.read_bytes()
+    try:
+        point, handle = gizmo_handle(driver, window, scale, middle, (8, 0))
+        button(driver, window, "Pressed")
+        assert driver.get_resource(GIZMO)["held"] == handle, f"the press did not take {handle}"
+        move_pointer(driver, window, scale, (point[0] + 60, point[1] + 30))
+        driver.screenshot("nav_point_drag")
+        button(driver, window, "Released")
+        undo(driver)
+        driver.expect("Toast/ToastText", TEXT, "Undo: Move nav point warehouse")
+        # So that nothing is unsaved when the plan's last Escape quits.
+        save(driver)
+    finally:
+        restore(LOCATIONS, original)
 
 
 def create_and_change_realm(driver):

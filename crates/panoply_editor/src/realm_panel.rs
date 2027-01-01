@@ -190,7 +190,7 @@ impl ImmediateAttach<CapsUiFeathers> for RealmStats {
 
 /// The panel's nav point list.
 #[derive(SystemParam)]
-struct PanelList<'w, 's> {
+pub(crate) struct PanelList<'w, 's> {
     panels: Query<'w, 's, Entity, With<RealmPanel>>,
     children: Query<'w, 's, &'static Children>,
     lists: Query<'w, 's, &'static mut Chooser>,
@@ -204,11 +204,12 @@ impl PanelList<'_, '_> {
             .find(|&e| self.lists.contains(e))
     }
 
-    fn selected(&self) -> Option<String> {
+    /// The selected point's name; `None` outside realm mode too, where there is no panel.
+    pub(crate) fn selected(&self) -> Option<String> {
         self.lists.get(self.entity()?).ok()?.selected.clone()
     }
 
-    fn select(&mut self, name: Option<String>) {
+    pub(crate) fn select(&mut self, name: Option<String>) {
         if let Some(list) = self.entity() {
             self.lists.get_mut(list).unwrap().selected = name;
         }
@@ -354,9 +355,9 @@ fn remove_selected(_activate: On<Activate>, mut edits: NavPointEdits, mut list: 
     list.select(None);
 }
 
-/// What + and − need to change the nav points.
+/// What +, − and the gizmo need to change the nav points.
 #[derive(SystemParam)]
-struct NavPointEdits<'w> {
+pub(crate) struct NavPointEdits<'w> {
     handle: Res<'w, NavPointsHandleResource>,
     assets: ResMut<'w, Assets<NavPointsAsset>>,
     unsaved: ResMut<'w, UnsavedAssets>,
@@ -365,8 +366,13 @@ struct NavPointEdits<'w> {
 }
 
 impl NavPointEdits<'_> {
+    pub(crate) fn point(&self, name: &str) -> Option<&NavPoint> {
+        let points = self.assets.get(&self.handle.0)?;
+        points.0.iter().find(|point| point.name == name)
+    }
+
     /// Makes `change`, marks the points unsaved, and records how to reverse it.
-    fn make(&mut self, change: NavPointChange) {
+    pub(crate) fn make(&mut self, change: NavPointChange) {
         let Some(mut points) = self.assets.get_mut(&self.handle.0) else {
             return;
         };
@@ -385,15 +391,17 @@ impl NavPointEdits<'_> {
 }
 
 /// One edit to the list of nav points.
-enum NavPointChange {
+pub(crate) enum NavPointChange {
     /// Adds a point at `index`, or last if the list is shorter.
     Insert { index: usize, point: NavPoint },
     /// Removes the point called `name`.
     Remove { name: String },
+    /// Puts the point called `name` at `pos`.
+    Move { name: String, pos: Vec3 },
 }
 
 impl NavPointChange {
-    /// Makes the change and returns its inverse, or `None` if the point to remove is not there.
+    /// Makes the change and returns its inverse, or `None` if the point it names is not there.
     /// Reinserting at the index removed from keeps the file's order.
     fn make(&self, points: &mut Vec<NavPoint>) -> Option<NavPointChange> {
         match self {
@@ -408,6 +416,13 @@ impl NavPointChange {
                 Some(NavPointChange::Insert {
                     index,
                     point: points.remove(index),
+                })
+            }
+            NavPointChange::Move { name, pos } => {
+                let point = points.iter_mut().find(|p| &p.name == name)?;
+                Some(NavPointChange::Move {
+                    name: name.clone(),
+                    pos: std::mem::replace(&mut point.pos, *pos),
                 })
             }
         }
@@ -441,6 +456,7 @@ impl UndoAction for NavPointUndo {
         match &self.change {
             NavPointChange::Insert { point, .. } => format!("Add nav point {}", point.name),
             NavPointChange::Remove { name } => format!("Remove nav point {name}"),
+            NavPointChange::Move { name, .. } => format!("Move nav point {name}"),
         }
         .into()
     }
@@ -486,9 +502,27 @@ mod tests {
     }
 
     #[test]
-    fn removing_a_missing_point_has_no_inverse() {
+    fn undoing_a_move_puts_the_point_back() {
+        let mut points = vec![point("a"), point("b")];
+        let to = Vec3::new(3., 0., 4.);
+        let there = NavPointChange::Move {
+            name: "b".into(),
+            pos: to,
+        };
+        let back = there.make(&mut points).unwrap();
+        assert_eq!((points[0].pos, points[1].pos), (Vec3::ZERO, to));
+        back.make(&mut points).unwrap();
+        assert_eq!(points[1].pos, Vec3::ZERO);
+    }
+
+    #[test]
+    fn changing_a_missing_point_has_no_inverse() {
         let mut points = vec![point("a")];
-        let remove = NavPointChange::Remove { name: "z".into() };
+        let name = || "z".to_string();
+        let remove = NavPointChange::Remove { name: name() };
         assert!(remove.make(&mut points).is_none());
+        let pos = Vec3::ONE;
+        let to = NavPointChange::Move { name: name(), pos };
+        assert!(to.make(&mut points).is_none());
     }
 }

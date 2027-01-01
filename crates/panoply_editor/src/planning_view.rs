@@ -4,15 +4,19 @@
 //! for each wall and each large fixture, a tall bright marker for each entrance, and its roads.
 //! They are read from its asset, without spawning its scenery.
 //!
-//! It is for looking only. The pointer meets nothing in the world, so no tool or selection acts on
-//! what is not drawn.
+//! It is mostly for looking. The pointer meets nothing in the world, so no tool or selection acts on
+//! what is not drawn; what is drawn there and can be worked on reads the pointer from [`ViewRays`].
 
 use bevy::{
     app::Propagate,
     camera::visibility::RenderLayers,
     ecs::system::SystemParam,
     light::{NotShadowCaster, NotShadowReceiver},
-    picking::{backend::ray::RayMap, PickingSystems},
+    picking::{
+        backend::ray::{RayId, RayMap},
+        pointer::PointerId,
+        PickingSystems,
+    },
     platform::collections::HashMap,
     prelude::*,
     tasks::{AsyncComputeTaskPool, Task},
@@ -71,36 +75,76 @@ pub struct PlanningViewPlugin;
 
 impl Plugin for PlanningViewPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
-            PreUpdate,
-            ignore_pointer
-                .after(PickingSystems::ProcessInput)
-                .before(PickingSystems::Backend)
-                .run_if(planning),
-        )
-        .add_systems(
-            Update,
-            (
-                enter_or_leave,
-                place_blocks,
-                mark_changed_blocks,
-                gather_blocks,
-                insert_blocks,
+        app.init_resource::<PlanningRays>()
+            .add_systems(
+                PreUpdate,
+                set_rays_aside
+                    .after(PickingSystems::ProcessInput)
+                    .before(PickingSystems::Backend),
             )
-                .chain(),
-        );
+            .add_systems(
+                Update,
+                (
+                    enter_or_leave,
+                    place_blocks,
+                    mark_changed_blocks,
+                    gather_blocks,
+                    insert_blocks,
+                )
+                    .chain(),
+            );
     }
 }
 
-/// A run condition: whether the view is the planning view.
-fn planning(viewpoint: Res<Viewpoint>) -> bool {
-    viewpoint.is_planning()
+/// The primary camera's rays, while the planning view is open; empty otherwise.
+#[derive(Resource, Default)]
+pub(crate) struct PlanningRays(HashMap<RayId, Ray3d>);
+
+/// Moves the primary camera's rays, which the tools and every picking backend of the world's read
+/// the pointer's place from, to [`PlanningRays`] while the planning view is open.
+fn set_rays_aside(
+    viewpoint: Res<Viewpoint>,
+    mut rays: ResMut<RayMap>,
+    mut aside: ResMut<PlanningRays>,
+    cameras: Query<(), With<PrimaryCamera>>,
+) {
+    aside.0.clear();
+    if !viewpoint.is_planning() {
+        return;
+    }
+    rays.map.retain(|&id, &mut ray| {
+        let primary = cameras.contains(id.camera);
+        if primary {
+            aside.0.insert(id, ray);
+        }
+        !primary
+    });
 }
 
-/// Takes away the primary camera's rays, which the tools and every picking backend of the world's
-/// read the pointer's place from.
-fn ignore_pointer(mut rays: ResMut<RayMap>, cameras: Query<(), With<PrimaryCamera>>) {
-    rays.map.retain(|id, _| !cameras.contains(id.camera));
+/// The primary camera's rays, in the planning view too: for what is drawn there and can be worked
+/// on. Whatever else works in the world reads `RayMap`, which has none there.
+#[derive(SystemParam)]
+pub(crate) struct ViewRays<'w, 's> {
+    rays: Res<'w, RayMap>,
+    planning: Res<'w, PlanningRays>,
+    cameras: Query<'w, 's, (), With<PrimaryCamera>>,
+}
+
+impl ViewRays<'_, '_> {
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (RayId, Ray3d)> + '_ {
+        self.rays
+            .iter()
+            .chain(self.planning.0.iter())
+            .map(|(&id, &ray)| (id, ray))
+            .filter(|(id, _)| self.cameras.contains(id.camera))
+    }
+
+    /// The mouse's ray, while it is inside the view.
+    pub(crate) fn mouse(&self) -> Option<Ray3d> {
+        self.iter()
+            .find(|(id, _)| id.pointer == PointerId::Mouse)
+            .map(|(_, ray)| ray)
+    }
 }
 
 /// The view's own grid.

@@ -4,6 +4,8 @@ import difflib
 import struct
 from pathlib import Path
 
+from _panoply_driver import move_pointer
+
 NAME = "bevy_ecs::name::Name"
 TRANSFORM = "bevy_transform::components::transform::Transform"
 GLOBAL = "bevy_transform::components::global_transform::GlobalTransform"
@@ -27,6 +29,7 @@ DISABLED = "bevy_ui::interaction_states::InteractionDisabled"
 CHECKED = "bevy_ui::interaction_states::Checked"
 NUMERIC = "bevy_ui_widgets::numeric::NumericValue"
 NODE = "bevy_ui::ui_node::Node"
+GIZMO = "panoply_editor::instance_gizmo::GizmoActive"
 SCENERY_CHOICES = "panoply_editor::exemplar_list::SceneryChoices"
 MODE_BUTTONS = ["RealmMode", "TerrainMode", "SceneryMode", "CatalogsMode", "PlayMode"]
 WAIT = {"frames": 900, "seconds": 45}
@@ -249,6 +252,19 @@ def saved_diff(driver, catalog, row, expected):
         assert not changed(), f"saving the undone edit changed the catalog: {changed()}"
     finally:
         restore(catalog, original)
+
+
+def gizmo_handle(driver, window, scale, start, step):
+    """Moves the pointer from `start` by `step`, in logical pixels, until it is over a handle of
+    the selection's gizmo; returns the point and the handle."""
+    x, y = start
+    for _ in range(40):
+        x, y = x + step[0], y + step[1]
+        move_pointer(driver, window, scale, (x, y))
+        hovered = driver.get_resource(GIZMO)["hovered"]
+        if hovered is not None:
+            return (x, y), hovered
+    raise AssertionError(f"no gizmo handle from {start} by {step}")
 
 
 def arrived(driver, spot, how):
